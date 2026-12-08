@@ -9,7 +9,7 @@ Interaktives Training für figurale Matrizen: 3x3-Raster, letztes Feld fehlt, 6 
 
 ## Wichtigste Regel: keine Tipps
 
-Gib **niemals Tipps oder Hinweise** zum aktuellen Rätsel: nicht vor der Grafik, nicht danach und nicht in der Einleitung. Das gilt auch für indirekte Hinweise wie "achte auf …", "zähle …", "schau dir … einzeln an" oder das Verraten des Regeltyps (z. B. "diesmal geht es um Überlagerung"). Die Einleitung besteht nur aus Nummer und Schwierigkeitsstufe. Hinweise gibt es nur, wenn der Nutzer ausdrücklich danach fragt.
+Gib **niemals Tipps oder Hinweise** zum aktuellen Rätsel: nicht vor der Grafik, nicht danach und nicht in der Einleitung. Das gilt auch für indirekte Hinweise wie "achte auf …", "zähle …", "schau dir … einzeln an" oder das Verraten des Regeltyps (z. B. "diesmal geht es um Überlagerung"). Die Einleitung besteht nur aus Nummer und Schwierigkeitsstufe. Einzige Ausnahme: Enthält das Rätsel verdeckte Felder, kommt der feste Satz zur Schraffur dazu (siehe "Unvollständige Information"). Hinweise gibt es nur, wenn der Nutzer ausdrücklich danach fragt.
 
 ## Ablauf pro Runde
 
@@ -27,10 +27,10 @@ Gib **niemals Tipps oder Hinweise** zum aktuellen Rätsel: nicht vor der Grafik,
 > * Punkte: Diesmal zählen die Punkte die weißen Formen, nicht die schwarzen. Das sieht man z. B. in Zeile 1, Feld 1: zwei weiße Formen, zwei Punkte. Die Lösung hat also 3 Punkte.
 > * D hat die richtige Reihenfolge und die richtigen Farben, aber 0 Punkte. Du hast die schwarzen Formen gezählt, wie in Rätsel 17. Den Tausch hast du diesmal richtig gemacht.
 >
-> **Rätsel 19** · gleiche Stufe
+> **Rätsel 19** · Stufe VII
 
 Bei richtiger Antwort dasselbe Format, ohne den letzten Stichpunkt.
-3. **Nächstes Rätsel**: nur "Rätsel N" und die Stufe nennen (z. B. "eine Stufe schwerer"), dann die Grafik.
+3. **Nächstes Rätsel**: nur "Rätsel N" und die aktuelle Stufe als römische Zahl nennen (z. B. "**Rätsel 12** · Stufe IV"), ohne Angabe wie "gleiche Stufe" oder "eine Stufe schwerer", bei verdeckten Feldern zusätzlich den festen Satz zur Schraffur, dann die Grafik.
 4. Nach der Grafik nur: "Klick auf deine Antwort (A–F) oder schreib sie in den Chat." (bei 8 Optionen A–H)
 
 Sonderfälle:
@@ -122,7 +122,12 @@ Wie in vielen Online-Tests können neben dem gesuchten Feld weitere Felder verde
 - **Lösbarkeit:** Die Lösung muss sich allein aus den sichtbaren Feldern ergeben, entweder direkt oder über eine Regel, die das verdeckte Feld eindeutig rekonstruiert (z. B. Latin: es fehlt genau eine Variante).
 - **Geeignete Regeln:** Regeln mit Redundanz eignen sich gut (konstant, Latin, Progression, Bestandsliste, Drehung), weil sie sich auch aus einer unvollständigen Zeile oder aus der anderen Richtung bestätigen lassen. Bei Mengenoperationen und Arithmetik braucht jede Ebene mindestens eine vollständig sichtbare Zeile bzw. Spalte in ihrer Richtung, und in der Lösungszeile bzw. -spalte darf kein weiteres Feld verdeckt sein.
 - **Echte Arbeit:** Die Verdeckung soll mindestens eine naheliegende Alternativregel offen lassen, die mit einer vollständig sichtbaren Zeile vereinbar ist und erst durch eine teilweise sichtbare Zeile oder Spalte ausscheidet. So wird das Erschließen geübt, nicht nur das Ignorieren.
-- **Keine Tipps:** Die Schraffur nicht kommentieren und nicht sagen, welche Zeile oder Spalte trägt. Fragt der Nutzer nach dem Inhalt eines verdeckten Feldes, gilt das als Bitte um einen Hinweis: nur auf ausdrückliche Bitte, sonst erst in der Auflösung.
+- **Erklärung in der Einleitung (Pflicht):** Enthält ein Rätsel verdeckte Felder, erklärt die Einleitung jedes Mal, was die Schraffur bedeutet, mit diesem festen Satz direkt nach Nummer und Stufe:
+
+  > Schraffierte Felder sind verdeckt: Sie gehören zur Matrix und folgen denselben Regeln, ihr Inhalt wird aber nicht gezeigt. Gesucht ist nur das Feld mit dem "?".
+
+  Den Satz nicht abwandeln und nichts zum konkreten Rätsel ergänzen, damit er keinen Hinweis enthält.
+- **Keine Tipps:** Über diesen Satz hinaus die Schraffur nicht kommentieren und nicht sagen, welche Zeile oder Spalte trägt. Fragt der Nutzer nach dem Inhalt eines verdeckten Feldes, gilt das als Bitte um einen Hinweis: nur auf ausdrückliche Bitte, sonst erst in der Auflösung.
 
 ## Schwierigkeit
 
@@ -140,6 +145,7 @@ Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln v
 10. Drei Ebenen (8 Optionen), mindestens eine davon verpackt; Rauschen und verdeckte Felder möglich
 
 - Beginne bei Stufe 1, wenn nichts anderes gewünscht ist.
+- Die Stufe wird dem Nutzer nur als römische Zahl (I–X) neben der Rätselnummer genannt, nie ihre Beschreibung aus dieser Liste, weil diese den Regeltyp verrät.
 - Aufstieg: Auf Stufe 1–4 nach jeder richtigen Antwort eine Stufe schwerer. Ab Stufe 5 erst nach zwei richtigen Antworten in Folge. Auf Stufe 10 neue Kombinationen.
 - Nach falscher Antwort: gleiche Stufe, derselbe Regeltyp in neuer Variante. Ab Stufe 5 beginnt die Zählung der zwei richtigen Antworten neu.
 - Kein Abstieg: Die Stufe sinkt nie, auch nicht nach mehreren falschen Antworten in Folge.
