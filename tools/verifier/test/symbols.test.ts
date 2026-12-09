@@ -9,7 +9,9 @@ import { viewsOf, type View } from '../src/derived.ts';
 import { sameFunction } from '../src/rules/equivalence.ts';
 import { findRule } from '../src/rules/index.ts';
 import { ruleHolds, type Rule } from '../src/rules/types.ts';
-import { build, singleLayer, symbols, type RawGrid } from './helpers.ts';
+import { build, nominal, singleLayer, symbols, type RawGrid, type RawPuzzle } from './helpers.ts';
+import { errors, messages, runCheck } from './check-helpers.ts';
+import { runChecks } from '../src/checks/index.ts';
 
 /** Field 3 = field 1 + field 2 per place, rest of 3; places top left, top right, bottom left, bottom right. */
 export const SYMBOL_ROWS: RawGrid = [
@@ -101,5 +103,47 @@ describe('views of symbol values', () => {
     assert.equal(view('marks.count').values[0]?.[1], 4);
     assert.equal(view('marks.sum').values[0]?.[1], 5);
     assert.equal(view('marks.sum').valueOfOption(new Map([['marks', fromDigits([2, 0, 0, 2])]])), 4);
+  });
+});
+
+describe('everyCase', () => {
+  const SHAPES: RawGrid = [['circle', 'square', 'hexagon'], ['square', 'hexagon', 'circle'], ['hexagon', 'circle', 'square']];
+  const symbolPuzzle = (): RawPuzzle => {
+    const marks = [[1, 2, 2, 0], [1, 0, 0, 1], [1, 0, 0, 0], [2, 0, 0, 2]];
+    const options = ['circle', 'square'].flatMap((shape) => marks.map((value) => ({ marks: value, shape })));
+    return {
+      level: 9,
+      anchor: 'grid2x2',
+      features: [symbols('marks', 'grid2x2', 'symbolSum/row', SYMBOL_ROWS), nominal('shape', ['circle', 'square', 'hexagon'], 'latin/column', SHAPES)],
+      hidden: [],
+      question: { row: 0, column: 0 },
+      options,
+      answer: 3,
+    };
+  };
+
+  it('accepts a puzzle whose full rows fix every case the "?" needs', () => {
+    assert.deepEqual(runCheck('everyCase', symbolPuzzle()), []);
+    assert.deepEqual(errors(runChecks(build(symbolPuzzle()), 1)), []);
+  });
+
+  it('asks the full lines to show 1 + 1, 1 + 2 and 2 + 2', () => {
+    const rows: RawGrid = [
+      [[1, 0, 2, 1], [1, 1, 1, 0], [2, 1, 0, 1]],
+      [[0, 2, 1, 1], [2, 1, 2, 0], [2, 0, 0, 1]],
+      [[2, 1, 0, 2], [2, 1, 1, 0], [1, 2, 1, 2]],
+    ];
+    const raw = singleLayer(symbols('marks', 'grid2x2', 'symbolSum/row', rows), [[1, 2, 1, 2], [2, 2, 1, 2], [0, 2, 1, 2], [1, 1, 1, 2]], 0, 9);
+    assert.match(messages(errors(runCheck('everyCase', raw))), /the full rows never show 2 \+ 2/);
+  });
+
+  it('finds a table per place that fits the full rows and leads to another option', () => {
+    const rows: RawGrid = [
+      [[1, 1, 2, 0], [2, 1, 2, 1], [0, 2, 1, 1]],
+      [[1, 0, 2, 1], [0, 2, 0, 1], [1, 2, 2, 2]],
+      [[2, 0, 0, 1], [1, 1, 2, 0], [0, 1, 2, 1]],
+    ];
+    const raw = singleLayer(symbols('marks', 'grid2x2', 'symbolSum/row', rows), [[0, 1, 2, 1], [1, 1, 2, 1], [0, 1, 2, 2], [0, 2, 2, 1]], 0, 9);
+    assert.match(messages(errors(runCheck('everyCase', raw))), /could also be \[1,1,2,1\] \(option B\)/);
   });
 });

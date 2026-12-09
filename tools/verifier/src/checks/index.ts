@@ -14,6 +14,7 @@ import { options } from './options.ts';
 import { questionPosition } from './questionPosition.ts';
 import { realWork } from './realWork.ts';
 import { shortcut } from './shortcut.ts';
+import { everyCase } from './everyCase.ts';
 import type { Puzzle } from '../model.ts';
 import { SearchTooLargeError } from '../solve.ts';
 import { createContext } from './context.ts';
@@ -38,6 +39,7 @@ export const CHECKS: readonly Check[] = [
   history,
   distractors,
   shortcut,
+  everyCase,
 ];
 
 /** Runs every check; a search that grows too large becomes an error of that check. */

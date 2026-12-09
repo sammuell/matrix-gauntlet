@@ -18,6 +18,7 @@ export const CHECK_NAMES = [
   'history',
   'distractors',
   'shortcut',
+  'everyCase',
 ] as const;
 
 export type CheckName = (typeof CHECK_NAMES)[number];
