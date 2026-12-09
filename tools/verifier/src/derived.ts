@@ -10,6 +10,7 @@ import { gridFrom, mapGrid, valueAt, type Grid } from './grid.ts';
 import { layoutOf } from './layouts.ts';
 import { optionValue, type Feature, type Option, type Puzzle } from './model.ts';
 import { DERIVED_VIEW_COST } from './rules/costs.ts';
+import { placesWith, SYMBOL_BASE, toDigits } from './symbols.ts';
 
 export interface View {
   readonly name: string;
@@ -29,6 +30,7 @@ export function viewsOf(puzzle: Puzzle): readonly View[] {
   return [
     ...puzzle.features.map(featureView),
     ...placesets.flatMap(countViews),
+    ...puzzle.features.flatMap(symbolViews),
     ...(placesets.length >= 2 ? [totalView(placesets)] : []),
   ];
 }
@@ -54,10 +56,14 @@ function placeCount(feature: Feature): number {
 }
 
 function derivedView(feature: Feature, suffix: string, max: number, map: (mask: number) => number): View {
+  return viewWithKind(feature, suffix, { type: 'ordinal', min: 0, max }, map);
+}
+
+function viewWithKind(feature: Feature, suffix: string, kind: FeatureKind, map: (value: number) => number): View {
   return {
     name: `${feature.name}.${suffix}`,
     sources: [feature.name],
-    kind: { type: 'ordinal', min: 0, max },
+    kind,
     extraCost: DERIVED_VIEW_COST,
     values: mapGrid(feature.values, map),
     valueOfOption: (option) => map(optionValue(option, feature.name)),
@@ -88,4 +94,20 @@ function totalView(features: readonly Feature[]): View {
     values,
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name)),
   };
+}
+
+/** Symbol values seen as place sets (where each symbol lies, where any lies), as a count and as a sum. */
+function symbolViews(feature: Feature): readonly View[] {
+  if (feature.kind.type !== 'symbols') return [];
+  const layout = feature.kind.layout;
+  const size = layoutOf(layout).size;
+  const places = (accept: (digit: number) => boolean) => (value: number) => placesWith(value, size, accept);
+  const placeset: FeatureKind = { type: 'placeset', layout };
+  return [
+    viewWithKind(feature, 'ones', placeset, places((digit) => digit === 1)),
+    viewWithKind(feature, 'twos', placeset, places((digit) => digit === 2)),
+    viewWithKind(feature, 'occupied', placeset, places((digit) => digit > 0)),
+    derivedView(feature, 'count', size, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
+    derivedView(feature, 'sum', size * (SYMBOL_BASE - 1), (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0)),
+  ];
 }

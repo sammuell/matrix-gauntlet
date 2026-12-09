@@ -4,6 +4,8 @@ import { distance, domainOf, formatValue } from '../src/features.ts';
 import { PuzzleFormatError, loadPuzzle } from '../src/model.ts';
 import { fromDigits, toDigits } from '../src/symbols.ts';
 import { rawValue } from '../src/widget.ts';
+import { fromPlaces } from '../src/bits.ts';
+import { viewsOf, type View } from '../src/derived.ts';
 import { sameFunction } from '../src/rules/equivalence.ts';
 import { findRule } from '../src/rules/index.ts';
 import { ruleHolds, type Rule } from '../src/rules/types.ts';
@@ -77,5 +79,27 @@ describe('rules on symbol values', () => {
 
   it('treats a difference with swapped symbols as the difference in the other order', () => {
     assert.equal(sameFunction(kind, rule('symbolDifference(order=firstMinusSecond,post=swap)/row'), rule('symbolDifference(order=secondMinusFirst)/row')), true);
+  });
+});
+
+describe('views of symbol values', () => {
+  const puzzle = (): ReturnType<typeof build> => build(singleLayer(symbols('marks', 'grid2x2', 'symbolSum/row', SYMBOL_ROWS), [[1, 0, 0, 0]], 0));
+  const view = (name: string): View => {
+    const found = viewsOf(puzzle()).find((candidate) => candidate.name === name);
+    assert.ok(found !== undefined, name);
+    return found;
+  };
+
+  it('offers the places of each symbol and of both as place sets', () => {
+    assert.deepEqual(view('marks.ones').kind, { type: 'placeset', layout: 'grid2x2' });
+    assert.equal(view('marks.ones').values[1]?.[0], fromPlaces([0, 1]));
+    assert.equal(view('marks.twos').values[1]?.[0], fromPlaces([2]));
+    assert.equal(view('marks.occupied').values[1]?.[0], fromPlaces([0, 1, 2]));
+  });
+
+  it('counts the symbols and adds up their values', () => {
+    assert.equal(view('marks.count').values[0]?.[1], 4);
+    assert.equal(view('marks.sum').values[0]?.[1], 5);
+    assert.equal(view('marks.sum').valueOfOption(new Map([['marks', fromDigits([2, 0, 0, 2])]])), 4);
   });
 });
