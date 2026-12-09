@@ -6,6 +6,7 @@ import { basicRules } from './basic.ts';
 import { formatRuleId, parseRuleId, type RuleId } from './id.ts';
 import { progressionRules } from './progression.ts';
 import { setRules } from './sets.ts';
+import { sideRules } from './sides.ts';
 import { symbolRules } from './symbols.ts';
 import type { Rule } from './types.ts';
 
@@ -24,7 +25,7 @@ function buildRules(kind: FeatureKind): readonly Rule[] {
     case 'symbols':
       return [...basicRules(), ...symbolRules(kind.layout)];
     case 'sides':
-      return basicRules();
+      return [...basicRules(), ...sideRules()];
   }
 }
 

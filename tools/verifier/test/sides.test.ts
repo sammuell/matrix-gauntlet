@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { distance, domainOf, formatValue } from '../src/features.ts';
 import { PuzzleFormatError, loadPuzzle } from '../src/model.ts';
 import { rawValue } from '../src/widget.ts';
+import { sameFunction } from '../src/rules/equivalence.ts';
+import { findRule } from '../src/rules/index.ts';
+import { ruleHolds, type Rule } from '../src/rules/types.ts';
 import { build, sides, type RawGrid, type RawPuzzle } from './helpers.ts';
 
 /** Rätsel 2: per colour, field 3 = field 1 + field 2 row by row; the "?" on field 2 of row 1. */
@@ -42,5 +45,39 @@ describe('side as sign', () => {
     const raw = sidesPuzzle();
     const broken = { ...raw, features: [{ ...raw.features[0], kind: { type: 'sides', capacity: 0 } }, raw.features[1]] };
     assert.throws(() => loadPuzzle(broken), (error: unknown) => error instanceof PuzzleFormatError && /capacity/.test(error.message));
+  });
+});
+
+describe('rules on sides', () => {
+  const kind = { type: 'sides', capacity: 3 } as const;
+  const rule = (id: string): Rule => {
+    const found = findRule(kind, id);
+    assert.ok(found !== undefined, id);
+    return found;
+  };
+  const third = (id: string, a: number, b: number): number => {
+    const found = rule(id);
+    assert.ok(found.form === 'line' && found.third !== null);
+    return found.third(a, b);
+  };
+
+  it('adds net counts, so equal elements on different sides cancel', () => {
+    assert.equal(third('sideSum/row', 1, -3), -2);
+    assert.equal(third('sideSum/row', -2, 2), 0);
+  });
+
+  it('holds in both colours of Rätsel 2 and is a level VIII rule that works backwards', () => {
+    const puzzle = build(sidesPuzzle());
+    const sum = rule('sideSum/row');
+    assert.ok(puzzle.features.every((feature) => ruleHolds(sum, feature.values)));
+    assert.equal(sum.level, 8);
+    assert.equal(sum.operation, 'invertible');
+  });
+
+  it('knows the differences in both orders and the sides swapped afterwards', () => {
+    assert.equal(third('sideDifference(order=firstMinusSecond)/row', 1, -2), 3);
+    assert.equal(third('sideDifference(order=secondMinusFirst)/row', 1, -2), -3);
+    assert.equal(third('sideSum(post=swap)/row', 1, 1), -2);
+    assert.equal(sameFunction(kind, rule('sideDifference(order=firstMinusSecond,post=swap)/row'), rule('sideDifference(order=secondMinusFirst)/row')), true);
   });
 });

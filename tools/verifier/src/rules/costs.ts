@@ -67,3 +67,10 @@ export const SYMBOL_RULES = {
   difference: { cost: 4, level: 9 },
   postProcessing: { cost: 2 },
 } as const;
+
+/** Side as sign: elements count plus on one side and minus on the other (level VIII). */
+export const SIDE_RULES = {
+  sum: { cost: 3, level: 8 },
+  difference: { cost: 4, level: 8 },
+  swapSides: { cost: 2 },
+} as const;
