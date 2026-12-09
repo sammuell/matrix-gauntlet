@@ -14,7 +14,10 @@ import { options } from './options.ts';
 import { questionPosition } from './questionPosition.ts';
 import { realWork } from './realWork.ts';
 import { shortcut } from './shortcut.ts';
-import type { Check } from './types.ts';
+import type { Puzzle } from '../model.ts';
+import { SearchTooLargeError } from '../solve.ts';
+import { createContext } from './context.ts';
+import { finding, type Check, type Finding } from './types.ts';
 import { uniqueSolution } from './uniqueSolution.ts';
 
 export type { CheckName } from './types.ts';
@@ -36,3 +39,16 @@ export const CHECKS: readonly Check[] = [
   distractors,
   shortcut,
 ];
+
+/** Runs every check; a search that grows too large becomes an error of that check. */
+export function runChecks(puzzle: Puzzle, margin: number): readonly Finding[] {
+  const context = createContext(puzzle, margin);
+  return CHECKS.flatMap((check) => {
+    try {
+      return check.run(context);
+    } catch (error) {
+      if (error instanceof SearchTooLargeError) return [finding(check.name, 'error', null, error.message)];
+      throw error;
+    }
+  });
+}
