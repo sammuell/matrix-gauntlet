@@ -9,7 +9,9 @@ export type FeatureKind =
   | { readonly type: 'ordinal'; readonly min: number; readonly max: number }
   | { readonly type: 'cyclic'; readonly size: number }
   | { readonly type: 'placeset'; readonly layout: LayoutName }
-  | { readonly type: 'symbols'; readonly layout: LayoutName };
+  | { readonly type: 'symbols'; readonly layout: LayoutName }
+  /** Side as sign: elements on the plus side minus those on the minus side, at most capacity per side. */
+  | { readonly type: 'sides'; readonly capacity: number };
 
 export function domainOf(kind: FeatureKind): readonly number[] {
   switch (kind.type) {
@@ -23,6 +25,8 @@ export function domainOf(kind: FeatureKind): readonly number[] {
       return range(0, 2 ** layoutOf(kind.layout).size - 1);
     case 'symbols':
       return range(0, symbolDomainSize(layoutOf(kind.layout).size) - 1);
+    case 'sides':
+      return range(-kind.capacity, kind.capacity);
   }
 }
 
@@ -38,6 +42,7 @@ export function distance(kind: FeatureKind, a: number, b: number): number {
     case 'nominal':
       return a === b ? 0 : 1;
     case 'ordinal':
+    case 'sides':
       return Math.abs(a - b);
     case 'cyclic':
       return cyclicDistance(kind.size, a, b);
@@ -69,6 +74,8 @@ export function formatValue(kind: FeatureKind, value: number): string {
       return `{${toPlaces(value).join(',')}}`;
     case 'symbols':
       return `[${toDigits(value, layoutOf(kind.layout).size).join(',')}]`;
+    case 'sides':
+      return value > 0 ? `+${value}` : String(value);
     case 'ordinal':
     case 'cyclic':
       return String(value);
@@ -84,6 +91,8 @@ export function describeDomain(kind: FeatureKind): string {
       return `places 0–${layoutOf(kind.layout).size - 1}`;
     case 'symbols':
       return `0, 1 or 2 on each of ${layoutOf(kind.layout).size} places`;
+    case 'sides':
+      return `-${kind.capacity}–+${kind.capacity}`;
     case 'ordinal':
       return `${kind.min}–${kind.max}`;
     case 'cyclic':

@@ -23,6 +23,8 @@ function buildRules(kind: FeatureKind): readonly Rule[] {
       return [...basicRules(), ...setRules(kind.layout)];
     case 'symbols':
       return [...basicRules(), ...symbolRules(kind.layout)];
+    case 'sides':
+      return basicRules();
   }
 }
 

@@ -9,7 +9,8 @@ export type RawKind =
   | { readonly type: 'ordinal'; readonly min: number; readonly max: number }
   | { readonly type: 'cyclic'; readonly size: number }
   | { readonly type: 'placeset'; readonly layout: string }
-  | { readonly type: 'symbols'; readonly layout: string };
+  | { readonly type: 'symbols'; readonly layout: string }
+  | { readonly type: 'sides'; readonly capacity: number };
 
 export interface RawFeature {
   readonly name: string;
@@ -69,4 +70,9 @@ export function build(raw: RawPuzzle): Puzzle {
 /** Symbol values per place: 0 empty, 1 and 2 the two symbols; one list entry per place of the layout. */
 export function symbols(name: string, layout: string, rule: string, values: RawGrid): RawFeature {
   return { name, kind: { type: 'symbols', layout }, role: 'layer', rule, values };
+}
+
+/** Side as sign: the net count per field, elements on the plus side minus elements on the minus side. */
+export function sides(name: string, capacity: number, rule: string, values: RawGrid): RawFeature {
+  return { name, kind: { type: 'sides', capacity }, role: 'layer', rule, values };
 }

@@ -40,6 +40,7 @@ export function rawValue(kind: FeatureKind, value: number): WidgetValue {
       return toDigits(value, layoutOf(kind.layout).size);
     case 'ordinal':
     case 'cyclic':
+    case 'sides':
       return value;
   }
 }

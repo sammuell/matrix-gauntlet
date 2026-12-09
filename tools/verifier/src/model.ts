@@ -180,8 +180,10 @@ function readKind(value: unknown, path: string, problems: ProblemList): FeatureK
     case 'placeset':
     case 'symbols':
       return readLayoutKind(object['type'], object, path, problems);
+    case 'sides':
+      return readSidesKind(object, path, problems);
     default:
-      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic", "placeset" or "symbols"');
+      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic", "placeset", "symbols" or "sides"');
       return undefined;
   }
 }
@@ -204,6 +206,16 @@ function readCyclicKind(object: JsonObject, path: string, problems: ProblemList)
   return size === undefined ? undefined : { type: 'cyclic', size };
 }
 
+function readSidesKind(object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
+  const capacity = readInteger(object['capacity'], `${path}.capacity`, problems);
+  if (capacity === undefined) return undefined;
+  if (capacity < 1) {
+    problems.add(`${path}.capacity`, 'expected a capacity of at least 1 element per side');
+    return undefined;
+  }
+  return { type: 'sides', capacity };
+}
+
 function readLayoutKind(type: 'placeset' | 'symbols', object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
   const layout = object['layout'];
   if (isLayoutName(layout)) return { type, layout };
@@ -222,6 +234,7 @@ export function readValue(value: unknown, kind: FeatureKind, path: string, probl
       return readSymbols(value, layoutOf(kind.layout).size, path, problems);
     case 'ordinal':
     case 'cyclic':
+    case 'sides':
       return readInteger(value, path, problems);
   }
 }
