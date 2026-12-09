@@ -92,6 +92,7 @@ Stil: dünne schwarze Linien, weiße oder graue Füllungen, kleine Elemente, kei
 - Drehung oder Spiegelung von Feld zu Feld (z. B. 90° im Uhrzeigersinn, oben-unten); Spiegelung ist leicht mit Drehung zu verwechseln
 - Umkehr (NICHT) von Feld zu Feld, in zwei Formen: Farbumkehr (schwarz ↔ weiß, Grau kommt dabei nicht vor) oder Platz-Komplement (belegt ↔ leer). Platz-Komplement auf Stufe 2 nur, wenn alle Plätze sichtbar sind (z. B. 2x2- oder 3x3-Raster als Anker), sonst erst ab Stufe 3
 - Progression: konstanter Schritt von Feld zu Feld auf einer geordneten Skala (Anzahl, Größe, gefüllte Sektoren, Eckenzahl der Form, Position entlang der Plätze mit Umlauf). Schritt −3, −2, −1, +1, +2 oder +3, in allen Zeilen gleich; der Startwert darf pro Zeile wechseln. Bei ±2 und ±3 kommen die Zwischenstufen nie vor. Bei Position mit Umlauf ist ein Schritt, der dem halben Umlauf entspricht (z. B. 4 von 8 Plätzen), nicht erlaubt, weil Vorwärts- und Rückwärtsrichtung dann nicht zu unterscheiden sind.
+- Progression mit veränderlicher Schrittweite: Die Schrittweite ändert sich selbst um einen festen Betrag, entweder von Spalte zu Spalte bzw. Zeile zu Zeile (z. B. −1 / 0 / +1: Spalte 1 läuft rückwärts, Spalte 2 bleibt stehen, Spalte 3 läuft vorwärts) oder innerhalb der Zeile von Schritt zu Schritt (z. B. erst +1, dann +2, in allen Zeilen gleich). Am besten auf Positionen mit Umlauf (Ring, Ecken, Rasterumlauf), weil dort kein Rand im Weg ist und auch mehrere Umrundungen möglich sind. Auf begrenzten Skalen nur, wenn alle Werte innerhalb der Skala bleiben. Kein Schritt von einem halben Umlauf, Schritte höchstens ±3. Auf dem Umlauf sind Schritte nur modulo der Platzzahl zu unterscheiden (auf 8 Plätzen sieht +7 aus wie −1), deshalb 8 Plätze und kleine Schritte bevorzugen.
 - Arithmetik mit Anzahlen: A + B = C, |A − B| = C, konstante Summe pro Zeile
 - Arithmetik mit Stufen (RAVEN): Größe oder gefüllte Sektoren wie Zahlen behandeln, Größenstufen ab 1 gezählt, Sektoren als Zahl der gefüllten Stücke. Feld 3 = Feld 1 + Feld 2 oder Feld 1 − Feld 2. Nicht mit dem Formtyp, und nur, wenn die Skala genug Stufen hat
 
@@ -160,9 +161,9 @@ Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln v
 2. Eine Ebene, schwerere Grundregel: Latin (jede Variante einmal), Drehung, Spiegelung oder Umkehr (Farbumkehr oder Platz-Komplement)
 3. Zwei getrennte Ebenen mit Grundregeln, beide in derselben Richtung
 4. Zwei Ebenen mit Richtungstrennung (zeilen- vs. spaltenweise) oder ein Merkmals-Bündel mit zwei nicht-konstanten Regeln
-5. Zwei Ebenen, eine davon mit einfacher Mengenoperation (ODER, UND), Arithmetik mit Anzahlen oder Progression ±2
+5. Zwei Ebenen, eine davon mit einfacher Mengenoperation (ODER, UND), Arithmetik mit Anzahlen, Progression ±2 oder Progression mit Schrittweite, die sich pro Spalte bzw. Zeile ändert
 6. Zwei Ebenen mit XOR, Differenz, Überlagerung mit Farbe, Arithmetik mit Stufen, Progression ±3 oder Verschachtelung Außen/Innen; optional Rauschen oder ein verdecktes Feld
-7. Erste verpackte Regel: überlagerte Ebenen mit Deckung, Operation + Nachbearbeitung oder NOR; optional Rauschen oder ein verdecktes Feld
+7. Erste verpackte Regel: überlagerte Ebenen mit Deckung, Operation + Nachbearbeitung, NOR oder Progression mit Schrittweite, die sich innerhalb der Zeile ändert; optional Rauschen oder ein verdecktes Feld
 8. Schwerere verpackte Regel: verschiedene Operationen pro Elementart, Seite als Vorzeichen oder XNOR; optional bis zu zwei verdeckte Felder, Rauschen auch zusätzlich
 9. Rechnen mit Symbolwerten, Bestandsliste, Verdecken oder Regeln über die ganze Matrix; optional bis zu zwei verdeckte Felder
 10. Drei Ebenen (8 Optionen), mindestens eine davon verpackt; Rauschen und verdeckte Felder möglich
@@ -173,7 +174,7 @@ Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln v
 
 ## Antwortoptionen
 
-Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfehler pro Ebene: falsche Operation (XOR statt UND, ODER statt XOR, NAND statt NOR), Differenz in falscher Richtung (Feld 2 minus Feld 1), Nachbearbeitung oder Umkehr vergessen (ODER statt NOR, XOR statt XNOR), Vorzeichen vertauscht, falsche Drehrichtung, falsche Latin-Variante, falsch gezählt, falsche Schrittweite (±1 statt ±2, ±2 statt ±3), Progression eine Stufe zu weit oder in die falsche Richtung, Arithmetik mit vertauschtem Vorzeichen auf der Skala; bei überlagerten Ebenen zusätzlich eine Ebene vergessen oder die Deckung nicht berücksichtigt; bei verdeckten Feldern zusätzlich die Lösung einer Alternativregel, die nur zur vollständig sichtbaren Zeile passt und an der teilweise sichtbaren scheitert.
+Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfehler pro Ebene: falsche Operation (XOR statt UND, ODER statt XOR, NAND statt NOR), Differenz in falscher Richtung (Feld 2 minus Feld 1), Nachbearbeitung oder Umkehr vergessen (ODER statt NOR, XOR statt XNOR), Vorzeichen vertauscht, falsche Drehrichtung, falsche Latin-Variante, falsch gezählt, falsche Schrittweite (±1 statt ±2, ±2 statt ±3), Progression eine Stufe zu weit oder in die falsche Richtung, bei veränderlicher Schrittweite konstanter Schritt statt wachsendem bzw. schrumpfendem oder "konstant" wegen des Schritts 0, Arithmetik mit vertauschtem Vorzeichen auf der Skala; bei überlagerten Ebenen zusätzlich eine Ebene vergessen oder die Deckung nicht berücksichtigt; bei verdeckten Feldern zusätzlich die Lösung einer Alternativregel, die nur zur vollständig sichtbaren Zeile passt und an der teilweise sichtbaren scheitert.
 
 - **1 Ebene:** 6 Optionen = Lösung + 5 verschiedene plausible Fehler dieser Ebene.
 - **2 Ebenen:** 6 Optionen = vollständiges 2 × 3: eine Ebene mit (richtig, Fehler), die andere mit (richtig, Fehler 1, Fehler 2). Alle 6 Kombinationen kommen vor.
@@ -195,7 +196,7 @@ Das Rätsel im Platz-Modell als Python-Daten anlegen (Plätze, Werte pro Feld, e
 - **Keine Mehrheit:** Für jedes Merkmal kommt der Wert der Lösung nicht häufiger vor als der häufigste falsche Wert.
 - **Kein Mittelpunkt:** Die Lösung hat nicht als einzige die kleinste Summe der Merkmalsabstände zu allen anderen Optionen.
 - **Eindeutige Zerlegung:** Bei überlagerten Ebenen lässt sich jedes Feld und jede Option nur auf eine Weise in die Ebenen zerlegen. Sonst gibt es mehrere gültige Lösungen.
-- **Schrittweite und Richtung:** Bei Progression ergibt keine andere Schrittweite (±1/±2/±3) und keine andere Richtung dieselben vollständigen Zeilen.
+- **Schrittweite und Richtung:** Bei Progression ergibt keine andere Schrittweite (±1/±2/±3) und keine andere Richtung dieselben vollständigen Zeilen. Bei veränderlicher Schrittweite ergibt keine konstante Progression dieselben sichtbaren Felder; auf dem Umlauf werden Schritte dabei modulo der Platzzahl verglichen.
 - **Skalen-Grenzen:** Alle Werte in Feldern und Optionen liegen innerhalb der Skala.
 - **Rauschen ohne Muster:** Das Rauschmerkmal bildet in keiner Zeile, Spalte oder Diagonale zufällig eine Regel (konstant, Latin, Progression). Sonst neu ziehen.
 - **Rauschen verrät nichts:** Die richtige Option ist bei keinem Rauschmaß (z. B. Zahl verschiedener Winkel im Feld) die einzige mit dem kleinsten oder größten Wert.
