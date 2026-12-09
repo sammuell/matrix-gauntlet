@@ -1,0 +1,18 @@
+{
+  "name": "matrix-gauntlet-shapes",
+  "private": true,
+  "description": "Compiles the outline module of the matrix-gauntlet skill from TypeScript to JavaScript.",
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "compile": "esbuild src/shapes.ts --outfile=../../.claude/skills/matrix-gauntlet/shapes.js --minify-whitespace --minify-syntax --target=es2020 --log-level=warning \"--banner:js=// Generated from tools/shapes/src/shapes.ts by pnpm build. Do not edit by hand.\"",
+    "test": "node test/check.js",
+    "preview": "node scripts/preview.js",
+    "build": "pnpm typecheck && pnpm compile && pnpm test && pnpm preview"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

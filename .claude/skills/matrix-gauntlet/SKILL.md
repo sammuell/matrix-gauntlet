@@ -39,10 +39,9 @@ Jeder Aufruf ist ein Lauf durch die 10 Stufen. Es gibt nur diesen Modus.
 
 > ❌ **Leider falsch.** Die richtige Antwort ist **F**.
 >
-> * Platztausch: Von Feld 1 zu Feld 2 tauschen M und R, von Feld 2 zu Feld 3 die beiden äußeren Plätze L und R. Aus Dreieck–Quadrat–Kreis wird also Kreis–Quadrat–Dreieck.
-> * Bedingte Farbe: Nur die Formen, die den Platz wechseln, kehren die Farbe um. Das schwarze Dreieck und der schwarze Kreis werden weiß, das weiße Quadrat bleibt weiß. Alle drei Formen sind also weiß.
-> * Punkte: Diesmal zählen die Punkte die weißen Formen, nicht die schwarzen. Das sieht man z. B. in Zeile 1, Feld 1: zwei weiße Formen, zwei Punkte. Die Lösung hat also 3 Punkte.
-> * D hat die richtige Reihenfolge und die richtigen Farben, aber 0 Punkte. Du hast die schwarzen Formen gezählt. Den Tausch hast du richtig gemacht.
+> * Punkte (XOR, zeilenweise): Im rechten Feld bleiben nur die Punkte, die genau eines der beiden anderen Felder hat. In Zeile 3 hat Feld 1 Punkte oben links und unten rechts, Feld 2 oben links und oben rechts. Oben links verschwindet, es bleiben oben rechts und unten rechts.
+> * Form in der Mitte (Progression +2, spaltenweise): Die Zahl der Ecken steigt von oben nach unten um 2. In Spalte 3 geht es vom Dreieck über das Fünfeck zum Siebeneck.
+> * D hat die richtigen Punkte, aber ein Sechseck. Du hast die Form zeilenweise gelesen und dort einen Schritt von +1 gesehen. Die Punkte hast du richtig gelöst.
 >
 > Ein Leben verloren.
 >
@@ -65,33 +64,63 @@ Sonderfälle:
 Jedes Rätsel wird so gebaut, wie klassische figurale Matrizen aufgebaut sind:
 
 - **Anker** (optional): ein gleichbleibendes Element in jedem Feld, z. B. senkrechte oder waagrechte Linie, Kreis, Quadrat, 2x2-Raster, Strahlenzentrum. Es kann auch nur der Rahmen des Feldes sein.
-- **Verschachtelung Außen/Innen** (optional): eine große Außenform und darin eine kleine Form oder ein 2x2-Raster kleiner Formen. Anders als der Anker ist die Außenform eine eigene Ebene mit eigener Regel (z. B. Außenform: jede Form einmal pro Zeile; innen: Anzahl +1). Die Außenform bleibt weiß und groß (obere Hälfte der Größenskala), das Innere klein, damit beides sichtbar bleibt.
+- **Verschachtelung Außen/Innen** (optional): eine große Außenform und darin eine kleine Form oder ein 2x2-Raster kleiner Formen. Anders als der Anker ist die Außenform eine eigene Ebene mit eigener Regel (z. B. Außenform: jede Form einmal pro Zeile; innen: Anzahl +1). Die Außenform bleibt weiß; Größen siehe "Maße".
 - **Plätze**: wenige feste Positionen relativ zum Anker bzw. Rahmen, z. B. 4 Ecken, 4 Kantenmitten, 6 Plätze links und rechts einer Linie (oben, Mitte, unten), 8 Strahlrichtungen, Teilstücke eines Rasters, Stapel links und rechts, Punktreihen oben, Mitte, unten, 2x2- oder 3x3-Raster (4 bzw. 9 Plätze), 4 Ecken plus Mitte (5 Plätze).
-- **Werte pro Platz**: leer, Punkt, Linienstück, Kreis, Tropfen, Linse, Dreieck, Quadrat, Fünfeck, Sechseck, Siebeneck, Achteck; Füllung schwarz, weiß oder grau. Braucht eine Regel mehr Stufen, gibt es geordnete Skalen (siehe unten).
-- **Merkmale einer Form**: Typ, Größe, Füllung, Drehung; dazu pro Ebene Anzahl und Position. Eine Ebene kann wie bei RAVEN mehrere dieser Merkmale mit je eigener Regel tragen (Merkmals-Bündel, z. B. Anzahl +1, Typ jede Variante einmal, Grau konstant). Konstante Merkmale zählen dabei nicht als Ebene; jedes nicht-konstante Merkmal zählt für die Antwortoptionen wie eine Ebene. Insgesamt höchstens 3 nicht-konstante Merkmale bzw. Ebenen.
+- **Werte pro Platz**: leer, Punkt, Linienstück, Kreis, Tropfen, Linse, Dreieck, Quadrat, Fünfeck, Sechseck, Siebeneck, Achteck; Füllung schwarz, weiß oder grau (keine Füllmuster, weil sie mit der Schraffur verdeckter Felder verwechselt werden können); Linienart durchgezogen, lang gestrichelt, kurz gestrichelt, Strich-Punkt, gepunktet, wellig oder Zickzack. Braucht eine Regel mehr Stufen, gibt es geordnete Skalen (siehe unten).
+- **Merkmale einer Form**: Typ, Größe, Füllung, Linienart, Strichstärke, Drehung; dazu pro Ebene Anzahl und Position. Eine Ebene kann wie bei RAVEN mehrere dieser Merkmale mit je eigener Regel tragen (Merkmals-Bündel, z. B. Anzahl +1, Typ jede Variante einmal, Grau konstant). Konstante Merkmale zählen dabei nicht als Ebene; jedes nicht-konstante Merkmal zählt für die Antwortoptionen wie eine Ebene. Insgesamt höchstens 3 nicht-konstante Merkmale bzw. Ebenen.
 - **Ebenen**: Jedes Feld besteht aus 1–3 unabhängigen Ebenen. Jede Ebene hat genau eine Regel und eine eigene Richtung (zeilen- oder spaltenweise). Ebenen können getrennt oder überlagert sein:
   - **Getrennt**: Die Ebenen liegen in verschiedenen Bereichen oder bestehen aus verschiedenen Elementarten. Zerlegung nach Bereich (oberhalb/unterhalb, links/rechts der Linie), Elementart (Strahlen vs. Punkte), Farbe (schwarz vs. weiß) oder Merkmal (Richtung vs. Öffnungswinkel).
   - **Überlagert**: Die Ebenen nutzen dieselben Plätze, und das Feld ist ihre Vereinigung. Fallen dabei gleiche Elemente zusammen, ist das als Tarnung erwünscht, weil die Ebenen dann schwerer zu trennen sind.
 - **Richtung**: Zeilenweise läuft eine Regel von links nach rechts (Feld 1–3 = linkes, mittleres, rechtes Feld einer Zeile), spaltenweise von oben nach unten (Feld 1–3 = oberes, mittleres, unteres Feld einer Spalte). Jede Regel des Baukastens geht in beiden Richtungen. Steht im Folgenden "Zeile", ist bei einer spaltenweisen Ebene "Spalte" gemeint. Die Richtung wird in jedem Rätsel neu und unabhängig von früheren Rätseln gewählt, zeilen- und spaltenweise je mit 50 %. Schreibt die Stufe gleiche oder getrennte Richtungen vor, wird nur die erste Ebene so gewählt.
 - **Position des Fragezeichens**: Auf Stufe I–III fehlt immer das Feld rechts unten. Ab Stufe IV wird die Position in jedem Rätsel neu und unabhängig von früheren Rätseln gewählt, gleich verteilt auf die erlaubten Felder. Ein Feld ist erlaubt, wenn es für jede Ebene zulässig ist:
-  - Regeln ohne Operation (konstant, Latin, Progression, Drehung, Spiegelung, Umkehr, konstante Summe, Bestandsliste, Regeln über die ganze Matrix): jedes Feld.
+  - Regeln ohne Operation (konstant, Latin, Progression, Drehung, Spiegelung, Umkehr, konstante Summe, Bestandsliste, Regeln über die ganze Matrix, Auf- und Abbau, Spirale, Bewegung, Vorder- und Hintergrund, Kopplung, versteckte Merkmale): jedes Feld.
   - Regeln, die Feld 3 aus Feld 1 und 2 berechnen (Mengenoperationen, Arithmetik, Rechnen mit Symbolwerten, Seite als Vorzeichen): auf Stufe IV–VI nur Feld 3 einer Zeile bzw. Spalte der Ebene, in jeder der drei. Ab Stufe VII auch Feld 1 oder 2 (Umkehraufgabe), aber nur bei umkehrbaren Operationen: XOR, XNOR, Überlagerung mit Farbe, A + B = C, Arithmetik mit Stufen, Rechnen mit Symbolwerten, Seite als Vorzeichen, Operation + Nachbearbeitung nur, wenn beide Teile umkehrbar sind. Nie bei ODER, UND, NOR, Differenz und |A − B| = C, weil Feld 1 oder 2 dort nicht eindeutig folgt.
 
-Stil: dünne schwarze Linien, weiße oder graue Füllungen, kleine Elemente, keine Dekoration außer bewusst eingesetztem Rauschen (siehe unten). Größen und Winkel nur als klar unterscheidbare Stufen (z. B. schmal/mittel/weit).
+Stil: schwarze, meist dünne Linien, weiße oder graue Füllungen, kleine Elemente, keine Dekoration außer bewusst eingesetztem Rauschen (siehe unten). Größen und Winkel nur als klar unterscheidbare Stufen (z. B. schmal/mittel/weit).
 
 **Geordnete Skalen** (für Progression und Arithmetik):
-- Größe: bis zu 6 Stufen in gleichen Schritten (RAVEN: 0,4–0,9 der Platzgröße).
+- Größe: bis zu 6 Stufen in gleichen Schritten (siehe "Maße").
 - Sektoren-Füllung: Jede geschlossene Form (Kreis, Tropfen, Linse, Vieleck) kann vom Mittelpunkt aus durch dünne Linien in k Stücke mit gleichem Winkel geteilt werden, k = 2–8 und unabhängig von der Eckenzahl (z. B. ein Fünfeck in 6 Stücke, ein Tropfen in 2 Hälften). Davon sind 0–k schwarz. Geordnete Skala ist die Zahl der gefüllten Stücke (0–k; mit k = 8 trägt sie auch ±3). Weitere Merkmale, die jeweils eine Regel tragen oder Rauschen sein können: die Teilung k, die Lage der Füllung bzw. das Startstück (Drehung) und das Muster (zusammenhängender Bogen oder verteilt, z. B. abwechselnd; bei 2 Hälften links/rechts als Spiegelung). Jedes dieser Merkmale mit Regel zählt als eigenes Merkmal bzw. eigene Ebene; als Rauschen ist es das einzige Rauschmerkmal des Rätsels. Nie mehr gefüllte Stücke als die Teilung hat.
-- Grau ist keine geordnete Skala: Füllfarben nur weiß, grau und schwarz als drei Werte ohne Rangfolge, für Konstant, Latin, Überlagerung mit Farbe oder Kopplungen, nie für Progression oder Arithmetik. Feinere Grauabstufungen sind am Bildschirm kaum sicher zu unterscheiden.
+- Grau ist keine geordnete Skala: Füllfarben nur weiß, grau und schwarz als drei Werte ohne Rangfolge, für Konstant, Latin, Überlagerung mit Farbe oder Kopplungen, nie für Progression oder Arithmetik. Feinere Grauabstufungen sind am Bildschirm kaum sicher zu unterscheiden. Dasselbe gilt für die Linienart: Werte ohne Rangfolge.
+- Linienarten nach Stufe: Stufe I–II nur durchgezogen; ab Stufe III auch lang gestrichelt und gepunktet; ab Stufe V auch kurz gestrichelt und Strich-Punkt; ab Stufe VII auch wellig und Zickzack. Aus den erlaubten Linienarten wird zufällig und gleich verteilt gewählt. Trägt die Linienart keine Regel, ist sie konstant.
+- Linienart und Zählen: Was gezählt wird (Striche bei Auf- und Abbau und Spirale, Ecken, Schnittpunkte, eingeschlossene Flächen, freie Linienenden), ist immer durchgezogen. Gestrichelt und gepunktet täuschen Lücken und Enden vor, wellig und Zickzack zusätzliche Ecken und Schnittpunkte. Linienart trägt dann nur ein anderes Element im Feld.
+- Strichstärke: 3 Stufen (dünn, mittel, dick), nur für konstant, Latin und Progression ±1. Feinere Abstufungen sind am Bildschirm kaum sicher zu unterscheiden.
 - Anzahl: 1–9 je nach Platzzahl.
-- Eckenzahl der Form: 9 Stufen, nur geschlossene Formen: Kreis (0), Tropfen (1 Spitze), Linse (2 Spitzen), Dreieck (3) bis Achteck (8). Gezählt werden Ecken, nicht Kanten, weil gebogene Kanten sonst mehrdeutig sind. Offene Formen (Strich, L, Winkel) gehören nicht auf diese Skala. Sieben- und Achtecke nur groß genug zeichnen (z. B. als Außenform oder mit Radius ab ca. 14 px), damit sie sich vom Sechseck bzw. Kreis unterscheiden lassen. Tropfen und Linse mit deutlich spitzen Ecken zeichnen; der Tropfen hat eine sichtbare Ausrichtung und zählt deshalb bei Drehung (Regel oder Rauschen) als drehbare Form.
-- Eine Progression mit Schritt ±2 über drei Felder braucht mindestens 5 Stufen, mit Schritt ±3 mindestens 7 (z. B. Eckenzahl 0–8, Anzahl, Position entlang der Plätze mit Umlauf). Größe hat höchstens 6 Stufen und trägt deshalb kein ±3. Ohne Bedarf bei 3 Größen bleiben.
+- Eckenzahl der Form: 9 Stufen, nur geschlossene Formen: Kreis (0), Tropfen (1 Spitze), Linse (2 Spitzen), Dreieck (3) bis Achteck (8). Gezählt werden Ecken, nicht Kanten, weil gebogene Kanten sonst mehrdeutig sind. Offene Formen (Strich, L, Winkel) gehören nicht auf diese Skala. Sieben- und Achtecke nur ab ihrem Mindestradius (siehe "Maße"). Tropfen und Linse mit deutlich spitzen Ecken zeichnen; der Tropfen hat eine sichtbare Ausrichtung und zählt deshalb bei Drehung (Regel oder Rauschen) als drehbare Form.
+- Eine Progression mit Schritt ±2 über drei Felder braucht mindestens 5 Stufen, mit Schritt ±3 mindestens 7 (z. B. Eckenzahl 0–8, Anzahl, Position entlang der Plätze mit Umlauf). Größe hat höchstens 6 Stufen und trägt deshalb kein ±3.
+
+## Maße
+
+Alle Größen leiten sich aus wenigen Grundwerten ab. Pixel meinen immer die gezeichnete Form, im Raster und in den Optionen gleich.
+
+**Grundwerte**
+- Zelle: 100 px, davon 5 px Rand auf jeder Seite; es bleibt eine Nutzfläche von 90 px. Rahmen 2,5 px.
+- Platzgröße P = Nutzfläche ÷ Plätze pro Reihe: ein Platz in der Mitte 90 px; 4 Ecken, 4 Kantenmitten oder 2×2-Raster 45 px; 3×3-Raster und Punktreihen 30 px. Bei anderen Anordnungen ist P der Abstand benachbarter Plätze. Das Innere einer Verschachtelung ist ein Platz mit P = Radius der Außenform.
+- Strichstärke: dünn, mittel, dick; die Werte legt [shapes.js](shapes.js) fest.
+- Feste Größen: Raster und Optionen in fester Pixelgröße und im selben Maßstab zeichnen, nie skalieren, damit alle Grenzen überall gelten. Das Raster ist damit 300 px breit.
+
+**Größe einer Form**
+- Größenstufen: bis zu 6 Stufen in gleichen Schritten von 0,4 bis 0,9 der Platzgröße (RAVEN); ohne Bedarf 3 Stufen (0,4, 0,65, 0,9). Radius = Stufe × P / 2. Der Radius ist der des Umkreises, auf dem alle Ecken liegen. Formen sind nach ihrem Umriss zentriert und ragen gedreht leicht in den Rand.
+- Verschachtelung: Außenform in der oberen Hälfte der Größenskala, das Innere klein, damit beides sichtbar bleibt. Das Innere sitzt auf dem Mittelpunkt des Umkreises der Außenform (`circumcenter()`, siehe "Darstellung"), nicht auf der Zellmitte. Als Außenform nur Kreis, Quadrat und Fünf- bis Achteck: Um den Mittelpunkt bleibt dort mindestens 0,7 r frei. Dreieck und Linse (0,5 r) und Tropfen (0,56 r) sind innen zu schmal, das Innere (bis 0,45 r) stieße an die Kontur. Trägt die Außenform eine Regel über die Eckenzahl, bleiben damit die Werte 0 und 4–8.
+
+**Mindestradius** (gezeichneter Radius; kleinere Formen nur durchgezogen und nicht dick)
+
+| Was | dünn, mittel | dick |
+|---|---|---|
+| Form durchgezogen | – | 16 px |
+| lang gestrichelt, kurz gestrichelt, Strich-Punkt, gepunktet | 16 px | 26 px |
+| wellig, Zickzack | 26 px | 26 px |
+| Sieben- und Achteck (sonst nicht vom Sechseck bzw. Kreis zu unterscheiden) | 20 px | 20 px |
+| Sektoren-Füllung | 20 px | 20 px |
+| Spirale (dazu Striche ab 8 px Länge, 3 px freie Lücke zwischen den Windungen) | 35 px | – |
+
+- Verwechslung: Linienarten außer durchgezogen dürfen Formen schwerer erkennbar machen; das ist gewollt. Unterscheiden sich aber Lösung und eine Fehloption nur in der Form, zeigen die beiden nicht Kreis und Vieleck ab 6 Ecken oder zwei Vielecke ab 6 Ecken mit benachbarter Eckenzahl, wenn die Linienart nicht durchgezogen ist oder der Radius unter 26 px liegt.
 
 ## Regelbaukasten (pro Ebene genau eine Regel)
 
 **Grundregeln**
 - Konstant: ein Merkmal bleibt innerhalb der Zeile bzw. Spalte gleich und darf von Zeile zu Zeile bzw. Spalte zu Spalte wechseln
-- Jede Variante einmal pro Zeile oder pro Spalte (Latin), optional in beiden. Variante: zwei Werte plus "leer" verteilen sich (RAVEN: Distribute Two)
+- Jede Variante einmal pro Zeile oder pro Spalte (Latin), optional in beiden. Jede Zeile enthält dieselben drei Werte; wichtig bei Merkmalen mit mehr als drei Werten (Linienart, Eckenzahl), damit nicht jeder in der Zeile fehlende Wert passt. Variante: zwei Werte plus "leer" verteilen sich (RAVEN: Distribute Two)
 - Feld konstant pro Spalte (bzw. Zeile), zur Richtungstrennung zwischen Ebenen
 - Drehung oder Spiegelung von Feld zu Feld (z. B. 90° im Uhrzeigersinn, oben-unten); Spiegelung ist leicht mit Drehung zu verwechseln
 - Umkehr (NICHT) von Feld zu Feld, in zwei Formen: Farbumkehr (schwarz ↔ weiß, Grau kommt dabei nicht vor) oder Platz-Komplement (belegt ↔ leer). Platz-Komplement auf Stufe 2 nur, wenn alle Plätze sichtbar sind (z. B. 2x2- oder 3x3-Raster als Anker), sonst erst ab Stufe 3
@@ -120,13 +149,25 @@ Stil: dünne schwarze Linien, weiße oder graue Füllungen, kleine Elemente, kei
 - Drehung entlang der Diagonalen statt der Zeilen oder Spalten
 - Verdecken: ein Element verschwindet, wenn es auf einem anderen landet
 
-**Zur Abwechslung, sparsam ab Stufe 7** (in klassischen Matrizentests selten, aber gute Übung)
-- Bewegung: Elemente wandern auf Ring oder Ecken, auch mit verschiedenen Geschwindigkeiten oder Richtungen
-- Platztausch: zwei Elemente tauschen die Plätze, optional kehren dabei nur die getauschten ihre Farbe um
-- Versteckte Merkmale zählen: Schnittpunkte, eingeschlossene Flächen
-- Ebenen bei überlappenden Formen: welche vorne liegt
-- Schrittweiser Auf- oder Abbau einer Figur
-- Regeln über die ganze Matrix: alle 9 Felder verschieden, Folge in Leserichtung oder Schlangenlinie
+**Weitere Regeltypen** (Stufe jeweils in Klammern, siehe "Schwierigkeit")
+- Schrittweiser Auf- oder Abbau: Eine Figur entsteht oder verschwindet Strich für Strich in fester Reihenfolge; geordnete Skala ist die Zahl der Striche.
+  - Innerhalb einer Figur: höchstens bis zur Eckenzahl (beim Dreieck bis 3 Striche), Schritt ±1 (Stufe I).
+  - Spirale mit einem Ende: Die Striche setzen sich über die Eckenzahl hinaus als Spirale in der Form des Vielecks fort; ein Ende wächst oder schrumpft (Stufe IV mit Schritt ±1, ab Stufe V auch ±2).
+  - Spirale mit zwei Enden: Die Spirale ist eine feste Folge von Strichen, und jedes Feld zeigt ein zusammenhängendes Stück davon. Inneres und äußeres Ende tragen je eine eigene Progression und zählen für die Antwortoptionen als zwei Merkmale (Stufe VI).
+  - Nur Vielecke: innerhalb einer Figur Dreieck bis Achteck, als Spirale Dreieck bis Sechseck. Kreis, Tropfen und Linse nicht, weil sich gebogene Kanten nicht in zählbare Striche teilen lassen.
+  - Erkennbarkeit: Jeder Strich und jede Windung muss klar erkennbar und zählbar sein (Mindestmaße siehe "Maße"). Höchstens 2 Windungen, Schritt höchstens ±2 pro Ende, immer in dünner Strichstärke. Lage und Drehung der Spirale bleiben in allen Feldern gleich.
+- Vorder- und Hintergrund: Zwei oder drei Formen überlappen sich. Welche Form vorne liegt, ist ein Merkmal und trägt konstant, Latin oder einen zyklischen Wechsel. Alle Formen weiß gefüllt, damit die Verdeckung sichtbar ist (Stufe II).
+- Bewegung: Zwei Elemente wandern auf Ring oder Ecken, jedes mit eigener Geschwindigkeit oder Richtung. Jede Bewegung ist eine Progression der Position mit Umlauf und zählt als eigenes Merkmal (Stufe IV). Ein einzelnes wanderndes Element ist eine gewöhnliche Progression der Position.
+- Kopplung zwischen Merkmalen: In jedem Feld bestimmt ein Merkmal ein anderes, z. B. Zahl der Punkte = Eckenzahl der Form oder schwarze Formen immer groß. Die Kopplung gilt in allen 9 Feldern; das führende Merkmal trägt eine eigene Regel über die Zeile bzw. Spalte (Stufe V).
+- Versteckte Merkmale zählen: Gezählt wird ein Merkmal, das nicht als eigenes Element gezeichnet ist, sondern erst aus der Anordnung entsteht. Die Zahl trägt eine Regel wie eine Anzahl (konstant, Progression, Arithmetik). Erlaubt sind:
+  - **Schnittpunkte**: Stellen, an denen sich zwei Linien kreuzen (Stufe V)
+  - **Ecken insgesamt**: Summe der Ecken aller Formen im Feld, nach der Eckenzahl-Skala (Kreis 0, Tropfen 1, Linse 2, Dreieck 3 usw.) (Stufe V)
+  - **Eingeschlossene Flächen**: Gebiete, die ringsum von Linien umschlossen sind, auch solche, die erst durch Überlappung entstehen (Stufe VI)
+  - **Freie Linienenden**: Enden einer Linie, die an keine andere Linie oder Form stoßen (Stufe VI)
+  - Kanten nicht zählen: Bei Vielecken entsprechen sie den Ecken, bei gebogenen Formen sind sie mehrdeutig, und Teilstücke zwischen Schnittpunkten zählt kaum jemand intuitiv.
+  - Eindeutig zeichnen: keine bloßen Berührungen, nie drei Linien durch einen Punkt, Enden klar frei oder klar angeschlossen.
+  - Tarnung: Die gezählte Zahl stimmt nicht in allen Feldern mit der Zahl der sichtbaren Linien bzw. Formen überein, sonst ist das Merkmal nicht versteckt.
+- Regeln über die ganze Matrix: alle 9 Felder verschieden, Folge in Leserichtung oder Schlangenlinie (Stufe IX)
 
 ## Rauschen (Störmerkmale)
 
@@ -161,12 +202,12 @@ Wie in vielen Online-Tests können neben dem gesuchten Feld weitere Felder verde
 
 Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln vieler Regeln.
 
-1. Eine Ebene, einfachste Grundregel: konstant oder Progression ±1
-2. Eine Ebene, schwerere Grundregel: Latin (jede Variante einmal), Drehung, Spiegelung oder Umkehr (Farbumkehr oder Platz-Komplement)
+1. Eine Ebene, einfachste Grundregel: konstant, Progression ±1 oder schrittweiser Auf- bzw. Abbau innerhalb einer Figur
+2. Eine Ebene, schwerere Grundregel: Latin (jede Variante einmal), Drehung, Spiegelung, Umkehr (Farbumkehr oder Platz-Komplement) oder Vorder- und Hintergrund
 3. Zwei getrennte Ebenen mit Grundregeln, beide in derselben Richtung
-4. Zwei Ebenen mit Richtungstrennung (zeilen- vs. spaltenweise) oder ein Merkmals-Bündel mit zwei nicht-konstanten Regeln; ab hier steht das "?" nicht mehr immer rechts unten (siehe "Position des Fragezeichens")
-5. Zwei Ebenen, eine davon mit einfacher Mengenoperation (ODER, UND), Arithmetik mit Anzahlen, Progression ±2 oder Progression mit Schrittweite, die sich pro Spalte bzw. Zeile ändert
-6. Zwei Ebenen mit XOR, Differenz, Überlagerung mit Farbe, Arithmetik mit Stufen, Progression ±3 oder Verschachtelung Außen/Innen; optional Rauschen oder ein verdecktes Feld
+4. Zwei Ebenen mit Richtungstrennung (zeilen- vs. spaltenweise), ein Merkmals-Bündel mit zwei nicht-konstanten Regeln oder Bewegung zweier Elemente; eine der beiden Ebenen kann auch eine Spirale mit einem Ende sein (Schritt ±1); ab hier steht das "?" nicht mehr immer rechts unten (siehe "Position des Fragezeichens")
+5. Zwei Ebenen, eine davon mit einfacher Mengenoperation (ODER, UND), Arithmetik mit Anzahlen, Progression ±2, Progression mit Schrittweite, die sich pro Spalte bzw. Zeile ändert, Kopplung zwischen Merkmalen oder versteckte Merkmale (Schnittpunkte, Ecken insgesamt)
+6. Zwei Ebenen mit XOR, Differenz, Überlagerung mit Farbe, Arithmetik mit Stufen, Progression ±3, Verschachtelung Außen/Innen, versteckte Merkmale (eingeschlossene Flächen, freie Linienenden) oder Spirale mit zwei Enden; optional Rauschen oder ein verdecktes Feld
 7. Erste verpackte Regel: überlagerte Ebenen mit Deckung, Operation + Nachbearbeitung, NOR, Progression mit Schrittweite, die sich innerhalb der Zeile bzw. Spalte ändert, oder Umkehraufgabe (das "?" auf Feld 1 oder 2 einer umkehrbaren Operation); optional Rauschen oder ein verdecktes Feld
 8. Schwerere verpackte Regel: verschiedene Operationen pro Elementart, Seite als Vorzeichen oder XNOR; optional bis zu zwei verdeckte Felder, Rauschen auch zusätzlich
 9. Rechnen mit Symbolwerten, Bestandsliste, Verdecken oder Regeln über die ganze Matrix; optional bis zu zwei verdeckte Felder
@@ -175,16 +216,18 @@ Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln v
 - Die Stufe wird dem Nutzer nur als römische Zahl (I–X) neben der Rätselnummer genannt, nie ihre Beschreibung aus dieser Liste, weil diese den Regeltyp verrät.
 - Aufstieg und Leben regelt der Abschnitt "Gauntlet". Die Stufe sinkt nie.
 - Nie zweimal hintereinander dieselbe Regelkombination oder denselben Anker.
+- **Frühere Regeln bleiben erlaubt:** Die Liste nennt, was auf einer Stufe neu dazukommt. Mindestens eine Ebene trägt eine Regel, die auf der aktuellen Stufe genannt ist; welche, wird in jedem Rätsel neu gewählt, gleich verteilt auf die Regeltypen der Stufe, soweit die übrigen Vorgaben (z. B. nach falscher Antwort) es zulassen. Die übrigen Ebenen dürfen auch Regeln früherer Stufen nutzen, und eine Regel mit größerem Schritt schließt die kleineren ein (z. B. auf Stufe V Progression ±2 in der einen Ebene, Latin oder Progression ±1 in der anderen).
+- **Regelstufe einer Ebene:** die erste Stufe dieser Liste, auf der ihre Regel vorkommt, mit der Schrittweite (z. B. konstant und Progression ±1: I, Latin: II, Spirale mit einem Ende: IV, Progression ±2: V, XOR: VI). Bei einem Merkmals-Bündel zählt jedes nicht-konstante Merkmal wie eine eigene Ebene.
 
 ## Antwortoptionen
 
-Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfehler pro Ebene: falsche Operation (XOR statt UND, ODER statt XOR, NAND statt NOR), Differenz in falscher Richtung (Feld 2 minus Feld 1), Nachbearbeitung oder Umkehr vergessen (ODER statt NOR, XOR statt XNOR), Vorzeichen vertauscht, falsche Drehrichtung, falsche Latin-Variante, falsch gezählt, falsche Schrittweite (±1 statt ±2, ±2 statt ±3), Progression eine Stufe zu weit oder in die falsche Richtung, bei veränderlicher Schrittweite konstanter Schritt statt wachsendem bzw. schrumpfendem oder "konstant" wegen des Schritts 0, Arithmetik mit vertauschtem Vorzeichen auf der Skala, bei Umkehraufgaben die Operation vorwärts statt umgekehrt gerechnet (z. B. Feld 2 + Feld 3 statt Feld 3 − Feld 2), sofern das einen anderen Wert ergibt; bei überlagerten Ebenen zusätzlich eine Ebene vergessen oder die Deckung nicht berücksichtigt; bei verdeckten Feldern zusätzlich die Lösung einer Alternativregel, die nur zur vollständig sichtbaren Zeile bzw. Spalte passt und an der teilweise sichtbaren scheitert.
+Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfehler pro Ebene: falsche Operation (XOR statt UND, ODER statt XOR, NAND statt NOR), Differenz in falscher Richtung (Feld 2 minus Feld 1), Nachbearbeitung oder Umkehr vergessen (ODER statt NOR, XOR statt XNOR), Vorzeichen vertauscht, falsche Drehrichtung, falsche Latin-Variante, falsch gezählt, falsche Schrittweite (±1 statt ±2, ±2 statt ±3), Progression eine Stufe zu weit oder in die falsche Richtung, bei veränderlicher Schrittweite konstanter Schritt statt wachsendem bzw. schrumpfendem oder "konstant" wegen des Schritts 0, Arithmetik mit vertauschtem Vorzeichen auf der Skala, bei Umkehraufgaben die Operation vorwärts statt umgekehrt gerechnet (z. B. Feld 2 + Feld 3 statt Feld 3 − Feld 2), sofern das einen anderen Wert ergibt; bei überlagerten Ebenen zusätzlich eine Ebene vergessen oder die Deckung nicht berücksichtigt; bei verdeckten Feldern zusätzlich die Lösung einer Alternativregel, die nur zur vollständig sichtbaren Zeile bzw. Spalte passt und an der teilweise sichtbaren scheitert; bei versteckten Merkmalen die sichtbare Zahl (Linien bzw. Formen) statt der versteckten gezählt; bei Auf- oder Abbau und Spirale ein Strich zu viel oder zu wenig, das falsche Ende fortgesetzt oder bei zwei Enden nur eines; bei Bewegung Geschwindigkeit oder Richtung der beiden Elemente vertauscht; bei Vorder- und Hintergrund die falsche Form vorne; bei Kopplung eine verschobene Kopplung (z. B. Punkte = Ecken − 1).
 
 - **1 Ebene:** 4 Optionen = Lösung + 3 verschiedene plausible Fehler dieser Ebene.
-- **2 Ebenen:** 8 Optionen = vollständiges 2 × 4: eine Ebene mit (richtig, Fehler), die andere mit (richtig, Fehler 1, Fehler 2, Fehler 3). Alle 8 Kombinationen kommen vor. Welche Ebene die 4 Ausprägungen bekommt, wird in jedem Rätsel neu und je mit 50 % gewählt, damit die Struktur der Optionen nicht verrät, welche Ebene die schwerere ist.
+- **2 Ebenen:** 8 Optionen = vollständiges 2 × 4: eine Ebene mit (richtig, Fehler), die andere mit (richtig, Fehler 1, Fehler 2, Fehler 3). Alle 8 Kombinationen kommen vor. Die Ebene mit der höheren Regelstufe (siehe "Schwierigkeit") bekommt die 4 Ausprägungen, damit unter den verbleibenden Optionen die schwerere Regel wirklich gelöst werden muss. Bei gleicher Regelstufe wird in jedem Rätsel neu und je mit 50 % gewählt. Hat eine Ebene weniger als 4 plausible Ausprägungen (Lösung + 3 Fehler; z. B. Strichstärke, Füllfarbe oder die Linienart auf Stufe III–IV mit je 3 Werten), bekommt die andere die 4 Ausprägungen; das geht der Regelstufe vor. Zwei Ebenen mit je höchstens 3 Ausprägungen nicht kombinieren.
 - **3 Ebenen:** 8 Optionen = vollständiges 2 × 2 × 2.
 - Mehr als 3 Ebenen nicht verwenden.
-- Gekoppelte Merkmale (z. B. Füllung folgt aus der Punktzahl) bleiben in jeder Option in sich stimmig und zeichenbar (keine Duplikate).
+- Gekoppelte Merkmale (z. B. Füllung folgt aus der Punktzahl) bleiben in jeder Option in sich stimmig und zeichenbar (keine Duplikate), außer die Kopplung ist selbst die geprüfte Regel.
 - Position der richtigen Option zwischen den Rätseln variieren.
 - Rauschmerkmale sind kein Merkmal der Optionen-Matrix: Sie werden in jeder Option neu und nach demselben Verfahren gezogen wie in den Feldern.
 
@@ -193,7 +236,7 @@ Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfe
 Das Rätsel im Platz-Modell als Python-Daten anlegen (Plätze, Werte pro Feld, eine Regelfunktion pro Ebene) und prüfen:
 
 - Jede Regel gilt in allen vollständigen Zeilen bzw. Spalten (assert).
-- Naheliegende Alternativregeln gelten **nicht**: andere Mengenoperationen (bei Teilmengen-Fällen aufpassen, dass Differenz und XOR nicht zusammenfallen), andere Richtung, ohne Nachbearbeitung bzw. ohne Umkehr, Differenz in umgekehrter Richtung, mit vertauschtem Vorzeichen, Summe statt Differenz, konstante Positionsfarben bei Platztausch. Ergibt eine Alternative eine andere Lösung, Daten ändern.
+- Naheliegende Alternativregeln gelten **nicht**: andere Mengenoperationen (bei Teilmengen-Fällen aufpassen, dass Differenz und XOR nicht zusammenfallen), andere Richtung, ohne Nachbearbeitung bzw. ohne Umkehr, Differenz in umgekehrter Richtung, mit vertauschtem Vorzeichen, Summe statt Differenz, bei Latin ein Wert, der in keiner anderen Zeile vorkommt. Ergibt eine Alternative eine andere Lösung, Daten ändern.
 - **Alle Fälle sichtbar:** Bei Regeln, die Werte pro Platz verknüpfen, kommt in den vollständigen Zeilen bzw. Spalten jeder Fall der Rechentabelle mindestens einmal vor: bei Symbolwerten 1 + 1, 1 + 2 und 2 + 2, bei Seite als Vorzeichen das gegenseitige Aufheben, bei Überlagerung mit Farbe "in beiden" und "nur in einem".
 - Lösung aus den Regeln berechnen. Dazu das Feld mit dem "?" wie ein verdecktes Feld behandeln: alle Werte aus dem Wertebereich des Platz-Modells durchprobieren; genau einer darf alle Regeln erfüllen. Die Position des "?" ist für jede Ebene zulässig (siehe "Position des Fragezeichens").
 - Genau eine Option entspricht der Lösung, alle Optionen sind verschieden.
@@ -215,11 +258,12 @@ Die Grafik erst nach erfolgreichem Skript zeigen und dieselben Daten 1:1 überne
 
 Mit dem Visualizer (`show_widget`) als HTML-Widget zeichnen, nach einmaligem Laden des `interactive`-Moduls über `read_me`:
 
-- Ein SVG mit 3x3-Raster (Zellen ca. 100–110 px, Rahmen 2,5 px) und "?" im fehlenden Feld.
+- Ein SVG mit 3x3-Raster und "?" im fehlenden Feld, mit `width` und `height` in px statt in Prozent (Zellgröße und Rahmen siehe "Maße").
 - Verdeckte Felder mit einer Schraffur füllen: SVG-`<pattern>` mit 45°-Linien im Abstand von ca. 8 px, Strichfarbe `var(--border-strong)`, ohne "?" und ohne Inhalt. Die Daten verdeckter Felder nicht ins Widget schreiben, auch nicht versteckt, damit sie nicht im Quelltext stehen.
-- Darunter die Buttons, jeder mit kleiner SVG-Vorschau: bei 4 Optionen in einer Reihe (4 Spalten), bei 8 in 4 Spalten × 2 Zeilen. Klick ruft `sendPrompt("Rätsel N: Meine Antwort ist X")` auf.
+- Darunter die Buttons, mit ca. 20 px Abstand zum Raster. Jeder Button zeigt eine Zelle von 100 × 100 px wie im Raster, der Buchstabe darunter; den Rahmen der Zelle innen zeichnen, damit die Vorschau genau 100 px bleibt und nicht skaliert wird. Höchstens 4 Buttons pro Zeile; ist weniger Platz, brechen sie in weitere Zeilen um. Klick ruft `sendPrompt("Rätsel N: Meine Antwort ist X")` auf.
 - Daten als JS-Arrays plus eine Funktion `cell(g, cx, cy, ...)`, die für Raster und Optionen gleich verwendet wird. Plätze als Koordinatentabelle relativ zum Anker bzw. Rahmen.
-- Drehung (Regel oder Rauschen) per `transform="rotate(w, cx, cy)"` um den Mittelpunkt der Form.
-- Sektoren-Füllung: Form mit Radius ab ca. 20 px. Die Stücke als Pfade vom Mittelpunkt aus bilden und mit der Formkontur beschneiden (`clipPath`), gefüllte Stücke `var(--text-primary)`, leere `var(--surface-1)`, alle Trennlinien und die Kontur dünn in `var(--text-primary)`, damit sich die Stücke zählen lassen.
+- Drehung (Regel oder Rauschen): Formen aus `drawShape()` über die Option `rotation`, andere Elemente per `transform="rotate(w, cx, cy)"` um ihren Mittelpunkt.
+- Formen mit Kontur (Kreis, Tropfen, Linse, Vielecke) mit `drawShape()` aus [shapes.js](shapes.js) zeichnen, auch in den Optionen. Die Datei vor dem ersten Widget lesen und unverändert ins Script übernehmen; sie legt Form, Linienart und Strichstärke fest. Aufruf: `drawShape(svg, { type, center: [x, y], radius, lineStyle, strokeWidth, fill, rotation })` mit `type` = Eckenzahl (0 Kreis, 1 Tropfen, 2 Linse, 3–8 Vieleck), `lineStyle` = `solid`, `longDash`, `shortDash`, `dashDot`, `dotted`, `wavy` oder `zigzag`, `strokeWidth` = 1, 2.5 oder 4.5 (dünn, mittel, dick), `rotation` in Grad. `center` ist die Mitte der Ausdehnung; `circumcenter(options)` gibt für dieselben Optionen den Mittelpunkt des Umkreises zurück.
+- Sektoren-Füllung: Die Stücke als Pfade von `circumcenter()` aus bilden und mit einer Kopie des Pfads beschneiden, den `drawShape()` zurückgibt (`clipPath`), die Kontur darüber zeichnen; gefüllte Stücke `var(--text-primary)`, leere `var(--surface-1)`, alle Trennlinien und die Kontur dünn in `var(--text-primary)`, damit sich die Stücke zählen lassen.
 - Farben sonst nur über CSS-Variablen: Linien und Schwarz `var(--text-primary)`, Weiß `var(--surface-1)`, Grau `#888780`, Hilfslinien `var(--border-strong)`, damit der Dark Mode funktioniert.
 - Den Lösungsbuchstaben nirgends im Widget anzeigen oder in Labels verraten.

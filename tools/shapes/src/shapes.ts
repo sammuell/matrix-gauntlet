@@ -1,0 +1,323 @@
+// Draws outlines: shape, line style and stroke width.
+// `pnpm build` compiles this file to .claude/skills/matrix-gauntlet/shapes.js.
+
+type Point = [x: number, y: number];
+
+/** One piece of the outline between two corners; t runs from 0 to 1. */
+type Segment = (t: number) => Point;
+
+/** Number of corners, as on the skill's corner scale: 0 circle, 1 drop, 2 lens, 3–8 polygon. */
+type ShapeType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+type DashedStyle = 'longDash' | 'shortDash' | 'dashDot' | 'dotted';
+type WavyStyle = 'wavy' | 'zigzag';
+type LineStyle = 'solid' | DashedStyle | WavyStyle;
+
+/** Stroke width in px. */
+const STROKE_WIDTH = { thin: 1, medium: 2.5, thick: 4.5 } as const;
+type StrokeWidth = (typeof STROKE_WIDTH)[keyof typeof STROKE_WIDTH];
+
+interface ShapeOptions {
+  type: ShapeType;
+  center: Point;
+  radius: number;
+  lineStyle?: LineStyle;
+  strokeWidth?: StrokeWidth;
+  fill?: string;
+  /** Rotation in degrees around the center. */
+  rotation?: number;
+}
+
+// ---------- Settings ----------
+
+/** A dot is a dash of almost zero length; round line caps make it round. */
+const DOT = 0.01;
+
+interface DashSettings {
+  /** Alternating dash and gap in px, at thin stroke width. */
+  pattern: number[];
+  /** Does the pattern grow with the stroke width? Otherwise dots blur into a line when the stroke is thick. */
+  scalesWithStroke: boolean;
+}
+
+const DASH_SETTINGS: Record<DashedStyle, DashSettings> = {
+  longDash: { pattern: [10, 4], scalesWithStroke: false },
+  shortDash: { pattern: [3, 9], scalesWithStroke: false },
+  dashDot: { pattern: [9, 4, DOT, 4], scalesWithStroke: true },
+  dotted: { pattern: [DOT, 4.5], scalesWithStroke: true },
+};
+
+/** Styles with dots need round line caps. */
+const STYLES_WITH_ROUND_CAPS: LineStyle[] = ['dashDot', 'dotted'];
+
+/** Dots slightly thicker than the line, so they stand out clearly. */
+const DOT_EXTRA_WIDTH = 0.5;
+
+interface WaveSettings {
+  /** Length of one full wave, or from one zigzag peak to the next, in px. */
+  wavelength: number;
+  /** Points per wave: many for a smooth wave, 4 for a sharp zigzag. */
+  samplesPerWave: number;
+  /** Offset across the outline at position 0…1 within one wave, between −1 and 1. */
+  profile: (phase: number) => number;
+}
+
+const SINE = (phase: number): number => Math.sin(2 * Math.PI * phase);
+const ZIGZAG = (phase: number): number => [0, 1, 0, -1][Math.round(phase * 4) % 4];
+
+/** Waves and zigzags stay the same at every stroke width. */
+const WAVE_SETTINGS: Record<WavyStyle, WaveSettings> = {
+  wavy: { wavelength: 16, samplesPerWave: 24, profile: SINE },
+  zigzag: { wavelength: 8, samplesPerWave: 4, profile: ZIGZAG },
+};
+
+const WAVE_AMPLITUDE = 2;
+
+/** Points per segment, used to measure lengths along the outline. */
+const SAMPLES_PER_SEGMENT = 200;
+
+/** Proportions of drop and lens, relative to the radius. */
+const DROP_BODY_OFFSET = 0.25;
+const DROP_BODY_RADIUS = 0.7;
+const LENS_HALF_HEIGHT = 0.5;
+
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const LINE_COLOR = 'var(--text-primary)';
+const WHITE = 'var(--surface-1)';
+
+// ---------- Shape geometry ----------
+
+const TOP = -Math.PI / 2;
+
+function pointOnCircle(center: Point, radius: number, angle: number): Point {
+  return [center[0] + radius * Math.cos(angle), center[1] + radius * Math.sin(angle)];
+}
+
+function straightLine(from: Point, to: Point): Segment {
+  return (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+}
+
+function circleSegments(radius: number): Segment[] {
+  return [(t) => pointOnCircle([0, 0], radius, TOP + 2 * Math.PI * t)];
+}
+
+/** Tip at the top, an arc below; the sides meet the arc tangentially. */
+function dropSegments(radius: number): Segment[] {
+  const tip: Point = [0, -radius];
+  const bodyCenter: Point = [0, radius * DROP_BODY_OFFSET];
+  const bodyRadius = radius * DROP_BODY_RADIUS;
+  const tipToCenter = bodyCenter[1] - tip[1];
+  const tangentAngle = Math.acos(bodyRadius / tipToCenter);
+  const arcStart = TOP + tangentAngle;
+  const arcEnd = TOP + 2 * Math.PI - tangentAngle;
+  const onBody = (angle: number) => pointOnCircle(bodyCenter, bodyRadius, angle);
+  return [
+    straightLine(tip, onBody(arcStart)),
+    (t) => onBody(arcStart + (arcEnd - arcStart) * t),
+    straightLine(onBody(arcEnd), tip),
+  ];
+}
+
+/** Two equal arcs that meet in one corner on the left and one on the right. */
+function lensSegments(radius: number): Segment[] {
+  const halfHeight = radius * LENS_HALF_HEIGHT;
+  const arcRadius = (radius ** 2 + halfHeight ** 2) / (2 * halfHeight);
+  const centerOffset = arcRadius - halfHeight;
+  const cornerAngle = Math.asin(centerOffset / arcRadius);
+  const span = Math.PI - 2 * cornerAngle;
+  const upperArc = (angle: number): Point => pointOnCircle([0, centerOffset], arcRadius, -angle);
+  const mirror = ([x, y]: Point): Point => [x, -y];
+  return [
+    (t) => upperArc(Math.PI - cornerAngle - span * t),
+    (t) => mirror(upperArc(cornerAngle + span * t)),
+  ];
+}
+
+/** Regular polygon with a corner at the top; the square stands on an edge. */
+function polygonSegments(corners: number, radius: number): Segment[] {
+  const rotation = corners === 4 ? Math.PI / 4 : 0;
+  const vertices = Array.from({ length: corners }, (_, k) =>
+    pointOnCircle([0, 0], radius, TOP + rotation + (2 * Math.PI * k) / corners),
+  );
+  return vertices.map((vertex, k) => straightLine(vertex, vertices[(k + 1) % corners]));
+}
+
+function segmentsFor(type: ShapeType, radius: number): Segment[] {
+  switch (type) {
+    case 0: return circleSegments(radius);
+    case 1: return dropSegments(radius);
+    case 2: return lensSegments(radius);
+    default: return polygonSegments(type, radius);
+  }
+}
+
+// ---------- Sampling the outline ----------
+
+interface SampledSegment {
+  points: Point[];
+  /** Distance along the segment from its start to each point. */
+  distances: number[];
+  length: number;
+}
+
+function sample(segment: Segment): SampledSegment {
+  const points: Point[] = [];
+  const distances: number[] = [];
+  for (let i = 0; i <= SAMPLES_PER_SEGMENT; i++) {
+    const point = segment(i / SAMPLES_PER_SEGMENT);
+    const previous = points[i - 1];
+    distances.push(previous ? distances[i - 1] + Math.hypot(point[0] - previous[0], point[1] - previous[1]) : 0);
+    points.push(point);
+  }
+  return { points, distances, length: distances[SAMPLES_PER_SEGMENT] };
+}
+
+/** Point at the given distance from the start, plus the normal to the outline at that point. */
+function pointAtDistance(segment: SampledSegment, distance: number): { point: Point; normal: Point } {
+  const { points, distances } = segment;
+  let i = 1;
+  while (i < SAMPLES_PER_SEGMENT && distances[i] < distance) i++;
+  const [from, to] = [points[i - 1], points[i]];
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const stepLength = Math.hypot(dx, dy) || 1;
+  const progress = (distance - distances[i - 1]) / (distances[i] - distances[i - 1] || 1);
+  return {
+    point: [from[0] + dx * progress, from[1] + dy * progress],
+    normal: [-dy / stepLength, dx / stepLength],
+  };
+}
+
+/**
+ * Lays waves or zigzags onto a segment. Each segment gets a whole number of them, starting and
+ * ending at zero offset at the corners, so corners and tips stay sharp.
+ */
+function wavyPoints(segment: SampledSegment, settings: WaveSettings): Point[] {
+  const waveCount = Math.max(1, Math.round(segment.length / settings.wavelength));
+  const stepCount = waveCount * settings.samplesPerWave;
+  const points: Point[] = [];
+  for (let step = 0; step < stepCount; step++) {
+    const { point, normal } = pointAtDistance(segment, (step / stepCount) * segment.length);
+    const phase = (step % settings.samplesPerWave) / settings.samplesPerWave;
+    const offset = WAVE_AMPLITUDE * settings.profile(phase);
+    points.push([point[0] + normal[0] * offset, point[1] + normal[1] * offset]);
+  }
+  return points;
+}
+
+function isWavy(style: LineStyle): style is WavyStyle {
+  return style in WAVE_SETTINGS;
+}
+
+function isDashed(style: LineStyle): style is DashedStyle {
+  return style in DASH_SETTINGS;
+}
+
+/**
+ * Shift that puts the middle of the shape's extent on the center (0, 0). The shapes are built
+ * around their circumscribed circle, so a triangle, for example, would sit a quarter radius too high:
+ * its top corner touches the circle, its bottom edge does not.
+ * Trade-off: after centering, the corners of a triangle reach up to 1.15 × radius from the center
+ * (pentagon about 1.07, heptagon about 1.03), so a rotated shape can reach slightly past the radius.
+ */
+function centeringShift(segments: SampledSegment[]): Point {
+  const points = segments.flatMap((segment) => segment.points);
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  return [-(Math.min(...xs) + Math.max(...xs)) / 2, -(Math.min(...ys) + Math.max(...ys)) / 2];
+}
+
+/** Points of the whole outline, centered on (0, 0) by its extent, and its length. */
+function outline(type: ShapeType, radius: number, style: LineStyle): { points: Point[]; length: number } {
+  const segments = segmentsFor(type, radius).map(sample);
+  const [shiftX, shiftY] = centeringShift(segments);
+  const points: Point[] = [];
+  let length = 0;
+  for (const segment of segments) {
+    length += segment.length;
+    if (isWavy(style)) {
+      points.push(...wavyPoints(segment, WAVE_SETTINGS[style]));
+    } else {
+      points.push(...segment.points.slice(0, -1)); // the end point is the start of the next segment
+    }
+  }
+  return { points: points.map(([x, y]) => [x + shiftX, y + shiftY]), length };
+}
+
+function toPathData(points: Point[]): string {
+  return 'M' + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') + 'Z';
+}
+
+// ---------- Dash patterns ----------
+
+/** Factor by which a growing pattern gets larger: 1 at thin, about 1.4 at medium, 2 at thick. */
+function patternScale(strokeWidth: StrokeWidth): number {
+  return 1 + (strokeWidth - STROKE_WIDTH.thin) / (STROKE_WIDTH.thick - STROKE_WIDTH.thin);
+}
+
+/** Stretches or squeezes the pattern slightly so it repeats a whole number of times around the outline, without a seam. */
+function fitToLength(pattern: number[], contourLength: number): number[] {
+  const repeatLength = pattern.reduce((sum, value) => sum + value, 0);
+  const repeats = Math.max(1, Math.round(contourLength / repeatLength));
+  const stretch = contourLength / repeats / repeatLength;
+  return pattern.map((value) => value * stretch);
+}
+
+function dashArray(style: DashedStyle, strokeWidth: StrokeWidth, contourLength: number): string {
+  const { pattern, scalesWithStroke } = DASH_SETTINGS[style];
+  const scale = scalesWithStroke ? patternScale(strokeWidth) : 1;
+  const scaled = pattern.map((value) => (value === DOT ? DOT : value * scale));
+  return fitToLength(scaled, contourLength).map((value) => value.toFixed(2)).join(' ');
+}
+
+// ---------- Drawing ----------
+
+/**
+ * Draws the shape as an SVG path into `parent` and returns the path. `center` is the middle of the
+ * shape's extent. A copy of the path can serve as a clipPath for sector fills.
+ */
+function drawShape(parent: SVGElement, options: ShapeOptions): SVGPathElement {
+  const {
+    type, center, radius,
+    lineStyle = 'solid',
+    strokeWidth = STROKE_WIDTH.thin,
+    fill = WHITE,
+    rotation = 0,
+  } = options;
+  const { points, length } = outline(type, radius, lineStyle);
+
+  const attributes: Record<string, string> = {
+    d: toPathData(points),
+    fill,
+    stroke: LINE_COLOR,
+    'stroke-width': String(lineStyle === 'dotted' ? strokeWidth + DOT_EXTRA_WIDTH : strokeWidth),
+    'stroke-linejoin': 'miter',
+    'stroke-miterlimit': '10',
+    transform: `translate(${center[0]} ${center[1]}) rotate(${rotation})`,
+  };
+  if (isDashed(lineStyle)) {
+    attributes['stroke-dasharray'] = dashArray(lineStyle, strokeWidth, length);
+  }
+  if (STYLES_WITH_ROUND_CAPS.includes(lineStyle)) {
+    attributes['stroke-linecap'] = 'round';
+  }
+
+  const path = document.createElementNS(SVG_NAMESPACE, 'path');
+  for (const [name, value] of Object.entries(attributes)) path.setAttribute(name, value);
+  parent.appendChild(path);
+  return path;
+}
+
+/**
+ * Center of the circumscribed circle, for the same options as drawShape. Sector fills start here,
+ * and the inside of a nested shape sits here: for a triangle it lies a quarter radius below `center`.
+ */
+function circumcenter(options: ShapeOptions): Point {
+  const { type, center, radius, rotation = 0 } = options;
+  const [shiftX, shiftY] = centeringShift(segmentsFor(type, radius).map(sample));
+  const angle = (rotation * Math.PI) / 180;
+  return [
+    center[0] + shiftX * Math.cos(angle) - shiftY * Math.sin(angle),
+    center[1] + shiftX * Math.sin(angle) + shiftY * Math.cos(angle),
+  ];
+}
