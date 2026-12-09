@@ -1,0 +1,12 @@
+{
+  "level": 2,
+  "anchor": "frame",
+  "features": [
+    { "name": "shape", "kind": { "type": "nominal", "values": ["triangle", "square", "pentagon", "circle"] }, "role": "layer", "rule": "latin/row",
+      "values": [["triangle", "square", "pentagon"], ["square", "pentagon", "triangle"], ["pentagon", "triangle", "square"]] }
+  ],
+  "hidden": [],
+  "question": { "row": 2, "column": 2 },
+  "options": [{ "shape": "triangle" }, { "shape": "square" }, { "shape": "circle" }, { "shape": "pentagon" }],
+  "answer": 1
+}

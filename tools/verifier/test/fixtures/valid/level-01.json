@@ -1,0 +1,12 @@
+{
+  "level": 1,
+  "anchor": "frame",
+  "features": [
+    { "name": "count", "kind": { "type": "ordinal", "min": 1, "max": 9 }, "role": "layer", "rule": "progression(across=1,down=1)/matrix",
+      "values": [[1, 2, 3], [2, 3, 4], [3, 4, 5]] }
+  ],
+  "hidden": [],
+  "question": { "row": 2, "column": 2 },
+  "options": [{ "count": 4 }, { "count": 6 }, { "count": 5 }, { "count": 7 }],
+  "answer": 2
+}

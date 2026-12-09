@@ -1,0 +1,17 @@
+{
+  "level": 7,
+  "anchor": "horizontalLine",
+  "features": [
+    { "name": "circles", "kind": {"type": "placeset", "layout": "halves6"}, "role": "layer", "rule": "setOperation(op=or,post=mirrorTopBottom)/row",
+      "values": [[[3, 4], [1, 3, 5], [0, 1, 2, 4]], [[0, 1, 2, 4], [1, 3, 4], [0, 1, 3, 4, 5]], [[0], [0, 2, 3, 4], [0, 1, 3, 5]]] },
+    { "name": "colour", "kind": {"type": "nominal", "values": ["outline", "grey", "white"]}, "role": "layer", "rule": "latin/row",
+      "values": [["outline", "grey", "white"], ["grey", "white", "outline"], ["white", "outline", "grey"]] }
+  ],
+  "hidden": [],
+  "question": { "row": 2, "column": 2 },
+  "options": [
+    { "circles": [0, 2, 3, 4], "colour": "grey" }, { "circles": [3], "colour": "grey" }, { "circles": [0, 1, 3, 5], "colour": "grey" }, { "circles": [0, 3, 5], "colour": "grey" },
+    { "circles": [0, 2, 3, 4], "colour": "outline" }, { "circles": [3], "colour": "outline" }, { "circles": [0, 1, 3, 5], "colour": "outline" }, { "circles": [0, 3, 5], "colour": "outline" }
+  ],
+  "answer": 2
+}

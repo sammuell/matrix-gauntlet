@@ -1,0 +1,17 @@
+{
+  "level": 9,
+  "anchor": "ring8",
+  "features": [
+    { "name": "position", "kind": {"type": "cyclic", "size": 8}, "role": "layer", "rule": "sequence(order=snake,step=1)/matrix",
+      "values": [[4, 5, 6], [1, 0, 7], [2, 3, 4]] },
+    { "name": "fill", "kind": {"type": "nominal", "values": ["black", "white", "grey"]}, "role": "layer", "rule": "latin/column",
+      "values": [["black", "white", "grey"], ["white", "grey", "black"], ["grey", "black", "white"]] }
+  ],
+  "hidden": [],
+  "question": { "row": 2, "column": 2 },
+  "options": [
+    { "position": 1, "fill": "white" }, { "position": 4, "fill": "white" }, { "position": 7, "fill": "white" }, { "position": 2, "fill": "white" },
+    { "position": 1, "fill": "grey" }, { "position": 4, "fill": "grey" }, { "position": 7, "fill": "grey" }, { "position": 2, "fill": "grey" }
+  ],
+  "answer": 1
+}
