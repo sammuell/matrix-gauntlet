@@ -4,6 +4,8 @@
  */
 
 import { toPlaces } from './bits.ts';
+import { layoutOf } from './layouts.ts';
+import { toDigits } from './symbols.ts';
 import type { FeatureKind } from './features.ts';
 import { mapGrid, samePosition, type Position } from './grid.ts';
 import { optionValue, type Feature, type Option, type Puzzle } from './model.ts';
@@ -34,6 +36,8 @@ export function rawValue(kind: FeatureKind, value: number): WidgetValue {
       return kind.values[value] ?? value;
     case 'placeset':
       return toPlaces(value);
+    case 'symbols':
+      return toDigits(value, layoutOf(kind.layout).size);
     case 'ordinal':
     case 'cyclic':
       return value;

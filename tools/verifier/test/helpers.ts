@@ -8,7 +8,8 @@ export type RawKind =
   | { readonly type: 'nominal'; readonly values: readonly string[] }
   | { readonly type: 'ordinal'; readonly min: number; readonly max: number }
   | { readonly type: 'cyclic'; readonly size: number }
-  | { readonly type: 'placeset'; readonly layout: string };
+  | { readonly type: 'placeset'; readonly layout: string }
+  | { readonly type: 'symbols'; readonly layout: string };
 
 export interface RawFeature {
   readonly name: string;
@@ -63,4 +64,9 @@ export function singleLayer(feature: RawFeature, options: readonly RawValue[], a
 
 export function build(raw: RawPuzzle): Puzzle {
   return loadPuzzle(JSON.parse(JSON.stringify(raw)));
+}
+
+/** Symbol values per place: 0 empty, 1 and 2 the two symbols; one list entry per place of the layout. */
+export function symbols(name: string, layout: string, rule: string, values: RawGrid): RawFeature {
+  return { name, kind: { type: 'symbols', layout }, role: 'layer', rule, values };
 }

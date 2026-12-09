@@ -3,9 +3,10 @@
 import { fromPlaces } from './bits.ts';
 import type { FeatureKind } from './features.ts';
 import { samePosition, type Grid, type Index, type Position } from './grid.ts';
-import { isLayoutName } from './layouts.ts';
+import { isLayoutName, layoutOf } from './layouts.ts';
 import { isLevel, type Level } from './levels.ts';
 import { parseRuleId, type RuleId } from './rules/id.ts';
+import { fromDigits, SYMBOL_BASE } from './symbols.ts';
 import {
   isObject,
   ProblemList,
@@ -177,9 +178,10 @@ function readKind(value: unknown, path: string, problems: ProblemList): FeatureK
     case 'cyclic':
       return readCyclicKind(object, path, problems);
     case 'placeset':
-      return readPlacesetKind(object, path, problems);
+    case 'symbols':
+      return readLayoutKind(object['type'], object, path, problems);
     default:
-      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic" or "placeset"');
+      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic", "placeset" or "symbols"');
       return undefined;
   }
 }
@@ -202,9 +204,9 @@ function readCyclicKind(object: JsonObject, path: string, problems: ProblemList)
   return size === undefined ? undefined : { type: 'cyclic', size };
 }
 
-function readPlacesetKind(object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
+function readLayoutKind(type: 'placeset' | 'symbols', object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
   const layout = object['layout'];
-  if (isLayoutName(layout)) return { type: 'placeset', layout };
+  if (isLayoutName(layout)) return { type, layout };
   problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
   return undefined;
 }
@@ -216,10 +218,26 @@ export function readValue(value: unknown, kind: FeatureKind, path: string, probl
       return readNominalValue(value, kind.values, path, problems);
     case 'placeset':
       return readPlaces(value, path, problems);
+    case 'symbols':
+      return readSymbols(value, layoutOf(kind.layout).size, path, problems);
     case 'ordinal':
     case 'cyclic':
       return readInteger(value, path, problems);
   }
+}
+
+function readSymbols(value: unknown, places: number, path: string, problems: ProblemList): number | undefined {
+  const digits = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
+  if (digits === undefined) return undefined;
+  if (digits.length !== places) {
+    problems.add(path, `expected a symbol for each of ${places} places, found ${digits.length}`);
+    return undefined;
+  }
+  if (digits.some((digit) => digit < 0 || digit >= SYMBOL_BASE)) {
+    problems.add(path, 'expected 0, 1 or 2 on each place');
+    return undefined;
+  }
+  return fromDigits(digits);
 }
 
 function readNominalValue(value: unknown, names: readonly string[], path: string, problems: ProblemList): number | undefined {

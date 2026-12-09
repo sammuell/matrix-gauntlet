@@ -2,12 +2,14 @@
 
 import { popcount, toPlaces } from './bits.ts';
 import { layoutOf, type LayoutName } from './layouts.ts';
+import { symbolDomainSize, toDigits } from './symbols.ts';
 
 export type FeatureKind =
   | { readonly type: 'nominal'; readonly values: readonly string[] }
   | { readonly type: 'ordinal'; readonly min: number; readonly max: number }
   | { readonly type: 'cyclic'; readonly size: number }
-  | { readonly type: 'placeset'; readonly layout: LayoutName };
+  | { readonly type: 'placeset'; readonly layout: LayoutName }
+  | { readonly type: 'symbols'; readonly layout: LayoutName };
 
 export function domainOf(kind: FeatureKind): readonly number[] {
   switch (kind.type) {
@@ -19,6 +21,8 @@ export function domainOf(kind: FeatureKind): readonly number[] {
       return range(0, kind.size - 1);
     case 'placeset':
       return range(0, 2 ** layoutOf(kind.layout).size - 1);
+    case 'symbols':
+      return range(0, symbolDomainSize(layoutOf(kind.layout).size) - 1);
   }
 }
 
@@ -39,6 +43,11 @@ export function distance(kind: FeatureKind, a: number, b: number): number {
       return cyclicDistance(kind.size, a, b);
     case 'placeset':
       return popcount(a ^ b);
+    case 'symbols': {
+      const size = layoutOf(kind.layout).size;
+      const second = toDigits(b, size);
+      return toDigits(a, size).filter((digit, place) => digit !== second[place]).length;
+    }
   }
 }
 
@@ -58,6 +67,8 @@ export function formatValue(kind: FeatureKind, value: number): string {
       return kind.values[value] ?? String(value);
     case 'placeset':
       return `{${toPlaces(value).join(',')}}`;
+    case 'symbols':
+      return `[${toDigits(value, layoutOf(kind.layout).size).join(',')}]`;
     case 'ordinal':
     case 'cyclic':
       return String(value);
@@ -71,6 +82,8 @@ export function describeDomain(kind: FeatureKind): string {
       return kind.values.join(', ');
     case 'placeset':
       return `places 0–${layoutOf(kind.layout).size - 1}`;
+    case 'symbols':
+      return `0, 1 or 2 on each of ${layoutOf(kind.layout).size} places`;
     case 'ordinal':
       return `${kind.min}–${kind.max}`;
     case 'cyclic':

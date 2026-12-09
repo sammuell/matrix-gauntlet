@@ -20,6 +20,8 @@ function buildRules(kind: FeatureKind): readonly Rule[] {
       return [...basicRules(), ...progressionRules(kind)];
     case 'placeset':
       return [...basicRules(), ...setRules(kind.layout)];
+    case 'symbols':
+      return basicRules();
   }
 }
 
