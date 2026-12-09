@@ -6,7 +6,7 @@
 
 import type { View } from '../derived.ts';
 import { eliminate } from '../eliminate.ts';
-import { toRoman } from '../levels.ts';
+import { ruleLevelsNamedAt, toRoman } from '../levels.ts';
 import type { Feature } from '../model.ts';
 import { sameFunction } from '../rules/equivalence.ts';
 import type { Candidate } from '../solve.ts';
@@ -49,16 +49,38 @@ function shortcutsFor(context: CheckContext, layer: Feature): readonly Shortcut[
   return [...found.values()];
 }
 
-function report(context: CheckContext, shortcut: Shortcut): Finding {
+/** Layers whose intended rule is one of the rules named on the puzzle's level. */
+function carriesLevel(context: CheckContext, layer: Feature): boolean {
+  const intended = context.intendedRule(layer);
+  return intended !== undefined && ruleLevelsNamedAt(context.puzzle.level).includes(intended.level);
+}
+
+function report(context: CheckContext, shortcut: Shortcut, stillNeeded: readonly Feature[]): Finding {
   const { view, candidate, kept } = shortcut;
   const rule = `${candidate.rule.key} (level ${toRoman(candidate.rule.level)})`;
-  if (kept.length === 1) return finding('shortcut', 'error', view.name, `${rule} alone leads to option ${optionLetter(context.puzzle.answer)}`);
+  if (kept.length === 1) {
+    const leads = `${rule} alone leads to option ${optionLetter(context.puzzle.answer)}`;
+    if (stillNeeded.length === 0) return finding('shortcut', 'error', view.name, leads);
+    const names = stillNeeded.map((layer) => layer.name).join(' and ');
+    return finding('shortcut', 'warning', view.name, `${leads}; ${names} still needs level ${toRoman(context.puzzle.level)}`);
+  }
   const blockers = kept.filter((index) => index !== context.puzzle.answer).map(optionLetter);
   const verb = blockers.length === 1 ? 'blocks' : 'block';
   return finding('shortcut', 'info', view.name, `${rule} leaves options ${kept.map(optionLetter).join(', ')}; ${blockers.join(', ')} ${verb} the shortcut`);
 }
 
+/**
+ * A layer solvable below its level is an error only when no layer that carries the puzzle's level is
+ * left: one easier layer is allowed as long as another still needs the level.
+ */
+function run(context: CheckContext): readonly Finding[] {
+  const found = context.layers.map((layer) => ({ layer, shortcuts: shortcutsFor(context, layer) }));
+  const solvedBelow = new Set(found.filter(({ shortcuts }) => shortcuts.some(({ kept }) => kept.length === 1)).map(({ layer }) => layer));
+  const stillNeeded = context.layers.filter((layer) => carriesLevel(context, layer) && !solvedBelow.has(layer));
+  return found.flatMap(({ shortcuts }) => shortcuts.map((shortcut) => report(context, shortcut, stillNeeded)));
+}
+
 export const shortcut: Check = {
   name: 'shortcut',
-  run: (context) => context.layers.flatMap((layer) => shortcutsFor(context, layer).map((found) => report(context, found))),
+  run,
 };

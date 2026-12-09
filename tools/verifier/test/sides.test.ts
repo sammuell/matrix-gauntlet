@@ -7,6 +7,7 @@ import { viewsOf, type View } from '../src/derived.ts';
 import { sameFunction } from '../src/rules/equivalence.ts';
 import { findRule } from '../src/rules/index.ts';
 import { ruleHolds, type Rule } from '../src/rules/types.ts';
+import { errors, messages, runCheck, severities } from './check-helpers.ts';
 import { build, sides, type RawGrid, type RawPuzzle } from './helpers.ts';
 
 /** Rätsel 2: per colour, field 3 = field 1 + field 2 row by row; the "?" on field 2 of row 1. */
@@ -104,5 +105,15 @@ describe('views of sides', () => {
     assert.equal(view('sides.net').values[0]?.[2], 2);
     assert.deepEqual(view('sides.net').kind, { type: 'sides', capacity: 6 });
     assert.equal(view('sides.net').valueOfOption(new Map([['black', -2], ['white', 1]])), -1);
+  });
+});
+
+describe('shortcut with several layers on the level', () => {
+  it('only warns when one layer is easier but another still needs the level', () => {
+    const findings = runCheck('shortcut', sidesPuzzle()).filter((item) => item.subject?.startsWith('white') === true);
+    assert.ok(findings.length > 0);
+    assert.deepEqual(severities(findings).filter((severity) => severity !== 'info'), findings.filter((item) => item.severity !== 'info').map(() => 'warning'));
+    assert.match(messages(findings), /black still needs level VIII/);
+    assert.deepEqual(errors(runCheck('shortcut', sidesPuzzle())), []);
   });
 });
