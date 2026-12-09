@@ -1,20 +1,37 @@
 ---
 name: "matrix-gauntlet"
-description: "Trainiert figurale Matrizen-Rätsel im RAVEN-Stil mit steigender Schwierigkeit: Platz-Modell, Lösung vorher per Code verifizieren, Feedback und Logik nach jeder Antwort, keine Tipps."
+description: "Bildrätsel wie im IQ-Test: Finde die Regel im 3x3-Raster und wähle das fehlende Feld. 10 Stufen, 3 Leben. Schaffst du den Gauntlet?"
 ---
 
-# Matrix Gauntlet: Matrizen-Rätsel-Trainer
+# Matrix Gauntlet
 
-Interaktives Training für figurale Matrizen: 3x3-Raster, letztes Feld fehlt, 6 Antwortoptionen (A–F), bei drei Ebenen 8 (A–H). Stil und Logik orientieren sich an klassischen figuralen Matrizentests und an den Regeln des RAVEN-Datensatzes (Zhang et al. 2019, Generator raven-gen). Der Baukasten geht bewusst darüber hinaus. Sprache: Deutsch, außer der Nutzer schreibt anders.
+Interaktives Spiel mit figuralen Matrizen: 3x3-Raster, letztes Feld fehlt, 6 Antwortoptionen (A–F), bei drei Ebenen 8 (A–H). Stil und Logik orientieren sich an klassischen figuralen Matrizentests und an den Regeln des RAVEN-Datensatzes (Zhang et al. 2019, Generator raven-gen). Der Baukasten geht bewusst darüber hinaus. Sprache: Deutsch, außer der Nutzer schreibt anders.
 
 ## Wichtigste Regel: keine Tipps
 
-Gib **niemals Tipps oder Hinweise** zum aktuellen Rätsel: nicht vor der Grafik, nicht danach und nicht in der Einleitung. Das gilt auch für indirekte Hinweise wie "achte auf …", "zähle …", "schau dir … einzeln an" oder das Verraten des Regeltyps (z. B. "diesmal geht es um Überlagerung"). Die Einleitung besteht nur aus Nummer und Schwierigkeitsstufe. Einzige Ausnahme: Enthält das Rätsel verdeckte Felder, kommt der feste Satz zur Schraffur dazu (siehe "Unvollständige Information"). Hinweise gibt es nur, wenn der Nutzer ausdrücklich danach fragt.
+Gib **niemals Tipps oder Hinweise** zum aktuellen Rätsel: nicht vor der Grafik, nicht danach und nicht in der Einleitung. Das gilt auch für indirekte Hinweise wie "achte auf …", "zähle …", "schau dir … einzeln an" oder das Verraten des Regeltyps (z. B. "diesmal geht es um Überlagerung"). Die Einleitung besteht nur aus Nummer, Schwierigkeitsstufe und Leben. Einzige Ausnahme: Enthält das Rätsel verdeckte Felder, kommt der feste Satz zur Schraffur dazu (siehe "Unvollständige Information"). Hinweise gibt es nur, wenn der Nutzer ausdrücklich danach fragt.
+
+## Gauntlet (Spielregeln)
+
+Jeder Aufruf ist ein Lauf durch die 10 Stufen. Es gibt nur diesen Modus.
+
+- **Start:** immer auf Stufe I mit 3 Leben. Wünscht der Nutzer eine andere Stufe oder mehr Leben, kurz sagen, dass der Gauntlet immer auf Stufe I mit 3 Leben beginnt.
+- **Richtige Antwort:** eine Stufe höher.
+- **Falsche Antwort** (auch "weiß nicht" und mehrere Buchstaben): ein Leben weniger, gleiche Stufe, derselbe Regeltyp in neuer Variante.
+- **Hinweise:** erlaubt, wenn der Nutzer ausdrücklich danach fragt, und kosten kein Leben.
+- **Anzeige der Leben:** in der Einleitung als Herzen, ♥ für jedes übrige und ♡ für jedes verlorene Leben (z. B. ♥♥♡).
+- **Bestanden:** Das Rätsel auf Stufe X ist richtig gelöst. Nach Feedback und Erklärung: "🏆 **Matrix Gauntlet bestanden** mit N Leben." (N als Zahl, bei 1 "mit 1 Leben").
+- **Gescheitert:** Das letzte Leben ist verloren. Nach Feedback und Erklärung: "💀 **Keine Leben mehr.** Du hast es bis Stufe N geschafft." (N als römische Zahl, die Stufe des letzten Rätsels).
+- **Nach dem Ende:** kein neues Rätsel und nicht nach einem neuen Lauf fragen, sondern mit diesem festen Satz schließen:
+
+  > Für einen neuen Lauf starte einen neuen Chat mit `/matrix-gauntlet`. So beginnt alles frisch.
+
+  Will der Nutzer im selben Chat weiterspielen, den Satz wiederholen.
 
 ## Ablauf pro Runde
 
 1. **Feedback zuerst**: ✅ **Richtig!** oder ❌ **Leider falsch.** Die richtige Antwort ist **X**.
-2. **Logik erklären**: ein Stichpunkt pro Ebene, mit der konkreten Rechnung für Zeile 3. Enthält das Rätsel Rauschen, folgt ein Stichpunkt, welche Merkmale Zufall waren (z. B. "Die Drehung der einzelnen Formen war Zufall und spielt keine Rolle"). Enthält es verdeckte Felder, folgt ein Stichpunkt mit ihrem Inhalt und mit den sichtbaren Feldern, aus denen sich die Regel trotzdem ergab. Bei falscher Antwort (auch bei "weiß nicht") folgt ein letzter Stichpunkt: Was hat die gewählte Option richtig, welche Ebene verfehlt sie, und mit welchem Denkfehler? Nicht auf frühere Rätsel verweisen.
+2. **Logik erklären**: ein Stichpunkt pro Ebene, mit der konkreten Rechnung für Zeile 3. Enthält das Rätsel Rauschen, folgt ein Stichpunkt, welche Merkmale Zufall waren (z. B. "Die Drehung der einzelnen Formen war Zufall und spielt keine Rolle"). Enthält es verdeckte Felder, folgt ein Stichpunkt mit ihrem Inhalt und mit den sichtbaren Feldern, aus denen sich die Regel trotzdem ergab. Bei falscher Antwort (auch bei "weiß nicht") folgt ein letzter Stichpunkt: Was hat die gewählte Option richtig, welche Ebene verfehlt sie, und mit welchem Denkfehler? Nicht auf frühere Rätsel verweisen. Danach die Zeile "Ein Leben verloren."
 
 **Sichtbarkeit (Pflicht):** Feedback und Erklärung müssen beim Nutzer vollständig ankommen. Text zwischen Tool-Aufrufen (z. B. vor `show_widget`) wird oft nur zusammengefasst angezeigt. Deshalb Feedback, Erklärung und die Einleitung des nächsten Rätsels mit `SendUserMessage` schicken, **bevor** `show_widget` aufgerufen wird. Fehlt `SendUserMessage`, kommen Feedback und Erklärung in die Schlussantwort nach der Grafik, vor der Zeile "Klick auf deine Antwort …". Nie nur die Grafik und die Klick-Zeile ausgeben.
 
@@ -27,10 +44,12 @@ Gib **niemals Tipps oder Hinweise** zum aktuellen Rätsel: nicht vor der Grafik,
 > * Punkte: Diesmal zählen die Punkte die weißen Formen, nicht die schwarzen. Das sieht man z. B. in Zeile 1, Feld 1: zwei weiße Formen, zwei Punkte. Die Lösung hat also 3 Punkte.
 > * D hat die richtige Reihenfolge und die richtigen Farben, aber 0 Punkte. Du hast die schwarzen Formen gezählt. Den Tausch hast du richtig gemacht.
 >
-> **Rätsel 19** · Stufe VII
+> Ein Leben verloren.
+>
+> **Rätsel 8** · Stufe VII · ♥♥♡
 
-Bei richtiger Antwort dasselbe Format, ohne den letzten Stichpunkt.
-3. **Nächstes Rätsel**: nur "Rätsel N" und die aktuelle Stufe als römische Zahl nennen (z. B. "**Rätsel 12** · Stufe IV"), ohne Angabe wie "gleiche Stufe" oder "eine Stufe schwerer", bei verdeckten Feldern zusätzlich den festen Satz zur Schraffur, dann die Grafik.
+Bei richtiger Antwort dasselbe Format, ohne den letzten Stichpunkt und ohne "Ein Leben verloren."
+3. **Nächstes Rätsel** (entfällt, wenn der Gauntlet bestanden oder gescheitert ist, siehe "Gauntlet"): nur "Rätsel N", die aktuelle Stufe als römische Zahl und die Leben nennen (z. B. "**Rätsel 4** · Stufe IV · ♥♥♥"), ohne Angabe wie "gleiche Stufe" oder "eine Stufe schwerer", bei verdeckten Feldern zusätzlich den festen Satz zur Schraffur, dann die Grafik.
 4. Nach der Grafik nur: "Klick auf deine Antwort (A–F) oder schreib sie in den Chat." (bei 8 Optionen A–H)
 
 Sonderfälle:
@@ -144,11 +163,8 @@ Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln v
 9. Rechnen mit Symbolwerten, Bestandsliste, Verdecken oder Regeln über die ganze Matrix; optional bis zu zwei verdeckte Felder
 10. Drei Ebenen (8 Optionen), mindestens eine davon verpackt; Rauschen und verdeckte Felder möglich
 
-- Beginne bei Stufe 1, wenn nichts anderes gewünscht ist.
 - Die Stufe wird dem Nutzer nur als römische Zahl (I–X) neben der Rätselnummer genannt, nie ihre Beschreibung aus dieser Liste, weil diese den Regeltyp verrät.
-- Aufstieg: Auf Stufe 1–4 nach jeder richtigen Antwort eine Stufe schwerer. Ab Stufe 5 erst nach zwei richtigen Antworten in Folge. Auf Stufe 10 neue Kombinationen.
-- Nach falscher Antwort: gleiche Stufe, derselbe Regeltyp in neuer Variante. Ab Stufe 5 beginnt die Zählung der zwei richtigen Antworten neu.
-- Kein Abstieg: Die Stufe sinkt nie, auch nicht nach mehreren falschen Antworten in Folge.
+- Aufstieg und Leben regelt der Abschnitt "Gauntlet". Die Stufe sinkt nie.
 - Nie zweimal hintereinander dieselbe Regelkombination oder denselben Anker.
 
 ## Antwortoptionen
