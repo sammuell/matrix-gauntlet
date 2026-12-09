@@ -72,9 +72,31 @@ Jedes Rätsel wird so gebaut, wie klassische figurale Matrizen aufgebaut sind:
   - **Getrennt**: Die Ebenen liegen in verschiedenen Bereichen oder bestehen aus verschiedenen Elementarten. Zerlegung nach Bereich (oberhalb/unterhalb, links/rechts der Linie), Elementart (Strahlen vs. Punkte), Farbe (schwarz vs. weiß) oder Merkmal (Richtung vs. Öffnungswinkel).
   - **Überlagert**: Die Ebenen nutzen dieselben Plätze, und das Feld ist ihre Vereinigung. Fallen dabei gleiche Elemente zusammen, ist das als Tarnung erwünscht, weil die Ebenen dann schwerer zu trennen sind.
 - **Richtung**: Zeilenweise läuft eine Regel von links nach rechts (Feld 1–3 = linkes, mittleres, rechtes Feld einer Zeile), spaltenweise von oben nach unten (Feld 1–3 = oberes, mittleres, unteres Feld einer Spalte). Jede Regel des Baukastens geht in beiden Richtungen. Steht im Folgenden "Zeile", ist bei einer spaltenweisen Ebene "Spalte" gemeint. Die Richtung wird in jedem Rätsel neu und unabhängig von früheren Rätseln gewählt, zeilen- und spaltenweise je mit 50 %. Schreibt die Stufe gleiche oder getrennte Richtungen vor, wird nur die erste Ebene so gewählt.
-- **Position des Fragezeichens**: Auf Stufe I–III fehlt immer das Feld rechts unten. Ab Stufe IV wird die Position in jedem Rätsel neu und unabhängig von früheren Rätseln gewählt, gleich verteilt auf die erlaubten Felder. Ein Feld ist erlaubt, wenn es für jede Ebene zulässig ist:
-  - Regeln ohne Operation (konstant, Latin, Distribute Three, Progression, Drehung, Spiegelung, Umkehr, konstante Summe, Bestandsliste, Regeln über die ganze Matrix, Auf- und Abbau, Spirale, Bewegung, Vorder- und Hintergrund, Kopplung, versteckte Merkmale): jedes Feld.
-  - Regeln, die Feld 3 aus Feld 1 und 2 berechnen (Mengenoperationen, Arithmetik, Rechnen mit Symbolwerten, Seite als Vorzeichen): auf Stufe IV–VI nur Feld 3 einer Zeile bzw. Spalte der Ebene, in jeder der drei. Ab Stufe VII auch Feld 1 oder 2 (Umkehraufgabe), aber nur bei umkehrbaren Operationen: XOR, XNOR, A + B = C, Arithmetik mit Stufen, Rechnen mit Symbolwerten, Seite als Vorzeichen, Operation + Nachbearbeitung nur, wenn beide Teile umkehrbar sind. Nie bei ODER, UND, NOR, Differenz und |A − B| = C, weil Feld 1 oder 2 dort nicht eindeutig folgt.
+- **Position des Fragezeichens**: Die Position wird in jedem Rätsel nach dem Ablauf unten gewählt.
+  - **Erlaubte Felder:** Ein Feld ist erlaubt, wenn es für jede Ebene zulässig ist:
+    - Regeln ohne Operation (konstant, Latin, Distribute Three, Progression, Drehung, Spiegelung, Umkehr, konstante Summe, Bestandsliste, Regeln über die ganze Matrix, Auf- und Abbau, Spirale, Bewegung, Vorder- und Hintergrund, Kopplung, versteckte Merkmale): jedes Feld.
+    - Regeln, die Feld 3 aus Feld 1 und 2 berechnen (Mengenoperationen, Arithmetik, Rechnen mit Symbolwerten, Seite als Vorzeichen): auf Stufe IV–VI nur Feld 3 einer Zeile bzw. Spalte der Ebene, in jeder der drei. Ab Stufe VII auch Feld 1 oder 2 (Umkehraufgabe), aber nur bei umkehrbaren Operationen: XOR, XNOR, A + B = C, Arithmetik mit Stufen, Rechnen mit Symbolwerten, Seite als Vorzeichen, Operation + Nachbearbeitung nur, wenn beide Teile umkehrbar sind. Nie bei ODER, UND, NOR, Differenz und |A − B| = C, weil Feld 1 oder 2 dort nicht eindeutig folgt.
+  - **Schwierigkeitsklassen der Felder:** Am Ende einer Zeile bzw. Spalte wird vorwärts gerechnet (einfach), in der Mitte interpoliert bzw. umgekehrt, am Anfang rückwärts gerechnet (schwer). Daraus ergeben sich fünf Klassen von A (am einfachsten) bis E (am schwersten):
+
+    |  | links | Mitte | rechts |
+    |---|---|---|---|
+    | **oben** | E | D | C |
+    | **Mitte** | D | C | B |
+    | **unten** | C | B | A |
+
+  - **Gewichte pro Feld:**
+
+    | Stufe | A | B (je) | C (je) | D (je) | E |
+    |---|---|---|---|---|---|
+    | I–III | 1 | 0 | 0 | 0 | 0 |
+    | IV | 4 | 3 | 2 | 1 | 0 |
+    | V | 3 | 3 | 2 | 1 | 1 |
+    | VI–VII | 2 | 2 | 2 | 2 | 2 |
+    | VIII–IX | 1 | 1 | 2 | 3 | 3 |
+    | X | 0 | 0 | 0 | 1 | 1 |
+
+  - **Ablauf der Wahl:** 1. Regeln der Ebenen festlegen. 2. Die erlaubten Felder bestimmen. 3. Felder mit Gewicht 0 streichen; sie werden nie gewählt. 4. Das Feld des vorigen Rätsels streichen: das "?" steht nie zweimal hintereinander auf demselben Feld (bleibt danach kein Feld übrig, entfällt dieser Schritt, z. B. auf Stufe I–III). 5. Unter den übrigen Feldern nach Gewicht wählen.
+  - **Stufe X:** Die Regeln werden so gewählt, dass ein D- oder E-Feld für jede Ebene zulässig ist; Operationsebenen sind dort also immer Umkehraufgaben mit umkehrbarer Operation.
 
 Stil: schwarze, meist dünne Linien, weiße oder graue Füllungen, kleine Elemente, keine Dekoration außer bewusst eingesetztem Rauschen (siehe unten). Größen und Winkel nur als klar unterscheidbare Stufen (z. B. schmal/mittel/weit).
 
@@ -125,7 +147,7 @@ Alle Größen leiten sich aus wenigen Grundwerten ab. Pixel meinen immer die gez
 - Für Latin und Distribute Three gilt: Jede Zeile enthält dieselben drei Werte; wichtig bei Merkmalen mit mehr als drei Werten (Linienart, Eckenzahl), damit nicht jeder in der Zeile fehlende Wert passt. Variante: zwei Werte plus "leer" verteilen sich (RAVEN: Distribute Two)
 - Feld konstant pro Spalte (bzw. Zeile), zur Richtungstrennung zwischen Ebenen
 - Drehung oder Spiegelung von Feld zu Feld (z. B. 90° im Uhrzeigersinn, oben-unten); Spiegelung ist leicht mit Drehung zu verwechseln
-- Umkehr (NICHT) von Feld zu Feld, in zwei Formen: Farbumkehr (schwarz ↔ weiß, Grau kommt dabei nicht vor) oder Platz-Komplement (belegt ↔ leer). Platz-Komplement auf Stufe 2 nur, wenn alle Plätze sichtbar sind (z. B. 2x2- oder 3x3-Raster als Anker), sonst erst ab Stufe 3
+- Umkehr (NICHT) von Feld zu Feld, in zwei Formen: Farbumkehr (schwarz ↔ weiß, Grau kommt dabei nicht vor) oder Platz-Komplement (belegt ↔ leer). Platz-Komplement auf Stufe II nur, wenn alle Plätze sichtbar sind (z. B. 2x2- oder 3x3-Raster als Anker), sonst erst ab Stufe III
 - Progression: konstanter Schritt von Feld zu Feld auf einer geordneten Skala (Anzahl, Größe, gefüllte Sektoren, Eckenzahl der Form, Position entlang der Plätze mit Umlauf). Schritt −3, −2, −1, +1, +2 oder +3, in allen Zeilen bzw. Spalten gleich. Zwei Formen:
   - In beiden Richtungen (Stufe I–III): Auch die Startwerte der Zeilen bzw. Spalten ändern sich mit festem Schritt (nie 0, nie ein halber Umlauf), z. B. nach rechts +1 und nach unten +1 oder −1. Jedes Feld folgt damit aus seiner Zeile und aus seiner Spalte. Alle 9 Werte müssen in der Skala liegen; bei kurzen Skalen (Strichstärke, Striche eines Dreiecks) deshalb entgegengesetzte Schritte wählen, z. B. nach rechts +1 und nach unten −1.
   - Mit freiem Startwert (ab Stufe IV): Der Startwert darf je Zeile bzw. Spalte beliebig wechseln, die Progression gilt also nur in einer Richtung.
@@ -182,7 +204,7 @@ Merkmale, die keiner Regel folgen und zufällig variieren. Sie prüfen, ob irrel
 - **Weitere Merkmale** (über RAVEN hinaus, sparsam): z. B. Größe oder Typ der Formen zufällig gemischt, wenn weder Größe noch Typ eine Regel tragen, oder Lage bzw. Muster der Sektoren-Füllung.
 
 Regeln:
-- Rauschen erst ab Stufe 6, höchstens ein Rauschmerkmal pro Rätsel.
+- Rauschen erst ab Stufe VI, höchstens ein Rauschmerkmal pro Rätsel.
 - Nie auf einem Merkmal, das eine Regel trägt, und keine Drehung als Rauschen, wenn eine Drehungs- oder Spiegelungsregel im Rätsel steckt. Drehung nur bei Formen, an denen man sie sieht (nicht bei Kreisen oder Punkten).
 - Die Antwortoptionen bekommen Rauschen auf dieselbe Weise wie die Felder. Keine Option darf allein dadurch auffallen, dass ihre Formen gleichförmiger oder gemischter sind als die übrigen. (raven-gen hat genau diesen Fehler: Dort haben falsche Optionen gemischte Werte im Feld, die richtige nie.)
 
@@ -190,7 +212,7 @@ Regeln:
 
 Wie in vielen Online-Tests können neben dem gesuchten Feld weitere Felder verdeckt sein. Sie sind schraffiert und gehören zur Matrix, werden aber nicht gezeigt. Die Regeln müssen dann aus den sichtbaren Feldern erschlossen werden, oft aus einer unvollständigen Zeile oder über die andere Richtung.
 
-- **Menge:** Ab Stufe 6 optional höchstens ein verdecktes Feld, ab Stufe 8 höchstens zwei. Nicht in jedem Rätsel, sondern etwa in jedem zweiten bis dritten ab Stufe 6. Auf Stufe 6 und 7 entweder Rauschen oder ein verdecktes Feld, nicht beides.
+- **Menge:** Stufe VI–VII höchstens ein verdecktes Feld, Stufe VIII–IX höchstens zwei, jeweils nur in etwa jedem zweiten bis dritten Rätsel. Stufe X immer ein oder zwei. Auf Stufe VI–VII entweder Rauschen oder ein verdecktes Feld, nicht beides.
 - **Feste Daten:** Die vollständige Matrix existiert in den Daten, das verdeckte Feld wird nur in der Grafik verdeckt.
 - **Lösbarkeit:** Die Lösung muss sich allein aus den sichtbaren Feldern ergeben, entweder direkt oder über eine Regel, die das verdeckte Feld eindeutig rekonstruiert (z. B. Latin: es fehlt genau eine Variante).
 - **Geeignete Regeln:** Regeln mit Redundanz eignen sich gut (konstant, Latin, Distribute Three, Progression, Bestandsliste, Drehung), weil sie sich auch aus einer unvollständigen Zeile oder aus der anderen Richtung bestätigen lassen. Bei Mengenoperationen und Arithmetik braucht jede Ebene mindestens eine vollständig sichtbare Zeile bzw. Spalte in ihrer Richtung, und in der Lösungszeile bzw. -spalte darf kein weiteres Feld verdeckt sein.
@@ -215,7 +237,7 @@ Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln v
 7. Erste verpackte Regel: überlagerte Ebenen mit Deckung, Operation + Nachbearbeitung, NOR, Progression mit Schrittweite, die sich innerhalb der Zeile bzw. Spalte ändert, oder Umkehraufgabe (das "?" auf Feld 1 oder 2 einer umkehrbaren Operation); optional Rauschen oder ein verdecktes Feld
 8. Schwerere verpackte Regel: verschiedene Operationen pro Elementart, Seite als Vorzeichen oder XNOR; optional bis zu zwei verdeckte Felder, Rauschen auch zusätzlich
 9. Rechnen mit Symbolwerten, Bestandsliste, Verdecken oder Regeln über die ganze Matrix; optional bis zu zwei verdeckte Felder
-10. Drei Ebenen (8 Optionen), mindestens eine davon verpackt; Rauschen und verdeckte Felder möglich
+10. Drei Ebenen (8 Optionen), mindestens eine davon verpackt; das "?" auf einem schweren Feld (D oder E, siehe "Position des Fragezeichens"); immer ein oder zwei verdeckte Felder, Rauschen optional zusätzlich
 
 - Die Stufe wird dem Nutzer nur als römische Zahl (I–X) neben der Rätselnummer genannt, nie ihre Beschreibung aus dieser Liste, weil diese den Regeltyp verrät.
 - Aufstieg und Leben regelt der Abschnitt "Gauntlet". Die Stufe sinkt nie.
