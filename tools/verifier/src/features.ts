@@ -1,6 +1,6 @@
 /** Kinds of features and their values. Every value is an integer: an index, a level or a bit mask. */
 
-import { popcount } from './bits.ts';
+import { popcount, toPlaces } from './bits.ts';
 import { layoutOf, type LayoutName } from './layouts.ts';
 
 export type FeatureKind =
@@ -49,4 +49,31 @@ function cyclicDistance(size: number, a: number, b: number): number {
 
 function range(first: number, last: number): readonly number[] {
   return Array.from({ length: Math.max(0, last - first + 1) }, (_unused, offset) => first + offset);
+}
+
+/** A value as people read it: the name, the list of places, or the number. */
+export function formatValue(kind: FeatureKind, value: number): string {
+  switch (kind.type) {
+    case 'nominal':
+      return kind.values[value] ?? String(value);
+    case 'placeset':
+      return `{${toPlaces(value).join(',')}}`;
+    case 'ordinal':
+    case 'cyclic':
+      return String(value);
+  }
+}
+
+/** The allowed values in words, for messages. */
+export function describeDomain(kind: FeatureKind): string {
+  switch (kind.type) {
+    case 'nominal':
+      return kind.values.join(', ');
+    case 'placeset':
+      return `places 0–${layoutOf(kind.layout).size - 1}`;
+    case 'ordinal':
+      return `${kind.min}–${kind.max}`;
+    case 'cyclic':
+      return `0–${kind.size - 1}`;
+  }
 }

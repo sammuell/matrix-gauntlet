@@ -49,6 +49,35 @@ export const OR_FLIP_OPTIONS_WITHOUT_BLOCKER: RawPuzzle['options'] = [
   ...OR_FLIP_OPTIONS.slice(1),
 ];
 
+/**
+ * A valid level IV puzzle that passes every check: count + 1 per row from a free start (4 values in
+ * the options, it has the higher rule level), fill latin per column (2 values). Answer: 3, white.
+ */
+export function validLevel4(): RawPuzzle {
+  const counts = [3, 2, 4, 1];
+  const fills = ['grey', 'white'];
+  return {
+    level: 4,
+    anchor: 'frame',
+    features: [
+      ordinal('count', 1, 9, 'progression(start=free,step=1)/row', [
+        [2, 3, 4],
+        [5, 6, 7],
+        [1, 2, 3],
+      ]),
+      nominal('fill', ['black', 'white', 'grey'], 'latin/column', [
+        ['black', 'white', 'grey'],
+        ['white', 'grey', 'black'],
+        ['grey', 'black', 'white'],
+      ]),
+    ],
+    hidden: [],
+    question: BOTTOM_RIGHT,
+    options: fills.flatMap((fill) => counts.map((count) => ({ count, fill }))),
+    answer: 4,
+  };
+}
+
 /** Count + 1 in every row, from a free start (level IV). */
 export function countPuzzle(): RawPuzzle {
   return {

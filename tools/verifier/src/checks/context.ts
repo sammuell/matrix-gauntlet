@@ -1,0 +1,55 @@
+/** Everything checks share, computed once per puzzle and on demand. */
+
+import { featureView, viewsOf, type View } from '../derived.ts';
+import { valueAt } from '../grid.ts';
+import { optionValue, type Feature, type Option, type Puzzle } from '../model.ts';
+import { findRule } from '../rules/index.ts';
+import type { Rule } from '../rules/types.ts';
+import { candidates, type Candidate } from '../solve.ts';
+
+export interface CheckContext {
+  readonly puzzle: Puzzle;
+  /** How much more an alternative rule may cost than the intended one and still count. */
+  readonly margin: number;
+  /** Features that are a dimension of the options. */
+  readonly layers: readonly Feature[];
+  /** Features with a rule: layers and constants. */
+  readonly ruled: readonly Feature[];
+  readonly answerOption: Option;
+  /** The feature itself and the views derived only from it. */
+  viewsOfFeature(feature: Feature): readonly View[];
+  baseView(feature: Feature): View;
+  candidatesOf(view: View): readonly Candidate[];
+  /** The intended rule, or undefined when the verifier does not know it. */
+  intendedRule(feature: Feature): Rule | undefined;
+  /** The value of the view in the "?" field. */
+  truthOf(view: View): number;
+  /** The value of the feature in the answer option. */
+  answerValue(feature: Feature): number;
+}
+
+export function createContext(puzzle: Puzzle, margin: number): CheckContext {
+  const views = viewsOf(puzzle);
+  const candidateCache = new Map<string, readonly Candidate[]>();
+  const answerOption = puzzle.options[puzzle.answer];
+  if (answerOption === undefined) throw new RangeError('The answer index lies outside the options');
+  return {
+    puzzle,
+    margin,
+    layers: puzzle.features.filter((feature) => feature.role === 'layer'),
+    ruled: puzzle.features.filter((feature) => feature.role !== 'noise'),
+    answerOption,
+    viewsOfFeature: (feature) => views.filter((view) => view.sources.length === 1 && view.sources[0] === feature.name),
+    baseView: featureView,
+    candidatesOf(view) {
+      const cached = candidateCache.get(view.name);
+      if (cached !== undefined) return cached;
+      const list = candidates(puzzle, view);
+      candidateCache.set(view.name, list);
+      return list;
+    },
+    intendedRule: (feature) => (feature.rule === null ? undefined : findRule(feature.kind, feature.rule)),
+    truthOf: (view) => valueAt(view.values, puzzle.question),
+    answerValue: (feature) => optionValue(answerOption, feature.name),
+  };
+}

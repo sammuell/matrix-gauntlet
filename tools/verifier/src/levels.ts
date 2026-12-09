@@ -1,5 +1,7 @@
 /** Level table of the skill (section "Schwierigkeit" and "Unvollständige Information"). */
 
+import type { FieldClass } from './grid.ts';
+
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export const MAX_LAYERS = 3;
@@ -40,4 +42,12 @@ export function lineStylesAt(level: Level): readonly string[] {
   if (level >= 5) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot'];
   if (level >= 3) return ['solid', 'longDash', 'dotted'];
   return ['solid'];
+}
+
+/** Field classes with a weight above zero in the skill's table "Gewichte pro Feld". */
+export function fieldClassesAt(level: Level): readonly FieldClass[] {
+  if (level <= 3) return ['A'];
+  if (level === 4) return ['A', 'B', 'C', 'D'];
+  if (level === 10) return ['D', 'E'];
+  return ['A', 'B', 'C', 'D', 'E'];
 }
