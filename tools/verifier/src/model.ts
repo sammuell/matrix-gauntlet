@@ -1,0 +1,295 @@
+/** The puzzle file: loading, validating and the types every other module works with. */
+
+import { fromPlaces } from './bits.ts';
+import type { FeatureKind } from './features.ts';
+import { samePosition, type Grid, type Index, type Position } from './grid.ts';
+import { isLayoutName } from './layouts.ts';
+import { isLevel, type Level } from './levels.ts';
+import { parseRuleId, type RuleId } from './rules/id.ts';
+import {
+  isObject,
+  ProblemList,
+  readArray,
+  readEach,
+  readInteger,
+  readObject,
+  readString,
+  readStringList,
+  type JsonObject,
+} from './reader.ts';
+
+export type Role = 'layer' | 'constant' | 'noise';
+
+export interface Feature {
+  readonly name: string;
+  readonly kind: FeatureKind;
+  readonly role: Role;
+  /** The intended rule; null for noise. */
+  readonly rule: RuleId | null;
+  /** What the feature stands for in the drawing, e.g. "lineStyle" or "rotation". */
+  readonly attribute: string | null;
+  readonly values: Grid<number>;
+}
+
+/** Values of one answer option, by feature name. */
+export type Option = ReadonlyMap<string, number>;
+
+export interface History {
+  readonly question: Position;
+  readonly rules: readonly string[];
+  readonly anchor: string;
+  readonly answer: string;
+}
+
+export interface Puzzle {
+  readonly level: Level;
+  readonly anchor: string;
+  readonly features: readonly Feature[];
+  readonly hidden: readonly Position[];
+  readonly question: Position;
+  readonly options: readonly Option[];
+  readonly answer: number;
+  readonly history: History | null;
+}
+
+export class PuzzleFormatError extends Error {
+  readonly problems: readonly string[];
+
+  constructor(problems: readonly string[]) {
+    super(`Invalid puzzle file:\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
+    this.name = 'PuzzleFormatError';
+    this.problems = problems;
+  }
+}
+
+const ROLES: readonly Role[] = ['layer', 'constant', 'noise'];
+
+export function loadPuzzle(raw: unknown): Puzzle {
+  const problems = new ProblemList();
+  const puzzle = readPuzzle(raw, problems);
+  if (puzzle === undefined || problems.all.length > 0) throw new PuzzleFormatError(problems.all);
+  return puzzle;
+}
+
+export function optionValue(option: Option | undefined, featureName: string): number {
+  const value = option?.get(featureName);
+  if (value === undefined) throw new RangeError(`Option has no value for ${featureName}`);
+  return value;
+}
+
+function readPuzzle(raw: unknown, problems: ProblemList): Puzzle | undefined {
+  const object = readObject(raw, 'puzzle', problems);
+  if (object === undefined) return undefined;
+  const level = readLevel(object['level'], problems);
+  const anchor = readString(object['anchor'], 'anchor', problems);
+  const features = readEach(object['features'], 'features', problems, (item, path) => readFeature(item, path, problems));
+  const question = readPosition(object['question'], 'question', problems);
+  const hidden = readHidden(object['hidden'], question, problems);
+  const options = features === undefined ? undefined : readOptions(object['options'], features, problems);
+  const answer = readAnswer(object['answer'], options, problems);
+  const history = readHistory(object['history'], problems);
+  if (level === undefined || anchor === undefined || features === undefined || question === undefined) return undefined;
+  if (hidden === undefined || options === undefined || answer === undefined || history === undefined) return undefined;
+  return { level, anchor, features, hidden, question, options, answer, history };
+}
+
+function readLevel(value: unknown, problems: ProblemList): Level | undefined {
+  if (isLevel(value)) return value;
+  problems.add('level', 'expected a level from 1 to 10');
+  return undefined;
+}
+
+function readIndex(value: unknown, path: string, problems: ProblemList): Index | undefined {
+  if (value === 0 || value === 1 || value === 2) return value;
+  problems.add(path, 'expected 0, 1 or 2');
+  return undefined;
+}
+
+function readPosition(value: unknown, path: string, problems: ProblemList): Position | undefined {
+  const object = readObject(value, path, problems);
+  if (object === undefined) return undefined;
+  const row = readIndex(object['row'], `${path}.row`, problems);
+  const column = readIndex(object['column'], `${path}.column`, problems);
+  return row === undefined || column === undefined ? undefined : { row, column };
+}
+
+function readHidden(value: unknown, question: Position | undefined, problems: ProblemList): readonly Position[] | undefined {
+  const hidden = readEach(value, 'hidden', problems, (item, path) => readPosition(item, path, problems));
+  if (hidden === undefined) return undefined;
+  if (question !== undefined && hidden.some((position) => samePosition(position, question))) {
+    problems.add('hidden', 'the "?" field cannot be hidden');
+  }
+  hidden.forEach((position, index) => {
+    if (hidden.findIndex((other) => samePosition(other, position)) < index) {
+      problems.add('hidden', `field ${position.row},${position.column} is listed twice`);
+    }
+  });
+  return hidden;
+}
+
+function readFeature(value: unknown, path: string, problems: ProblemList): Feature | undefined {
+  const object = readObject(value, path, problems);
+  if (object === undefined) return undefined;
+  const name = readString(object['name'], `${path}.name`, problems);
+  const kind = readKind(object['kind'], `${path}.kind`, problems);
+  const role = readRole(object['role'], `${path}.role`, problems);
+  const rule = role === undefined ? undefined : readRule(object['rule'], role, `${path}.rule`, problems);
+  const attribute = object['attribute'] === undefined ? null : readString(object['attribute'], `${path}.attribute`, problems);
+  const values = kind === undefined ? undefined : readGrid(object['values'], kind, `${path}.values`, problems);
+  if (name === undefined || kind === undefined || role === undefined || rule === undefined) return undefined;
+  if (attribute === undefined || values === undefined) return undefined;
+  return { name, kind, role, rule, attribute, values };
+}
+
+function readRole(value: unknown, path: string, problems: ProblemList): Role | undefined {
+  const role = ROLES.find((candidate) => candidate === value);
+  if (role === undefined) problems.add(path, 'expected "layer", "constant" or "noise"');
+  return role;
+}
+
+function readRule(value: unknown, role: Role, path: string, problems: ProblemList): RuleId | null | undefined {
+  if (role === 'noise') {
+    if (value !== undefined) problems.add(path, 'noise follows no rule');
+    return null;
+  }
+  if (value === undefined) {
+    problems.add(path, `a ${role} needs a rule`);
+    return undefined;
+  }
+  const text = readString(value, path, problems);
+  if (text === undefined) return undefined;
+  try {
+    return parseRuleId(text);
+  } catch (error) {
+    problems.add(path, error instanceof Error ? error.message : String(error));
+    return undefined;
+  }
+}
+
+function readKind(value: unknown, path: string, problems: ProblemList): FeatureKind | undefined {
+  const object = readObject(value, path, problems);
+  if (object === undefined) return undefined;
+  switch (object['type']) {
+    case 'nominal':
+      return readNominalKind(object, path, problems);
+    case 'ordinal':
+      return readOrdinalKind(object, path, problems);
+    case 'cyclic':
+      return readCyclicKind(object, path, problems);
+    case 'placeset':
+      return readPlacesetKind(object, path, problems);
+    default:
+      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic" or "placeset"');
+      return undefined;
+  }
+}
+
+function readNominalKind(object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
+  const values = readStringList(object['values'], `${path}.values`, problems);
+  return values === undefined ? undefined : { type: 'nominal', values };
+}
+
+function readOrdinalKind(object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
+  const min = readInteger(object['min'], `${path}.min`, problems);
+  const max = readInteger(object['max'], `${path}.max`, problems);
+  if (min === undefined || max === undefined) return undefined;
+  if (min > max) problems.add(path, 'min is larger than max');
+  return { type: 'ordinal', min, max };
+}
+
+function readCyclicKind(object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
+  const size = readInteger(object['size'], `${path}.size`, problems);
+  return size === undefined ? undefined : { type: 'cyclic', size };
+}
+
+function readPlacesetKind(object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
+  const layout = object['layout'];
+  if (isLayoutName(layout)) return { type: 'placeset', layout };
+  problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
+  return undefined;
+}
+
+/** Reads one value: a name for nominal features, a list of places for place sets, a number otherwise. */
+export function readValue(value: unknown, kind: FeatureKind, path: string, problems: ProblemList): number | undefined {
+  switch (kind.type) {
+    case 'nominal':
+      return readNominalValue(value, kind.values, path, problems);
+    case 'placeset':
+      return readPlaces(value, path, problems);
+    case 'ordinal':
+    case 'cyclic':
+      return readInteger(value, path, problems);
+  }
+}
+
+function readNominalValue(value: unknown, names: readonly string[], path: string, problems: ProblemList): number | undefined {
+  const index = names.findIndex((name) => name === value);
+  if (index >= 0) return index;
+  problems.add(path, `unknown value ${JSON.stringify(value)}`);
+  return undefined;
+}
+
+function readPlaces(value: unknown, path: string, problems: ProblemList): number | undefined {
+  const places = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
+  return places === undefined ? undefined : fromPlaces(places);
+}
+
+function readGrid(value: unknown, kind: FeatureKind, path: string, problems: ProblemList): Grid<number> | undefined {
+  const rows = readArray(value, path, problems);
+  if (rows === undefined) return undefined;
+  if (rows.length !== 3) {
+    problems.add(path, 'expected 3 rows');
+    return undefined;
+  }
+  const [first, second, third] = rows.map((row, index) => readRow(row, kind, `${path}[${index}]`, problems));
+  return first === undefined || second === undefined || third === undefined ? undefined : [first, second, third];
+}
+
+function readRow(value: unknown, kind: FeatureKind, path: string, problems: ProblemList): readonly [number, number, number] | undefined {
+  const cells = readArray(value, path, problems);
+  if (cells === undefined) return undefined;
+  if (cells.length !== 3) {
+    problems.add(path, 'expected 3 fields');
+    return undefined;
+  }
+  const [a, b, c] = cells.map((cell, index) => readValue(cell, kind, `${path}[${index}]`, problems));
+  return a === undefined || b === undefined || c === undefined ? undefined : [a, b, c];
+}
+
+function readOptions(value: unknown, features: readonly Feature[], problems: ProblemList): readonly Option[] | undefined {
+  return readEach(value, 'options', problems, (item, path) => readOption(item, features, path, problems));
+}
+
+function readOption(value: unknown, features: readonly Feature[], path: string, problems: ProblemList): Option | undefined {
+  const object = readObject(value, path, problems);
+  if (object === undefined) return undefined;
+  const entries = features.map((feature): readonly [string, number | undefined] => {
+    const featurePath = `${path}.${feature.name}`;
+    const raw = object[feature.name];
+    if (raw === undefined) problems.add(featurePath, 'missing');
+    return [feature.name, raw === undefined ? undefined : readValue(raw, feature.kind, featurePath, problems)];
+  });
+  const complete = entries.filter((entry): entry is readonly [string, number] => entry[1] !== undefined);
+  return complete.length === entries.length ? new Map(complete) : undefined;
+}
+
+function readAnswer(value: unknown, options: readonly Option[] | undefined, problems: ProblemList): number | undefined {
+  const isIndex = typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  if (isIndex && (options === undefined || value < options.length)) return value;
+  problems.add('answer', 'expected an option index');
+  return undefined;
+}
+
+function readHistory(value: unknown, problems: ProblemList): History | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (!isObject(value)) {
+    problems.add('history', 'expected an object');
+    return undefined;
+  }
+  const question = readPosition(value['question'], 'history.question', problems);
+  const rules = readStringList(value['rules'], 'history.rules', problems);
+  const anchor = readString(value['anchor'], 'history.anchor', problems);
+  const answer = readString(value['answer'], 'history.answer', problems);
+  if (question === undefined || rules === undefined || anchor === undefined || answer === undefined) return undefined;
+  return { question, rules, anchor, answer };
+}
