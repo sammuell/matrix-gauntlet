@@ -15,6 +15,11 @@ export function isLevel(value: unknown): value is Level {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10;
 }
 
+export function levelFrom(value: number): Level {
+  if (isLevel(value)) return value;
+  throw new RangeError(`Not a level: ${value}`);
+}
+
 export function toRoman(level: Level): string {
   return ROMAN[level - 1] ?? String(level);
 }

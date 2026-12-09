@@ -1,0 +1,196 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { fromPlaces as p } from '../src/bits.ts';
+import type { FeatureKind } from '../src/features.ts';
+import type { Grid } from '../src/grid.ts';
+import { findRule, rulesFor } from '../src/rules/index.ts';
+import { ruleHolds, type Rule } from '../src/rules/types.ts';
+import { SET_OPERATIONS, applySetOperation } from '../src/rules/sets.ts';
+import { formatRuleId } from '../src/rules/id.ts';
+
+const COUNT: FeatureKind = { type: 'ordinal', min: 0, max: 9 };
+const POSITION: FeatureKind = { type: 'cyclic', size: 8 };
+const FILL: FeatureKind = { type: 'nominal', values: ['black', 'white', 'grey'] };
+const HALVES: FeatureKind = { type: 'placeset', layout: 'halves6' };
+const CORNERS: FeatureKind = { type: 'placeset', layout: 'corners4' };
+
+function rule(kind: FeatureKind, id: string): Rule {
+  const found = findRule(kind, id);
+  if (found === undefined) throw new Error(`No rule ${id}`);
+  return found;
+}
+
+function holds(kind: FeatureKind, id: string, grid: Grid<number>): boolean {
+  return ruleHolds(rule(kind, id), grid);
+}
+
+describe('rule catalogue', () => {
+  it('gives every rule a unique id that survives formatting', () => {
+    for (const kind of [COUNT, POSITION, FILL, HALVES]) {
+      const ids = rulesFor(kind).map((candidate) => candidate.key);
+      assert.equal(new Set(ids).size, ids.length);
+      rulesFor(kind).forEach((candidate) => assert.equal(formatRuleId(candidate.id), candidate.key));
+    }
+  });
+
+  it('offers set operations only for place sets and arithmetic only for ordinal scales', () => {
+    const families = (kind: FeatureKind): Set<string> => new Set(rulesFor(kind).map((candidate) => candidate.id.family));
+    assert.equal(families(HALVES).has('setOperation'), true);
+    assert.equal(families(FILL).has('setOperation'), false);
+    assert.equal(families(COUNT).has('linear'), true);
+    assert.equal(families(POSITION).has('linear'), false);
+    assert.equal(families(FILL).has('progression'), false);
+  });
+
+  it('runs every line rule along rows, columns and both diagonals', () => {
+    const scopes = new Set(rulesFor(COUNT).filter((candidate) => candidate.id.family === 'constant').map((candidate) => candidate.id.scope));
+    assert.deepEqual([...scopes].sort(), ['antiDiagonal', 'column', 'diagonal', 'row']);
+  });
+
+  it('makes diagonals more expensive than rows and columns', () => {
+    assert.ok(rule(COUNT, 'constant/diagonal').cost > rule(COUNT, 'constant/row').cost);
+    assert.equal(rule(COUNT, 'constant/row').cost, rule(COUNT, 'constant/column').cost);
+  });
+});
+
+describe('basic rules', () => {
+  it('constant: every line keeps its value', () => {
+    assert.equal(holds(FILL, 'constant/row', [[0, 0, 0], [2, 2, 2], [1, 1, 1]]), true);
+    assert.equal(holds(FILL, 'constant/row', [[0, 0, 1], [2, 2, 2], [1, 1, 1]]), false);
+  });
+
+  it('latin: every line holds the same three values once', () => {
+    assert.equal(holds(FILL, 'latin/row', [[0, 1, 2], [2, 0, 1], [0, 2, 1]]), true);
+    assert.equal(holds(FILL, 'latin/row', [[0, 1, 2], [2, 0, 0], [0, 2, 1]]), false);
+    assert.equal(holds(COUNT, 'latin/row', [[1, 2, 3], [2, 3, 4], [3, 1, 2]]), false);
+  });
+
+  it('distribute three: every line is the previous one shifted by the same amount', () => {
+    assert.equal(holds(FILL, 'distributeThree(shift=1)/row', [[0, 1, 2], [2, 0, 1], [1, 2, 0]]), true);
+    assert.equal(holds(FILL, 'distributeThree(shift=1)/row', [[0, 1, 2], [1, 2, 0], [2, 0, 1]]), false);
+    assert.equal(holds(FILL, 'distributeThree(shift=2)/row', [[0, 1, 2], [1, 2, 0], [2, 0, 1]]), true);
+  });
+
+  it('all different: no value appears twice in the matrix', () => {
+    assert.equal(holds(COUNT, 'allDifferent/matrix', [[0, 1, 2], [3, 4, 5], [6, 7, 8]]), true);
+    assert.equal(holds(COUNT, 'allDifferent/matrix', [[0, 1, 2], [3, 4, 5], [6, 7, 0]]), false);
+  });
+});
+
+describe('progressions', () => {
+  it('free start: the same step in every line', () => {
+    assert.equal(holds(COUNT, 'progression(start=free,step=2)/row', [[1, 3, 5], [0, 2, 4], [4, 6, 8]]), true);
+    assert.equal(holds(COUNT, 'progression(start=free,step=2)/row', [[1, 3, 5], [0, 2, 3], [4, 6, 8]]), false);
+    assert.equal(holds(COUNT, 'progression(start=free,step=-1)/column', [[3, 5, 7], [2, 4, 6], [1, 3, 5]]), true);
+  });
+
+  it('wraps around on cyclic features', () => {
+    assert.equal(holds(POSITION, 'progression(start=free,step=3)/row', [[6, 1, 4], [0, 3, 6], [7, 2, 5]]), true);
+  });
+
+  it('both directions: steps to the right and downwards are fixed', () => {
+    assert.equal(holds(COUNT, 'progression(across=1,down=-1)/matrix', [[3, 4, 5], [2, 3, 4], [1, 2, 3]]), true);
+    assert.equal(holds(COUNT, 'progression(across=1,down=-1)/matrix', [[3, 4, 5], [2, 3, 4], [0, 1, 2]]), false);
+  });
+
+  it('variable step: the step changes by a fixed amount within the line', () => {
+    assert.equal(holds(POSITION, 'variableStep(change=1,first=1)/row', [[0, 1, 3], [5, 6, 0], [2, 3, 5]]), true);
+    assert.equal(holds(POSITION, 'variableStep(change=1,first=1)/row', [[0, 1, 2], [5, 6, 0], [2, 3, 5]]), false);
+  });
+
+  it('step by line: the step changes by a fixed amount from line to line', () => {
+    assert.equal(holds(POSITION, 'stepByLine(change=1,first=-1)/column', [[4, 2, 0], [3, 2, 1], [2, 2, 2]]), true);
+  });
+
+  it('reading order: a progression through all nine fields', () => {
+    assert.equal(holds(COUNT, 'sequence(order=reading,step=1)/matrix', [[0, 1, 2], [3, 4, 5], [6, 7, 8]]), true);
+    assert.equal(holds(COUNT, 'sequence(order=snake,step=1)/matrix', [[0, 1, 2], [5, 4, 3], [6, 7, 8]]), true);
+  });
+});
+
+describe('arithmetic', () => {
+  it('linear: field 3 = a * field 1 + b * field 2 + offset', () => {
+    assert.equal(holds(COUNT, 'linear(a=1,b=1,offset=0)/row', [[1, 2, 3], [2, 2, 4], [3, 1, 4]]), true);
+    assert.equal(holds(COUNT, 'linear(a=1,b=1,offset=-1)/row', [[2, 3, 4], [2, 2, 3], [2, 2, 3]]), true);
+    assert.equal(holds(COUNT, 'linear(a=1,b=-1,offset=0)/row', [[5, 2, 3], [4, 4, 0], [3, 1, 2]]), true);
+  });
+
+  it('absolute difference', () => {
+    assert.equal(holds(COUNT, 'absoluteDifference(offset=0)/row', [[2, 5, 3], [4, 4, 0], [1, 3, 2]]), true);
+  });
+
+  it('constant sum per line', () => {
+    assert.equal(holds(COUNT, 'constantSum(sum=6)/row', [[1, 2, 3], [4, 0, 2], [2, 2, 2]]), true);
+    assert.equal(holds(COUNT, 'constantSum(sum=6)/row', [[1, 2, 3], [4, 0, 1], [2, 2, 2]]), false);
+  });
+});
+
+describe('set operations', () => {
+  it('covers all sixteen boolean functions with the truth tables of their names', () => {
+    assert.equal(SET_OPERATIONS.length, 16);
+    const first = p([0, 1]);
+    const second = p([1, 2]);
+    assert.equal(applySetOperation('or', first, second, 4), p([0, 1, 2]));
+    assert.equal(applySetOperation('and', first, second, 4), p([1]));
+    assert.equal(applySetOperation('xor', first, second, 4), p([0, 2]));
+    assert.equal(applySetOperation('firstMinusSecond', first, second, 4), p([0]));
+    assert.equal(applySetOperation('secondMinusFirst', first, second, 4), p([2]));
+    assert.equal(applySetOperation('nor', first, second, 4), p([3]));
+    assert.equal(applySetOperation('xnor', first, second, 4), p([1, 3]));
+  });
+
+  it('operation: field 3 from field 1 and 2 in every line', () => {
+    const grid: Grid<number> = [
+      [p([0]), p([1]), p([0, 1])],
+      [p([2]), p([2, 3]), p([2, 3])],
+      [p([]), p([3]), p([3])],
+    ];
+    assert.equal(holds(CORNERS, 'setOperation(op=or)/row', grid), true);
+    assert.equal(holds(CORNERS, 'setOperation(op=xor)/row', grid), false);
+  });
+
+  it('operation with post-processing: union, then top and bottom swapped', () => {
+    const grid: Grid<number> = [
+      [p([0, 4]), p([1, 4, 5]), p([1, 2, 3, 4])],
+      [p([2, 3]), p([0, 3]), p([0, 3, 5])],
+      [p([1, 5]), p([0, 1]), p([2, 3, 4])],
+    ];
+    assert.equal(holds(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row', grid), true);
+    assert.equal(holds(HALVES, 'setOperation(op=or)/row', grid), false);
+  });
+
+  it('symmetry step: every field is the previous one turned or mirrored', () => {
+    const grid: Grid<number> = [
+      [p([0]), p([1]), p([2])],
+      [p([0, 1]), p([1, 2]), p([2, 3])],
+      [p([3]), p([0]), p([1])],
+    ];
+    assert.equal(holds(CORNERS, 'symmetryStep(by=rotate90)/row', grid), true);
+    assert.equal(holds(CORNERS, 'symmetryStep(by=rotate270)/row', grid), false);
+  });
+
+  it('inversion: every field is the complement of the previous one', () => {
+    const grid: Grid<number> = [
+      [p([0]), p([1, 2, 3]), p([0])],
+      [p([0, 1]), p([2, 3]), p([0, 1])],
+      [p([]), p([0, 1, 2, 3]), p([])],
+    ];
+    assert.equal(holds(CORNERS, 'inversion/row', grid), true);
+  });
+
+  it('knows which operations can be computed backwards from field 3', () => {
+    assert.equal(rule(HALVES, 'setOperation(op=xor)/row').operation, 'invertible');
+    assert.equal(rule(HALVES, 'setOperation(op=or)/row').operation, 'forwardOnly');
+    assert.equal(rule(COUNT, 'linear(a=1,b=1,offset=0)/row').operation, 'invertible');
+    assert.equal(rule(COUNT, 'absoluteDifference(offset=0)/row').operation, 'forwardOnly');
+    assert.equal(rule(COUNT, 'latin/row').operation, 'none');
+  });
+
+  it('ranks the obvious operations cheaper than the unusual ones', () => {
+    const cost = (op: string): number => rule(HALVES, `setOperation(op=${op})/row`).cost;
+    assert.ok(cost('or') < cost('xor'));
+    assert.ok(cost('xor') < cost('nor'));
+    assert.ok(cost('nor') < cost('firstImpliesSecond'));
+    assert.ok(cost('or') < rule(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row').cost);
+  });
+});

@@ -1,0 +1,90 @@
+/** Progressions on ordinal and cyclic scales. */
+
+import type { FeatureKind } from '../features.ts';
+import { ALL_POSITIONS, INDICES, lineValues, linesOf, valueAt, type Grid, type LineScope, type Position } from '../grid.ts';
+import { MAX_STEP, PROGRESSION, progressionLevel } from './costs.ts';
+import { signedSteps, wrapFor, type Wrap } from './scale.ts';
+import { inEveryScope, LINE_SCOPES, matrixRule, type Rule } from './types.ts';
+
+const STEP_CHANGES = [-2, -1, 1, 2] as const;
+const FIRST_STEPS = [-3, -2, -1, 0, 1, 2, 3] as const;
+const ORDERS = ['reading', 'snake'] as const;
+type Order = (typeof ORDERS)[number];
+
+export function progressionRules(kind: FeatureKind): readonly Rule[] {
+  const wrap = wrapFor(kind);
+  const steps = signedSteps(MAX_STEP);
+  return [
+    ...steps.flatMap((step) => freeStart(step, wrap)),
+    ...steps.flatMap((across) => steps.map((down) => bothDirections(across, down, wrap))),
+    ...FIRST_STEPS.flatMap((first) => STEP_CHANGES.flatMap((change) => variableStep(first, change, wrap))),
+    ...FIRST_STEPS.flatMap((first) => STEP_CHANGES.flatMap((change) => LINE_SCOPES.map((scope) => stepByLine(first, change, scope, wrap)))),
+    ...ORDERS.flatMap((order) => steps.map((step) => sequence(order, step, wrap))),
+  ];
+}
+
+function stepCost(step: number): number {
+  return Math.abs(step) - 1;
+}
+
+function freeStart(step: number, wrap: Wrap): readonly Rule[] {
+  const spec = {
+    family: 'progression',
+    params: { start: 'free', step },
+    cost: PROGRESSION.freeStart.cost + stepCost(step),
+    level: progressionLevel(step, true),
+  };
+  return inEveryScope(spec, (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, (_a, b) => wrap(b + step));
+}
+
+/** Every field follows from its row and its column: value = start + column * across + row * down. */
+function bothDirections(across: number, down: number, wrap: Wrap): Rule {
+  const spec = {
+    family: 'progression',
+    params: { across, down },
+    cost: PROGRESSION.bothDirections.cost + Math.max(stepCost(across), stepCost(down)),
+    level: progressionLevel(Math.max(Math.abs(across), Math.abs(down)), false),
+  };
+  return matrixRule(spec, 'matrix', false, (grid) => {
+    const start = grid[0][0];
+    return ALL_POSITIONS.every((p) => valueAt(grid, p) === wrap(start + p.column * across + p.row * down));
+  });
+}
+
+/** Within each line the step changes: field 2 = field 1 + first, field 3 = field 2 + first + change. */
+function variableStep(first: number, change: number, wrap: Wrap): readonly Rule[] {
+  const spec = { family: 'variableStep', params: { first, change }, ...PROGRESSION.variableStep };
+  return inEveryScope(
+    spec,
+    (a, b, c) => wrap(a + first) === b && wrap(b + first + change) === c,
+    (_a, b) => wrap(b + first + change),
+  );
+}
+
+/** Line i of the scope runs with step first + i * change. */
+function stepByLine(first: number, change: number, scope: LineScope, wrap: Wrap): Rule {
+  const spec = { family: 'stepByLine', params: { first, change }, ...PROGRESSION.stepByLine };
+  return matrixRule(spec, scope, false, (grid) =>
+    linesOf(scope).every((line, index) => {
+      const step = first + index * change;
+      const [a, b, c] = lineValues(grid, line);
+      return wrap(a + step) === b && wrap(b + step) === c;
+    }),
+  );
+}
+
+function orderOf(order: Order): readonly Position[] {
+  return INDICES.flatMap((row) => {
+    const columns = order === 'snake' && row === 1 ? [...INDICES].reverse() : INDICES;
+    return columns.map((column) => ({ row, column }));
+  });
+}
+
+/** One progression through all nine fields, in reading order or as a snake. */
+function sequence(order: Order, step: number, wrap: Wrap): Rule {
+  const spec = { family: 'sequence', params: { order, step }, cost: PROGRESSION.sequence.cost + stepCost(step), level: PROGRESSION.sequence.level };
+  const path = orderOf(order);
+  return matrixRule(spec, 'matrix', false, (grid: Grid<number>) =>
+    path.every((position, index) => index === 0 || valueAt(grid, position) === wrap(valueAt(grid, path[0] ?? position) + index * step)),
+  );
+}

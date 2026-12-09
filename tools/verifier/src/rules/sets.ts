@@ -1,0 +1,111 @@
+/** Rules on place sets: all sixteen boolean functions per place, symmetries and complements. */
+
+import { complement, fullMask, permute } from '../bits.ts';
+import { levelFrom, type Level } from '../levels.ts';
+import { layoutOf, type LayoutName, type Symmetry } from '../layouts.ts';
+import { SET_RULES } from './costs.ts';
+import { inEveryScope, type LineRule, type OperationKind } from './types.ts';
+
+/**
+ * Operations by truth table: bit (2 * x + y) of the table is the result for a place that is
+ * occupied (1) or empty (0) in field 1 (x) and field 2 (y).
+ */
+export const SET_OPERATIONS = [
+  { name: 'empty', table: 0b0000, cost: 6, level: 10 },
+  { name: 'nor', table: 0b0001, cost: 3, level: 7 },
+  { name: 'secondMinusFirst', table: 0b0010, cost: 3, level: 6 },
+  { name: 'notFirst', table: 0b0011, cost: 5, level: 10 },
+  { name: 'firstMinusSecond', table: 0b0100, cost: 2, level: 6 },
+  { name: 'notSecond', table: 0b0101, cost: 5, level: 10 },
+  { name: 'xor', table: 0b0110, cost: 2, level: 6 },
+  { name: 'nand', table: 0b0111, cost: 4, level: 10 },
+  { name: 'and', table: 0b1000, cost: 1, level: 5 },
+  { name: 'xnor', table: 0b1001, cost: 3, level: 8 },
+  { name: 'second', table: 0b1010, cost: 5, level: 10 },
+  { name: 'firstImpliesSecond', table: 0b1011, cost: 5, level: 10 },
+  { name: 'first', table: 0b1100, cost: 5, level: 10 },
+  { name: 'secondImpliesFirst', table: 0b1101, cost: 5, level: 10 },
+  { name: 'or', table: 0b1110, cost: 1, level: 5 },
+  { name: 'full', table: 0b1111, cost: 6, level: 10 },
+] as const satisfies readonly { name: string; table: number; cost: number; level: Level }[];
+
+export type SetOperationName = (typeof SET_OPERATIONS)[number]['name'];
+type SetOperation = (typeof SET_OPERATIONS)[number];
+
+/** A post-processing step: a symmetry of the layout, or swapping occupied and empty places. */
+interface Transform {
+  readonly name: string;
+  apply(mask: number): number;
+}
+
+function tableBit(table: number, first: boolean, second: boolean): boolean {
+  return ((table >> ((first ? 2 : 0) + (second ? 1 : 0))) & 1) === 1;
+}
+
+export function applySetOperation(name: SetOperationName, first: number, second: number, size: number): number {
+  const operation = SET_OPERATIONS.find((candidate) => candidate.name === name);
+  if (operation === undefined) throw new RangeError(`Unknown set operation ${name}`);
+  return applyTable(operation.table, first, second, size);
+}
+
+function applyTable(table: number, first: number, second: number, size: number): number {
+  const notFirst = complement(first, size);
+  const notSecond = complement(second, size);
+  const parts = [notFirst & notSecond, notFirst & second, first & notSecond, first & second];
+  return parts.reduce((mask, part, index) => (((table >> index) & 1) === 1 ? mask | part : mask), 0) & fullMask(size);
+}
+
+/** Field 1 follows from fields 2 and 3 when, for each value of field 2, flipping field 1 flips the result. */
+function operationKind(table: number): OperationKind {
+  const flipsWith = (second: boolean): boolean => tableBit(table, false, second) !== tableBit(table, true, second);
+  const flipsWithSecond = (first: boolean): boolean => tableBit(table, first, false) !== tableBit(table, first, true);
+  const invertible = flipsWith(false) && flipsWith(true) && flipsWithSecond(false) && flipsWithSecond(true);
+  return invertible ? 'invertible' : 'forwardOnly';
+}
+
+function transformsOf(layout: LayoutName): readonly Transform[] {
+  const size = layoutOf(layout).size;
+  const symmetries = layoutOf(layout).symmetries.map((symmetry: Symmetry): Transform => ({
+    name: symmetry.name,
+    apply: (mask) => permute(mask, symmetry.permutation),
+  }));
+  return [...symmetries, { name: 'complement', apply: (mask) => complement(mask, size) }];
+}
+
+export function setRules(layout: LayoutName): readonly LineRule[] {
+  const size = layoutOf(layout).size;
+  const transforms = transformsOf(layout);
+  return [
+    ...SET_OPERATIONS.flatMap((operation) => setOperation(operation, size, null)),
+    ...SET_OPERATIONS.flatMap((operation) => transforms.flatMap((post) => setOperation(operation, size, post))),
+    ...transforms.flatMap(transformStep),
+  ];
+}
+
+function setOperation(operation: SetOperation, size: number, post: Transform | null): readonly LineRule[] {
+  const compute = (first: number, second: number): number => {
+    const result = applyTable(operation.table, first, second, size);
+    return post === null ? result : post.apply(result);
+  };
+  const spec = {
+    family: 'setOperation',
+    params: post === null ? { op: operation.name } : { op: operation.name, post: post.name },
+    cost: operation.cost + (post === null ? 0 : SET_RULES.postProcessing.cost),
+    level: post === null ? operation.level : levelFrom(Math.max(operation.level, SET_RULES.postProcessing.level)),
+    operation: operationKind(operation.table),
+  };
+  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+}
+
+/** Every field is the previous one transformed: turned, mirrored or inverted. */
+function transformStep(transform: Transform): readonly LineRule[] {
+  const spec =
+    transform.name === 'complement'
+      ? { family: 'inversion', ...SET_RULES.inversion }
+      : { family: 'symmetryStep', params: { by: transform.name }, ...SET_RULES.symmetryStep };
+  return inEveryScope(
+    spec,
+    (a, b, c) => transform.apply(a) === b && transform.apply(b) === c,
+    (_a, b) => transform.apply(b),
+  );
+}
