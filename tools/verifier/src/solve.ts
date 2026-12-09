@@ -1,0 +1,153 @@
+/**
+ * Brute force over the unknown fields (hidden fields and the "?"): which rules fit the visible fields,
+ * and which values do they allow for the "?".
+ */
+
+import type { View } from './derived.ts';
+import { domainOf } from './features.ts';
+import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Grid, type Line, type Position } from './grid.ts';
+import type { Puzzle } from './model.ts';
+import { rulesFor } from './rules/index.ts';
+import type { LineRule, MatrixRule, Rule } from './rules/types.ts';
+
+export interface Candidate {
+  readonly rule: Rule;
+  readonly view: View;
+  /** Rule cost plus the cost of the view. */
+  readonly cost: number;
+  /** Values the rule allows for the "?". */
+  readonly answers: ReadonlySet<number>;
+}
+
+export interface SolveOptions {
+  /** Fields treated as unknown in addition to the hidden fields and the "?". */
+  readonly unknown?: readonly Position[];
+}
+
+/** Assignments tried for one matrix rule before giving up; beyond it the result would take too long. */
+const MAX_ASSIGNMENTS = 2_000_000;
+
+export class SearchTooLargeError extends Error {
+  constructor(view: string, rule: string, assignments: number) {
+    super(`Too many unknown fields to try ${rule} on ${view}: ${assignments} assignments`);
+    this.name = 'SearchTooLargeError';
+  }
+}
+
+export function unknownPositions(puzzle: Puzzle, options: SolveOptions = {}): readonly Position[] {
+  const extra = options.unknown ?? [];
+  return ALL_POSITIONS.filter(
+    (position) =>
+      samePosition(position, puzzle.question) ||
+      puzzle.hidden.some((hidden) => samePosition(hidden, position)) ||
+      extra.some((other) => samePosition(other, position)),
+  );
+}
+
+export function candidates(puzzle: Puzzle, view: View, options: SolveOptions = {}): readonly Candidate[] {
+  return rulesFor(view.kind).flatMap((rule) => {
+    const answers = solveRule(puzzle, view, rule, options);
+    return answers === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, answers }];
+  });
+}
+
+/** The values the rule allows for the "?", or null when the rule contradicts the known fields. */
+export function solveRule(puzzle: Puzzle, view: View, rule: Rule, options: SolveOptions = {}): ReadonlySet<number> | null {
+  const unknown = unknownPositions(puzzle, options);
+  const answers = rule.form === 'line' ? solveLines(view, rule, unknown, puzzle.question) : solveMatrix(view, rule, unknown, puzzle.question);
+  return answers.size === 0 ? null : answers;
+}
+
+/** Groups candidates by answer; within each answer the cheapest come first. */
+export function answerTable(list: readonly Candidate[]): ReadonlyMap<number, readonly Candidate[]> {
+  const table = new Map<number, Candidate[]>();
+  for (const candidate of list) {
+    for (const answer of candidate.answers) table.set(answer, [...(table.get(answer) ?? []), candidate]);
+  }
+  for (const [answer, group] of table) table.set(answer, [...group].sort((a, b) => a.cost - b.cost));
+  return table;
+}
+
+function isUnknown(unknown: readonly Position[], position: Position): boolean {
+  return unknown.some((other) => samePosition(other, position));
+}
+
+/** Line rules: the lines of a scope are disjoint, so each line is solved on its own. */
+function solveLines(view: View, rule: LineRule, unknown: readonly Position[], question: Position): Set<number> {
+  const answers = new Set<number>();
+  for (const line of linesOf(rule.scope)) {
+    const questionStep = line.findIndex((position) => samePosition(position, question));
+    const found = completionsOf(view, rule, line, unknown, questionStep >= 0);
+    if (found.length === 0) return new Set();
+    if (questionStep >= 0) found.forEach((values) => answers.add(values[questionStep] ?? Number.NaN));
+  }
+  return answers;
+}
+
+type Triple = readonly [number, number, number];
+
+/** All completions of a line, or just the first one when only existence matters. */
+function completionsOf(view: View, rule: LineRule, line: Line, unknown: readonly Position[], all: boolean): readonly Triple[] {
+  const known = line.map((position) => (isUnknown(unknown, position) ? null : valueAt(view.values, position)));
+  const domain = domainOf(view.kind);
+  const inDomain = new Set(domain);
+  const computeThird = rule.third !== null && known[2] === null;
+  const searched = computeThird ? [0, 1] : [0, 1, 2];
+  const free = searched.filter((step) => known[step] === null);
+  const results: Triple[] = [];
+  for (const assignment of assignments(domain, free.length)) {
+    const values = known.map((value, step) => value ?? assignment[free.indexOf(step)] ?? Number.NaN);
+    const [first = Number.NaN, second = Number.NaN] = values;
+    const third = computeThird && rule.third !== null ? rule.third(first, second) : (values[2] ?? Number.NaN);
+    if (!inDomain.has(third) || !rule.holds(first, second, third)) continue;
+    results.push([first, second, third]);
+    if (!all) break;
+  }
+  return results;
+}
+
+function* assignments(domain: readonly number[], count: number): Generator<readonly number[]> {
+  if (count === 0) {
+    yield [];
+    return;
+  }
+  for (const value of domain) {
+    for (const rest of assignments(domain, count - 1)) yield [value, ...rest];
+  }
+}
+
+/**
+ * Symbolic rules only compare values, so unseen values are interchangeable: the known values plus
+ * one fresh value per unknown field cover every case.
+ */
+function valuePool(view: View, rule: MatrixRule, unknown: readonly Position[]): readonly number[] {
+  const domain = domainOf(view.kind);
+  if (!rule.symbolic) return domain;
+  const known = new Set(ALL_POSITIONS.filter((position) => !isUnknown(unknown, position)).map((position) => valueAt(view.values, position)));
+  const fresh = domain.filter((value) => !known.has(value)).slice(0, unknown.length);
+  return [...known, ...fresh];
+}
+
+function solveMatrix(view: View, rule: MatrixRule, unknown: readonly Position[], question: Position): Set<number> {
+  const pool = valuePool(view, rule, unknown);
+  const total = pool.length ** unknown.length;
+  if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
+  const answers = new Set<number>();
+  for (const assignment of assignments(pool, unknown.length)) {
+    const grid = fill(view.values, unknown, assignment);
+    if (rule.holds(grid)) answers.add(valueAt(grid, question));
+  }
+  return answers;
+}
+
+function fill(values: Grid<number>, unknown: readonly Position[], assignment: readonly number[]): Grid<number> {
+  const valueFor = (position: Position, value: number): number => {
+    const index = unknown.findIndex((other) => samePosition(other, position));
+    return index < 0 ? value : (assignment[index] ?? value);
+  };
+  return [
+    [valueFor({ row: 0, column: 0 }, values[0][0]), valueFor({ row: 0, column: 1 }, values[0][1]), valueFor({ row: 0, column: 2 }, values[0][2])],
+    [valueFor({ row: 1, column: 0 }, values[1][0]), valueFor({ row: 1, column: 1 }, values[1][1]), valueFor({ row: 1, column: 2 }, values[1][2])],
+    [valueFor({ row: 2, column: 0 }, values[2][0]), valueFor({ row: 2, column: 1 }, values[2][1]), valueFor({ row: 2, column: 2 }, values[2][2])],
+  ];
+}

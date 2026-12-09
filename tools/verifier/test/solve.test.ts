@@ -1,0 +1,159 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { fromPlaces as p } from '../src/bits.ts';
+import { viewsOf, type View } from '../src/derived.ts';
+import { eliminate } from '../src/eliminate.ts';
+import { answerTable, candidates, solveRule, type Candidate } from '../src/solve.ts';
+import { findRule } from '../src/rules/index.ts';
+import { ALL_POSITIONS } from '../src/grid.ts';
+import { build, nominal, ordinal, placeset, singleLayer, type RawPuzzle } from './helpers.ts';
+import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle } from './puzzles.ts';
+
+function view(raw: RawPuzzle, name: string): View {
+  const found = viewsOf(build(raw)).find((candidate) => candidate.name === name);
+  if (found === undefined) throw new Error(`No view ${name}`);
+  return found;
+}
+
+function answersOf(raw: RawPuzzle, viewName: string, ruleId: string): readonly number[] | null {
+  const puzzle = build(raw);
+  const target = view(raw, viewName);
+  const rule = findRule(target.kind, ruleId);
+  if (rule === undefined) throw new Error(`No rule ${ruleId}`);
+  const solved = solveRule(puzzle, target, rule);
+  return solved === null ? null : [...solved].sort((a, b) => a - b);
+}
+
+function byKey(list: readonly Candidate[], key: string): Candidate | undefined {
+  return list.find((candidate) => candidate.rule.key === key);
+}
+
+describe('derived views', () => {
+  it('offers every feature itself at no extra cost', () => {
+    const circles = view(orFlipPuzzle(), 'circles');
+    assert.equal(circles.extraCost, 0);
+    assert.equal(circles.values[0][0], p([0, 4]));
+  });
+
+  it('counts the occupied places of a place set', () => {
+    const count = view(orFlipPuzzle(), 'circles.count');
+    assert.deepEqual(count.values, [[2, 3, 4], [2, 2, 3], [2, 2, 3]]);
+    assert.deepEqual(count.kind, { type: 'ordinal', min: 0, max: 6 });
+    assert.equal(count.extraCost, 1);
+  });
+
+  it('counts the places of every region of the layout', () => {
+    assert.deepEqual(view(orFlipPuzzle(), 'circles.top').values, [[1, 1, 2], [1, 1, 1], [1, 2, 1]]);
+    assert.deepEqual(view(orFlipPuzzle(), 'circles.bottom').values, [[1, 2, 2], [1, 1, 2], [1, 0, 2]]);
+  });
+
+  it('evaluates derived views on the options too', () => {
+    const puzzle = build(orFlipPuzzle());
+    const count = view(orFlipPuzzle(), 'circles.count');
+    assert.deepEqual(puzzle.options.map((option) => count.valueOfOption(option)), [3, 3, 2, 2, 3, 3]);
+  });
+
+  it('adds up the elements of several place-set layers', () => {
+    const raw = singleLayer(placeset('dots', 'corners4', 'constant/row', [[[0], [0], [0]], [[1], [1], [1]], [[2], [2], [2]]]), [[2]], 0);
+    const twoLayers: RawPuzzle = {
+      ...raw,
+      features: [...raw.features, placeset('bars', 'edges4', 'constant/row', [[[0, 1], [0, 1], [0, 1]], [[1], [1], [1]], [[], [], []]])],
+      options: [{ dots: [2], bars: [] }],
+    };
+    assert.deepEqual(view(twoLayers, 'elements').values, [[3, 3, 3], [2, 2, 2], [1, 1, 1]]);
+  });
+});
+
+describe('solver', () => {
+  it('finds the answer of the intended rule', () => {
+    assert.deepEqual(answersOf(orFlipPuzzle(), 'circles', 'setOperation(op=or,post=mirrorTopBottom)/row'), [p([2, 3, 4])]);
+  });
+
+  it('returns null for a rule that contradicts the visible fields', () => {
+    assert.equal(answersOf(orFlipPuzzle(), 'circles', 'setOperation(op=xor)/row'), null);
+  });
+
+  it('finds the counting rule that the overlap of one place creates', () => {
+    assert.deepEqual(answersOf(orFlipPuzzle(), 'circles.count', 'linear(a=1,b=1,offset=-1)/row'), [3]);
+    assert.deepEqual(answersOf(orFlipPuzzle(), 'circles.count', 'linear(a=0,b=1,offset=1)/row'), [3]);
+  });
+
+  it('reconstructs a hidden field when latin leaves exactly one value', () => {
+    const raw: RawPuzzle = {
+      ...singleLayer(nominal('fill', ['black', 'white', 'grey'], 'latin/row', [
+        ['black', 'white', 'grey'],
+        ['white', 'grey', 'black'],
+        ['grey', 'black', 'white'],
+      ]), ['white', 'black', 'grey'], 0, 6),
+      hidden: [{ row: 0, column: 1 }],
+    };
+    assert.deepEqual(answersOf(raw, 'fill', 'latin/row'), [1]);
+  });
+
+  it('tells progressions of ±1 and ±2 apart', () => {
+    const raw = singleLayer(ordinal('size', 1, 9, 'progression(start=free,step=2)/row', [[1, 3, 5], [2, 4, 6], [3, 5, 7]]), [7, 6, 8, 5], 0);
+    assert.equal(answersOf(raw, 'size', 'progression(start=free,step=1)/row'), null);
+    assert.deepEqual(answersOf(raw, 'size', 'progression(start=free,step=2)/row'), [7]);
+  });
+
+  it('sees OR and XOR give different answers when no visible row shows a shared place', () => {
+    const raw = singleLayer(placeset('dots', 'corners4', 'setOperation(op=or)/row', [
+      [[0], [1], [0, 1]],
+      [[2], [3], [2, 3]],
+      [[0, 1], [1], [0, 1]],
+    ]), [[0, 1], [0], [1], [0, 2]], 0, 6);
+    const list = candidates(build(raw), view(raw, 'dots'));
+    assert.deepEqual([...(byKey(list, 'setOperation(op=or)/row')?.answers ?? [])], [p([0, 1])]);
+    assert.deepEqual([...(byKey(list, 'setOperation(op=xor)/row')?.answers ?? [])], [p([0])]);
+  });
+
+  it('leaves several answers for an inverse task with OR', () => {
+    const raw: RawPuzzle = {
+      ...singleLayer(placeset('dots', 'corners4', 'setOperation(op=or)/row', [
+        [[0], [1], [0, 1]],
+        [[2], [2, 3], [2, 3]],
+        [[0], [1], [0, 1]],
+      ]), [[0]], 0, 7),
+      question: { row: 2, column: 0 },
+    };
+    const answers = answersOf(raw, 'dots', 'setOperation(op=or)/row');
+    assert.ok(answers !== null && answers.length > 1);
+  });
+
+  it('can solve with more fields treated as unknown', () => {
+    const puzzle = build(orFlipPuzzle());
+    const target = view(orFlipPuzzle(), 'circles');
+    const rule = findRule(target.kind, 'setOperation(op=or,post=mirrorLeftRight)/row');
+    assert.ok(rule !== undefined);
+    assert.equal(solveRule(puzzle, target, rule), null);
+    const onlyFirstRow = { unknown: ALL_POSITIONS.filter((position) => position.row > 0) };
+    assert.notEqual(solveRule(puzzle, target, rule, onlyFirstRow), null);
+  });
+
+  it('groups consistent rules by their answer, cheapest first', () => {
+    const table = answerTable(candidates(build(orFlipPuzzle()), view(orFlipPuzzle(), 'circles.count')));
+    const three = table.get(3) ?? [];
+    assert.ok(three.length > 1);
+    assert.ok(three.every((candidate, index) => index === 0 || (three[index - 1]?.cost ?? 0) <= candidate.cost));
+  });
+});
+
+describe('eliminate', () => {
+  it('keeps the options whose values every chosen view allows', () => {
+    const puzzle = build(orFlipPuzzle());
+    const views = viewsOf(puzzle);
+    const count = views.find((candidate) => candidate.name === 'circles.count');
+    const colour = views.find((candidate) => candidate.name === 'colour');
+    assert.ok(count !== undefined && colour !== undefined);
+    const kept = eliminate(puzzle, [
+      { view: count, allowed: new Set([3]) },
+      { view: colour, allowed: new Set([1]) },
+    ]);
+    assert.deepEqual(kept, [0, 4]);
+    const withoutBlocker = build(orFlipPuzzle(OR_FLIP_OPTIONS_WITHOUT_BLOCKER));
+    assert.deepEqual(eliminate(withoutBlocker, [
+      { view: count, allowed: new Set([3]) },
+      { view: colour, allowed: new Set([1]) },
+    ]), [4]);
+  });
+});
