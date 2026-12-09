@@ -1,0 +1,1929 @@
+// Generated from tools/verifier/src by pnpm build. Do not edit by hand.
+
+// src/verify.ts
+import { readFileSync, writeFileSync } from "node:fs";
+
+// src/bits.ts
+function fromPlaces(places) {
+  return places.reduce((mask, place) => mask | 1 << place, 0);
+}
+function toPlaces(mask) {
+  const places = [];
+  for (let place = 0; mask >> place !== 0; place++) {
+    if (hasPlace(mask, place)) places.push(place);
+  }
+  return places;
+}
+function hasPlace(mask, place) {
+  return (mask >> place & 1) === 1;
+}
+function popcount(mask) {
+  return toPlaces(mask).length;
+}
+function fullMask(size) {
+  return (1 << size) - 1;
+}
+function complement(mask, size) {
+  return ~mask & fullMask(size);
+}
+function permute(mask, permutation) {
+  return fromPlaces(toPlaces(mask).map((place) => imageOf(permutation, place)));
+}
+function imageOf(permutation, place) {
+  const image = permutation[place];
+  if (image === void 0) throw new RangeError(`Place ${place} outside the permutation`);
+  return image;
+}
+
+// src/layouts.ts
+var LAYOUT_NAMES = ["corners4", "edges4", "grid2x2", "grid3x3", "ring8", "halves6"];
+var SYMMETRY_NAMES = [
+  "rotate90",
+  "rotate180",
+  "rotate270",
+  "mirrorLeftRight",
+  "mirrorTopBottom",
+  "mirrorDiagonal",
+  "mirrorAntiDiagonal"
+];
+var SPECS = {
+  corners4: { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]], placesVisible: false, regions: {} },
+  edges4: { points: [[0, -1], [1, 0], [0, 1], [-1, 0]], placesVisible: false, regions: {} },
+  grid2x2: {
+    points: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+    placesVisible: true,
+    regions: { top: [0, 1], bottom: [2, 3], left: [0, 2], right: [1, 3] }
+  },
+  grid3x3: {
+    points: [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]],
+    placesVisible: true,
+    regions: {}
+  },
+  ring8: {
+    points: [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]],
+    placesVisible: false,
+    regions: {}
+  },
+  halves6: {
+    points: [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]],
+    placesVisible: false,
+    regions: { top: [0, 1, 2], bottom: [3, 4, 5] }
+  }
+};
+var TRANSFORMS = {
+  rotate90: ([x, y]) => [-y, x],
+  rotate180: ([x, y]) => [-x, -y],
+  rotate270: ([x, y]) => [y, -x],
+  mirrorLeftRight: ([x, y]) => [-x, y],
+  mirrorTopBottom: ([x, y]) => [x, -y],
+  mirrorDiagonal: ([x, y]) => [y, x],
+  mirrorAntiDiagonal: ([x, y]) => [-y, -x]
+};
+function samePoint(a, b) {
+  return a[0] === b[0] && a[1] === b[1];
+}
+function permutationOf(points, transform) {
+  const images = points.map((point) => points.findIndex((other) => samePoint(other, transform(point))));
+  return images.every((image) => image >= 0) ? images : null;
+}
+function symmetriesOf(points) {
+  return SYMMETRY_NAMES.flatMap((name) => {
+    const permutation = permutationOf(points, TRANSFORMS[name]);
+    return permutation === null ? [] : [{ name, permutation }];
+  });
+}
+function buildLayout(name) {
+  const spec = SPECS[name];
+  return {
+    name,
+    size: spec.points.length,
+    placesVisible: spec.placesVisible,
+    regions: spec.regions,
+    symmetries: symmetriesOf(spec.points)
+  };
+}
+var LAYOUTS = new Map(LAYOUT_NAMES.map((name) => [name, buildLayout(name)]));
+function isLayoutName(value) {
+  return typeof value === "string" && LAYOUT_NAMES.includes(value);
+}
+function layoutOf(name) {
+  return LAYOUTS.get(name) ?? buildLayout(name);
+}
+
+// src/features.ts
+function domainOf(kind) {
+  switch (kind.type) {
+    case "nominal":
+      return range(0, kind.values.length - 1);
+    case "ordinal":
+      return range(kind.min, kind.max);
+    case "cyclic":
+      return range(0, kind.size - 1);
+    case "placeset":
+      return range(0, 2 ** layoutOf(kind.layout).size - 1);
+  }
+}
+function isInDomain(kind, value) {
+  const domain = domainOf(kind);
+  const first = domain[0];
+  const last = domain[domain.length - 1];
+  return Number.isInteger(value) && first !== void 0 && last !== void 0 && value >= first && value <= last;
+}
+function distance(kind, a, b) {
+  switch (kind.type) {
+    case "nominal":
+      return a === b ? 0 : 1;
+    case "ordinal":
+      return Math.abs(a - b);
+    case "cyclic":
+      return cyclicDistance(kind.size, a, b);
+    case "placeset":
+      return popcount(a ^ b);
+  }
+}
+function cyclicDistance(size, a, b) {
+  const forward = ((a - b) % size + size) % size;
+  return Math.min(forward, size - forward);
+}
+function range(first, last) {
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_unused, offset) => first + offset);
+}
+function formatValue(kind, value) {
+  switch (kind.type) {
+    case "nominal":
+      return kind.values[value] ?? String(value);
+    case "placeset":
+      return `{${toPlaces(value).join(",")}}`;
+    case "ordinal":
+    case "cyclic":
+      return String(value);
+  }
+}
+function describeDomain(kind) {
+  switch (kind.type) {
+    case "nominal":
+      return kind.values.join(", ");
+    case "placeset":
+      return `places 0\u2013${layoutOf(kind.layout).size - 1}`;
+    case "ordinal":
+      return `${kind.min}\u2013${kind.max}`;
+    case "cyclic":
+      return `0\u2013${kind.size - 1}`;
+  }
+}
+
+// src/grid.ts
+var INDICES = [0, 1, 2];
+var ALL_POSITIONS = INDICES.flatMap((row) => INDICES.map((column) => ({ row, column })));
+var CLASS_BY_DIAGONAL = ["E", "D", "C", "B", "A"];
+function toIndex(value) {
+  const wrapped = (value % 3 + 3) % 3;
+  if (wrapped === 0 || wrapped === 1 || wrapped === 2) return wrapped;
+  throw new RangeError(`Not an index: ${value}`);
+}
+function positionAt(scope, line, step) {
+  switch (scope) {
+    case "row":
+      return { row: line, column: step };
+    case "column":
+      return { row: step, column: line };
+    case "diagonal":
+      return { row: step, column: toIndex(line + step) };
+    case "antiDiagonal":
+      return { row: step, column: toIndex(2 - line - step) };
+  }
+}
+function lineAt(scope, line) {
+  return [positionAt(scope, line, 0), positionAt(scope, line, 1), positionAt(scope, line, 2)];
+}
+function linesOf(scope) {
+  return INDICES.map((line) => lineAt(scope, line));
+}
+function samePosition(a, b) {
+  return a.row === b.row && a.column === b.column;
+}
+function locate(scope, position) {
+  for (const line of INDICES) {
+    const step = lineAt(scope, line).findIndex((candidate) => samePosition(candidate, position));
+    if (step >= 0) return { line, step: toIndex(step) };
+  }
+  throw new RangeError(`Position ${position.row},${position.column} lies on no ${scope}`);
+}
+function positionInLine(scope, position) {
+  return locate(scope, position).step;
+}
+function fieldClass(position) {
+  const fieldClassValue = CLASS_BY_DIAGONAL[position.row + position.column];
+  if (fieldClassValue === void 0) throw new RangeError("Position outside the grid");
+  return fieldClassValue;
+}
+function valueAt(grid, position) {
+  return grid[position.row][position.column];
+}
+function mapGrid(grid, transform) {
+  const row = (r) => [
+    transform(grid[r][0], { row: r, column: 0 }),
+    transform(grid[r][1], { row: r, column: 1 }),
+    transform(grid[r][2], { row: r, column: 2 })
+  ];
+  return [row(0), row(1), row(2)];
+}
+function gridFrom(valueOf) {
+  return mapGrid(
+    [
+      [null, null, null],
+      [null, null, null],
+      [null, null, null]
+    ],
+    (_value, position) => valueOf(position)
+  );
+}
+function lineValues(grid, line) {
+  return [valueAt(grid, line[0]), valueAt(grid, line[1]), valueAt(grid, line[2])];
+}
+var SCOPE_WORDS = { row: "row", column: "column", diagonal: "diagonal", antiDiagonal: "anti-diagonal" };
+function scopeWord(scope) {
+  return SCOPE_WORDS[scope];
+}
+function isOnLine(line, position) {
+  return line.some((other) => samePosition(other, position));
+}
+
+// src/levels.ts
+var MAX_LAYERS = 3;
+var NOISE_FROM_LEVEL = 6;
+var INVERSE_TASKS_FROM_LEVEL = 7;
+var NOISE_OR_HIDDEN_UNTIL_LEVEL = 7;
+var MAX_NOISE_FEATURES = 1;
+var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+function isLevel(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10;
+}
+function levelFrom(value) {
+  if (isLevel(value)) return value;
+  throw new RangeError(`Not a level: ${value}`);
+}
+function toRoman(level) {
+  return ROMAN[level - 1] ?? String(level);
+}
+function maxHiddenAt(level) {
+  if (level >= 8) return 2;
+  if (level >= 6) return 1;
+  return 0;
+}
+function minHiddenAt(level) {
+  return level === 10 ? 1 : 0;
+}
+function lineStylesAt(level) {
+  if (level >= 7) return ["solid", "longDash", "dotted", "shortDash", "dashDot", "wavy", "zigzag"];
+  if (level >= 5) return ["solid", "longDash", "dotted", "shortDash", "dashDot"];
+  if (level >= 3) return ["solid", "longDash", "dotted"];
+  return ["solid"];
+}
+function fieldClassesAt(level) {
+  if (level <= 3) return ["A"];
+  if (level === 4) return ["A", "B", "C", "D"];
+  if (level === 10) return ["D", "E"];
+  return ["A", "B", "C", "D", "E"];
+}
+function ruleLevelsNamedAt(level) {
+  if (level === 3) return [1, 2, 3];
+  if (level === 10) return [7, 8, 9, 10];
+  return [level];
+}
+function layersAt(level) {
+  if (level <= 2) return 1;
+  if (level <= 6) return 2;
+  if (level === 10) return 3;
+  return null;
+}
+
+// src/rules/id.ts
+var RULE_SCOPES = ["row", "column", "diagonal", "antiDiagonal", "matrix"];
+var ID_PATTERN = /^([A-Za-z]+)(?:\(([^()]*)\))?\/([A-Za-z]+)$/;
+var INTEGER_PATTERN = /^-?\d+$/;
+function formatRuleId(id) {
+  const params = Object.keys(id.params).sort().map((key) => `${key}=${String(id.params[key])}`).join(",");
+  return params === "" ? `${id.family}/${id.scope}` : `${id.family}(${params})/${id.scope}`;
+}
+function parseRuleId(text) {
+  const match = ID_PATTERN.exec(text);
+  if (match === null) throw new SyntaxError(`Malformed rule id "${text}"`);
+  const [, family = "", params = "", scope = ""] = match;
+  return { family, params: parseParams(params, text), scope: parseScope(scope, text) };
+}
+function parseScope(scope, text) {
+  const found = RULE_SCOPES.find((candidate) => candidate === scope);
+  if (found === void 0) throw new SyntaxError(`Unknown scope "${scope}" in rule id "${text}"`);
+  return found;
+}
+function parseParams(params, text) {
+  if (params === "") return {};
+  return Object.fromEntries(params.split(",").map((pair) => parseParam(pair, text)));
+}
+function parseParam(pair, text) {
+  const [key, value, ...rest] = pair.split("=");
+  if (key === void 0 || key === "" || value === void 0 || value === "" || rest.length > 0) {
+    throw new SyntaxError(`Malformed parameter "${pair}" in rule id "${text}"`);
+  }
+  return [key, INTEGER_PATTERN.test(value) ? Number(value) : value];
+}
+
+// src/reader.ts
+var ProblemList = class {
+  problems = [];
+  add(path, message) {
+    this.problems.push(`${path}: ${message}`);
+  }
+  get all() {
+    return this.problems;
+  }
+};
+function isObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function readObject(value, path, problems) {
+  if (isObject(value)) return value;
+  problems.add(path, "expected an object");
+  return void 0;
+}
+function readArray(value, path, problems) {
+  if (Array.isArray(value)) return value;
+  problems.add(path, "expected a list");
+  return void 0;
+}
+function readString(value, path, problems) {
+  if (typeof value === "string" && value !== "") return value;
+  problems.add(path, "expected a non-empty text");
+  return void 0;
+}
+function readInteger(value, path, problems) {
+  if (typeof value === "number" && Number.isInteger(value)) return value;
+  problems.add(path, "expected a whole number");
+  return void 0;
+}
+function readStringList(value, path, problems) {
+  const list = readArray(value, path, problems);
+  if (list === void 0) return void 0;
+  const strings = list.map((item, index) => readString(item, `${path}[${index}]`, problems));
+  return strings.every((item) => item !== void 0) ? strings : void 0;
+}
+function readEach(value, path, problems, read) {
+  const list = readArray(value, path, problems);
+  if (list === void 0) return void 0;
+  const items = [];
+  let complete = true;
+  list.forEach((item, index) => {
+    const result = read(item, `${path}[${index}]`);
+    if (result === void 0) complete = false;
+    else items.push(result);
+  });
+  return complete ? items : void 0;
+}
+
+// src/model.ts
+var PuzzleFormatError = class extends Error {
+  problems;
+  constructor(problems) {
+    super(`Invalid puzzle file:
+${problems.map((problem) => `- ${problem}`).join("\n")}`);
+    this.name = "PuzzleFormatError";
+    this.problems = problems;
+  }
+};
+var ROLES = ["layer", "constant", "noise"];
+function loadPuzzle(raw) {
+  const problems = new ProblemList();
+  const puzzle = readPuzzle(raw, problems);
+  if (puzzle === void 0 || problems.all.length > 0) throw new PuzzleFormatError(problems.all);
+  return puzzle;
+}
+function optionValue(option, featureName) {
+  const value = option?.get(featureName);
+  if (value === void 0) throw new RangeError(`Option has no value for ${featureName}`);
+  return value;
+}
+function readPuzzle(raw, problems) {
+  const object = readObject(raw, "puzzle", problems);
+  if (object === void 0) return void 0;
+  const level = readLevel(object["level"], problems);
+  const anchor = readString(object["anchor"], "anchor", problems);
+  const features = readEach(object["features"], "features", problems, (item, path) => readFeature(item, path, problems));
+  const question = readPosition(object["question"], "question", problems);
+  const hidden = readHidden(object["hidden"], question, problems);
+  const options2 = features === void 0 ? void 0 : readOptions(object["options"], features, problems);
+  const answer = readAnswer(object["answer"], options2, problems);
+  const history2 = readHistory(object["history"], problems);
+  if (level === void 0 || anchor === void 0 || features === void 0 || question === void 0) return void 0;
+  if (hidden === void 0 || options2 === void 0 || answer === void 0 || history2 === void 0) return void 0;
+  return { level, anchor, features, hidden, question, options: options2, answer, history: history2 };
+}
+function readLevel(value, problems) {
+  if (isLevel(value)) return value;
+  problems.add("level", "expected a level from 1 to 10");
+  return void 0;
+}
+function readIndex(value, path, problems) {
+  if (value === 0 || value === 1 || value === 2) return value;
+  problems.add(path, "expected 0, 1 or 2");
+  return void 0;
+}
+function readPosition(value, path, problems) {
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  const row = readIndex(object["row"], `${path}.row`, problems);
+  const column = readIndex(object["column"], `${path}.column`, problems);
+  return row === void 0 || column === void 0 ? void 0 : { row, column };
+}
+function readHidden(value, question, problems) {
+  const hidden = readEach(value, "hidden", problems, (item, path) => readPosition(item, path, problems));
+  if (hidden === void 0) return void 0;
+  if (question !== void 0 && hidden.some((position) => samePosition(position, question))) {
+    problems.add("hidden", 'the "?" field cannot be hidden');
+  }
+  hidden.forEach((position, index) => {
+    if (hidden.findIndex((other) => samePosition(other, position)) < index) {
+      problems.add("hidden", `field ${position.row},${position.column} is listed twice`);
+    }
+  });
+  return hidden;
+}
+function readFeature(value, path, problems) {
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  const name = readString(object["name"], `${path}.name`, problems);
+  const kind = readKind(object["kind"], `${path}.kind`, problems);
+  const role = readRole(object["role"], `${path}.role`, problems);
+  const rule = role === void 0 ? void 0 : readRule(object["rule"], role, `${path}.rule`, problems);
+  const attribute = object["attribute"] === void 0 ? null : readString(object["attribute"], `${path}.attribute`, problems);
+  const values = kind === void 0 ? void 0 : readGrid(object["values"], kind, `${path}.values`, problems);
+  if (name === void 0 || kind === void 0 || role === void 0 || rule === void 0) return void 0;
+  if (attribute === void 0 || values === void 0) return void 0;
+  return { name, kind, role, rule, attribute, values };
+}
+function readRole(value, path, problems) {
+  const role = ROLES.find((candidate) => candidate === value);
+  if (role === void 0) problems.add(path, 'expected "layer", "constant" or "noise"');
+  return role;
+}
+function readRule(value, role, path, problems) {
+  if (role === "noise") {
+    if (value !== void 0) problems.add(path, "noise follows no rule");
+    return null;
+  }
+  if (value === void 0) {
+    problems.add(path, `a ${role} needs a rule`);
+    return void 0;
+  }
+  const text = readString(value, path, problems);
+  if (text === void 0) return void 0;
+  try {
+    return parseRuleId(text);
+  } catch (error) {
+    problems.add(path, error instanceof Error ? error.message : String(error));
+    return void 0;
+  }
+}
+function readKind(value, path, problems) {
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  switch (object["type"]) {
+    case "nominal":
+      return readNominalKind(object, path, problems);
+    case "ordinal":
+      return readOrdinalKind(object, path, problems);
+    case "cyclic":
+      return readCyclicKind(object, path, problems);
+    case "placeset":
+      return readPlacesetKind(object, path, problems);
+    default:
+      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic" or "placeset"');
+      return void 0;
+  }
+}
+function readNominalKind(object, path, problems) {
+  const values = readStringList(object["values"], `${path}.values`, problems);
+  return values === void 0 ? void 0 : { type: "nominal", values };
+}
+function readOrdinalKind(object, path, problems) {
+  const min = readInteger(object["min"], `${path}.min`, problems);
+  const max = readInteger(object["max"], `${path}.max`, problems);
+  if (min === void 0 || max === void 0) return void 0;
+  if (min > max) problems.add(path, "min is larger than max");
+  return { type: "ordinal", min, max };
+}
+function readCyclicKind(object, path, problems) {
+  const size = readInteger(object["size"], `${path}.size`, problems);
+  return size === void 0 ? void 0 : { type: "cyclic", size };
+}
+function readPlacesetKind(object, path, problems) {
+  const layout = object["layout"];
+  if (isLayoutName(layout)) return { type: "placeset", layout };
+  problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
+  return void 0;
+}
+function readValue(value, kind, path, problems) {
+  switch (kind.type) {
+    case "nominal":
+      return readNominalValue(value, kind.values, path, problems);
+    case "placeset":
+      return readPlaces(value, path, problems);
+    case "ordinal":
+    case "cyclic":
+      return readInteger(value, path, problems);
+  }
+}
+function readNominalValue(value, names, path, problems) {
+  const index = names.findIndex((name) => name === value);
+  if (index >= 0) return index;
+  problems.add(path, `unknown value ${JSON.stringify(value)}`);
+  return void 0;
+}
+function readPlaces(value, path, problems) {
+  const places = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
+  return places === void 0 ? void 0 : fromPlaces(places);
+}
+function readGrid(value, kind, path, problems) {
+  const rows = readArray(value, path, problems);
+  if (rows === void 0) return void 0;
+  if (rows.length !== 3) {
+    problems.add(path, "expected 3 rows");
+    return void 0;
+  }
+  const [first, second, third] = rows.map((row, index) => readRow(row, kind, `${path}[${index}]`, problems));
+  return first === void 0 || second === void 0 || third === void 0 ? void 0 : [first, second, third];
+}
+function readRow(value, kind, path, problems) {
+  const cells = readArray(value, path, problems);
+  if (cells === void 0) return void 0;
+  if (cells.length !== 3) {
+    problems.add(path, "expected 3 fields");
+    return void 0;
+  }
+  const [a, b, c] = cells.map((cell, index) => readValue(cell, kind, `${path}[${index}]`, problems));
+  return a === void 0 || b === void 0 || c === void 0 ? void 0 : [a, b, c];
+}
+function readOptions(value, features, problems) {
+  return readEach(value, "options", problems, (item, path) => readOption(item, features, path, problems));
+}
+function readOption(value, features, path, problems) {
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  const entries = features.map((feature) => {
+    const featurePath = `${path}.${feature.name}`;
+    const raw = object[feature.name];
+    if (raw === void 0) problems.add(featurePath, "missing");
+    return [feature.name, raw === void 0 ? void 0 : readValue(raw, feature.kind, featurePath, problems)];
+  });
+  const complete = entries.filter((entry) => entry[1] !== void 0);
+  return complete.length === entries.length ? new Map(complete) : void 0;
+}
+function readAnswer(value, options2, problems) {
+  const isIndex = typeof value === "number" && Number.isInteger(value) && value >= 0;
+  if (isIndex && (options2 === void 0 || value < options2.length)) return value;
+  problems.add("answer", "expected an option index");
+  return void 0;
+}
+function readHistory(value, problems) {
+  if (value === void 0 || value === null) return null;
+  if (!isObject(value)) {
+    problems.add("history", "expected an object");
+    return void 0;
+  }
+  const question = readPosition(value["question"], "history.question", problems);
+  const rules = readStringList(value["rules"], "history.rules", problems);
+  const anchor = readString(value["anchor"], "history.anchor", problems);
+  const answer = readString(value["answer"], "history.answer", problems);
+  if (question === void 0 || rules === void 0 || anchor === void 0 || answer === void 0) return void 0;
+  return { question, rules, anchor, answer };
+}
+
+// src/checks/types.ts
+var CHECK_NAMES = [
+  "bounds",
+  "intendedRule",
+  "uniqueSolution",
+  "options",
+  "everyRuleNeeded",
+  "noMajority",
+  "noCenter",
+  "questionPosition",
+  "hiddenCells",
+  "realWork",
+  "noise",
+  "levelConformance",
+  "history",
+  "distractors",
+  "shortcut"
+];
+function finding(check, severity, subject, message) {
+  return { check, severity, subject, message: subject === null ? message : `${subject}: ${message}` };
+}
+function optionLetter(index) {
+  return String.fromCharCode("A".charCodeAt(0) + index);
+}
+
+// src/checks/bounds.ts
+function fieldsOutside(feature) {
+  return ALL_POSITIONS.flatMap((position) => {
+    const value = valueAt(feature.values, position);
+    if (isInDomain(feature.kind, value)) return [];
+    const where = `field ${position.row + 1},${position.column + 1}`;
+    return [finding("bounds", "error", feature.name, `${where} has ${formatValue(feature.kind, value)}, outside ${describeDomain(feature.kind)}`)];
+  });
+}
+function optionsOutside(context, feature) {
+  return context.puzzle.options.flatMap((option, index) => {
+    const value = optionValue(option, feature.name);
+    if (isInDomain(feature.kind, value)) return [];
+    const message = `option ${optionLetter(index)} has ${formatValue(feature.kind, value)}, outside ${describeDomain(feature.kind)}`;
+    return [finding("bounds", "error", feature.name, message)];
+  });
+}
+function answerMismatch(context) {
+  const differing = context.ruled.filter((feature) => context.answerValue(feature) !== valueAt(feature.values, context.puzzle.question));
+  if (differing.length === 0) return [];
+  const names = differing.map((feature) => feature.name).join(", ");
+  return [finding("bounds", "error", null, `option ${optionLetter(context.puzzle.answer)} differs from the "?" field in ${names}`)];
+}
+var bounds = {
+  name: "bounds",
+  run: (context) => [
+    ...context.puzzle.features.flatMap((feature) => [...fieldsOutside(feature), ...optionsOutside(context, feature)]),
+    ...answerMismatch(context)
+  ]
+};
+
+// src/rules/costs.ts
+var SCOPE_EXTRA_COST = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
+var SCOPE_MIN_LEVEL = { row: 1, column: 1, diagonal: 9, antiDiagonal: 9, matrix: 1 };
+var DERIVED_VIEW_COST = 1;
+var MAX_STEP = 3;
+var MAX_OFFSET = 3;
+var BASIC = {
+  constant: { cost: 1, level: 1 },
+  latin: { cost: 2, level: 2 },
+  distributeThree: { cost: 3, level: 4 },
+  allDifferent: { cost: 4, level: 9 }
+};
+var PROGRESSION = {
+  bothDirections: { cost: 1 },
+  freeStart: { cost: 2 },
+  stepByLine: { cost: 4, level: 5 },
+  variableStep: { cost: 4, level: 7 },
+  sequence: { cost: 5, level: 9 }
+};
+function progressionLevel(step, freeStart2) {
+  const size = Math.abs(step);
+  if (size >= 3) return 6;
+  if (size === 2) return 5;
+  return freeStart2 ? 4 : 1;
+}
+var ARITHMETIC = {
+  absoluteDifference: { cost: 3, level: 5 },
+  constantSum: { cost: 3, level: 5 },
+  linearLevel: 5
+};
+function linearCost(a, b) {
+  if (a === 1 && b === 1) return 2;
+  if (a + b === 0) return 3;
+  if (a === 0 || b === 0) return a + b > 0 ? 3 : 5;
+  return 5;
+}
+var SET_RULES = {
+  symmetryStep: { cost: 2, level: 2 },
+  inversion: { cost: 2, level: 2 },
+  postProcessing: { cost: 2, level: 7 }
+};
+
+// src/rules/types.ts
+function identify(spec, scope) {
+  const id = { family: spec.family, params: spec.params ?? {}, scope };
+  const level = Math.max(spec.level, SCOPE_MIN_LEVEL[scope]);
+  return {
+    id,
+    key: formatRuleId(id),
+    cost: spec.cost + SCOPE_EXTRA_COST[scope],
+    level: levelFrom(level),
+    operation: spec.operation ?? "none"
+  };
+}
+function lineRule(spec, scope, holds, third = null) {
+  return { ...identify(spec, scope), form: "line", scope, holds, third };
+}
+function matrixRule(spec, scope, symbolic, holds) {
+  return { ...identify(spec, scope), form: "matrix", symbolic, holds };
+}
+function inEveryScope(spec, holds, third = null) {
+  return LINE_SCOPES.map((scope) => lineRule(spec, scope, holds, third));
+}
+var LINE_SCOPES = ["row", "column", "diagonal", "antiDiagonal"];
+function ruleHolds(rule, grid) {
+  if (rule.form === "matrix") return rule.holds(grid);
+  return linesOf(rule.scope).every((line) => rule.holds(...lineValues(grid, line)));
+}
+
+// src/rules/arithmetic.ts
+var COEFFICIENTS = [-1, 0, 1];
+function arithmeticRules(kind) {
+  if (kind.type !== "ordinal") return [];
+  const offsets = Array.from({ length: 2 * MAX_OFFSET + 1 }, (_unused, index) => index - MAX_OFFSET);
+  const sums = Array.from({ length: 3 * (kind.max - kind.min) + 1 }, (_unused, index) => 3 * kind.min + index);
+  return [
+    ...COEFFICIENTS.flatMap((a) => COEFFICIENTS.flatMap((b) => a === 0 && b === 0 ? [] : offsets.flatMap((offset) => linear(a, b, offset)))),
+    ...offsets.flatMap(absoluteDifference),
+    ...sums.flatMap(constantSum)
+  ];
+}
+function linear(a, b, offset) {
+  const compute = (first, second) => a * first + b * second + offset;
+  const spec = {
+    family: "linear",
+    params: { a, b, offset },
+    cost: linearCost(a, b) + Math.abs(offset),
+    level: ARITHMETIC.linearLevel,
+    operation: a !== 0 && b !== 0 ? "invertible" : "forwardOnly"
+  };
+  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+}
+function absoluteDifference(offset) {
+  const compute = (first, second) => Math.abs(first - second) + offset;
+  const spec = {
+    family: "absoluteDifference",
+    params: { offset },
+    cost: ARITHMETIC.absoluteDifference.cost + Math.abs(offset),
+    level: ARITHMETIC.absoluteDifference.level,
+    operation: "forwardOnly"
+  };
+  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+}
+function constantSum(sum) {
+  const spec = { family: "constantSum", params: { sum }, ...ARITHMETIC.constantSum };
+  return inEveryScope(spec, (a, b, c) => a + b + c === sum, (a, b) => sum - a - b);
+}
+
+// src/rules/basic.ts
+var SHIFTS = [1, 2];
+function basicRules() {
+  return [
+    ...inEveryScope({ family: "constant", ...BASIC.constant }, (a, b, c) => a === b && b === c, (_a, b) => b),
+    ...LINE_SCOPES.map((scope) => matrixRule({ family: "latin", ...BASIC.latin }, scope, true, (grid) => isLatin(grid, scope))),
+    ...LINE_SCOPES.flatMap(
+      (scope) => SHIFTS.map(
+        (shift) => matrixRule(
+          { family: "distributeThree", params: { shift }, ...BASIC.distributeThree },
+          scope,
+          true,
+          (grid) => isDistributed(grid, scope, shift)
+        )
+      )
+    ),
+    matrixRule({ family: "allDifferent", ...BASIC.allDifferent }, "matrix", true, (grid) => new Set(grid.flat()).size === 9)
+  ];
+}
+function valuesOfLines(grid, scope) {
+  return linesOf(scope).map((line) => lineValues(grid, line));
+}
+function sameSet(a, b) {
+  return [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
+}
+function isLatin(grid, scope) {
+  const [first, ...rest] = valuesOfLines(grid, scope);
+  if (first === void 0 || new Set(first).size !== 3) return false;
+  return rest.every((line) => sameSet(line, first));
+}
+function shifted(line, shift) {
+  return [0, 1, 2].map((index) => line[(index - shift + 3) % 3] ?? Number.NaN);
+}
+function isDistributed(grid, scope, shift) {
+  if (!isLatin(grid, scope)) return false;
+  const lines = valuesOfLines(grid, scope);
+  return lines.slice(1).every((line, index) => {
+    const previous = lines[index];
+    return previous !== void 0 && shifted(previous, shift).join() === line.join();
+  });
+}
+
+// src/rules/scale.ts
+function wrapFor(kind) {
+  if (kind.type !== "cyclic") return (value) => value;
+  const size = kind.size;
+  return (value) => (value % size + size) % size;
+}
+function signedSteps(max) {
+  return Array.from({ length: max }, (_unused, index) => index + 1).flatMap((step) => [step, -step]);
+}
+
+// src/rules/progression.ts
+var STEP_CHANGES = [-2, -1, 1, 2];
+var FIRST_STEPS = [-3, -2, -1, 0, 1, 2, 3];
+var ORDERS = ["reading", "snake"];
+function progressionRules(kind) {
+  const wrap = wrapFor(kind);
+  const steps = signedSteps(MAX_STEP);
+  return [
+    ...steps.flatMap((step) => freeStart(step, wrap)),
+    ...steps.flatMap((across) => steps.map((down) => bothDirections(across, down, wrap))),
+    ...FIRST_STEPS.flatMap((first) => STEP_CHANGES.flatMap((change) => variableStep(first, change, wrap))),
+    ...FIRST_STEPS.flatMap((first) => STEP_CHANGES.flatMap((change) => LINE_SCOPES.map((scope) => stepByLine(first, change, scope, wrap)))),
+    ...ORDERS.flatMap((order) => steps.map((step) => sequence(order, step, wrap)))
+  ];
+}
+function stepCost(step) {
+  return Math.abs(step) - 1;
+}
+function freeStart(step, wrap) {
+  const spec = {
+    family: "progression",
+    params: { start: "free", step },
+    cost: PROGRESSION.freeStart.cost + stepCost(step),
+    level: progressionLevel(step, true)
+  };
+  return inEveryScope(spec, (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, (_a, b) => wrap(b + step));
+}
+function bothDirections(across, down, wrap) {
+  const spec = {
+    family: "progression",
+    params: { across, down },
+    cost: PROGRESSION.bothDirections.cost + Math.max(stepCost(across), stepCost(down)),
+    level: progressionLevel(Math.max(Math.abs(across), Math.abs(down)), false)
+  };
+  return matrixRule(spec, "matrix", false, (grid) => {
+    const start = grid[0][0];
+    return ALL_POSITIONS.every((p) => valueAt(grid, p) === wrap(start + p.column * across + p.row * down));
+  });
+}
+function variableStep(first, change, wrap) {
+  const spec = { family: "variableStep", params: { first, change }, ...PROGRESSION.variableStep };
+  return inEveryScope(
+    spec,
+    (a, b, c) => wrap(a + first) === b && wrap(b + first + change) === c,
+    (_a, b) => wrap(b + first + change)
+  );
+}
+function stepByLine(first, change, scope, wrap) {
+  const spec = { family: "stepByLine", params: { first, change }, ...PROGRESSION.stepByLine };
+  return matrixRule(
+    spec,
+    scope,
+    false,
+    (grid) => linesOf(scope).every((line, index) => {
+      const step = first + index * change;
+      const [a, b, c] = lineValues(grid, line);
+      return wrap(a + step) === b && wrap(b + step) === c;
+    })
+  );
+}
+function orderOf(order) {
+  return INDICES.flatMap((row) => {
+    const columns = order === "snake" && row === 1 ? [...INDICES].reverse() : INDICES;
+    return columns.map((column) => ({ row, column }));
+  });
+}
+function sequence(order, step, wrap) {
+  const spec = { family: "sequence", params: { order, step }, cost: PROGRESSION.sequence.cost + stepCost(step), level: PROGRESSION.sequence.level };
+  const path = orderOf(order);
+  return matrixRule(
+    spec,
+    "matrix",
+    false,
+    (grid) => path.every((position, index) => index === 0 || valueAt(grid, position) === wrap(valueAt(grid, path[0] ?? position) + index * step))
+  );
+}
+
+// src/rules/sets.ts
+var SET_OPERATIONS = [
+  { name: "empty", table: 0, cost: 6, level: 10 },
+  { name: "nor", table: 1, cost: 3, level: 7 },
+  { name: "secondMinusFirst", table: 2, cost: 3, level: 6 },
+  { name: "notFirst", table: 3, cost: 5, level: 10 },
+  { name: "firstMinusSecond", table: 4, cost: 2, level: 6 },
+  { name: "notSecond", table: 5, cost: 5, level: 10 },
+  { name: "xor", table: 6, cost: 2, level: 6 },
+  { name: "nand", table: 7, cost: 4, level: 10 },
+  { name: "and", table: 8, cost: 1, level: 5 },
+  { name: "xnor", table: 9, cost: 3, level: 8 },
+  { name: "second", table: 10, cost: 5, level: 10 },
+  { name: "firstImpliesSecond", table: 11, cost: 5, level: 10 },
+  { name: "first", table: 12, cost: 5, level: 10 },
+  { name: "secondImpliesFirst", table: 13, cost: 5, level: 10 },
+  { name: "or", table: 14, cost: 1, level: 5 },
+  { name: "full", table: 15, cost: 6, level: 10 }
+];
+function tableBit(table, first, second) {
+  return (table >> (first ? 2 : 0) + (second ? 1 : 0) & 1) === 1;
+}
+function fillsEmptyPlaces(name) {
+  const operation = SET_OPERATIONS.find((candidate) => candidate.name === name);
+  return operation !== void 0 && tableBit(operation.table, false, false);
+}
+function applyTable(table, first, second, size) {
+  const notFirst = complement(first, size);
+  const notSecond = complement(second, size);
+  const parts = [notFirst & notSecond, notFirst & second, first & notSecond, first & second];
+  return parts.reduce((mask, part, index) => (table >> index & 1) === 1 ? mask | part : mask, 0) & fullMask(size);
+}
+function operationKind(table) {
+  const flipsWith = (second) => tableBit(table, false, second) !== tableBit(table, true, second);
+  const flipsWithSecond = (first) => tableBit(table, first, false) !== tableBit(table, first, true);
+  const invertible = flipsWith(false) && flipsWith(true) && flipsWithSecond(false) && flipsWithSecond(true);
+  return invertible ? "invertible" : "forwardOnly";
+}
+function transformsOf(layout) {
+  const size = layoutOf(layout).size;
+  const symmetries = layoutOf(layout).symmetries.map((symmetry) => ({
+    name: symmetry.name,
+    apply: (mask) => permute(mask, symmetry.permutation)
+  }));
+  return [...symmetries, { name: "complement", apply: (mask) => complement(mask, size) }];
+}
+function setRules(layout) {
+  const size = layoutOf(layout).size;
+  const transforms = transformsOf(layout);
+  return [
+    ...SET_OPERATIONS.flatMap((operation) => setOperation(operation, size, null)),
+    ...SET_OPERATIONS.flatMap((operation) => transforms.flatMap((post) => setOperation(operation, size, post))),
+    ...transforms.flatMap(transformStep)
+  ];
+}
+function setOperation(operation, size, post) {
+  const compute = (first, second) => {
+    const result = applyTable(operation.table, first, second, size);
+    return post === null ? result : post.apply(result);
+  };
+  const spec = {
+    family: "setOperation",
+    params: post === null ? { op: operation.name } : { op: operation.name, post: post.name },
+    cost: operation.cost + (post === null ? 0 : SET_RULES.postProcessing.cost),
+    level: post === null ? operation.level : levelFrom(Math.max(operation.level, SET_RULES.postProcessing.level)),
+    operation: operationKind(operation.table)
+  };
+  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+}
+function transformStep(transform) {
+  const spec = transform.name === "complement" ? { family: "inversion", ...SET_RULES.inversion } : { family: "symmetryStep", params: { by: transform.name }, ...SET_RULES.symmetryStep };
+  return inEveryScope(
+    spec,
+    (a, b, c) => transform.apply(a) === b && transform.apply(b) === c,
+    (_a, b) => transform.apply(b)
+  );
+}
+
+// src/rules/index.ts
+var catalogue = /* @__PURE__ */ new Map();
+function buildRules(kind) {
+  switch (kind.type) {
+    case "nominal":
+      return basicRules();
+    case "ordinal":
+      return [...basicRules(), ...progressionRules(kind), ...arithmeticRules(kind)];
+    case "cyclic":
+      return [...basicRules(), ...progressionRules(kind)];
+    case "placeset":
+      return [...basicRules(), ...setRules(kind.layout)];
+  }
+}
+function rulesFor(kind) {
+  const key = JSON.stringify(kind);
+  const cached = catalogue.get(key);
+  if (cached !== void 0) return cached;
+  const rules = buildRules(kind);
+  catalogue.set(key, rules);
+  return rules;
+}
+function findRule(kind, id) {
+  const key = typeof id === "string" ? formatRuleId(parseRuleId(id)) : formatRuleId(id);
+  return rulesFor(kind).find((rule) => rule.key === key);
+}
+
+// src/solve.ts
+var MAX_ASSIGNMENTS = 2e6;
+var SearchTooLargeError = class extends Error {
+  constructor(view, rule, assignments2) {
+    super(`Too many unknown fields to try ${rule} on ${view}: ${assignments2} assignments`);
+    this.name = "SearchTooLargeError";
+  }
+};
+function unknownPositions(puzzle, options2 = {}) {
+  const extra = options2.unknown ?? [];
+  return ALL_POSITIONS.filter(
+    (position) => samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position)) || extra.some((other) => samePosition(other, position))
+  );
+}
+function candidates(puzzle, view, options2 = {}) {
+  return rulesFor(view.kind).flatMap((rule) => {
+    const answers = solveRule(puzzle, view, rule, options2);
+    return answers === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, answers }];
+  });
+}
+function solveRule(puzzle, view, rule, options2 = {}) {
+  const unknown = unknownPositions(puzzle, options2);
+  const firstOnly = options2.firstOnly ?? false;
+  const answers = rule.form === "line" ? solveLines(view, rule, unknown, puzzle.question, firstOnly) : solveMatrix(view, rule, unknown, puzzle.question, firstOnly);
+  return answers.size === 0 ? null : answers;
+}
+function isUnknown(unknown, position) {
+  return unknown.some((other) => samePosition(other, position));
+}
+function solveLines(view, rule, unknown, question, firstOnly) {
+  const answers = /* @__PURE__ */ new Set();
+  for (const line of linesOf(rule.scope)) {
+    const questionStep = line.findIndex((position) => samePosition(position, question));
+    const found = completionsOf(view, rule, line, unknown, questionStep >= 0 && !firstOnly);
+    if (found.length === 0) return /* @__PURE__ */ new Set();
+    if (questionStep >= 0) found.forEach((values) => answers.add(values[questionStep] ?? Number.NaN));
+  }
+  return answers;
+}
+function completionsOf(view, rule, line, unknown, all) {
+  const known = line.map((position) => isUnknown(unknown, position) ? null : valueAt(view.values, position));
+  const domain = domainOf(view.kind);
+  const inDomain = new Set(domain);
+  const computeThird = rule.third !== null && known[2] === null;
+  const searched = computeThird ? [0, 1] : [0, 1, 2];
+  const free = searched.filter((step) => known[step] === null);
+  const results = [];
+  for (const assignment of assignments(domain, free.length)) {
+    const values = known.map((value, step) => value ?? assignment[free.indexOf(step)] ?? Number.NaN);
+    const [first = Number.NaN, second = Number.NaN] = values;
+    const third = computeThird && rule.third !== null ? rule.third(first, second) : values[2] ?? Number.NaN;
+    if (!inDomain.has(third) || !rule.holds(first, second, third)) continue;
+    results.push([first, second, third]);
+    if (!all) break;
+  }
+  return results;
+}
+function* assignments(domain, count) {
+  if (count === 0) {
+    yield [];
+    return;
+  }
+  for (const value of domain) {
+    for (const rest of assignments(domain, count - 1)) yield [value, ...rest];
+  }
+}
+function valuePool(view, rule, unknown) {
+  const domain = domainOf(view.kind);
+  if (!rule.symbolic) return domain;
+  const known = new Set(ALL_POSITIONS.filter((position) => !isUnknown(unknown, position)).map((position) => valueAt(view.values, position)));
+  const fresh = domain.filter((value) => !known.has(value)).slice(0, unknown.length);
+  return [...known, ...fresh];
+}
+function solveMatrix(view, rule, unknown, question, firstOnly) {
+  const pool = valuePool(view, rule, unknown);
+  const total = pool.length ** unknown.length;
+  if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
+  const answers = /* @__PURE__ */ new Set();
+  for (const assignment of assignments(pool, unknown.length)) {
+    const grid = fill(view.values, unknown, assignment);
+    if (!rule.holds(grid)) continue;
+    answers.add(valueAt(grid, question));
+    if (firstOnly) break;
+  }
+  return answers;
+}
+function fill(values, unknown, assignment) {
+  const valueFor = (position, value) => {
+    const index = unknown.findIndex((other) => samePosition(other, position));
+    return index < 0 ? value : assignment[index] ?? value;
+  };
+  return [
+    [valueFor({ row: 0, column: 0 }, values[0][0]), valueFor({ row: 0, column: 1 }, values[0][1]), valueFor({ row: 0, column: 2 }, values[0][2])],
+    [valueFor({ row: 1, column: 0 }, values[1][0]), valueFor({ row: 1, column: 1 }, values[1][1]), valueFor({ row: 1, column: 2 }, values[1][2])],
+    [valueFor({ row: 2, column: 0 }, values[2][0]), valueFor({ row: 2, column: 1 }, values[2][1]), valueFor({ row: 2, column: 2 }, values[2][2])]
+  ];
+}
+
+// src/checks/distractors.ts
+var MISTAKE_COST_SLACK = 2;
+var FITTED_FAMILIES = ["constantSum"];
+function questionLine(context, rule) {
+  return linesOf(rule.scope).find((line) => isOnLine(line, context.puzzle.question));
+}
+function suggestedByVisibleLine(context, layer, rule) {
+  if (!FITTED_FAMILIES.includes(rule.id.family)) return true;
+  const { hidden, question } = context.puzzle;
+  return linesOf(rule.scope).some(
+    (line) => !isOnLine(line, question) && !hidden.some((position) => isOnLine(line, position)) && rule.holds(...lineValues(layer.values, line))
+  );
+}
+function explainingRule(context, layer, value, budget) {
+  const view = context.baseView(layer);
+  const lineRules = rulesFor(layer.kind).filter((rule) => rule.form === "line" && rule.cost <= budget).sort((a, b) => a.cost - b.cost);
+  return lineRules.find((rule) => {
+    const line = questionLine(context, rule);
+    if (line === void 0 || !suggestedByVisibleLine(context, layer, rule)) return false;
+    const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
+    return solveRule(context.puzzle, view, rule, { unknown })?.has(value) ?? false;
+  });
+}
+function explain(context, layer, value, budget) {
+  const shown = formatValue(layer.kind, value);
+  const rule = explainingRule(context, layer, value, budget);
+  if (rule !== void 0) return finding("distractors", "info", layer.name, `${shown} comes from ${rule.key}`);
+  if (layer.kind.type === "nominal" && layer.values.flat().includes(value)) {
+    return finding("distractors", "info", layer.name, `${shown} is another value of the matrix`);
+  }
+  if (layer.kind.type !== "nominal" && distance(layer.kind, value, context.answerValue(layer)) === 1) {
+    return finding("distractors", "info", layer.name, `${shown} is one step off the answer`);
+  }
+  return finding("distractors", "warning", layer.name, `${shown} is no typical mistake`);
+}
+function checkLayer(context, layer) {
+  const intended = context.intendedRule(layer);
+  if (intended === void 0) return [];
+  const budget = intended.cost + context.margin + MISTAKE_COST_SLACK;
+  const answer = valueAt(layer.values, context.puzzle.question);
+  const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== answer);
+  return wrong.map((value) => explain(context, layer, value, budget));
+}
+var distractors = {
+  name: "distractors",
+  run: (context) => context.layers.flatMap((layer) => checkLayer(context, layer))
+};
+
+// src/checks/everyRuleNeeded.ts
+var everyRuleNeeded = {
+  name: "everyRuleNeeded",
+  run: (context) => context.layers.flatMap((layer) => {
+    const missesOnlyLayer = context.puzzle.options.some(
+      (option) => context.layers.every((other) => optionValue(option, other.name) === context.answerValue(other) !== (other === layer))
+    );
+    return missesOnlyLayer ? [] : [finding("everyRuleNeeded", "error", null, `no option misses only ${layer.name}`)];
+  })
+};
+
+// src/checks/hiddenCells.ts
+function countProblems(context) {
+  const { level, hidden } = context.puzzle;
+  const max = maxHiddenAt(level);
+  const min = minHiddenAt(level);
+  if (hidden.length > max) {
+    return [finding("hiddenCells", "error", null, `level ${toRoman(level)} allows at most ${max} hidden fields, found ${hidden.length}`)];
+  }
+  if (hidden.length < min) {
+    return [finding("hiddenCells", "error", null, `level ${toRoman(level)} needs at least ${min} hidden field${min === 1 ? "" : "s"}`)];
+  }
+  return [];
+}
+function hasHidden(context, line) {
+  return context.puzzle.hidden.some((position) => isOnLine(line, position));
+}
+function operationProblems(context, layer) {
+  const rule = context.intendedRule(layer);
+  if (rule === void 0 || rule.form !== "line" || rule.operation === "none" || context.puzzle.hidden.length === 0) return [];
+  const lines = linesOf(rule.scope);
+  const question = context.puzzle.question;
+  const word = scopeWord(rule.scope);
+  const problems = [];
+  if (!lines.some((line) => !hasHidden(context, line) && !isOnLine(line, question))) problems.push(`${rule.key} needs a fully visible ${word}`);
+  if (lines.some((line) => isOnLine(line, question) && hasHidden(context, line))) problems.push(`the ${word} with the "?" has another hidden field`);
+  return problems.map((problem) => finding("hiddenCells", "error", layer.name, problem));
+}
+var hiddenCells = {
+  name: "hiddenCells",
+  run: (context) => [...countProblems(context), ...context.layers.flatMap((layer) => operationProblems(context, layer))]
+};
+
+// src/checks/history.ts
+function normalised(rule) {
+  try {
+    return formatRuleId(parseRuleId(rule));
+  } catch {
+    return rule;
+  }
+}
+function sameRules(context, previous) {
+  const current = context.ruled.flatMap((feature) => feature.rule === null ? [] : [formatRuleId(feature.rule)]).sort();
+  const before = previous.map(normalised).sort();
+  return current.length === before.length && current.every((rule, index) => rule === before[index]);
+}
+var history = {
+  name: "history",
+  run: (context) => {
+    const previous = context.puzzle.history;
+    if (previous === null) return [];
+    const findings = [];
+    if (samePosition(previous.question, context.puzzle.question)) {
+      findings.push(finding("history", "error", null, 'the "?" is on the same field as in the previous puzzle'));
+    }
+    if (sameRules(context, previous.rules)) findings.push(finding("history", "error", null, "same rule combination as the previous puzzle"));
+    if (previous.anchor === context.puzzle.anchor) findings.push(finding("history", "error", null, "same anchor as the previous puzzle"));
+    if (previous.answer === optionLetter(context.puzzle.answer)) {
+      findings.push(finding("history", "warning", null, "the answer has the same letter as in the previous puzzle"));
+    }
+    return findings;
+  }
+};
+
+// src/checks/intendedRule.ts
+var STEP_PARAMS = ["step", "across", "down"];
+var LEVELS_PER_STEP = 2;
+var MAX_SIZE_STEP = 2;
+function stepsOf(rule) {
+  return STEP_PARAMS.map((key) => rule.id.params[key]).filter((value) => typeof value === "number");
+}
+function parameterProblems(feature, rule) {
+  const kind = feature.kind;
+  return stepsOf(rule).flatMap((step) => {
+    const size = Math.abs(step);
+    if (kind.type === "cyclic" && size * 2 === kind.size) return ["a step of half a turn cannot tell forwards from backwards"];
+    if (kind.type !== "ordinal") return [];
+    const needed = LEVELS_PER_STEP * size + 1;
+    const problems = [];
+    if (kind.max - kind.min + 1 < needed) problems.push(`a step of \xB1${size} needs at least ${needed} levels`);
+    if (feature.attribute === "size" && size > MAX_SIZE_STEP) problems.push("size has at most 6 levels and carries no \xB13");
+    return problems;
+  });
+}
+function constantProblems(feature) {
+  if (feature.role !== "constant") return [];
+  return new Set(feature.values.flat()).size === 1 ? [] : ["a constant feature has the same value in all nine fields"];
+}
+function checkFeature(context, feature) {
+  if (feature.rule === null) return [];
+  const rule = context.intendedRule(feature);
+  const key = formatRuleId(feature.rule);
+  if (rule === void 0) return [finding("intendedRule", "unsupported", feature.name, `${key} is not supported; check it by hand`)];
+  const problems = [...constantProblems(feature), ...parameterProblems(feature, rule)];
+  if (!ruleHolds(rule, feature.values)) problems.push(`${key} does not hold in the full matrix`);
+  else {
+    const answers = solveRule(context.puzzle, context.baseView(feature), rule);
+    const count = answers?.size ?? 0;
+    if (count > 1) problems.push(`${key} leaves ${count} values for the "?"`);
+  }
+  return problems.map((problem) => finding("intendedRule", "error", feature.name, problem));
+}
+var intendedRule = {
+  name: "intendedRule",
+  run: (context) => context.ruled.flatMap((feature) => checkFeature(context, feature))
+};
+
+// src/checks/levelConformance.ts
+var INVERSION_WITHOUT_RASTER_FROM_LEVEL = 3;
+var ALL_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+function layerCount(context) {
+  const count = context.layers.length;
+  if (count > MAX_LAYERS) return [finding("levelConformance", "error", null, `at most ${MAX_LAYERS} layers, found ${count}`)];
+  const level = context.puzzle.level;
+  const expected = layersAt(level);
+  if (expected === null || expected === count) return [];
+  const message = `level ${toRoman(level)} uses ${expected} layer${expected === 1 ? "" : "s"}, found ${count}`;
+  return [finding("levelConformance", "error", null, message)];
+}
+function ruleLevels(context) {
+  const level = context.puzzle.level;
+  const above = context.ruled.flatMap((feature) => {
+    const rule = context.intendedRule(feature);
+    if (rule === void 0 || rule.level <= level) return [];
+    const message = `${rule.key} belongs to level ${toRoman(rule.level)}, above level ${toRoman(level)}`;
+    return [finding("levelConformance", "error", feature.name, message)];
+  });
+  const levels = context.layers.map((layer) => context.intendedRule(layer)?.level);
+  const allKnown = levels.every((ruleLevel) => ruleLevel !== void 0);
+  const named = ruleLevelsNamedAt(level);
+  const current = allKnown && context.layers.length > 0 && !levels.some((ruleLevel) => ruleLevel !== void 0 && named.includes(ruleLevel)) ? [finding("levelConformance", "error", null, `no layer uses a rule of level ${toRoman(level)}`)] : [];
+  return [...above, ...current];
+}
+function noiseRules(context) {
+  const { level, hidden } = context.puzzle;
+  const noiseCount = context.puzzle.features.filter((feature) => feature.role === "noise").length;
+  if (noiseCount === 0) return [];
+  const problems = [];
+  if (level < NOISE_FROM_LEVEL) problems.push(`noise starts at level ${toRoman(NOISE_FROM_LEVEL)}`);
+  if (noiseCount > MAX_NOISE_FEATURES) problems.push(`at most ${MAX_NOISE_FEATURES} noise feature, found ${noiseCount}`);
+  if (level >= NOISE_FROM_LEVEL && level <= NOISE_OR_HIDDEN_UNTIL_LEVEL && hidden.length > 0) {
+    problems.push("levels VI and VII use noise or a hidden field, not both");
+  }
+  return problems.map((problem) => finding("levelConformance", "error", null, problem));
+}
+function usedValues(context, feature) {
+  return /* @__PURE__ */ new Set([...feature.values.flat(), ...context.puzzle.options.map((option) => optionValue(option, feature.name))]);
+}
+function firstLevelWith(style) {
+  return ALL_LEVELS.find((level) => isLevel(level) && lineStylesAt(level).includes(style));
+}
+function lineStyles(context) {
+  const level = context.puzzle.level;
+  return context.puzzle.features.filter((feature) => feature.attribute === "lineStyle").flatMap(
+    (feature) => [...usedValues(context, feature)].flatMap((value) => {
+      const style = formatValue(feature.kind, value);
+      if (lineStylesAt(level).includes(style)) return [];
+      const first = firstLevelWith(style);
+      const when = first === void 0 ? "not a line style of the skill" : `not used before level ${toRoman(first)}`;
+      return [finding("levelConformance", "error", feature.name, `line style ${style} is ${when}`)];
+    })
+  );
+}
+function fillsEmpty(feature, level) {
+  const rule = feature.rule;
+  if (rule === null) return null;
+  const op = rule.params["op"];
+  if (rule.family === "setOperation" && typeof op === "string" && fillsEmptyPlaces(op)) return op;
+  if (rule.params["post"] === "complement") return "complement";
+  if (rule.family === "inversion" && level < INVERSION_WITHOUT_RASTER_FROM_LEVEL) return "inversion";
+  return null;
+}
+function visiblePlaces(context) {
+  return context.layers.flatMap((layer) => {
+    if (layer.kind.type !== "placeset" || layoutOf(layer.kind.layout).placesVisible) return [];
+    const operation = fillsEmpty(layer, context.puzzle.level);
+    return operation === null ? [] : [finding("levelConformance", "error", layer.name, `${operation} needs visible places (a raster anchor)`)];
+  });
+}
+var levelConformance = {
+  name: "levelConformance",
+  run: (context) => [
+    ...layerCount(context),
+    ...ruleLevels(context),
+    ...noiseRules(context),
+    ...lineStyles(context),
+    ...visiblePlaces(context)
+  ]
+};
+
+// src/checks/noCenter.ts
+var MIN_VALUES_FOR_CENTRE = 3;
+function isOnlyMinimum(sums, index) {
+  const own = sums[index];
+  return own !== void 0 && sums.every((sum, other) => other === index || sum > own);
+}
+function optionDistance(layers, a, b) {
+  return layers.reduce((sum, layer) => sum + distance(layer.kind, optionValue(a, layer.name), optionValue(b, layer.name)), 0);
+}
+function overall(context) {
+  const { options: options2, answer } = context.puzzle;
+  const sums = options2.map((option) => options2.reduce((sum, other) => sum + optionDistance(context.layers, option, other), 0));
+  return isOnlyMinimum(sums, answer) ? [finding("noCenter", "error", null, "the answer is the only option closest to all others")] : [];
+}
+function withinLayer(context, layer) {
+  const values = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))];
+  if (values.length < MIN_VALUES_FOR_CENTRE) return [];
+  const sums = values.map((value) => values.reduce((sum, other) => sum + distance(layer.kind, value, other), 0));
+  const index = values.indexOf(context.answerValue(layer));
+  return isOnlyMinimum(sums, index) ? [finding("noCenter", "error", layer.name, "the answer value is the only one closest to the other values")] : [];
+}
+var noCenter = {
+  name: "noCenter",
+  run: (context) => [...overall(context), ...context.layers.flatMap((layer) => withinLayer(context, layer))]
+};
+
+// src/checks/noMajority.ts
+var noMajority = {
+  name: "noMajority",
+  run: (context) => context.layers.flatMap((layer) => {
+    const counts = /* @__PURE__ */ new Map();
+    for (const option of context.puzzle.options) {
+      const value = optionValue(option, layer.name);
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    const answer = context.answerValue(layer);
+    const answerCount = counts.get(answer) ?? 0;
+    const wrongCounts = [...counts].filter(([value]) => value !== answer).map(([, count]) => count);
+    const mostWrong = Math.max(0, ...wrongCounts);
+    if (answerCount <= mostWrong) return [];
+    const message = `the answer value appears ${answerCount} times, the most frequent wrong value ${mostWrong} times`;
+    return [finding("noMajority", "error", layer.name, message)];
+  })
+};
+
+// src/checks/noise.ts
+var MATRIX_PATTERNS = ["latin", "distributeThree"];
+var TURNING_FAMILIES = ["symmetryStep"];
+function linePattern(feature, values) {
+  const [a, b, c] = values;
+  if (a === b && b === c) return "constant";
+  if (feature.kind.type !== "ordinal" && feature.kind.type !== "cyclic") return null;
+  const wrap = wrapFor(feature.kind);
+  for (let step = -MAX_STEP; step <= MAX_STEP; step++) {
+    if (step !== 0 && wrap(a + step) === b && wrap(b + step) === c) return "a progression";
+  }
+  return null;
+}
+function linePatterns(feature) {
+  return LINE_SCOPES.flatMap(
+    (scope) => linesOf(scope).flatMap((line, index) => {
+      const pattern = linePattern(feature, lineValues(feature.values, line));
+      return pattern === null ? [] : [finding("noise", "error", feature.name, `noise forms ${pattern} in ${scopeWord(scope)} ${index + 1}`)];
+    })
+  );
+}
+function matrixPatterns(feature) {
+  return rulesFor(feature.kind).filter((rule) => MATRIX_PATTERNS.includes(rule.id.family) && ruleHolds(rule, feature.values)).map((rule) => finding("noise", "error", feature.name, `noise forms ${rule.key}`));
+}
+function extremeAnswer(context, feature) {
+  const values = context.puzzle.options.map((option) => optionValue(option, feature.name));
+  const answer = values[context.puzzle.answer];
+  if (answer === void 0) return [];
+  const others = values.filter((_value, index) => index !== context.puzzle.answer);
+  if (feature.kind.type === "ordinal" || feature.kind.type === "cyclic") {
+    if (others.every((value) => value < answer)) return [finding("noise", "error", feature.name, "the answer has the only largest value")];
+    if (others.every((value) => value > answer)) return [finding("noise", "error", feature.name, "the answer has the only smallest value")];
+    return [];
+  }
+  return others.includes(answer) ? [] : [finding("noise", "error", feature.name, `the answer alone has ${formatValue(feature.kind, answer)}`)];
+}
+function hidesTurning(context, feature) {
+  if (feature.attribute !== "rotation") return [];
+  const turning = context.layers.some((layer) => {
+    const rule = layer.rule;
+    if (rule === null) return false;
+    const post = rule.params["post"];
+    return TURNING_FAMILIES.includes(rule.family) || typeof post === "string" && post !== "complement";
+  });
+  return turning ? [finding("noise", "error", feature.name, "rotation noise next to a turning or mirroring rule")] : [];
+}
+var noise = {
+  name: "noise",
+  run: (context) => context.puzzle.features.filter((feature) => feature.role === "noise").flatMap((feature) => [
+    ...linePatterns(feature),
+    ...matrixPatterns(feature),
+    ...extremeAnswer(context, feature),
+    ...hidesTurning(context, feature)
+  ])
+};
+
+// src/checks/options.ts
+var OPTIONS_FOR_ONE_LAYER = 4;
+var OPTIONS_FOR_MORE_LAYERS = 8;
+var WIDE_LAYER_VALUES = 4;
+function signature(option, features) {
+  return features.map((feature) => optionValue(option, feature.name)).join("|");
+}
+function countProblems2(context) {
+  const layers = context.layers.length;
+  const expected = layers <= 1 ? OPTIONS_FOR_ONE_LAYER : OPTIONS_FOR_MORE_LAYERS;
+  const found = context.puzzle.options.length;
+  if (found === expected) return [];
+  const needs = layers === 1 ? "1 layer needs" : `${layers} layers need`;
+  return [finding("options", "error", null, `${needs} ${expected} options, found ${found}`)];
+}
+function duplicates(context) {
+  const seen = /* @__PURE__ */ new Map();
+  return context.puzzle.options.flatMap((option, index) => {
+    const key = signature(option, context.ruled);
+    const first = seen.get(key);
+    if (first === void 0) {
+      seen.set(key, index);
+      return [];
+    }
+    return [finding("options", "error", null, `options ${optionLetter(first)} and ${optionLetter(index)} are equal`)];
+  });
+}
+function matchesOfQuestion(context) {
+  const matching = context.puzzle.options.filter(
+    (option) => context.layers.every((layer) => optionValue(option, layer.name) === valueAt(layer.values, context.puzzle.question))
+  );
+  return matching.length === 1 ? [] : [finding("options", "error", null, `${matching.length} options match the "?" field, expected exactly 1`)];
+}
+function valuesOf(context, feature) {
+  return new Set(context.puzzle.options.map((option) => optionValue(option, feature.name)));
+}
+function completeness(context) {
+  const combinations = context.layers.reduce((product, layer) => product * valuesOf(context, layer).size, 1);
+  const distinct = new Set(context.puzzle.options.map((option) => signature(option, context.layers))).size;
+  if (combinations === distinct && distinct === context.puzzle.options.length) return [];
+  return [finding("options", "error", null, "not every combination of the layer values appears exactly once")];
+}
+function wideLayer(context) {
+  const [first, second] = context.layers;
+  if (context.layers.length !== 2 || first === void 0 || second === void 0) return [];
+  const [wide, narrow] = valuesOf(context, first).size >= valuesOf(context, second).size ? [first, second] : [second, first];
+  const wideLevel = context.intendedRule(wide)?.level;
+  const narrowLevel = context.intendedRule(narrow)?.level;
+  if (wideLevel === void 0 || narrowLevel === void 0 || narrowLevel <= wideLevel) return [];
+  if (domainOf(narrow.kind).length < WIDE_LAYER_VALUES) return [];
+  return [finding("options", "error", null, `${narrow.name} has the higher rule level and should get the ${WIDE_LAYER_VALUES} values`)];
+}
+function constants(context) {
+  return context.puzzle.features.filter((feature) => feature.role === "constant").filter((feature) => valuesOf(context, feature).size > 1).map((feature) => finding("options", "error", feature.name, "a constant feature has the same value in every option"));
+}
+var options = {
+  name: "options",
+  run: (context) => [
+    ...countProblems2(context),
+    ...duplicates(context),
+    ...matchesOfQuestion(context),
+    ...completeness(context),
+    ...wideLayer(context),
+    ...constants(context)
+  ]
+};
+
+// src/checks/questionPosition.ts
+var LAST_FIELD = 2;
+function classProblem(context) {
+  const { level, question } = context.puzzle;
+  const fieldClassOfQuestion = fieldClass(question);
+  if (fieldClassesAt(level).includes(fieldClassOfQuestion)) return [];
+  return [finding("questionPosition", "error", null, `class ${fieldClassOfQuestion} is not used on level ${toRoman(level)}`)];
+}
+function operationProblem(context, layer) {
+  const rule = context.intendedRule(layer);
+  if (rule === void 0 || rule.form !== "line" || rule.operation === "none") return [];
+  if (positionInLine(rule.scope, context.puzzle.question) === LAST_FIELD) return [];
+  if (rule.operation === "forwardOnly") {
+    return [finding("questionPosition", "error", layer.name, `${rule.key} cannot be computed backwards, so the "?" must be on field 3`)];
+  }
+  if (context.puzzle.level < INVERSE_TASKS_FROM_LEVEL) {
+    return [finding("questionPosition", "error", layer.name, `inverse tasks start at level ${toRoman(INVERSE_TASKS_FROM_LEVEL)}`)];
+  }
+  return [];
+}
+var questionPosition = {
+  name: "questionPosition",
+  run: (context) => [...classProblem(context), ...context.layers.flatMap((layer) => operationProblem(context, layer))]
+};
+
+// src/checks/realWork.ts
+var VISIBLE_LINE_SCOPES = ["row", "column"];
+function fullyVisibleLines(context, scope) {
+  const { hidden, question } = context.puzzle;
+  return linesOf(scope).filter((line) => !isOnLine(line, question) && !hidden.some((position) => isOnLine(line, position)));
+}
+function judgesSingleLines(rule) {
+  const scope = rule.id.scope;
+  return VISIBLE_LINE_SCOPES.some((candidate) => candidate === scope) && (rule.form === "line" || rule.symbolic);
+}
+function excludedByPartlyHiddenLine(context, layer) {
+  const intended = context.intendedRule(layer);
+  if (intended === void 0) return true;
+  const view = context.baseView(layer);
+  const budget = intended.cost + context.margin;
+  const consistent = new Set(context.candidatesOf(view).map((candidate) => candidate.rule.key));
+  return rulesFor(layer.kind).some((rule) => {
+    if (rule.key === intended.key || rule.cost > budget || consistent.has(rule.key) || !judgesSingleLines(rule)) return false;
+    const scope = VISIBLE_LINE_SCOPES.find((candidate) => candidate === rule.id.scope) ?? "row";
+    return fullyVisibleLines(context, scope).some((line) => {
+      const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
+      return solveRule(context.puzzle, view, rule, { unknown, firstOnly: true }) !== null;
+    });
+  });
+}
+var realWork = {
+  name: "realWork",
+  run: (context) => {
+    if (context.puzzle.hidden.length === 0) return [];
+    if (context.layers.some((layer) => excludedByPartlyHiddenLine(context, layer))) return [];
+    const message = "no obvious alternative rule fits a fully visible line and fails only on a partly hidden one";
+    return [finding("realWork", "error", null, message)];
+  }
+};
+
+// src/eliminate.ts
+function eliminate(puzzle, constraints) {
+  return puzzle.options.flatMap(
+    (option, index) => constraints.every((constraint) => constraint.allowed.has(constraint.view.valueOfOption(option))) ? [index] : []
+  );
+}
+
+// src/rules/equivalence.ts
+var MAX_COMPARED_DOMAIN = 512;
+function sameFunction(kind, first, second) {
+  if (first.form !== "line" || second.form !== "line" || first.scope !== second.scope) return false;
+  const computeFirst = first.third;
+  const computeSecond = second.third;
+  if (computeFirst === null || computeSecond === null) return false;
+  const domain = domainOf(kind);
+  if (domain.length > MAX_COMPARED_DOMAIN) return false;
+  return domain.every((a) => domain.every((b) => computeFirst(a, b) === computeSecond(a, b)));
+}
+
+// src/checks/shortcut.ts
+function keptOptions(context, layer, view, candidate) {
+  const others = context.layers.filter((other) => other !== layer).map((other) => ({ view: context.baseView(other), allowed: /* @__PURE__ */ new Set([context.answerValue(other)]) }));
+  return eliminate(context.puzzle, [{ view, allowed: candidate.answers }, ...others]);
+}
+function isBetter(candidate, known) {
+  if (known === void 0) return true;
+  const current = known.candidate;
+  return candidate.rule.level < current.rule.level || candidate.rule.level === current.rule.level && candidate.cost < current.cost;
+}
+function shortcutsFor(context, layer) {
+  const intended = context.intendedRule(layer);
+  if (intended === void 0) return [];
+  const found = /* @__PURE__ */ new Map();
+  for (const view of context.viewsOfFeature(layer)) {
+    for (const candidate of context.candidatesOf(view)) {
+      if (candidate.rule.level >= intended.level) continue;
+      if (view.extraCost === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
+      const kept = keptOptions(context, layer, view, candidate);
+      const key = `${view.name}:${kept.join()}`;
+      if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view, candidate, kept });
+    }
+  }
+  return [...found.values()];
+}
+function report(context, shortcut2) {
+  const { view, candidate, kept } = shortcut2;
+  const rule = `${candidate.rule.key} (level ${toRoman(candidate.rule.level)})`;
+  if (kept.length === 1) return finding("shortcut", "error", view.name, `${rule} alone leads to option ${optionLetter(context.puzzle.answer)}`);
+  const blockers = kept.filter((index) => index !== context.puzzle.answer).map(optionLetter);
+  const verb = blockers.length === 1 ? "blocks" : "block";
+  return finding("shortcut", "info", view.name, `${rule} leaves options ${kept.map(optionLetter).join(", ")}; ${blockers.join(", ")} ${verb} the shortcut`);
+}
+var shortcut = {
+  name: "shortcut",
+  run: (context) => context.layers.flatMap((layer) => shortcutsFor(context, layer).map((found) => report(context, found)))
+};
+
+// src/derived.ts
+var TOTAL_ELEMENTS_VIEW = "elements";
+function viewsOf(puzzle) {
+  const placesets = puzzle.features.filter((feature) => feature.kind.type === "placeset");
+  return [
+    ...puzzle.features.map(featureView),
+    ...placesets.flatMap(countViews),
+    ...placesets.length >= 2 ? [totalView(placesets)] : []
+  ];
+}
+function featureView(feature) {
+  return {
+    name: feature.name,
+    sources: [feature.name],
+    kind: feature.kind,
+    extraCost: 0,
+    values: feature.values,
+    valueOfOption: (option) => optionValue(option, feature.name)
+  };
+}
+function placeCount(feature) {
+  return feature.kind.type === "placeset" ? layoutOf(feature.kind.layout).size : 0;
+}
+function derivedView(feature, suffix, max, map) {
+  return {
+    name: `${feature.name}.${suffix}`,
+    sources: [feature.name],
+    kind: { type: "ordinal", min: 0, max },
+    extraCost: DERIVED_VIEW_COST,
+    values: mapGrid(feature.values, map),
+    valueOfOption: (option) => map(optionValue(option, feature.name))
+  };
+}
+function countViews(feature) {
+  if (feature.kind.type !== "placeset") return [];
+  const regions = Object.entries(layoutOf(feature.kind.layout).regions);
+  return [
+    derivedView(feature, "count", placeCount(feature), popcount),
+    ...regions.map(([region, places]) => {
+      const regionMask = places.reduce((mask, place) => mask | 1 << place, 0);
+      return derivedView(feature, region, places.length, (mask) => popcount(mask & regionMask));
+    })
+  ];
+}
+function totalView(features) {
+  const total = (valueOf) => features.reduce((sum, feature) => sum + popcount(valueOf(feature)), 0);
+  const values = gridFrom((position) => total((feature) => valueAt(feature.values, position)));
+  return {
+    name: TOTAL_ELEMENTS_VIEW,
+    sources: features.map((feature) => feature.name),
+    kind: { type: "ordinal", min: 0, max: features.reduce((sum, feature) => sum + placeCount(feature), 0) },
+    extraCost: DERIVED_VIEW_COST,
+    values,
+    valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
+  };
+}
+
+// src/checks/context.ts
+function createContext(puzzle, margin) {
+  const views = viewsOf(puzzle);
+  const candidateCache = /* @__PURE__ */ new Map();
+  const answerOption = puzzle.options[puzzle.answer];
+  if (answerOption === void 0) throw new RangeError("The answer index lies outside the options");
+  return {
+    puzzle,
+    margin,
+    layers: puzzle.features.filter((feature) => feature.role === "layer"),
+    ruled: puzzle.features.filter((feature) => feature.role !== "noise"),
+    answerOption,
+    viewsOfFeature: (feature) => views.filter((view) => view.sources.length === 1 && view.sources[0] === feature.name),
+    baseView: featureView,
+    candidatesOf(view) {
+      const cached = candidateCache.get(view.name);
+      if (cached !== void 0) return cached;
+      const list = candidates(puzzle, view);
+      candidateCache.set(view.name, list);
+      return list;
+    },
+    intendedRule: (feature) => feature.rule === null ? void 0 : findRule(feature.kind, feature.rule),
+    truthOf: (view) => valueAt(view.values, puzzle.question),
+    answerValue: (feature) => optionValue(answerOption, feature.name)
+  };
+}
+
+// src/checks/uniqueSolution.ts
+function alternativesFor(context, feature, intendedKey, budget) {
+  const found = /* @__PURE__ */ new Map();
+  for (const view of context.viewsOfFeature(feature)) {
+    const truth = context.truthOf(view);
+    for (const candidate of context.candidatesOf(view)) {
+      const isIntended = view.extraCost === 0 && candidate.rule.key === intendedKey;
+      if (isIntended || candidate.cost > budget) continue;
+      for (const value of candidate.answers) {
+        const key = `${view.name}=${value}`;
+        const known = found.get(key);
+        if (value !== truth && (known === void 0 || candidate.cost < known.candidate.cost)) found.set(key, { view, value, candidate });
+      }
+    }
+  }
+  return [...found.values()];
+}
+function optionsReached(context, alternative) {
+  const others = context.layers.filter((layer) => !alternative.view.sources.includes(layer.name));
+  return context.puzzle.options.flatMap((option, index) => {
+    if (index === context.puzzle.answer || alternative.view.valueOfOption(option) !== alternative.value) return [];
+    return others.every((layer) => optionValue(option, layer.name) === context.answerValue(layer)) ? [index] : [];
+  });
+}
+function report2(context, alternative, budget) {
+  const { view, value, candidate } = alternative;
+  const reached = optionsReached(context, alternative);
+  const gives = `${candidate.rule.key} gives ${formatValue(view.kind, value)} instead of ${formatValue(view.kind, context.truthOf(view))}`;
+  const cost = `cost ${candidate.cost}, budget ${budget}`;
+  if (reached.length === 0) return finding("uniqueSolution", "warning", view.name, `${gives} (${cost}); no option shows it`);
+  return finding("uniqueSolution", "error", view.name, `${gives} (${cost}) and leads to option ${reached.map(optionLetter).join(", ")}`);
+}
+function checkFeature2(context, feature) {
+  const intended = context.intendedRule(feature);
+  if (intended === void 0) return [];
+  const budget = intended.cost + context.margin;
+  return alternativesFor(context, feature, intended.key, budget).map((alternative) => report2(context, alternative, budget));
+}
+var uniqueSolution = {
+  name: "uniqueSolution",
+  run: (context) => context.ruled.flatMap((feature) => checkFeature2(context, feature))
+};
+
+// src/checks/index.ts
+var CHECKS = [
+  bounds,
+  intendedRule,
+  uniqueSolution,
+  options,
+  everyRuleNeeded,
+  noMajority,
+  noCenter,
+  questionPosition,
+  hiddenCells,
+  realWork,
+  noise,
+  levelConformance,
+  history,
+  distractors,
+  shortcut
+];
+function runChecks(puzzle, margin) {
+  const context = createContext(puzzle, margin);
+  return CHECKS.flatMap((check) => {
+    try {
+      return check.run(context);
+    } catch (error) {
+      if (error instanceof SearchTooLargeError) return [finding(check.name, "error", null, error.message)];
+      throw error;
+    }
+  });
+}
+
+// src/report.ts
+var SEVERITY_ORDER = ["error", "unsupported", "warning", "info"];
+var SEVERITY_WIDTH = 12;
+var CHECK_WIDTH = 17;
+function exitCodeOf(findings) {
+  if (findings.some((item) => item.severity === "error")) return 1;
+  if (findings.some((item) => item.severity === "unsupported")) return 2;
+  return 0;
+}
+function sorted(findings) {
+  return [...findings].sort(
+    (a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity) || CHECK_NAMES.indexOf(a.check) - CHECK_NAMES.indexOf(b.check) || a.message.localeCompare(b.message)
+  );
+}
+function plural(count, word) {
+  return `${count} ${word}${count === 1 || word === "unsupported" ? "" : "s"}`;
+}
+function headline(findings) {
+  const count = (severity) => findings.filter((item) => item.severity === severity).length;
+  const parts = [
+    plural(count("error"), "error"),
+    plural(count("unsupported"), "unsupported"),
+    plural(count("warning"), "warning")
+  ].filter((part) => !part.startsWith("0 "));
+  switch (exitCodeOf(findings)) {
+    case 0:
+      return parts.length === 0 ? "Puzzle passed all checks" : `Puzzle passed all checks, ${parts.join(", ")}`;
+    case 2:
+      return `Puzzle passed the supported checks; check the unsupported rules by hand (${parts.join(", ")})`;
+    case 1:
+      return parts.join(", ");
+  }
+}
+function formatText(findings) {
+  const lines = sorted(findings).map((item) => `${item.severity.padEnd(SEVERITY_WIDTH)}${item.check.padEnd(CHECK_WIDTH)}${item.message}`);
+  return [headline(findings), "", ...lines].join("\n").trimEnd();
+}
+function formatJson(findings) {
+  return JSON.stringify({ exitCode: exitCodeOf(findings), findings: sorted(findings) }, null, 2);
+}
+
+// src/widget.ts
+function rawValue(kind, value) {
+  switch (kind.type) {
+    case "nominal":
+      return kind.values[value] ?? value;
+    case "placeset":
+      return toPlaces(value);
+    case "ordinal":
+    case "cyclic":
+      return value;
+  }
+}
+function isConcealed(puzzle, position) {
+  return samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position));
+}
+function widgetFeature(puzzle, feature) {
+  return {
+    name: feature.name,
+    kind: feature.kind,
+    attribute: feature.attribute,
+    values: mapGrid(feature.values, (value, position) => isConcealed(puzzle, position) ? null : rawValue(feature.kind, value))
+  };
+}
+function widgetOption(features, option) {
+  return Object.fromEntries(features.map((feature) => [feature.name, rawValue(feature.kind, optionValue(option, feature.name))]));
+}
+function widgetData(puzzle) {
+  return {
+    level: puzzle.level,
+    anchor: puzzle.anchor,
+    question: puzzle.question,
+    hidden: puzzle.hidden,
+    features: puzzle.features.map((feature) => widgetFeature(puzzle, feature)),
+    options: puzzle.options.map((option) => widgetOption(puzzle.features, option))
+  };
+}
+
+// src/cli.ts
+var DEFAULT_MARGIN = 1;
+var FAILURE = 1;
+var USAGE = [
+  "Usage: node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
+  "  --margin n         how much more an alternative rule may cost and still count (default 1)",
+  "  --json             print the findings as JSON",
+  "  --widget-out file  write the data for the widget, without hidden fields and answer, if no check fails",
+  "Exit code: 0 passed, 1 a check failed, 2 a rule is not supported and must be checked by hand."
+].join("\n");
+function parseArguments(argv) {
+  let file = null;
+  let margin = DEFAULT_MARGIN;
+  let json = false;
+  let widgetOut = null;
+  for (let index = 0; index < argv.length; index++) {
+    const argument = argv[index];
+    if (argument === "--json") json = true;
+    else if (argument === "--margin") {
+      margin = Number(argv[++index]);
+      if (!Number.isInteger(margin) || margin < 0) return "--margin needs a whole number of at least 0";
+    } else if (argument === "--widget-out") {
+      widgetOut = argv[++index] ?? null;
+      if (widgetOut === null) return "--widget-out needs a file name";
+    } else if (argument !== void 0 && !argument.startsWith("--") && file === null) file = argument;
+    else return `Unknown argument ${String(argument)}`;
+  }
+  return file === null ? "Missing puzzle file" : { file, margin, json, widgetOut };
+}
+function load(io, file) {
+  try {
+    return loadPuzzle(JSON.parse(io.readFile(file)));
+  } catch (error) {
+    if (error instanceof PuzzleFormatError) return error.message;
+    return `Cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+function main(argv, io) {
+  const parsed = parseArguments(argv);
+  if (typeof parsed === "string") {
+    io.print(`${parsed}
+
+${USAGE}`);
+    return FAILURE;
+  }
+  const puzzle = load(io, parsed.file);
+  if (typeof puzzle === "string") {
+    io.print(puzzle);
+    return FAILURE;
+  }
+  const findings = runChecks(puzzle, parsed.margin);
+  const exitCode = exitCodeOf(findings);
+  io.print(parsed.json ? formatJson(findings) : formatText(findings));
+  if (parsed.widgetOut !== null && exitCode !== FAILURE) io.writeFile(parsed.widgetOut, `${JSON.stringify(widgetData(puzzle), null, 2)}
+`);
+  return exitCode;
+}
+
+// src/verify.ts
+process.exitCode = main(process.argv.slice(2), {
+  readFile: (path) => readFileSync(path, "utf8"),
+  writeFile: (path, content) => writeFileSync(path, content, "utf8"),
+  print: (text) => process.stdout.write(`${text}
+`)
+});

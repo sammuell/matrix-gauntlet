@@ -1,0 +1,72 @@
+# Verifier for matrix-gauntlet
+
+Checks a puzzle before it is drawn: exactly one solution, no equally simple alternative rule, no
+shortcut below its level, and the design rules of the skill (options, distractors, hidden fields,
+noise, level). The skill runs the compiled `.claude/skills/matrix-gauntlet/verify.mjs`.
+
+```
+node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
+```
+
+- Exit code 0: passed. 1: a check failed. 2: a rule is not supported; check that layer by hand.
+- `--margin n`: how much more than the intended rule an alternative may cost and still count (default 1).
+- `--widget-out`: the data for the widget, without hidden fields, the "?", rules and answer. Written only
+  when no check fails.
+
+## Development
+
+- `pnpm build`: strict type check, tests, compile to `verify.mjs`, smoke run of the compiled file on every
+  fixture (`test/fixtures/valid` exits 0, `invalid` 1, `unsupported` 2)
+- `pnpm test`: `node --test` runs the TypeScript directly (Node 24 strips the types itself)
+- Test-driven: every check, rule family and the solver have their own tests. A puzzle that fools the
+  verifier becomes a fixture first.
+- Calibration corpus: `test/fixtures/valid` holds a valid puzzle for every level. If a change of
+  `src/rules/costs.ts` makes one of them fail, the cost table is wrong, not the puzzle.
+
+## Puzzle format
+
+| Field | Meaning |
+|---|---|
+| `level` | 1–10 |
+| `anchor` | anchor or layout, compared with `history` |
+| `features[]` | `name`, `kind`, `role` (`layer`, `constant`, `noise`), `rule` (not for noise), optional `attribute`, `values` as a 3×3 grid |
+| `hidden` | positions `{ "row", "column" }`, 0-based |
+| `question` | position of the "?" |
+| `options[]` | values of **all** features per option, noise included |
+| `answer` | index of the correct option |
+| `history` | optional: `question`, `rules`, `anchor`, `answer` (letter) of the previous puzzle |
+
+Kinds: `nominal { values }` (values as names), `ordinal { min, max }`, `cyclic { size }`,
+`placeset { layout }` (values as lists of occupied places). Layouts: `corners4`, `edges4`, `grid2x2`,
+`grid3x3`, `ring8`, `halves6` (places 0–2 top, 3–5 bottom).
+
+## Rules
+
+A rule id is `family(key=value,…)/scope` with scope `row`, `column`, `diagonal`, `antiDiagonal` or `matrix`.
+
+| Family | Parameters | Kinds |
+|---|---|---|
+| `constant` | – | all |
+| `latin` | – | all |
+| `distributeThree` | `shift` 1, 2 | all |
+| `allDifferent` | – (`/matrix`) | all |
+| `progression` | `start=free`, `step` ±1…±3; or `across`, `down` (`/matrix`) | ordinal, cyclic |
+| `variableStep` | `first`, `change` | ordinal, cyclic |
+| `stepByLine` | `first`, `change` | ordinal, cyclic |
+| `sequence` | `order` reading, snake; `step` (`/matrix`) | ordinal, cyclic |
+| `linear` | c = a·first + b·second + offset; `a`, `b` ∈ {−1, 0, 1}, `offset` ±3 | ordinal |
+| `absoluteDifference` | `offset` | ordinal |
+| `constantSum` | `sum` | ordinal |
+| `setOperation` | `op` one of the 16 boolean functions (`or`, `and`, `xor`, `firstMinusSecond`, `nor`, `xnor`, …); optional `post` a symmetry or `complement` | placeset |
+| `symmetryStep` | `by` a symmetry of the layout | placeset |
+| `inversion` | – | placeset |
+
+Alternatives are also searched on derived views: the count of a place set (`X.count`), the count per
+region (`X.top`, `X.left`, …) and the number of elements over all place-set layers (`elements`).
+
+## Limits
+
+- Every feature is solved on its own. An alternative that explains one layer through another feature
+  (coupling) is not found.
+- Overlaid layers, coupling, symbol values mod 3, inventories and spirals with two ends are reported as
+  unsupported (exit 2).

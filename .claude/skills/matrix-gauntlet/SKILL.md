@@ -259,7 +259,24 @@ Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfe
 
 ## Verifikation (Pflicht vor jedem Rätsel)
 
-Das Rätsel im Platz-Modell als Python-Daten anlegen (Plätze, Werte pro Feld, eine Regelfunktion pro Ebene) und prüfen:
+Jedes Rätsel geht vor der Grafik durch den Prüfer [verify.mjs](verify.mjs) (Quelle: `tools/verifier`). Er probiert für jede Ebene alle Regeln des Baukastens aus, auch nicht naheliegende: alle 16 Booleschen Funktionen mit Symmetrien und Komplement, alle Schrittweiten und Richtungen bis zu den Diagonalen, Rechenregeln auf abgeleiteten Zählwerten (Anzahl gesamt und je Bereich). Verdeckte Felder und das "?" belegt er per Brute Force.
+
+1. Das Rätsel als JSON ins Scratchpad schreiben:
+   - `level` (1–10), `anchor`, `question` (`{ "row", "column" }`, 0-basiert), `hidden` (Liste von Positionen), `answer` (Index der richtigen Option)
+   - `features`: je Merkmal `name`, `kind`, `role` (`layer`, `constant` oder `noise`), `rule` (Regel-ID, bei `noise` weglassen) und `values` als 3×3-Raster
+   - `kind` ist `{ "type": "nominal", "values": [...] }` (Werte als Namen), `{ "type": "ordinal", "min", "max" }`, `{ "type": "cyclic", "size" }` oder `{ "type": "placeset", "layout" }` (Werte als Listen belegter Plätze; Layouts `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`)
+   - `options`: je Option die Werte **aller** Merkmale, auch der Rauschmerkmale
+   - optional `history` mit `question`, `rules`, `anchor` und `answer` (Buchstabe) des vorigen Rätsels
+   - Regel-IDs haben die Form `familie(parameter)/richtung` mit der Richtung `row`, `column`, `diagonal`, `antiDiagonal` oder `matrix`, z. B. `latin/row`, `progression(start=free,step=2)/row`, `setOperation(op=xor,post=mirrorTopBottom)/column`. Die vollständige Liste steht in `tools/verifier/README.md`.
+2. `node .claude/skills/matrix-gauntlet/verify.mjs <rätsel.json> --widget-out <widget.json>` ausführen.
+   - **Exit 0:** Das Rätsel ist gültig. Warnungen lesen; sie betreffen Alternativen, auf die keine Option zeigt, oder Distraktoren ohne erklärbaren Denkfehler.
+   - **Exit 1:** Ein Prüfer schlägt an. Die Meldung nennt die Gegenregel und die Option, zu der sie führt. Daten ändern und erneut prüfen, nie die Meldung übergehen.
+   - **Exit 2:** Eine Regelfamilie wird nicht unterstützt (z. B. überlagerte Ebenen, Kopplung, Symbolwerte mod 3, Bestandsliste, Spiralen). Die übrigen Prüfungen sind gelaufen; die gemeldete Ebene nach der Liste unten von Hand prüfen, wie bisher mit einem Skript.
+3. Die Info-Meldungen von `distractors` nennen, aus welcher Regel ein falscher Wert entsteht. Sie dienen als Grundlage für den Stichpunkt zum Denkfehler in der Auflösung.
+
+**Grenze:** Der Prüfer löst jedes Merkmal für sich. Eine Alternative, die eine Ebene durch ein anderes Merkmal erklärt, erkennt er nicht; bei gekoppelten Merkmalen von Hand nachprüfen.
+
+Der Prüfer setzt die folgenden Punkte um; für Regelfamilien mit Exit 2 gelten sie weiterhin als Checkliste:
 
 - Jede Regel gilt in allen vollständigen Zeilen bzw. Spalten (assert).
 - Naheliegende Alternativregeln gelten **nicht**: andere Mengenoperationen (bei Teilmengen-Fällen aufpassen, dass Differenz und XOR nicht zusammenfallen), andere Richtung, ohne Nachbearbeitung bzw. ohne Umkehr, Differenz in umgekehrter Richtung, mit vertauschtem Vorzeichen, Summe statt Differenz, bei Latin und Distribute Three ein Wert, der in keiner anderen Zeile vorkommt. Ergibt eine Alternative eine andere Lösung, Daten ändern.
@@ -277,8 +294,9 @@ Das Rätsel im Platz-Modell als Python-Daten anlegen (Plätze, Werte pro Feld, e
 - **Zusammenstöße:** Landen zwei Elemente auf demselben Platz, muss eine Regel festlegen, was passiert (z. B. Vereinigung bei überlagerten Ebenen, Verdecken: das obere bleibt sichtbar, XOR: Auslöschung). Ohne solche Regel sind Zusammenstöße verboten, weil das Bild sonst mehrdeutig wird. Ist Verdecken oder Deckung Teil der Regel, muss es im Rätsel mindestens einmal sichtbar vorkommen, damit es erschlossen werden kann.
 
 - **Lösbarkeit trotz Verdeckung:** Alle obigen Prüfungen nur mit den sichtbaren Feldern durchführen. Dazu jede mögliche Belegung der verdeckten Felder aus dem Wertebereich des Platz-Modells durchprobieren und mit jeder Kombination von Regel-Kandidaten pro Ebene kombinieren (Baukasten-Regeln, beide Richtungen, Schrittweiten). Jede Kombination, die mit den sichtbaren Feldern vereinbar ist, muss dieselbe Lösung liefern. Außerdem muss mindestens eine Alternativregel mit einer vollständig sichtbaren Zeile bzw. Spalte vereinbar sein und erst an einem teilweise sichtbaren Feld scheitern.
+- **Keine Abkürzung unter der Stufe:** Keine Regel niedrigerer Stufe, auch auf abgeleiteten Zählwerten (Anzahl gesamt oder je Bereich), führt zusammen mit den anderen Ebenen allein zur Lösung. Beispiel: Bei ODER mit Spiegelung ist die Schnittmenge in jeder Zeile gleich groß, dann gilt nebenbei auch die Zählregel c = a + b − k. Lässt eine solche Abkürzung mehrere Optionen übrig, blockiert mindestens eine falsche Option sie (gleiche Anzahl, andere Plätze).
 
-Die Grafik erst nach erfolgreichem Skript zeigen und dieselben Daten 1:1 übernehmen.
+Die Grafik erst nach Exit 0 (bzw. Exit 2 und bestandener Handprüfung) zeigen. Die Daten im Widget stammen 1:1 aus der Datei von `--widget-out`: Sie enthält weder die verdeckten Felder noch das "?" noch die Lösung, damit nichts davon im Quelltext landet.
 
 ## Darstellung
 
