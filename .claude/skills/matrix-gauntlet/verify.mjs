@@ -152,6 +152,8 @@ function domainOf(kind) {
       return range(0, 2 ** layoutOf(kind.layout).size - 1);
     case "symbols":
       return range(0, symbolDomainSize(layoutOf(kind.layout).size) - 1);
+    case "sides":
+      return range(-kind.capacity, kind.capacity);
   }
 }
 function isInDomain(kind, value) {
@@ -165,6 +167,7 @@ function distance(kind, a, b) {
     case "nominal":
       return a === b ? 0 : 1;
     case "ordinal":
+    case "sides":
       return Math.abs(a - b);
     case "cyclic":
       return cyclicDistance(kind.size, a, b);
@@ -192,6 +195,8 @@ function formatValue(kind, value) {
       return `{${toPlaces(value).join(",")}}`;
     case "symbols":
       return `[${toDigits(value, layoutOf(kind.layout).size).join(",")}]`;
+    case "sides":
+      return value > 0 ? `+${value}` : String(value);
     case "ordinal":
     case "cyclic":
       return String(value);
@@ -205,6 +210,8 @@ function describeDomain(kind) {
       return `places 0\u2013${layoutOf(kind.layout).size - 1}`;
     case "symbols":
       return `0, 1 or 2 on each of ${layoutOf(kind.layout).size} places`;
+    case "sides":
+      return `-${kind.capacity}\u2013+${kind.capacity}`;
     case "ordinal":
       return `${kind.min}\u2013${kind.max}`;
     case "cyclic":
@@ -537,8 +544,10 @@ function readKind(value, path, problems) {
     case "placeset":
     case "symbols":
       return readLayoutKind(object["type"], object, path, problems);
+    case "sides":
+      return readSidesKind(object, path, problems);
     default:
-      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic", "placeset" or "symbols"');
+      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic", "placeset", "symbols" or "sides"');
       return void 0;
   }
 }
@@ -557,6 +566,15 @@ function readCyclicKind(object, path, problems) {
   const size = readInteger(object["size"], `${path}.size`, problems);
   return size === void 0 ? void 0 : { type: "cyclic", size };
 }
+function readSidesKind(object, path, problems) {
+  const capacity = readInteger(object["capacity"], `${path}.capacity`, problems);
+  if (capacity === void 0) return void 0;
+  if (capacity < 1) {
+    problems.add(`${path}.capacity`, "expected a capacity of at least 1 element per side");
+    return void 0;
+  }
+  return { type: "sides", capacity };
+}
 function readLayoutKind(type, object, path, problems) {
   const layout = object["layout"];
   if (isLayoutName(layout)) return { type, layout };
@@ -573,6 +591,7 @@ function readValue(value, kind, path, problems) {
       return readSymbols(value, layoutOf(kind.layout).size, path, problems);
     case "ordinal":
     case "cyclic":
+    case "sides":
       return readInteger(value, path, problems);
   }
 }
@@ -756,6 +775,11 @@ var SYMBOL_RULES = {
   sum: { cost: 3, level: 9 },
   difference: { cost: 4, level: 9 },
   postProcessing: { cost: 2 }
+};
+var SIDE_RULES = {
+  sum: { cost: 3, level: 8 },
+  difference: { cost: 4, level: 8 },
+  swapSides: { cost: 2 }
 };
 
 // src/rules/types.ts
@@ -1031,9 +1055,33 @@ function transformStep(transform) {
   );
 }
 
+// src/rules/sides.ts
+var OPERATIONS = [
+  { family: "sideSum", params: {}, cost: SIDE_RULES.sum.cost, combine: (a, b) => a + b },
+  { family: "sideDifference", params: { order: "firstMinusSecond" }, cost: SIDE_RULES.difference.cost, combine: (a, b) => a - b },
+  { family: "sideDifference", params: { order: "secondMinusFirst" }, cost: SIDE_RULES.difference.cost, combine: (a, b) => b - a }
+];
+function sideRule(operation, swapSides) {
+  const compute = (first, second) => {
+    const result = operation.combine(first, second);
+    return swapSides ? -result : result;
+  };
+  const spec = {
+    family: operation.family,
+    params: swapSides ? { ...operation.params, post: "swap" } : operation.params,
+    cost: operation.cost + (swapSides ? SIDE_RULES.swapSides.cost : 0),
+    level: SIDE_RULES.sum.level,
+    operation: "invertible"
+  };
+  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+}
+function sideRules() {
+  return OPERATIONS.flatMap((operation) => [...sideRule(operation, false), ...sideRule(operation, true)]);
+}
+
 // src/rules/symbols.ts
 var rest = (value) => (value % SYMBOL_BASE + SYMBOL_BASE) % SYMBOL_BASE;
-var OPERATIONS = [
+var OPERATIONS2 = [
   { family: "symbolSum", params: {}, cost: SYMBOL_RULES.sum.cost, combine: (a, b) => rest(a + b) },
   { family: "symbolDifference", params: { order: "firstMinusSecond" }, cost: SYMBOL_RULES.difference.cost, combine: (a, b) => rest(a - b) },
   { family: "symbolDifference", params: { order: "secondMinusFirst" }, cost: SYMBOL_RULES.difference.cost, combine: (a, b) => rest(b - a) }
@@ -1060,7 +1108,7 @@ function symbolRule(operation, size, post) {
 function symbolRules(layout) {
   const size = layoutOf(layout).size;
   const posts = [null, ...transformsOf2(layout)];
-  return OPERATIONS.flatMap((operation) => posts.flatMap((post) => symbolRule(operation, size, post)));
+  return OPERATIONS2.flatMap((operation) => posts.flatMap((post) => symbolRule(operation, size, post)));
 }
 
 // src/rules/index.ts
@@ -1077,6 +1125,8 @@ function buildRules(kind) {
       return [...basicRules(), ...setRules(kind.layout)];
     case "symbols":
       return [...basicRules(), ...symbolRules(kind.layout)];
+    case "sides":
+      return [...basicRules(), ...sideRules()];
   }
 }
 function rulesFor(kind) {
@@ -1710,21 +1760,37 @@ function shortcutsFor(context, layer) {
   }
   return [...found.values()];
 }
-function report(context, shortcut2) {
+function carriesLevel(context, layer) {
+  const intended = context.intendedRule(layer);
+  return intended !== void 0 && ruleLevelsNamedAt(context.puzzle.level).includes(intended.level);
+}
+function report(context, shortcut2, stillNeeded) {
   const { view, candidate, kept } = shortcut2;
   const rule = `${candidate.rule.key} (level ${toRoman(candidate.rule.level)})`;
-  if (kept.length === 1) return finding("shortcut", "error", view.name, `${rule} alone leads to option ${optionLetter(context.puzzle.answer)}`);
+  if (kept.length === 1) {
+    const leads = `${rule} alone leads to option ${optionLetter(context.puzzle.answer)}`;
+    if (stillNeeded.length === 0) return finding("shortcut", "error", view.name, leads);
+    const names = stillNeeded.map((layer) => layer.name).join(" and ");
+    return finding("shortcut", "warning", view.name, `${leads}; ${names} still needs level ${toRoman(context.puzzle.level)}`);
+  }
   const blockers = kept.filter((index) => index !== context.puzzle.answer).map(optionLetter);
   const verb = blockers.length === 1 ? "blocks" : "block";
   return finding("shortcut", "info", view.name, `${rule} leaves options ${kept.map(optionLetter).join(", ")}; ${blockers.join(", ")} ${verb} the shortcut`);
 }
+function run(context) {
+  const found = context.layers.map((layer) => ({ layer, shortcuts: shortcutsFor(context, layer) }));
+  const solvedBelow = new Set(found.filter(({ shortcuts }) => shortcuts.some(({ kept }) => kept.length === 1)).map(({ layer }) => layer));
+  const stillNeeded = context.layers.filter((layer) => carriesLevel(context, layer) && !solvedBelow.has(layer));
+  return found.flatMap(({ shortcuts }) => shortcuts.map((shortcut2) => report(context, shortcut2, stillNeeded)));
+}
 var shortcut = {
   name: "shortcut",
-  run: (context) => context.layers.flatMap((layer) => shortcutsFor(context, layer).map((found) => report(context, found)))
+  run
 };
 
 // src/checks/everyCase.ts
 var SYMBOL_FAMILIES = ["symbolSum", "symbolDifference"];
+var SIDE_FAMILIES = ["sideSum", "sideDifference"];
 var DIRECTIONS = ["row", "column"];
 var MAX_COMPLETIONS = 2e6;
 var REQUIRED_CASES = [["11"], ["12", "21"], ["22"]];
@@ -1800,8 +1866,20 @@ function symmetryOfPost(post) {
 function describe(arrangement) {
   return `${arrangement.scope}s${arrangement.symmetry === null ? "" : `, then ${arrangement.symmetry.name}`}`;
 }
+function sideCases(context, feature) {
+  const intended = context.intendedRule(feature);
+  if (feature.kind.type !== "sides" || intended === void 0 || intended.form !== "line") return [];
+  if (!SIDE_FAMILIES.includes(intended.id.family)) return [];
+  const unknown = unknownPositions(context.puzzle);
+  const cancels = linesOf(intended.scope).filter((line) => isFull(line, unknown)).some((line) => {
+    const [first = 0, second = 0, third = 0] = lineValues(feature.values, line);
+    return Math.abs(third) < Math.abs(first) + Math.abs(second);
+  });
+  return cancels ? [] : [finding("everyCase", "error", feature.name, `the full ${intended.scope}s never show elements cancelling`)];
+}
 function checkFeature2(context, feature) {
   const intended = context.intendedRule(feature);
+  if (feature.kind.type === "sides") return sideCases(context, feature);
   if (feature.kind.type !== "symbols" || intended === void 0 || intended.form !== "line") return [];
   if (!SYMBOL_FAMILIES.includes(intended.id.family)) return [];
   const size = layoutOf(feature.kind.layout).size;
@@ -1835,6 +1913,8 @@ function viewsOf(puzzle) {
     ...puzzle.features.map(featureView),
     ...placesets.flatMap(countViews),
     ...puzzle.features.flatMap(symbolViews),
+    ...puzzle.features.flatMap(sideViews),
+    ...combinedSideViews(puzzle.features.filter((feature) => feature.kind.type === "sides")),
     ...placesets.length >= 2 ? [totalView(placesets)] : []
   ];
 }
@@ -1900,6 +1980,40 @@ function symbolViews(feature) {
     derivedView(feature, "count", size, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
     derivedView(feature, "sum", size * (SYMBOL_BASE - 1), (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0))
   ];
+}
+var plusSide = (net) => Math.max(net, 0);
+var minusSide = (net) => Math.max(-net, 0);
+function sideViews(feature) {
+  if (feature.kind.type !== "sides") return [];
+  const capacity = feature.kind.capacity;
+  return [
+    derivedView(feature, "plus", capacity, plusSide),
+    derivedView(feature, "minus", capacity, minusSide),
+    derivedView(feature, "count", capacity, Math.abs)
+  ];
+}
+var SIDES_VIEW = "sides";
+function combinedSideViews(features) {
+  if (features.length < 2) return [];
+  const capacity = features.reduce((sum, feature) => sum + (feature.kind.type === "sides" ? feature.kind.capacity : 0), 0);
+  const ordinal = { type: "ordinal", min: 0, max: capacity };
+  return [
+    combinedView(features, "plus", ordinal, plusSide),
+    combinedView(features, "minus", ordinal, minusSide),
+    combinedView(features, "count", ordinal, Math.abs),
+    combinedView(features, "net", { type: "sides", capacity }, (net) => net)
+  ];
+}
+function combinedView(features, suffix, kind, map) {
+  const total = (valueOf) => features.reduce((sum, feature) => sum + map(valueOf(feature)), 0);
+  return {
+    name: `${SIDES_VIEW}.${suffix}`,
+    sources: features.map((feature) => feature.name),
+    kind,
+    extraCost: DERIVED_VIEW_COST,
+    values: gridFrom((position) => total((feature) => valueAt(feature.values, position))),
+    valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
+  };
 }
 
 // src/checks/context.ts
@@ -2055,6 +2169,7 @@ function rawValue(kind, value) {
       return toDigits(value, layoutOf(kind.layout).size);
     case "ordinal":
     case "cyclic":
+    case "sides":
       return value;
   }
 }

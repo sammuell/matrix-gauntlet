@@ -38,7 +38,9 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 
 Kinds: `nominal { values }` (values as names), `ordinal { min, max }`, `cyclic { size }`,
 `placeset { layout }` (values as lists of occupied places), `symbols { layout }` (computing with symbol
-values: one digit per place, 0 empty, 1 and 2 the two symbols). Layouts: `corners4`, `edges4`, `grid2x2`,
+values: one digit per place, 0 empty, 1 and 2 the two symbols), `sides { capacity }` (side as sign, one
+feature per colour: the net count, elements on the plus side minus those on the minus side; the
+orientation of the dividing line does not matter to the verifier). Layouts: `corners4`, `edges4`, `grid2x2`,
 `grid3x3`, `ring8`, `halves6` (places 0–2 top, 3–5 bottom).
 
 ## Rules
@@ -63,9 +65,16 @@ A rule id is `family(key=value,…)/scope` with scope `row`, `column`, `diagonal
 | `inversion` | – | placeset |
 | `symbolSum` | per place (field 1 + field 2) rest 3; optional `post` a symmetry or `swap` | symbols |
 | `symbolDifference` | `order` firstMinusSecond, secondMinusFirst; optional `post` | symbols |
+| `sideSum` | net field 3 = net field 1 + net field 2; optional `post=swap` | sides |
+| `sideDifference` | `order` firstMinusSecond, secondMinusFirst; optional `post=swap` | sides |
 
 Alternatives are also searched on derived views: the count of a place set (`X.count`), the count per
 region (`X.top`, `X.left`, …) and the number of elements over all place-set layers (`elements`).
+Side as sign adds the elements per side and in all without the sign (`X.plus`, `X.minus`, `X.count`)
+and, for two or more colours, the same over all colours plus the net count with the colours not kept
+apart (`sides.plus`, `sides.minus`, `sides.count`, `sides.net`); `everyCase` asks the full lines to show
+elements cancelling.
+
 Symbol values add the places of each symbol and of both as place sets (`X.ones`, `X.twos`,
 `X.occupied`), the number of symbols (`X.count`) and the sum of their values (`X.sum`).
 
@@ -78,5 +87,7 @@ other than the line of the "?" are left out, which can only make the check stric
 
 - Every feature is solved on its own. An alternative that explains one layer through another feature
   (coupling) is not found.
-- Overlaid layers, coupling, side as sign, inventories, covering and spirals with two ends are reported
-  as unsupported (exit 2).
+- Overlaid layers, coupling, inventories, covering and spirals with two ends are reported as unsupported
+  (exit 2).
+- `shortcut` reports a layer that a lower-level rule solves as an error only when no layer carrying the
+  puzzle's level is left; otherwise it warns, because one easier layer next to a harder one is allowed.

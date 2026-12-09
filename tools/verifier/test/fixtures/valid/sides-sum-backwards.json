@@ -1,0 +1,17 @@
+{
+  "level": 8,
+  "anchor": "verticalLine",
+  "features": [
+    { "name": "black", "kind": {"type": "sides", "capacity": 3}, "role": "layer", "rule": "sideSum/row",
+      "values": [[1, -2, -1], [1, -3, -2], [1, 1, 2]] },
+    { "name": "white", "kind": {"type": "sides", "capacity": 3}, "role": "layer", "rule": "sideSum/row",
+      "values": [[2, 1, 3], [2, 1, 3], [-2, 2, 0]] }
+  ],
+  "hidden": [],
+  "question": { "row": 0, "column": 1 },
+  "options": [
+    { "black": -2, "white": -1 }, { "black": -1, "white": 1 }, { "black": 0, "white": -1 }, { "black": -2, "white": 1 },
+    { "black": 0, "white": 1 }, { "black": -1, "white": -1 }, { "black": 2, "white": -1 }, { "black": 2, "white": 1 }
+  ],
+  "answer": 3
+}
