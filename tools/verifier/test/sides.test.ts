@@ -117,3 +117,16 @@ describe('shortcut with several layers on the level', () => {
     assert.deepEqual(errors(runCheck('shortcut', sidesPuzzle())), []);
   });
 });
+
+describe('everyCase for side as sign', () => {
+  it('accepts full rows in which elements on different sides cancel', () => {
+    assert.deepEqual(runCheck('everyCase', sidesPuzzle()), []);
+  });
+
+  it('asks the full lines to show elements cancelling', () => {
+    const raw = sidesPuzzle();
+    const black: RawGrid = [[1, -2, -1], [1, 1, 2], [-1, -1, -2]];
+    const withoutCancelling = { ...raw, features: [sides('black', 3, 'sideSum/row', black), ...raw.features.slice(1)] };
+    assert.match(messages(errors(runCheck('everyCase', withoutCancelling))), /black: the full rows never show elements cancelling/);
+  });
+});

@@ -1,5 +1,6 @@
 /**
- * #16 Computing with symbol values: the full lines show every case of the table (1 + 1, 1 + 2, 2 + 2),
+ * #16 Every case of an operation per place is visible. Side as sign: elements cancel in a full line.
+ * Computing with symbol values: the full lines show every case of the table (1 + 1, 1 + 2, 2 + 2),
  * and no table per place that fits them, in any direction and after any symmetry, gives the "?"
  * another value that an option shows. Each table is one of the 3^9 functions from two symbols to one;
  * the check never lists them, it only asks whether the full lines leave a table entry open.
@@ -16,6 +17,7 @@ import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';
 
 const SYMBOL_FAMILIES = ['symbolSum', 'symbolDifference'];
+const SIDE_FAMILIES = ['sideSum', 'sideDifference'];
 const DIRECTIONS: readonly LineScope[] = ['row', 'column'];
 const MAX_COMPLETIONS = 2_000_000;
 const REQUIRED_CASES: readonly (readonly string[])[] = [['11'], ['12', '21'], ['22']];
@@ -117,8 +119,24 @@ function describe(arrangement: Arrangement): string {
   return `${arrangement.scope}s${arrangement.symmetry === null ? '' : `, then ${arrangement.symmetry.name}`}`;
 }
 
+/** Side as sign: some full line loses elements, i.e. equal elements on different sides cancel. */
+function sideCases(context: CheckContext, feature: Feature): readonly Finding[] {
+  const intended = context.intendedRule(feature);
+  if (feature.kind.type !== 'sides' || intended === undefined || intended.form !== 'line') return [];
+  if (!SIDE_FAMILIES.includes(intended.id.family)) return [];
+  const unknown = unknownPositions(context.puzzle);
+  const cancels = linesOf(intended.scope)
+    .filter((line) => isFull(line, unknown))
+    .some((line) => {
+      const [first = 0, second = 0, third = 0] = lineValues(feature.values, line);
+      return Math.abs(third) < Math.abs(first) + Math.abs(second);
+    });
+  return cancels ? [] : [finding('everyCase', 'error', feature.name, `the full ${intended.scope}s never show elements cancelling`)];
+}
+
 function checkFeature(context: CheckContext, feature: Feature): readonly Finding[] {
   const intended = context.intendedRule(feature);
+  if (feature.kind.type === 'sides') return sideCases(context, feature);
   if (feature.kind.type !== 'symbols' || intended === undefined || intended.form !== 'line') return [];
   if (!SYMBOL_FAMILIES.includes(intended.id.family)) return [];
   const size = layoutOf(feature.kind.layout).size;
