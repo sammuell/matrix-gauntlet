@@ -110,6 +110,35 @@ function layoutOf(name) {
   return LAYOUTS.get(name) ?? buildLayout(name);
 }
 
+// src/symbols.ts
+var SYMBOL_BASE = 3;
+function fromDigits(digits) {
+  return digits.reduceRight((value, digit) => value * SYMBOL_BASE + digit, 0);
+}
+function toDigits(value, places) {
+  return Array.from({ length: places }, (_unused, place) => Math.floor(value / SYMBOL_BASE ** place) % SYMBOL_BASE);
+}
+function symbolDomainSize(places) {
+  return SYMBOL_BASE ** places;
+}
+function combineDigits(first, second, places, combine) {
+  const a = toDigits(first, places);
+  const b = toDigits(second, places);
+  return fromDigits(a.map((digit, place) => combine(digit, b[place] ?? 0)));
+}
+function permuteDigits(value, permutation) {
+  const digits = toDigits(value, permutation.length);
+  const moved = new Array(permutation.length).fill(0);
+  digits.forEach((digit, place) => {
+    const target = permutation[place];
+    if (target !== void 0) moved[target] = digit;
+  });
+  return fromDigits(moved);
+}
+function placesWith(value, places, accept) {
+  return toDigits(value, places).reduce((mask, digit, place) => accept(digit) ? mask | 1 << place : mask, 0);
+}
+
 // src/features.ts
 function domainOf(kind) {
   switch (kind.type) {
@@ -121,6 +150,8 @@ function domainOf(kind) {
       return range(0, kind.size - 1);
     case "placeset":
       return range(0, 2 ** layoutOf(kind.layout).size - 1);
+    case "symbols":
+      return range(0, symbolDomainSize(layoutOf(kind.layout).size) - 1);
   }
 }
 function isInDomain(kind, value) {
@@ -139,6 +170,11 @@ function distance(kind, a, b) {
       return cyclicDistance(kind.size, a, b);
     case "placeset":
       return popcount(a ^ b);
+    case "symbols": {
+      const size = layoutOf(kind.layout).size;
+      const second = toDigits(b, size);
+      return toDigits(a, size).filter((digit, place) => digit !== second[place]).length;
+    }
   }
 }
 function cyclicDistance(size, a, b) {
@@ -154,6 +190,8 @@ function formatValue(kind, value) {
       return kind.values[value] ?? String(value);
     case "placeset":
       return `{${toPlaces(value).join(",")}}`;
+    case "symbols":
+      return `[${toDigits(value, layoutOf(kind.layout).size).join(",")}]`;
     case "ordinal":
     case "cyclic":
       return String(value);
@@ -165,6 +203,8 @@ function describeDomain(kind) {
       return kind.values.join(", ");
     case "placeset":
       return `places 0\u2013${layoutOf(kind.layout).size - 1}`;
+    case "symbols":
+      return `0, 1 or 2 on each of ${layoutOf(kind.layout).size} places`;
     case "ordinal":
       return `${kind.min}\u2013${kind.max}`;
     case "cyclic":
@@ -322,8 +362,8 @@ function parseParams(params, text) {
   return Object.fromEntries(params.split(",").map((pair) => parseParam(pair, text)));
 }
 function parseParam(pair, text) {
-  const [key, value, ...rest] = pair.split("=");
-  if (key === void 0 || key === "" || value === void 0 || value === "" || rest.length > 0) {
+  const [key, value, ...rest2] = pair.split("=");
+  if (key === void 0 || key === "" || value === void 0 || value === "" || rest2.length > 0) {
     throw new SyntaxError(`Malformed parameter "${pair}" in rule id "${text}"`);
   }
   return [key, INTEGER_PATTERN.test(value) ? Number(value) : value];
@@ -495,9 +535,10 @@ function readKind(value, path, problems) {
     case "cyclic":
       return readCyclicKind(object, path, problems);
     case "placeset":
-      return readPlacesetKind(object, path, problems);
+    case "symbols":
+      return readLayoutKind(object["type"], object, path, problems);
     default:
-      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic" or "placeset"');
+      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic", "placeset" or "symbols"');
       return void 0;
   }
 }
@@ -516,9 +557,9 @@ function readCyclicKind(object, path, problems) {
   const size = readInteger(object["size"], `${path}.size`, problems);
   return size === void 0 ? void 0 : { type: "cyclic", size };
 }
-function readPlacesetKind(object, path, problems) {
+function readLayoutKind(type, object, path, problems) {
   const layout = object["layout"];
-  if (isLayoutName(layout)) return { type: "placeset", layout };
+  if (isLayoutName(layout)) return { type, layout };
   problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
   return void 0;
 }
@@ -528,10 +569,25 @@ function readValue(value, kind, path, problems) {
       return readNominalValue(value, kind.values, path, problems);
     case "placeset":
       return readPlaces(value, path, problems);
+    case "symbols":
+      return readSymbols(value, layoutOf(kind.layout).size, path, problems);
     case "ordinal":
     case "cyclic":
       return readInteger(value, path, problems);
   }
+}
+function readSymbols(value, places, path, problems) {
+  const digits = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
+  if (digits === void 0) return void 0;
+  if (digits.length !== places) {
+    problems.add(path, `expected a symbol for each of ${places} places, found ${digits.length}`);
+    return void 0;
+  }
+  if (digits.some((digit) => digit < 0 || digit >= SYMBOL_BASE)) {
+    problems.add(path, "expected 0, 1 or 2 on each place");
+    return void 0;
+  }
+  return fromDigits(digits);
 }
 function readNominalValue(value, names, path, problems) {
   const index = names.findIndex((name) => name === value);
@@ -614,7 +670,8 @@ var CHECK_NAMES = [
   "levelConformance",
   "history",
   "distractors",
-  "shortcut"
+  "shortcut",
+  "everyCase"
 ];
 function finding(check, severity, subject, message) {
   return { check, severity, subject, message: subject === null ? message : `${subject}: ${message}` };
@@ -694,6 +751,11 @@ var SET_RULES = {
   symmetryStep: { cost: 2, level: 2 },
   inversion: { cost: 2, level: 2 },
   postProcessing: { cost: 2, level: 7 }
+};
+var SYMBOL_RULES = {
+  sum: { cost: 3, level: 9 },
+  difference: { cost: 4, level: 9 },
+  postProcessing: { cost: 2 }
 };
 
 // src/rules/types.ts
@@ -788,9 +850,9 @@ function sameSet(a, b) {
   return [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
 }
 function isLatin(grid, scope) {
-  const [first, ...rest] = valuesOfLines(grid, scope);
+  const [first, ...rest2] = valuesOfLines(grid, scope);
   if (first === void 0 || new Set(first).size !== 3) return false;
-  return rest.every((line) => sameSet(line, first));
+  return rest2.every((line) => sameSet(line, first));
 }
 function shifted(line, shift) {
   return [0, 1, 2].map((index) => line[(index - shift + 3) % 3] ?? Number.NaN);
@@ -969,6 +1031,38 @@ function transformStep(transform) {
   );
 }
 
+// src/rules/symbols.ts
+var rest = (value) => (value % SYMBOL_BASE + SYMBOL_BASE) % SYMBOL_BASE;
+var OPERATIONS = [
+  { family: "symbolSum", params: {}, cost: SYMBOL_RULES.sum.cost, combine: (a, b) => rest(a + b) },
+  { family: "symbolDifference", params: { order: "firstMinusSecond" }, cost: SYMBOL_RULES.difference.cost, combine: (a, b) => rest(a - b) },
+  { family: "symbolDifference", params: { order: "secondMinusFirst" }, cost: SYMBOL_RULES.difference.cost, combine: (a, b) => rest(b - a) }
+];
+function transformsOf2(layout) {
+  const { size, symmetries } = layoutOf(layout);
+  const swap = { name: "swap", apply: (value) => combineDigits(value, 0, size, (digit) => rest(-digit)) };
+  return [...symmetries.map((symmetry) => ({ name: symmetry.name, apply: (value) => permuteDigits(value, symmetry.permutation) })), swap];
+}
+function symbolRule(operation, size, post) {
+  const compute = (first, second) => {
+    const result = combineDigits(first, second, size, operation.combine);
+    return post === null ? result : post.apply(result);
+  };
+  const spec = {
+    family: operation.family,
+    params: post === null ? operation.params : { ...operation.params, post: post.name },
+    cost: operation.cost + (post === null ? 0 : SYMBOL_RULES.postProcessing.cost),
+    level: SYMBOL_RULES.sum.level,
+    operation: "invertible"
+  };
+  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+}
+function symbolRules(layout) {
+  const size = layoutOf(layout).size;
+  const posts = [null, ...transformsOf2(layout)];
+  return OPERATIONS.flatMap((operation) => posts.flatMap((post) => symbolRule(operation, size, post)));
+}
+
 // src/rules/index.ts
 var catalogue = /* @__PURE__ */ new Map();
 function buildRules(kind) {
@@ -981,6 +1075,8 @@ function buildRules(kind) {
       return [...basicRules(), ...progressionRules(kind)];
     case "placeset":
       return [...basicRules(), ...setRules(kind.layout)];
+    case "symbols":
+      return [...basicRules(), ...symbolRules(kind.layout)];
   }
 }
 function rulesFor(kind) {
@@ -1059,7 +1155,7 @@ function* assignments(domain, count) {
     return;
   }
   for (const value of domain) {
-    for (const rest of assignments(domain, count - 1)) yield [value, ...rest];
+    for (const rest2 of assignments(domain, count - 1)) yield [value, ...rest2];
   }
 }
 function valuePool(view, rule, unknown) {
@@ -1627,6 +1723,110 @@ var shortcut = {
   run: (context) => context.layers.flatMap((layer) => shortcutsFor(context, layer).map((found) => report(context, found)))
 };
 
+// src/checks/everyCase.ts
+var SYMBOL_FAMILIES = ["symbolSum", "symbolDifference"];
+var DIRECTIONS = ["row", "column"];
+var MAX_COMPLETIONS = 2e6;
+var REQUIRED_CASES = [["11"], ["12", "21"], ["22"]];
+function fits(table, digits, arrangement) {
+  const [first, second, third] = digits;
+  if (first === void 0 || second === void 0 || third === void 0) return false;
+  for (let place = 0; place < first.length; place++) {
+    const target = arrangement.symmetry === null ? place : arrangement.symmetry.permutation[place] ?? place;
+    const pair = `${first[place]}${second[place]}`;
+    const known = table.get(pair);
+    if (known === void 0) table.set(pair, third[target] ?? 0);
+    else if (known !== third[target]) return false;
+  }
+  return true;
+}
+function isFull(line, unknown) {
+  return !line.some((position) => unknown.some((other) => samePosition(other, position)));
+}
+function questionValues(context, feature, size, arrangement) {
+  const { puzzle } = context;
+  const digitsOf = (values) => values.map((value) => toDigits(value, size));
+  const unknown = unknownPositions(puzzle);
+  const lines = linesOf(arrangement.scope);
+  const table = /* @__PURE__ */ new Map();
+  for (const line of lines.filter((candidate) => isFull(candidate, unknown))) {
+    if (!fits(table, digitsOf(lineValues(feature.values, line)), arrangement)) return null;
+  }
+  const questionLine2 = lines.find((line) => line.some((position) => samePosition(position, puzzle.question)));
+  if (questionLine2 === void 0) return null;
+  return completions(context, feature, questionLine2, unknown, size, table, arrangement);
+}
+function completions(context, feature, line, unknown, size, table, arrangement) {
+  const open = line.flatMap((position, step) => unknown.some((other) => samePosition(other, position)) ? [step] : []);
+  const domain = SYMBOL_BASE ** size;
+  const total = domain ** open.length;
+  if (total > MAX_COMPLETIONS) throw new SearchTooLargeError(feature.name, "everyCase", total);
+  const questionStep = line.findIndex((position) => samePosition(position, context.puzzle.question));
+  const found = /* @__PURE__ */ new Set();
+  const values = [...lineValues(feature.values, line)];
+  for (let index = 0; index < total; index++) {
+    open.forEach((step, slot) => values[step] = Math.floor(index / domain ** slot) % domain);
+    if (fits(new Map(table), values.map((value) => toDigits(value, size)), arrangement)) found.add(values[questionStep] ?? 0);
+  }
+  return found;
+}
+function optionsShowing(context, feature, value) {
+  const others = context.layers.filter((layer) => layer.name !== feature.name);
+  return context.puzzle.options.flatMap(
+    (option, index) => index !== context.puzzle.answer && optionValue(option, feature.name) === value && others.every((layer) => optionValue(option, layer.name) === context.answerValue(layer)) ? [index] : []
+  );
+}
+function missingCases(context, feature, scope, size) {
+  const unknown = unknownPositions(context.puzzle);
+  const pairs = /* @__PURE__ */ new Set();
+  for (const line of linesOf(scope).filter((candidate) => isFull(candidate, unknown))) {
+    const [first, second] = lineValues(feature.values, line).map((value) => toDigits(value, size));
+    first?.forEach((digit, place) => pairs.add(`${digit}${second?.[place] ?? 0}`));
+  }
+  return REQUIRED_CASES.filter((alternatives) => !alternatives.some((pair) => pairs.has(pair))).map((alternatives) => {
+    const [a, b] = [...alternatives[0] ?? ""];
+    return finding("everyCase", "error", feature.name, `the full ${scope}s never show ${a} + ${b}`);
+  });
+}
+function arrangementsOf(feature, intendedScope) {
+  if (feature.kind.type !== "symbols") return [];
+  const symmetries = layoutOf(feature.kind.layout).symmetries;
+  const scopes = DIRECTIONS.includes(intendedScope) ? DIRECTIONS : [...DIRECTIONS, intendedScope];
+  return scopes.flatMap((scope) => [{ scope, symmetry: null }, ...symmetries.map((symmetry) => ({ scope, symmetry }))]);
+}
+function symmetryOfPost(post) {
+  return post === void 0 || post === "swap" ? void 0 : String(post);
+}
+function describe(arrangement) {
+  return `${arrangement.scope}s${arrangement.symmetry === null ? "" : `, then ${arrangement.symmetry.name}`}`;
+}
+function checkFeature2(context, feature) {
+  const intended = context.intendedRule(feature);
+  if (feature.kind.type !== "symbols" || intended === void 0 || intended.form !== "line") return [];
+  if (!SYMBOL_FAMILIES.includes(intended.id.family)) return [];
+  const size = layoutOf(feature.kind.layout).size;
+  const truth = context.answerValue(feature);
+  const post = intended.id.params["post"];
+  const findings = [...missingCases(context, feature, intended.scope, size)];
+  for (const arrangement of arrangementsOf(feature, intended.scope)) {
+    const values = questionValues(context, feature, size, arrangement);
+    if (values === null) continue;
+    const isIntended = arrangement.scope === intended.scope && arrangement.symmetry?.name === symmetryOfPost(post);
+    for (const value of values) {
+      if (value === truth) continue;
+      const reached = optionsShowing(context, feature, value);
+      const shown = reached.length === 0 ? "" : ` (option ${reached.map(optionLetter).join(", ")})`;
+      if (isIntended) findings.push(finding("everyCase", "error", feature.name, `the full ${describe(arrangement)} leave a case open: the "?" could also be ${formatValue(feature.kind, value)}${shown}`));
+      else if (reached.length > 0) findings.push(finding("everyCase", "error", feature.name, `a table per place fitting the full ${describe(arrangement)} leads to ${formatValue(feature.kind, value)}${shown}`));
+    }
+  }
+  return findings;
+}
+var everyCase = {
+  name: "everyCase",
+  run: (context) => context.layers.flatMap((feature) => checkFeature2(context, feature))
+};
+
 // src/derived.ts
 var TOTAL_ELEMENTS_VIEW = "elements";
 function viewsOf(puzzle) {
@@ -1634,6 +1834,7 @@ function viewsOf(puzzle) {
   return [
     ...puzzle.features.map(featureView),
     ...placesets.flatMap(countViews),
+    ...puzzle.features.flatMap(symbolViews),
     ...placesets.length >= 2 ? [totalView(placesets)] : []
   ];
 }
@@ -1651,10 +1852,13 @@ function placeCount(feature) {
   return feature.kind.type === "placeset" ? layoutOf(feature.kind.layout).size : 0;
 }
 function derivedView(feature, suffix, max, map) {
+  return viewWithKind(feature, suffix, { type: "ordinal", min: 0, max }, map);
+}
+function viewWithKind(feature, suffix, kind, map) {
   return {
     name: `${feature.name}.${suffix}`,
     sources: [feature.name],
-    kind: { type: "ordinal", min: 0, max },
+    kind,
     extraCost: DERIVED_VIEW_COST,
     values: mapGrid(feature.values, map),
     valueOfOption: (option) => map(optionValue(option, feature.name))
@@ -1682,6 +1886,20 @@ function totalView(features) {
     values,
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
   };
+}
+function symbolViews(feature) {
+  if (feature.kind.type !== "symbols") return [];
+  const layout = feature.kind.layout;
+  const size = layoutOf(layout).size;
+  const places = (accept) => (value) => placesWith(value, size, accept);
+  const placeset = { type: "placeset", layout };
+  return [
+    viewWithKind(feature, "ones", placeset, places((digit) => digit === 1)),
+    viewWithKind(feature, "twos", placeset, places((digit) => digit === 2)),
+    viewWithKind(feature, "occupied", placeset, places((digit) => digit > 0)),
+    derivedView(feature, "count", size, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
+    derivedView(feature, "sum", size * (SYMBOL_BASE - 1), (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0))
+  ];
 }
 
 // src/checks/context.ts
@@ -1743,7 +1961,7 @@ function report2(context, alternative, budget) {
   if (reached.length === 0) return finding("uniqueSolution", "warning", view.name, `${gives} (${cost}); no option shows it`);
   return finding("uniqueSolution", "error", view.name, `${gives} (${cost}) and leads to option ${reached.map(optionLetter).join(", ")}`);
 }
-function checkFeature2(context, feature) {
+function checkFeature3(context, feature) {
   const intended = context.intendedRule(feature);
   if (intended === void 0) return [];
   const budget = intended.cost + context.margin;
@@ -1751,7 +1969,7 @@ function checkFeature2(context, feature) {
 }
 var uniqueSolution = {
   name: "uniqueSolution",
-  run: (context) => context.ruled.flatMap((feature) => checkFeature2(context, feature))
+  run: (context) => context.ruled.flatMap((feature) => checkFeature3(context, feature))
 };
 
 // src/checks/index.ts
@@ -1770,7 +1988,8 @@ var CHECKS = [
   levelConformance,
   history,
   distractors,
-  shortcut
+  shortcut,
+  everyCase
 ];
 function runChecks(puzzle, margin) {
   const context = createContext(puzzle, margin);
@@ -1832,6 +2051,8 @@ function rawValue(kind, value) {
       return kind.values[value] ?? value;
     case "placeset":
       return toPlaces(value);
+    case "symbols":
+      return toDigits(value, layoutOf(kind.layout).size);
     case "ordinal":
     case "cyclic":
       return value;

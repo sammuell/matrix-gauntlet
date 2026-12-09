@@ -264,14 +264,14 @@ Jedes Rätsel geht vor der Grafik durch den Prüfer [verify.mjs](verify.mjs) (Qu
 1. Das Rätsel als JSON ins Scratchpad schreiben:
    - `level` (1–10), `anchor`, `question` (`{ "row", "column" }`, 0-basiert), `hidden` (Liste von Positionen), `answer` (Index der richtigen Option)
    - `features`: je Merkmal `name`, `kind`, `role` (`layer`, `constant` oder `noise`), `rule` (Regel-ID, bei `noise` weglassen) und `values` als 3×3-Raster
-   - `kind` ist `{ "type": "nominal", "values": [...] }` (Werte als Namen), `{ "type": "ordinal", "min", "max" }`, `{ "type": "cyclic", "size" }` oder `{ "type": "placeset", "layout" }` (Werte als Listen belegter Plätze; Layouts `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`)
+   - `kind` ist `{ "type": "nominal", "values": [...] }` (Werte als Namen), `{ "type": "ordinal", "min", "max" }`, `{ "type": "cyclic", "size" }` `{ "type": "placeset", "layout" }` (Werte als Listen belegter Plätze; Layouts `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`) oder `{ "type": "symbols", "layout" }` für Rechnen mit Symbolwerten (Werte als Liste mit einer Ziffer pro Platz: 0 leer, 1 und 2 die beiden Symbole; Regeln `symbolSum` und `symbolDifference(order=firstMinusSecond|secondMinusFirst)`, optional mit `post`)
    - `options`: je Option die Werte **aller** Merkmale, auch der Rauschmerkmale
    - optional `history` mit `question`, `rules`, `anchor` und `answer` (Buchstabe) des vorigen Rätsels
    - Regel-IDs haben die Form `familie(parameter)/richtung` mit der Richtung `row`, `column`, `diagonal`, `antiDiagonal` oder `matrix`, z. B. `latin/row`, `progression(start=free,step=2)/row`, `setOperation(op=xor,post=mirrorTopBottom)/column`. Die vollständige Liste steht in `tools/verifier/README.md`.
 2. `node .claude/skills/matrix-gauntlet/verify.mjs <rätsel.json> --widget-out <widget.json>` ausführen.
    - **Exit 0:** Das Rätsel ist gültig. Warnungen lesen; sie betreffen Alternativen, auf die keine Option zeigt, oder Distraktoren ohne erklärbaren Denkfehler.
    - **Exit 1:** Ein Prüfer schlägt an. Die Meldung nennt die Gegenregel und die Option, zu der sie führt. Daten ändern und erneut prüfen, nie die Meldung übergehen.
-   - **Exit 2:** Eine Regelfamilie wird nicht unterstützt (z. B. überlagerte Ebenen, Kopplung, Symbolwerte mod 3, Bestandsliste, Spiralen). Die übrigen Prüfungen sind gelaufen; die gemeldete Ebene nach der Liste unten von Hand prüfen, wie bisher mit einem Skript.
+   - **Exit 2:** Eine Regelfamilie wird nicht unterstützt (z. B. überlagerte Ebenen, Kopplung, Seite als Vorzeichen, Bestandsliste, Verdecken, Spiralen mit zwei Enden). Die übrigen Prüfungen sind gelaufen; die gemeldete Ebene nach der Liste unten von Hand prüfen, wie bisher mit einem Skript.
 3. Die Info-Meldungen von `distractors` nennen, aus welcher Regel ein falscher Wert entsteht. Sie dienen als Grundlage für den Stichpunkt zum Denkfehler in der Auflösung.
 
 **Grenze:** Der Prüfer löst jedes Merkmal für sich. Eine Alternative, die eine Ebene durch ein anderes Merkmal erklärt, erkennt er nicht; bei gekoppelten Merkmalen von Hand nachprüfen.

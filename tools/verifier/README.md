@@ -37,7 +37,8 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 | `history` | optional: `question`, `rules`, `anchor`, `answer` (letter) of the previous puzzle |
 
 Kinds: `nominal { values }` (values as names), `ordinal { min, max }`, `cyclic { size }`,
-`placeset { layout }` (values as lists of occupied places). Layouts: `corners4`, `edges4`, `grid2x2`,
+`placeset { layout }` (values as lists of occupied places), `symbols { layout }` (computing with symbol
+values: one digit per place, 0 empty, 1 and 2 the two symbols). Layouts: `corners4`, `edges4`, `grid2x2`,
 `grid3x3`, `ring8`, `halves6` (places 0–2 top, 3–5 bottom).
 
 ## Rules
@@ -60,13 +61,22 @@ A rule id is `family(key=value,…)/scope` with scope `row`, `column`, `diagonal
 | `setOperation` | `op` one of the 16 boolean functions (`or`, `and`, `xor`, `firstMinusSecond`, `nor`, `xnor`, …); optional `post` a symmetry or `complement` | placeset |
 | `symmetryStep` | `by` a symmetry of the layout | placeset |
 | `inversion` | – | placeset |
+| `symbolSum` | per place (field 1 + field 2) rest 3; optional `post` a symmetry or `swap` | symbols |
+| `symbolDifference` | `order` firstMinusSecond, secondMinusFirst; optional `post` | symbols |
 
 Alternatives are also searched on derived views: the count of a place set (`X.count`), the count per
 region (`X.top`, `X.left`, …) and the number of elements over all place-set layers (`elements`).
+Symbol values add the places of each symbol and of both as place sets (`X.ones`, `X.twos`,
+`X.occupied`), the number of symbols (`X.count`) and the sum of their values (`X.sum`).
+
+For symbol values, `everyCase` also asks that the full lines show 1 + 1, 1 + 2 and 2 + 2, and tries every
+table per place (all 3^9 functions from two symbols to one), in rows and columns and after every symmetry:
+none that fits the full lines may give the "?" another value an option shows. Lines with hidden fields
+other than the line of the "?" are left out, which can only make the check stricter.
 
 ## Limits
 
 - Every feature is solved on its own. An alternative that explains one layer through another feature
   (coupling) is not found.
-- Overlaid layers, coupling, symbol values mod 3, inventories and spirals with two ends are reported as
-  unsupported (exit 2).
+- Overlaid layers, coupling, side as sign, inventories, covering and spirals with two ends are reported
+  as unsupported (exit 2).
