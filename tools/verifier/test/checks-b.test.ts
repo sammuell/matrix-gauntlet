@@ -152,6 +152,15 @@ describe('levelConformance', () => {
     assert.match(messages(errors(findings)), /count: progression\(start=free,step=1\)\/row belongs to level IV, above level III/);
   });
 
+  it('counts the basic rules of levels I and II as the rules of level III', () => {
+    assert.doesNotMatch(messages(runCheck('levelConformance', { ...validLevel4(), level: 3 })), /no layer uses a rule of level III/);
+  });
+
+  it('uses one layer on levels I and II and three on level X', () => {
+    assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 2 }))), /level II uses 1 layer, found 2/);
+    assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 10 }))), /level X uses 3 layers, found 2/);
+  });
+
   it('requires a layer with a rule of the current level', () => {
     assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 5 }))), /no layer uses a rule of level V/);
   });

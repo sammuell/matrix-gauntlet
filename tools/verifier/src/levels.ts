@@ -51,3 +51,21 @@ export function fieldClassesAt(level: Level): readonly FieldClass[] {
   if (level === 10) return ['D', 'E'];
   return ['A', 'B', 'C', 'D', 'E'];
 }
+
+/**
+ * Rule levels that count as "a rule named on this level". Level III adds no rule, only a second layer of
+ * basic rules; level X asks for a packed rule (levels VII to IX).
+ */
+export function ruleLevelsNamedAt(level: Level): readonly Level[] {
+  if (level === 3) return [1, 2, 3];
+  if (level === 10) return [7, 8, 9, 10];
+  return [level];
+}
+
+/** Number of layers a level prescribes, or null when the skill leaves it open. */
+export function layersAt(level: Level): number | null {
+  if (level <= 2) return 1;
+  if (level <= 6) return 2;
+  if (level === 10) return 3;
+  return null;
+}

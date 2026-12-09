@@ -4,11 +4,13 @@ import { formatValue } from '../features.ts';
 import { layoutOf } from '../layouts.ts';
 import {
   isLevel,
+  layersAt,
   lineStylesAt,
   MAX_LAYERS,
   MAX_NOISE_FEATURES,
   NOISE_FROM_LEVEL,
   NOISE_OR_HIDDEN_UNTIL_LEVEL,
+  ruleLevelsNamedAt,
   toRoman,
   type Level,
 } from '../levels.ts';
@@ -23,7 +25,12 @@ const ALL_LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 function layerCount(context: CheckContext): readonly Finding[] {
   const count = context.layers.length;
-  return count > MAX_LAYERS ? [finding('levelConformance', 'error', null, `at most ${MAX_LAYERS} layers, found ${count}`)] : [];
+  if (count > MAX_LAYERS) return [finding('levelConformance', 'error', null, `at most ${MAX_LAYERS} layers, found ${count}`)];
+  const level = context.puzzle.level;
+  const expected = layersAt(level);
+  if (expected === null || expected === count) return [];
+  const message = `level ${toRoman(level)} uses ${expected} layer${expected === 1 ? '' : 's'}, found ${count}`;
+  return [finding('levelConformance', 'error', null, message)];
 }
 
 function ruleLevels(context: CheckContext): readonly Finding[] {
@@ -36,7 +43,8 @@ function ruleLevels(context: CheckContext): readonly Finding[] {
   });
   const levels = context.layers.map((layer) => context.intendedRule(layer)?.level);
   const allKnown = levels.every((ruleLevel) => ruleLevel !== undefined);
-  const current = allKnown && context.layers.length > 0 && !levels.includes(level)
+  const named = ruleLevelsNamedAt(level);
+  const current = allKnown && context.layers.length > 0 && !levels.some((ruleLevel) => ruleLevel !== undefined && named.includes(ruleLevel))
     ? [finding('levelConformance', 'error', null, `no layer uses a rule of level ${toRoman(level)}`)]
     : [];
   return [...above, ...current];
