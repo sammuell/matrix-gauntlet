@@ -1,0 +1,38 @@
+/** #13 The puzzle differs from the previous one: field of the "?", rule combination, anchor, answer letter. */
+
+import { samePosition } from '../grid.ts';
+import { formatRuleId, parseRuleId } from '../rules/id.ts';
+import type { CheckContext } from './context.ts';
+import { finding, optionLetter, type Check, type Finding } from './types.ts';
+
+function normalised(rule: string): string {
+  try {
+    return formatRuleId(parseRuleId(rule));
+  } catch {
+    return rule;
+  }
+}
+
+function sameRules(context: CheckContext, previous: readonly string[]): boolean {
+  const current = context.ruled.flatMap((feature) => (feature.rule === null ? [] : [formatRuleId(feature.rule)])).sort();
+  const before = previous.map(normalised).sort();
+  return current.length === before.length && current.every((rule, index) => rule === before[index]);
+}
+
+export const history: Check = {
+  name: 'history',
+  run: (context) => {
+    const previous = context.puzzle.history;
+    if (previous === null) return [];
+    const findings: Finding[] = [];
+    if (samePosition(previous.question, context.puzzle.question)) {
+      findings.push(finding('history', 'error', null, 'the "?" is on the same field as in the previous puzzle'));
+    }
+    if (sameRules(context, previous.rules)) findings.push(finding('history', 'error', null, 'same rule combination as the previous puzzle'));
+    if (previous.anchor === context.puzzle.anchor) findings.push(finding('history', 'error', null, 'same anchor as the previous puzzle'));
+    if (previous.answer === optionLetter(context.puzzle.answer)) {
+      findings.push(finding('history', 'warning', null, 'the answer has the same letter as in the previous puzzle'));
+    }
+    return findings;
+  },
+};

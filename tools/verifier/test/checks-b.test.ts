@@ -1,0 +1,261 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { cyclic, nominal, ordinal, placeset, singleLayer, type RawFeature, type RawPuzzle } from './helpers.ts';
+import { errors, messages, runCheck, severities } from './check-helpers.ts';
+import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle, validLevel4 } from './puzzles.ts';
+
+const NOISE_OPTION_VALUES = [3, 1, 5, 2, 4, 6, 2, 5];
+
+function withNoise(values: RawFeature['values'], optionValues: readonly number[] = NOISE_OPTION_VALUES, level = 6): RawPuzzle {
+  const valid = validLevel4();
+  const noise: RawFeature = { name: 'size', kind: { type: 'ordinal', min: 1, max: 6 }, role: 'noise', attribute: 'size', values };
+  return {
+    ...valid,
+    level,
+    features: [...valid.features, noise],
+    options: valid.options.map((option, index) => ({ ...option, size: optionValues[index] ?? 1 })),
+  };
+}
+
+const PATTERNLESS: RawFeature['values'] = [
+  [1, 4, 2],
+  [5, 3, 6],
+  [2, 6, 3],
+];
+
+/** An OR layer at level VI, with hidden fields to place. */
+function orWithHidden(hidden: RawPuzzle['hidden'], level = 6): RawPuzzle {
+  return {
+    ...singleLayer(placeset('dots', 'corners4', 'setOperation(op=or)/row', [
+      [[0], [1], [0, 1]],
+      [[2], [2, 3], [2, 3]],
+      [[0, 1], [1], [0, 1]],
+    ]), [[0, 1], [0], [1], [0, 1, 2]], 0, level),
+    hidden,
+  };
+}
+
+describe('hiddenCells', () => {
+  it('accepts a puzzle without hidden fields below level VI', () => {
+    assert.deepEqual(runCheck('hiddenCells', validLevel4()), []);
+  });
+
+  it('allows no hidden field before level VI', () => {
+    const findings = runCheck('hiddenCells', { ...validLevel4(), level: 5, hidden: [{ row: 0, column: 0 }] });
+    assert.match(messages(errors(findings)), /level V allows at most 0 hidden fields, found 1/);
+  });
+
+  it('allows at most two hidden fields on level VIII', () => {
+    const hidden = [{ row: 0, column: 0 }, { row: 0, column: 1 }, { row: 1, column: 0 }];
+    assert.match(messages(errors(runCheck('hiddenCells', { ...validLevel4(), level: 8, hidden }))), /at most 2 hidden fields, found 3/);
+  });
+
+  it('requires a hidden field on level X', () => {
+    assert.match(messages(errors(runCheck('hiddenCells', { ...validLevel4(), level: 10 }))), /level X needs at least 1 hidden field/);
+  });
+
+  it('keeps the line of the "?" free of hidden fields for operations', () => {
+    const findings = runCheck('hiddenCells', orWithHidden([{ row: 2, column: 0 }]));
+    assert.match(messages(errors(findings)), /dots: the row with the "\?" has another hidden field/);
+  });
+
+  it('needs a fully visible line for operations', () => {
+    const findings = runCheck('hiddenCells', orWithHidden([{ row: 0, column: 0 }, { row: 1, column: 1 }], 8));
+    assert.match(messages(errors(findings)), /dots: setOperation\(op=or\)\/row needs a fully visible row/);
+  });
+
+  it('accepts an operation with one hidden field outside the line of the "?"', () => {
+    assert.deepEqual(runCheck('hiddenCells', orWithHidden([{ row: 0, column: 0 }])), []);
+  });
+});
+
+describe('realWork', () => {
+  it('has nothing to say without hidden fields', () => {
+    assert.deepEqual(runCheck('realWork', validLevel4()), []);
+  });
+
+  it('accepts an alternative that fits the full row and fails only on the partly hidden one', () => {
+    const raw: RawPuzzle = {
+      ...singleLayer(ordinal('count', 1, 9, 'progression(start=free,step=1)/row', [
+        [2, 3, 4],
+        [5, 6, 7],
+        [1, 2, 3],
+      ]), [3, 2, 4, 1], 0, 6),
+      hidden: [{ row: 1, column: 0 }],
+    };
+    assert.deepEqual(runCheck('realWork', raw), []);
+  });
+
+  it('reports a hidden field that excludes no obvious alternative', () => {
+    const raw: RawPuzzle = {
+      ...singleLayer(nominal('fill', ['black', 'white'], 'constant/row', [
+        ['black', 'black', 'black'],
+        ['white', 'white', 'white'],
+        ['black', 'black', 'black'],
+      ]), ['black', 'white'], 0, 6),
+      hidden: [{ row: 1, column: 0 }],
+    };
+    assert.match(messages(errors(runCheck('realWork', raw))), /no obvious alternative rule fits a fully visible line and fails only on a partly hidden one/);
+  });
+});
+
+describe('noise', () => {
+  it('accepts noise without a pattern and without an extreme answer', () => {
+    assert.deepEqual(runCheck('noise', withNoise(PATTERNLESS)), []);
+  });
+
+  it('reports noise that happens to form a rule in a line', () => {
+    const findings = runCheck('noise', withNoise([[2, 2, 2], [5, 3, 6], [1, 6, 3]]));
+    assert.match(messages(errors(findings)), /size: noise forms constant in row 1/);
+  });
+
+  it('reports noise that forms a latin square', () => {
+    const findings = runCheck('noise', withNoise([[1, 4, 6], [4, 6, 1], [6, 1, 4]]));
+    assert.match(messages(errors(findings)), /size: noise forms latin\/row/);
+  });
+
+  it('reports an answer with the only largest noise value', () => {
+    const findings = runCheck('noise', withNoise(PATTERNLESS, [3, 1, 5, 2, 6, 4, 2, 5]));
+    assert.match(messages(errors(findings)), /size: the answer has the only largest value/);
+  });
+
+  it('forbids rotation noise next to a turning rule', () => {
+    const layer = placeset('dots', 'corners4', 'symmetryStep(by=rotate90)/row', [
+      [[0], [1], [2]],
+      [[0, 1], [1, 2], [2, 3]],
+      [[3], [0], [1]],
+    ]);
+    const rotation: RawFeature = { name: 'turn', kind: { type: 'cyclic', size: 8 }, role: 'noise', attribute: 'rotation', values: [[0, 3, 1], [6, 2, 7], [4, 1, 5]] };
+    const raw: RawPuzzle = {
+      ...singleLayer(layer, [[1], [0], [2], [3]], 0, 6),
+      features: [layer, rotation],
+      options: [[1], [0], [2], [3]].map((dots, index) => ({ dots, turn: [2, 5, 0, 6][index] ?? 0 })),
+    };
+    assert.match(messages(errors(runCheck('noise', raw))), /turn: rotation noise next to a turning or mirroring rule/);
+  });
+});
+
+describe('levelConformance', () => {
+  it('accepts the valid puzzle', () => {
+    assert.deepEqual(runCheck('levelConformance', validLevel4()), []);
+  });
+
+  it('allows at most three layers', () => {
+    const valid = validLevel4();
+    const extra = (name: string): RawFeature => cyclic(name, 4, 'constant/row', [[0, 0, 0], [1, 1, 1], [2, 2, 2]]);
+    const raw = { ...valid, features: [...valid.features, extra('a'), extra('b')], options: valid.options.map((option) => ({ ...option, a: 2, b: 2 })) };
+    assert.match(messages(errors(runCheck('levelConformance', raw))), /at most 3 layers, found 4/);
+  });
+
+  it('reports a rule above the level of the puzzle', () => {
+    const findings = runCheck('levelConformance', { ...validLevel4(), level: 3 });
+    assert.match(messages(errors(findings)), /count: progression\(start=free,step=1\)\/row belongs to level IV, above level III/);
+  });
+
+  it('requires a layer with a rule of the current level', () => {
+    assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 5 }))), /no layer uses a rule of level V/);
+  });
+
+  it('starts noise at level VI, with one noise feature at most', () => {
+    assert.match(messages(errors(runCheck('levelConformance', withNoise(PATTERNLESS, NOISE_OPTION_VALUES, 5)))), /noise starts at level VI/);
+    const twice = withNoise(PATTERNLESS);
+    const second: RawFeature = { name: 'tilt', kind: { type: 'cyclic', size: 4 }, role: 'noise', values: [[0, 1, 3], [2, 0, 1], [3, 3, 0]] };
+    const raw = { ...twice, features: [...twice.features, second], options: twice.options.map((option) => ({ ...option, tilt: 1 })) };
+    assert.match(messages(errors(runCheck('levelConformance', raw))), /at most 1 noise feature, found 2/);
+  });
+
+  it('uses noise or a hidden field on levels VI and VII, not both', () => {
+    const raw = { ...withNoise(PATTERNLESS), hidden: [{ row: 0, column: 0 }] };
+    assert.match(messages(errors(runCheck('levelConformance', raw))), /levels VI and VII use noise or a hidden field, not both/);
+  });
+
+  it('uses only the line styles of the level', () => {
+    const valid = validLevel4();
+    const line: RawFeature = {
+      ...nominal('line', ['solid', 'dotted', 'wavy'], 'constant/row', [['wavy', 'wavy', 'wavy'], ['wavy', 'wavy', 'wavy'], ['wavy', 'wavy', 'wavy']]),
+      role: 'constant',
+      attribute: 'lineStyle',
+    };
+    const raw = { ...valid, features: [...valid.features, line], options: valid.options.map((option) => ({ ...option, line: 'wavy' })) };
+    assert.match(messages(errors(runCheck('levelConformance', raw))), /line style wavy is not used before level VII/);
+  });
+
+  it('needs visible places for operations that fill empty places', () => {
+    const raw = singleLayer(placeset('dots', 'halves6', 'setOperation(op=nor)/row', [
+      [[0, 1], [2, 3], [4, 5]],
+      [[0], [1], [2, 3, 4, 5]],
+      [[0, 1, 2], [3], [4, 5]],
+    ]), [[4, 5], [5], [4], [3, 4, 5]], 0, 7);
+    assert.match(messages(errors(runCheck('levelConformance', raw))), /dots: nor needs visible places \(a raster anchor\)/);
+  });
+});
+
+describe('history', () => {
+  const previous = { question: { row: 0, column: 0 }, rules: ['latin/row'], anchor: 'cross', answer: 'B' };
+
+  it('has nothing to say without a previous puzzle', () => {
+    assert.deepEqual(runCheck('history', validLevel4()), []);
+  });
+
+  it('accepts a puzzle that differs from the previous one', () => {
+    assert.deepEqual(runCheck('history', { ...validLevel4(), history: previous }), []);
+  });
+
+  it('reports the same field, the same rules and the same anchor', () => {
+    const raw = {
+      ...validLevel4(),
+      history: { question: { row: 2, column: 2 }, rules: ['latin/column', 'progression(step=1,start=free)/row'], anchor: 'frame', answer: 'B' },
+    };
+    const text = messages(errors(runCheck('history', raw)));
+    assert.match(text, /the "\?" is on the same field as in the previous puzzle/);
+    assert.match(text, /same rule combination as the previous puzzle/);
+    assert.match(text, /same anchor as the previous puzzle/);
+  });
+
+  it('warns when the answer keeps its letter', () => {
+    assert.deepEqual(severities(runCheck('history', { ...validLevel4(), history: { ...previous, answer: 'E' } })), ['warning']);
+  });
+});
+
+describe('distractors', () => {
+  it('explains every wrong value of the valid puzzle', () => {
+    const findings = runCheck('distractors', validLevel4());
+    assert.ok(findings.length > 0);
+    assert.deepEqual(severities(findings).filter((severity) => severity !== 'info'), []);
+    assert.match(messages(findings), /count: 2 comes from linear\(a=0,b=1,offset=0\)\/row/);
+  });
+
+  it('warns about a wrong value that no typical mistake explains', () => {
+    const valid = validLevel4();
+    const [count] = valid.features;
+    if (count === undefined) throw new Error('fixture changed');
+    const fill = nominal('fill', ['black', 'white', 'grey', 'red'], 'latin/column', [
+      ['black', 'white', 'grey'],
+      ['white', 'grey', 'black'],
+      ['grey', 'black', 'white'],
+    ]);
+    const options = valid.options.map((option) => (option['fill'] === 'grey' ? { ...option, fill: 'red' } : option));
+    assert.match(messages(runCheck('distractors', { ...valid, features: [count, fill], options })), /warning: fill: red is no typical mistake/);
+  });
+});
+
+describe('shortcut', () => {
+  it('finds the counting rule c = a + b - 1 and the option A that blocks it', () => {
+    const findings = runCheck('shortcut', orFlipPuzzle());
+    assert.match(messages(findings), /info: circles\.count: \S+ \(level V\) leaves options A, E; A blocks the shortcut/);
+  });
+
+  it('finds the second shortcut of the puzzle: one circle more below the line than in field 1', () => {
+    const findings = runCheck('shortcut', orFlipPuzzle());
+    assert.match(messages(errors(findings)), /circles\.bottom: linear\(a=1,b=0,offset=1\)\/row \(level V\) alone leads to option E/);
+  });
+
+  it('reports the counting rule as a shortcut once no option blocks it', () => {
+    const findings = runCheck('shortcut', orFlipPuzzle(OR_FLIP_OPTIONS_WITHOUT_BLOCKER));
+    assert.match(messages(errors(findings)), /circles\.count: \S+ \(level V\) alone leads to option E/);
+  });
+
+  it('finds no shortcut in the valid puzzle', () => {
+    assert.deepEqual(runCheck('shortcut', validLevel4()), []);
+  });
+});

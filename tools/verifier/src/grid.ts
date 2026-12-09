@@ -105,3 +105,13 @@ export function gridFrom<T>(valueOf: (position: Position) => T): Grid<T> {
 export function lineValues<T>(grid: Grid<T>, line: Line): readonly [T, T, T] {
   return [valueAt(grid, line[0]), valueAt(grid, line[1]), valueAt(grid, line[2])];
 }
+
+const SCOPE_WORDS: Readonly<Record<LineScope, string>> = { row: 'row', column: 'column', diagonal: 'diagonal', antiDiagonal: 'anti-diagonal' };
+
+export function scopeWord(scope: LineScope): string {
+  return SCOPE_WORDS[scope];
+}
+
+export function isOnLine(line: Line, position: Position): boolean {
+  return line.some((other) => samePosition(other, position));
+}

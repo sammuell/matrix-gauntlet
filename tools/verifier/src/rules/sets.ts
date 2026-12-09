@@ -42,6 +42,12 @@ function tableBit(table: number, first: boolean, second: boolean): boolean {
   return ((table >> ((first ? 2 : 0) + (second ? 1 : 0))) & 1) === 1;
 }
 
+/** True when the operation fills places that are empty in both fields, so all places must be visible. */
+export function fillsEmptyPlaces(name: string): boolean {
+  const operation = SET_OPERATIONS.find((candidate) => candidate.name === name);
+  return operation !== undefined && tableBit(operation.table, false, false);
+}
+
 export function applySetOperation(name: SetOperationName, first: number, second: number, size: number): number {
   const operation = SET_OPERATIONS.find((candidate) => candidate.name === name);
   if (operation === undefined) throw new RangeError(`Unknown set operation ${name}`);
