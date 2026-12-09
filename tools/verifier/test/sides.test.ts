@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { distance, domainOf, formatValue } from '../src/features.ts';
 import { PuzzleFormatError, loadPuzzle } from '../src/model.ts';
 import { rawValue } from '../src/widget.ts';
+import { viewsOf, type View } from '../src/derived.ts';
 import { sameFunction } from '../src/rules/equivalence.ts';
 import { findRule } from '../src/rules/index.ts';
 import { ruleHolds, type Rule } from '../src/rules/types.ts';
@@ -79,5 +80,29 @@ describe('rules on sides', () => {
     assert.equal(third('sideDifference(order=secondMinusFirst)/row', 1, -2), -3);
     assert.equal(third('sideSum(post=swap)/row', 1, 1), -2);
     assert.equal(sameFunction(kind, rule('sideDifference(order=firstMinusSecond,post=swap)/row'), rule('sideDifference(order=secondMinusFirst)/row')), true);
+  });
+});
+
+describe('views of sides', () => {
+  const view = (name: string): View => {
+    const found = viewsOf(build(sidesPuzzle())).find((candidate) => candidate.name === name);
+    assert.ok(found !== undefined, name);
+    return found;
+  };
+
+  it('counts the elements of one colour on each side and in all, without the sign', () => {
+    assert.equal(view('black.plus').values[1]?.[2], 0);
+    assert.equal(view('black.minus').values[1]?.[2], 2);
+    assert.equal(view('black.count').values[1]?.[1], 3);
+    assert.deepEqual(view('black.count').kind, { type: 'ordinal', min: 0, max: 3 });
+  });
+
+  it('counts both colours together on each side, in all, and with the sign but without colours', () => {
+    assert.equal(view('sides.plus').values[0]?.[2], 3);
+    assert.equal(view('sides.minus').values[0]?.[2], 1);
+    assert.equal(view('sides.count').values[0]?.[2], 4);
+    assert.equal(view('sides.net').values[0]?.[2], 2);
+    assert.deepEqual(view('sides.net').kind, { type: 'sides', capacity: 6 });
+    assert.equal(view('sides.net').valueOfOption(new Map([['black', -2], ['white', 1]])), -1);
   });
 });

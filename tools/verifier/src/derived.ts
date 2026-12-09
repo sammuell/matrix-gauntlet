@@ -31,6 +31,8 @@ export function viewsOf(puzzle: Puzzle): readonly View[] {
     ...puzzle.features.map(featureView),
     ...placesets.flatMap(countViews),
     ...puzzle.features.flatMap(symbolViews),
+    ...puzzle.features.flatMap(sideViews),
+    ...combinedSideViews(puzzle.features.filter((feature) => feature.kind.type === 'sides')),
     ...(placesets.length >= 2 ? [totalView(placesets)] : []),
   ];
 }
@@ -110,4 +112,45 @@ function symbolViews(feature: Feature): readonly View[] {
     derivedView(feature, 'count', size, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
     derivedView(feature, 'sum', size * (SYMBOL_BASE - 1), (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0)),
   ];
+}
+
+const plusSide = (net: number): number => Math.max(net, 0);
+const minusSide = (net: number): number => Math.max(-net, 0);
+
+/** Side as sign without the sign: elements on each side and in all. */
+function sideViews(feature: Feature): readonly View[] {
+  if (feature.kind.type !== 'sides') return [];
+  const capacity = feature.kind.capacity;
+  return [
+    derivedView(feature, 'plus', capacity, plusSide),
+    derivedView(feature, 'minus', capacity, minusSide),
+    derivedView(feature, 'count', capacity, Math.abs),
+  ];
+}
+
+export const SIDES_VIEW = 'sides';
+
+/** All colours together: per side, in all, and with the sign but the colours not kept apart. */
+function combinedSideViews(features: readonly Feature[]): readonly View[] {
+  if (features.length < 2) return [];
+  const capacity = features.reduce((sum, feature) => sum + (feature.kind.type === 'sides' ? feature.kind.capacity : 0), 0);
+  const ordinal: FeatureKind = { type: 'ordinal', min: 0, max: capacity };
+  return [
+    combinedView(features, 'plus', ordinal, plusSide),
+    combinedView(features, 'minus', ordinal, minusSide),
+    combinedView(features, 'count', ordinal, Math.abs),
+    combinedView(features, 'net', { type: 'sides', capacity }, (net) => net),
+  ];
+}
+
+function combinedView(features: readonly Feature[], suffix: string, kind: FeatureKind, map: (net: number) => number): View {
+  const total = (valueOf: (feature: Feature) => number): number => features.reduce((sum, feature) => sum + map(valueOf(feature)), 0);
+  return {
+    name: `${SIDES_VIEW}.${suffix}`,
+    sources: features.map((feature) => feature.name),
+    kind,
+    extraCost: DERIVED_VIEW_COST,
+    values: gridFrom((position) => total((feature) => valueAt(feature.values, position))),
+    valueOfOption: (option) => total((feature) => optionValue(option, feature.name)),
+  };
 }
