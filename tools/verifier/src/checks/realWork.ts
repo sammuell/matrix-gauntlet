@@ -35,7 +35,7 @@ function excludedByPartlyHiddenLine(context: CheckContext, layer: Feature): bool
     const scope = VISIBLE_LINE_SCOPES.find((candidate) => candidate === rule.id.scope) ?? 'row';
     return fullyVisibleLines(context, scope).some((line) => {
       const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
-      return solveRule(context.puzzle, view, rule, { unknown }) !== null;
+      return solveRule(context.puzzle, view, rule, { unknown, firstOnly: true }) !== null;
     });
   });
 }

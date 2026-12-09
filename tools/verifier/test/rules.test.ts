@@ -7,6 +7,7 @@ import { findRule, rulesFor } from '../src/rules/index.ts';
 import { ruleHolds, type Rule } from '../src/rules/types.ts';
 import { SET_OPERATIONS, applySetOperation } from '../src/rules/sets.ts';
 import { formatRuleId } from '../src/rules/id.ts';
+import { sameFunction } from '../src/rules/equivalence.ts';
 
 const COUNT: FeatureKind = { type: 'ordinal', min: 0, max: 9 };
 const POSITION: FeatureKind = { type: 'cyclic', size: 8 };
@@ -192,5 +193,25 @@ describe('set operations', () => {
     assert.ok(cost('xor') < cost('nor'));
     assert.ok(cost('nor') < cost('firstImpliesSecond'));
     assert.ok(cost('or') < rule(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row').cost);
+  });
+});
+
+describe('equivalent rules', () => {
+  const kind: FeatureKind = { type: 'placeset', layout: 'grid2x2' };
+  const rule = (id: string): Rule => {
+    const found = findRule(kind, id);
+    assert.ok(found !== undefined, id);
+    return found;
+  };
+
+  it('treats the same function in another notation as the same rule', () => {
+    assert.equal(sameFunction(kind, rule('setOperation(op=xor,post=complement)/row'), rule('setOperation(op=xnor)/row')), true);
+    assert.equal(sameFunction(kind, rule('setOperation(op=or,post=complement)/row'), rule('setOperation(op=nor)/row')), true);
+  });
+
+  it('tells different functions, directions and matrix rules apart', () => {
+    assert.equal(sameFunction(kind, rule('setOperation(op=xor)/row'), rule('setOperation(op=xnor)/row')), false);
+    assert.equal(sameFunction(kind, rule('setOperation(op=xnor)/column'), rule('setOperation(op=xnor)/row')), false);
+    assert.equal(sameFunction(kind, rule('latin/row'), rule('latin/row')), false);
   });
 });

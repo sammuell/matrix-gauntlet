@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { cyclic, nominal, ordinal, placeset, singleLayer, type RawFeature, type RawPuzzle } from './helpers.ts';
+import { cyclic, nominal, ordinal, placeset, singleLayer, type RawFeature, type RawGrid, type RawPuzzle } from './helpers.ts';
 import { errors, messages, runCheck, severities } from './check-helpers.ts';
 import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle, validLevel4 } from './puzzles.ts';
 
@@ -266,5 +266,21 @@ describe('shortcut', () => {
 
   it('finds no shortcut in the valid puzzle', () => {
     assert.deepEqual(runCheck('shortcut', validLevel4()), []);
+  });
+});
+
+describe('shortcut with equivalent notations', () => {
+  it('does not count the intended function written another way as a shortcut', () => {
+    const raw = { ...validLevel4(), level: 8 };
+    const xnorRows: RawGrid = [[[0], [1], [2, 3]], [[0, 1], [0, 2], [0, 3]], [[1, 2], [1], [0, 1, 3]]];
+    const withXnor = {
+      ...raw,
+      features: raw.features.map((feature) =>
+        feature.name === 'count' ? placeset('count', 'grid2x2', 'setOperation(op=xnor)/row', xnorRows) : feature,
+      ),
+      options: raw.options.map((option, index) => ({ ...option, count: [[0, 1, 3], [3], [1], [1, 3]][index % 4] ?? [] })),
+    };
+    assert.deepEqual(errors(runCheck('intendedRule', withXnor)), []);
+    assert.doesNotMatch(messages(runCheck('shortcut', withXnor)), /op=xor,post=complement/);
   });
 });

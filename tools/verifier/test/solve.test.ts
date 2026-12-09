@@ -130,6 +130,26 @@ describe('solver', () => {
     assert.notEqual(solveRule(puzzle, target, rule, onlyFirstRow), null);
   });
 
+  it('stops at the first completion when only existence matters', () => {
+    const raw: RawPuzzle = {
+      ...singleLayer(placeset('dots', 'corners4', 'setOperation(op=or)/row', [
+        [[0], [1], [0, 1]],
+        [[2], [2, 3], [2, 3]],
+        [[0], [1], [0, 1]],
+      ]), [[0]], 0, 7),
+      question: { row: 2, column: 0 },
+    };
+    const puzzle = build(raw);
+    const target = view(raw, 'dots');
+    const rule = findRule(target.kind, 'setOperation(op=or)/row');
+    assert.ok(rule !== undefined);
+    assert.equal(solveRule(puzzle, target, rule, { firstOnly: true })?.size, 1);
+    const latin = findRule(target.kind, 'latin/row');
+    assert.ok(latin !== undefined);
+    const onlyFirstRow = { unknown: ALL_POSITIONS.filter((position) => position.row > 0), firstOnly: true };
+    assert.equal(solveRule(puzzle, target, latin, onlyFirstRow)?.size, 1);
+  });
+
   it('groups consistent rules by their answer, cheapest first', () => {
     const table = answerTable(candidates(build(orFlipPuzzle()), view(orFlipPuzzle(), 'circles.count')));
     const three = table.get(3) ?? [];

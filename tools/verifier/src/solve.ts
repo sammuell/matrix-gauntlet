@@ -22,6 +22,8 @@ export interface Candidate {
 export interface SolveOptions {
   /** Fields treated as unknown in addition to the hidden fields and the "?". */
   readonly unknown?: readonly Position[];
+  /** Stop at the first completion: enough to know that the rule fits, much faster. */
+  readonly firstOnly?: boolean;
 }
 
 /** Assignments tried for one matrix rule before giving up; beyond it the result would take too long. */
@@ -54,7 +56,11 @@ export function candidates(puzzle: Puzzle, view: View, options: SolveOptions = {
 /** The values the rule allows for the "?", or null when the rule contradicts the known fields. */
 export function solveRule(puzzle: Puzzle, view: View, rule: Rule, options: SolveOptions = {}): ReadonlySet<number> | null {
   const unknown = unknownPositions(puzzle, options);
-  const answers = rule.form === 'line' ? solveLines(view, rule, unknown, puzzle.question) : solveMatrix(view, rule, unknown, puzzle.question);
+  const firstOnly = options.firstOnly ?? false;
+  const answers =
+    rule.form === 'line'
+      ? solveLines(view, rule, unknown, puzzle.question, firstOnly)
+      : solveMatrix(view, rule, unknown, puzzle.question, firstOnly);
   return answers.size === 0 ? null : answers;
 }
 
@@ -73,11 +79,11 @@ function isUnknown(unknown: readonly Position[], position: Position): boolean {
 }
 
 /** Line rules: the lines of a scope are disjoint, so each line is solved on its own. */
-function solveLines(view: View, rule: LineRule, unknown: readonly Position[], question: Position): Set<number> {
+function solveLines(view: View, rule: LineRule, unknown: readonly Position[], question: Position, firstOnly: boolean): Set<number> {
   const answers = new Set<number>();
   for (const line of linesOf(rule.scope)) {
     const questionStep = line.findIndex((position) => samePosition(position, question));
-    const found = completionsOf(view, rule, line, unknown, questionStep >= 0);
+    const found = completionsOf(view, rule, line, unknown, questionStep >= 0 && !firstOnly);
     if (found.length === 0) return new Set();
     if (questionStep >= 0) found.forEach((values) => answers.add(values[questionStep] ?? Number.NaN));
   }
@@ -128,14 +134,16 @@ function valuePool(view: View, rule: MatrixRule, unknown: readonly Position[]): 
   return [...known, ...fresh];
 }
 
-function solveMatrix(view: View, rule: MatrixRule, unknown: readonly Position[], question: Position): Set<number> {
+function solveMatrix(view: View, rule: MatrixRule, unknown: readonly Position[], question: Position, firstOnly: boolean): Set<number> {
   const pool = valuePool(view, rule, unknown);
   const total = pool.length ** unknown.length;
   if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
   const answers = new Set<number>();
   for (const assignment of assignments(pool, unknown.length)) {
     const grid = fill(view.values, unknown, assignment);
-    if (rule.holds(grid)) answers.add(valueAt(grid, question));
+    if (!rule.holds(grid)) continue;
+    answers.add(valueAt(grid, question));
+    if (firstOnly) break;
   }
   return answers;
 }

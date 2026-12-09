@@ -8,6 +8,7 @@ import type { View } from '../derived.ts';
 import { eliminate } from '../eliminate.ts';
 import { toRoman } from '../levels.ts';
 import type { Feature } from '../model.ts';
+import { sameFunction } from '../rules/equivalence.ts';
 import type { Candidate } from '../solve.ts';
 import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';
@@ -39,6 +40,7 @@ function shortcutsFor(context: CheckContext, layer: Feature): readonly Shortcut[
   for (const view of context.viewsOfFeature(layer)) {
     for (const candidate of context.candidatesOf(view)) {
       if (candidate.rule.level >= intended.level) continue;
+      if (view.extraCost === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
       const kept = keptOptions(context, layer, view, candidate);
       const key = `${view.name}:${kept.join()}`;
       if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view, candidate, kept });
