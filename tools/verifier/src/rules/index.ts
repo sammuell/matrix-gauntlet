@@ -6,6 +6,7 @@ import { basicRules } from './basic.ts';
 import { formatRuleId, parseRuleId, type RuleId } from './id.ts';
 import { progressionRules } from './progression.ts';
 import { setRules } from './sets.ts';
+import { symbolRules } from './symbols.ts';
 import type { Rule } from './types.ts';
 
 const catalogue = new Map<string, readonly Rule[]>();
@@ -21,7 +22,7 @@ function buildRules(kind: FeatureKind): readonly Rule[] {
     case 'placeset':
       return [...basicRules(), ...setRules(kind.layout)];
     case 'symbols':
-      return basicRules();
+      return [...basicRules(), ...symbolRules(kind.layout)];
   }
 }
 

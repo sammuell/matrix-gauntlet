@@ -60,3 +60,10 @@ export const SET_RULES = {
   inversion: { cost: 2, level: 2 },
   postProcessing: { cost: 2, level: 7 },
 } as const;
+
+/** Computing with symbol values per place, rest of 3 (level IX). */
+export const SYMBOL_RULES = {
+  sum: { cost: 3, level: 9 },
+  difference: { cost: 4, level: 9 },
+  postProcessing: { cost: 2 },
+} as const;

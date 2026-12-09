@@ -4,6 +4,9 @@ import { distance, domainOf, formatValue } from '../src/features.ts';
 import { PuzzleFormatError, loadPuzzle } from '../src/model.ts';
 import { fromDigits, toDigits } from '../src/symbols.ts';
 import { rawValue } from '../src/widget.ts';
+import { sameFunction } from '../src/rules/equivalence.ts';
+import { findRule } from '../src/rules/index.ts';
+import { ruleHolds, type Rule } from '../src/rules/types.ts';
 import { build, singleLayer, symbols, type RawGrid } from './helpers.ts';
 
 /** Field 3 = field 1 + field 2 per place, rest of 3; places top left, top right, bottom left, bottom right. */
@@ -36,5 +39,43 @@ describe('symbol values', () => {
     assert.throws(() => loadPuzzle(wrongDigit), (error: unknown) => error instanceof PuzzleFormatError && /0, 1 or 2/.test(error.message));
     const wrongLength = { ...raw, options: [{ marks: [2, 0, 0] }, ...raw.options.slice(1)] };
     assert.throws(() => loadPuzzle(wrongLength), (error: unknown) => error instanceof PuzzleFormatError && /4 places/.test(error.message));
+  });
+});
+
+describe('rules on symbol values', () => {
+  const kind = { type: 'symbols', layout: 'grid2x2' } as const;
+  const d = fromDigits;
+  const rule = (id: string): Rule => {
+    const found = findRule(kind, id);
+    assert.ok(found !== undefined, id);
+    return found;
+  };
+  const third = (id: string, a: number[], b: number[]): readonly number[] => {
+    const found = rule(id);
+    assert.ok(found.form === 'line' && found.third !== null);
+    return toDigits(found.third(d(a), d(b)), 4);
+  };
+
+  it('adds place by place with rest 3: 1 + 1 = 2, 1 + 2 = empty, 2 + 2 = 1', () => {
+    assert.deepEqual(third('symbolSum/row', [1, 1, 2, 0], [1, 2, 2, 2]), [2, 0, 1, 2]);
+  });
+
+  it('holds in every row of a puzzle built that way, and is a level IX rule that works backwards', () => {
+    const sum = rule('symbolSum/row');
+    const feature = build(singleLayer(symbols('marks', 'grid2x2', 'symbolSum/row', SYMBOL_ROWS), [[1, 0, 0, 0]], 0)).features[0];
+    assert.ok(feature !== undefined && ruleHolds(sum, feature.values));
+    assert.equal(sum.level, 9);
+    assert.equal(sum.operation, 'invertible');
+  });
+
+  it('knows the differences in both orders and the symbols swapped or the field turned afterwards', () => {
+    assert.deepEqual(third('symbolDifference(order=firstMinusSecond)/row', [1, 0, 2, 2], [2, 1, 1, 0]), [2, 2, 1, 2]);
+    assert.deepEqual(third('symbolDifference(order=secondMinusFirst)/row', [1, 0, 2, 2], [2, 1, 1, 0]), [1, 1, 2, 1]);
+    assert.deepEqual(third('symbolSum(post=swap)/row', [1, 1, 2, 0], [1, 2, 2, 2]), [1, 0, 2, 1]);
+    assert.deepEqual(third('symbolSum(post=mirrorLeftRight)/row', [1, 1, 2, 0], [1, 2, 2, 2]), [0, 2, 2, 1]);
+  });
+
+  it('treats a difference with swapped symbols as the difference in the other order', () => {
+    assert.equal(sameFunction(kind, rule('symbolDifference(order=firstMinusSecond,post=swap)/row'), rule('symbolDifference(order=secondMinusFirst)/row')), true);
   });
 });
