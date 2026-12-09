@@ -90,6 +90,7 @@ Stil: dünne schwarze Linien, weiße oder graue Füllungen, kleine Elemente, kei
 - Jede Variante einmal pro Zeile (Latin); optional auch pro Spalte. Variante: zwei Werte plus "leer" verteilen sich (RAVEN: Distribute Two)
 - Feld konstant pro Spalte (bzw. Zeile), zur Richtungstrennung zwischen Ebenen
 - Drehung oder Spiegelung von Feld zu Feld (z. B. 90° im Uhrzeigersinn, oben-unten); Spiegelung ist leicht mit Drehung zu verwechseln
+- Umkehr (NICHT) von Feld zu Feld, in zwei Formen: Farbumkehr (schwarz ↔ weiß, Grau kommt dabei nicht vor) oder Platz-Komplement (belegt ↔ leer). Platz-Komplement auf Stufe 2 nur, wenn alle Plätze sichtbar sind (z. B. 2x2- oder 3x3-Raster als Anker), sonst erst ab Stufe 3
 - Progression: konstanter Schritt von Feld zu Feld auf einer geordneten Skala (Anzahl, Größe, gefüllte Sektoren, Eckenzahl der Form, Position entlang der Plätze mit Umlauf). Schritt −3, −2, −1, +1, +2 oder +3, in allen Zeilen gleich; der Startwert darf pro Zeile wechseln. Bei ±2 und ±3 kommen die Zwischenstufen nie vor. Bei Position mit Umlauf ist ein Schritt, der dem halben Umlauf entspricht (z. B. 4 von 8 Plätzen), nicht erlaubt, weil Vorwärts- und Rückwärtsrichtung dann nicht zu unterscheiden sind.
 - Arithmetik mit Anzahlen: A + B = C, |A − B| = C, konstante Summe pro Zeile
 - Arithmetik mit Stufen (RAVEN): Größe oder gefüllte Sektoren wie Zahlen behandeln, Größenstufen ab 1 gezählt, Sektoren als Zahl der gefüllten Stücke. Feld 3 = Feld 1 + Feld 2 oder Feld 1 − Feld 2. Nicht mit dem Formtyp, und nur, wenn die Skala genug Stufen hat
@@ -98,8 +99,11 @@ Stil: dünne schwarze Linien, weiße oder graue Füllungen, kleine Elemente, kei
 - XOR: Gemeinsames verschwindet
 - UND: nur Gemeinsames bleibt
 - ODER: alles zusammen
-- Differenz: Feld 1 minus Feld 2
+- Differenz: Feld 1 minus Feld 2 (die umgekehrte Richtung, Feld 2 minus Feld 1, nur als Distraktor)
 - Überlagerung mit Farbe: gemeinsam = schwarz, nur in einem = grau
+- NOR (ODER, dann umkehren): nur die Plätze, die in keinem der beiden Felder belegt sind
+- XNOR (XOR, dann umkehren): nur die Plätze, auf denen beide Felder übereinstimmen, also beide belegt oder beide leer
+- NOR und XNOR brauchen eine feste, sichtbare Platzmenge (z. B. Raster als Anker), weil das Ergebnis auf den leeren Plätzen liegt. NAND und Implikation nicht verwenden.
 
 **Verpackte Regeln** (höhere Stufen)
 - Überlagerte Ebenen mit Deckungen (siehe Platz-Modell)
@@ -153,13 +157,13 @@ Wie in vielen Online-Tests können neben dem gesuchten Feld weitere Felder verde
 Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln vieler Regeln.
 
 1. Eine Ebene, einfachste Grundregel: konstant oder Progression ±1
-2. Eine Ebene, schwerere Grundregel: Latin (jede Variante einmal), Drehung oder Spiegelung
+2. Eine Ebene, schwerere Grundregel: Latin (jede Variante einmal), Drehung, Spiegelung oder Umkehr (Farbumkehr oder Platz-Komplement)
 3. Zwei getrennte Ebenen mit Grundregeln, beide in derselben Richtung
 4. Zwei Ebenen mit Richtungstrennung (zeilen- vs. spaltenweise) oder ein Merkmals-Bündel mit zwei nicht-konstanten Regeln
-5. Zwei Ebenen, eine davon mit einfacher Mengenoperation (ODER, XOR), Arithmetik mit Anzahlen oder Progression ±2
-6. Zwei Ebenen mit UND, Differenz, Überlagerung mit Farbe, Arithmetik mit Stufen, Progression ±3 oder Verschachtelung Außen/Innen; optional Rauschen oder ein verdecktes Feld
-7. Erste verpackte Regel: überlagerte Ebenen mit Deckung oder Operation + Nachbearbeitung; optional Rauschen oder ein verdecktes Feld
-8. Schwerere verpackte Regel: verschiedene Operationen pro Elementart oder Seite als Vorzeichen; optional bis zu zwei verdeckte Felder, Rauschen auch zusätzlich
+5. Zwei Ebenen, eine davon mit einfacher Mengenoperation (ODER, UND), Arithmetik mit Anzahlen oder Progression ±2
+6. Zwei Ebenen mit XOR, Differenz, Überlagerung mit Farbe, Arithmetik mit Stufen, Progression ±3 oder Verschachtelung Außen/Innen; optional Rauschen oder ein verdecktes Feld
+7. Erste verpackte Regel: überlagerte Ebenen mit Deckung, Operation + Nachbearbeitung oder NOR; optional Rauschen oder ein verdecktes Feld
+8. Schwerere verpackte Regel: verschiedene Operationen pro Elementart, Seite als Vorzeichen oder XNOR; optional bis zu zwei verdeckte Felder, Rauschen auch zusätzlich
 9. Rechnen mit Symbolwerten, Bestandsliste, Verdecken oder Regeln über die ganze Matrix; optional bis zu zwei verdeckte Felder
 10. Drei Ebenen (8 Optionen), mindestens eine davon verpackt; Rauschen und verdeckte Felder möglich
 
@@ -169,7 +173,7 @@ Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln v
 
 ## Antwortoptionen
 
-Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfehler pro Ebene: falsche Operation (XOR statt UND, ODER statt XOR), Nachbearbeitung vergessen, Vorzeichen vertauscht, falsche Drehrichtung, falsche Latin-Variante, falsch gezählt, falsche Schrittweite (±1 statt ±2, ±2 statt ±3), Progression eine Stufe zu weit oder in die falsche Richtung, Arithmetik mit vertauschtem Vorzeichen auf der Skala; bei überlagerten Ebenen zusätzlich eine Ebene vergessen oder die Deckung nicht berücksichtigt; bei verdeckten Feldern zusätzlich die Lösung einer Alternativregel, die nur zur vollständig sichtbaren Zeile passt und an der teilweise sichtbaren scheitert.
+Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfehler pro Ebene: falsche Operation (XOR statt UND, ODER statt XOR, NAND statt NOR), Differenz in falscher Richtung (Feld 2 minus Feld 1), Nachbearbeitung oder Umkehr vergessen (ODER statt NOR, XOR statt XNOR), Vorzeichen vertauscht, falsche Drehrichtung, falsche Latin-Variante, falsch gezählt, falsche Schrittweite (±1 statt ±2, ±2 statt ±3), Progression eine Stufe zu weit oder in die falsche Richtung, Arithmetik mit vertauschtem Vorzeichen auf der Skala; bei überlagerten Ebenen zusätzlich eine Ebene vergessen oder die Deckung nicht berücksichtigt; bei verdeckten Feldern zusätzlich die Lösung einer Alternativregel, die nur zur vollständig sichtbaren Zeile passt und an der teilweise sichtbaren scheitert.
 
 - **1 Ebene:** 6 Optionen = Lösung + 5 verschiedene plausible Fehler dieser Ebene.
 - **2 Ebenen:** 6 Optionen = vollständiges 2 × 3: eine Ebene mit (richtig, Fehler), die andere mit (richtig, Fehler 1, Fehler 2). Alle 6 Kombinationen kommen vor.
@@ -184,7 +188,7 @@ Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfe
 Das Rätsel im Platz-Modell als Python-Daten anlegen (Plätze, Werte pro Feld, eine Regelfunktion pro Ebene) und prüfen:
 
 - Jede Regel gilt in allen vollständigen Zeilen bzw. Spalten (assert).
-- Naheliegende Alternativregeln gelten **nicht**: andere Mengenoperationen (bei Teilmengen-Fällen aufpassen, dass Differenz und XOR nicht zusammenfallen), andere Richtung, ohne Nachbearbeitung, mit vertauschtem Vorzeichen, Summe statt Differenz, konstante Positionsfarben bei Platztausch. Ergibt eine Alternative eine andere Lösung, Daten ändern.
+- Naheliegende Alternativregeln gelten **nicht**: andere Mengenoperationen (bei Teilmengen-Fällen aufpassen, dass Differenz und XOR nicht zusammenfallen), andere Richtung, ohne Nachbearbeitung bzw. ohne Umkehr, Differenz in umgekehrter Richtung, mit vertauschtem Vorzeichen, Summe statt Differenz, konstante Positionsfarben bei Platztausch. Ergibt eine Alternative eine andere Lösung, Daten ändern.
 - Lösung aus den Regeln berechnen.
 - Genau eine Option entspricht der Lösung, alle Optionen sind verschieden.
 - **Jede Regel nötig:** Für jede Ebene gibt es eine Option, die nur diese Ebene verfehlt.
