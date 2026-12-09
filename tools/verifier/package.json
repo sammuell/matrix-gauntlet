@@ -1,0 +1,19 @@
+{
+  "name": "matrix-gauntlet-verifier",
+  "private": true,
+  "description": "Checks matrix-gauntlet puzzles for a unique solution, alternative rules and the skill's design rules.",
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "compile": "esbuild src/verify.ts --bundle --platform=node --format=esm --target=node20 --outfile=../../.claude/skills/matrix-gauntlet/verify.mjs --log-level=warning \"--banner:js=// Generated from tools/verifier/src by pnpm build. Do not edit by hand.\"",
+    "smoke": "node scripts/smoke.js",
+    "build": "pnpm typecheck && pnpm test && pnpm compile && pnpm smoke"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}
