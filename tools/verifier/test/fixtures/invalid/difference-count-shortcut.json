@@ -1,0 +1,17 @@
+{
+  "level": 6,
+  "anchor": "frame",
+  "features": [
+    { "name": "dots", "kind": { "type": "placeset", "layout": "grid3x3" }, "role": "layer", "rule": "setOperation(op=firstMinusSecond)/row",
+      "values": [[[0, 2, 4, 6, 8], [2, 3, 4], [0, 6, 8]], [[1, 3, 4, 5, 7], [0, 1, 7], [3, 4, 5]], [[0, 1, 2, 5, 8], [1, 5, 6], [0, 2, 8]]] },
+    { "name": "shape", "kind": { "type": "nominal", "values": ["circle", "square", "hexagon"] }, "role": "layer", "rule": "latin/row",
+      "values": [["circle", "square", "hexagon"], ["hexagon", "circle", "square"], ["square", "hexagon", "circle"]] }
+  ],
+  "hidden": [],
+  "question": { "row": 2, "column": 2 },
+  "options": [
+    { "dots": [0, 2, 6, 8], "shape": "circle" }, { "dots": [0, 2, 8], "shape": "square" }, { "dots": [1, 5], "shape": "square" },
+    { "dots": [0, 2, 6, 8], "shape": "square" }, { "dots": [0, 2, 8], "shape": "circle" }, { "dots": [1, 5], "shape": "circle" }
+  ],
+  "answer": 4
+}
