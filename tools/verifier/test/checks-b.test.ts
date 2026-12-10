@@ -221,8 +221,16 @@ describe('history', () => {
     assert.match(text, /same anchor as the previous puzzle/);
   });
 
-  it('warns when the answer keeps its letter', () => {
-    assert.deepEqual(severities(runCheck('history', { ...validLevel4(), history: { ...previous, answer: 'E' } })), ['warning']);
+  it('allows the same field on levels I to III, where only the bottom right field has a weight', () => {
+    const sameField = { ...previous, question: { row: 2, column: 2 } };
+    for (const level of [1, 2, 3]) {
+      assert.deepEqual(runCheck('history', { ...validLevel4(), level, history: sameField }), []);
+    }
+    assert.match(messages(errors(runCheck('history', { ...validLevel4(), history: sameField }))), /same field/);
+  });
+
+  it('accepts an answer that keeps its letter', () => {
+    assert.deepEqual(runCheck('history', { ...validLevel4(), history: { ...previous, answer: 'E' } }), []);
   });
 });
 

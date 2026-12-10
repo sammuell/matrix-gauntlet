@@ -1339,6 +1339,10 @@ function normalised(rule) {
     return rule;
   }
 }
+function hasSingleField(level) {
+  const classes = fieldClassesAt(level);
+  return classes.length === 1 && classes[0] === "A";
+}
 function sameRules(context, previous) {
   const current = context.ruled.flatMap((feature) => feature.rule === null ? [] : [formatRuleId(feature.rule)]).sort();
   const before = previous.map(normalised).sort();
@@ -1350,14 +1354,11 @@ var history = {
     const previous = context.puzzle.history;
     if (previous === null) return [];
     const findings = [];
-    if (samePosition(previous.question, context.puzzle.question)) {
+    if (!hasSingleField(context.puzzle.level) && samePosition(previous.question, context.puzzle.question)) {
       findings.push(finding("history", "error", null, 'the "?" is on the same field as in the previous puzzle'));
     }
     if (sameRules(context, previous.rules)) findings.push(finding("history", "error", null, "same rule combination as the previous puzzle"));
     if (previous.anchor === context.puzzle.anchor) findings.push(finding("history", "error", null, "same anchor as the previous puzzle"));
-    if (previous.answer === optionLetter(context.puzzle.answer)) {
-      findings.push(finding("history", "warning", null, "the answer has the same letter as in the previous puzzle"));
-    }
     return findings;
   }
 };

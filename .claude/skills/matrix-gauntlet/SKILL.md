@@ -257,7 +257,7 @@ Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfe
 - **3 Ebenen:** 8 Optionen = vollständiges 2 × 2 × 2.
 - Mehr als 3 Ebenen nicht verwenden.
 - Gekoppelte Merkmale (z. B. Füllung folgt aus der Punktzahl) bleiben in jeder Option in sich stimmig und zeichenbar (keine Duplikate), außer die Kopplung ist selbst die geprüfte Regel.
-- Position der richtigen Option zwischen den Rätseln variieren.
+- Position der richtigen Option in jedem Rätsel zufällig und gleich verteilt wählen.
 - Rauschmerkmale sind kein Merkmal der Optionen-Matrix: Sie werden in jeder Option neu und nach demselben Verfahren gezogen wie in den Feldern.
 
 ## Verifikation (Pflicht vor jedem Rätsel)

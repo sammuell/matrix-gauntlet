@@ -1,9 +1,10 @@
-/** #13 The puzzle differs from the previous one: field of the "?", rule combination, anchor, answer letter. */
+/** #13 The puzzle differs from the previous one: field of the "?", rule combination, anchor. */
 
 import { samePosition } from '../grid.ts';
+import { fieldClassesAt, type Level } from '../levels.ts';
 import { formatRuleId, parseRuleId } from '../rules/id.ts';
 import type { CheckContext } from './context.ts';
-import { finding, optionLetter, type Check, type Finding } from './types.ts';
+import { finding, type Check, type Finding } from './types.ts';
 
 function normalised(rule: string): string {
   try {
@@ -11,6 +12,12 @@ function normalised(rule: string): string {
   } catch {
     return rule;
   }
+}
+
+/** Levels whose only field with a weight is A (bottom right): the "?" cannot move, so the skill drops the rule. */
+function hasSingleField(level: Level): boolean {
+  const classes = fieldClassesAt(level);
+  return classes.length === 1 && classes[0] === 'A';
 }
 
 function sameRules(context: CheckContext, previous: readonly string[]): boolean {
@@ -25,14 +32,11 @@ export const history: Check = {
     const previous = context.puzzle.history;
     if (previous === null) return [];
     const findings: Finding[] = [];
-    if (samePosition(previous.question, context.puzzle.question)) {
+    if (!hasSingleField(context.puzzle.level) && samePosition(previous.question, context.puzzle.question)) {
       findings.push(finding('history', 'error', null, 'the "?" is on the same field as in the previous puzzle'));
     }
     if (sameRules(context, previous.rules)) findings.push(finding('history', 'error', null, 'same rule combination as the previous puzzle'));
     if (previous.anchor === context.puzzle.anchor) findings.push(finding('history', 'error', null, 'same anchor as the previous puzzle'));
-    if (previous.answer === optionLetter(context.puzzle.answer)) {
-      findings.push(finding('history', 'warning', null, 'the answer has the same letter as in the previous puzzle'));
-    }
     return findings;
   },
 };
