@@ -13,9 +13,9 @@ type DashedStyle = 'longDash' | 'shortDash' | 'dashDot' | 'dotted';
 type WavyStyle = 'wavy' | 'zigzag';
 type LineStyle = 'solid' | DashedStyle | WavyStyle;
 
-/** Stroke width in px. */
+/** Stroke width grades and their width in px. */
 const STROKE_WIDTH = { thin: 1, medium: 2.5, thick: 4.5 } as const;
-type StrokeWidth = (typeof STROKE_WIDTH)[keyof typeof STROKE_WIDTH];
+type StrokeWidth = keyof typeof STROKE_WIDTH;
 
 interface Shape {
   type: ShapeType;
@@ -227,32 +227,72 @@ function centeringShift(segments: SampledSegment[]): Point {
   return [-(Math.min(...xs) + Math.max(...xs)) / 2, -(Math.min(...ys) + Math.max(...ys)) / 2];
 }
 
-/** Points of the whole outline, centered on (0, 0) by its extent, and its length. */
-function outline(type: ShapeType, radius: number, style: LineStyle): { points: Point[]; length: number } {
-  const segments = segmentsFor(type, radius).map(sample);
-  const [shiftX, shiftY] = centeringShift(segments);
-  const points: Point[] = [];
-  let length = 0;
-  for (const segment of segments) {
-    length += segment.length;
-    if (isWavy(style)) {
-      points.push(...wavyPoints(segment, WAVE_SETTINGS[style]));
-    } else {
-      points.push(...segment.points.slice(0, -1)); // the end point is the start of the next segment
-    }
-  }
-  return { points: points.map(([x, y]) => [x + shiftX, y + shiftY]), length };
-}
-
 function toPathData(points: Point[]): string {
   return 'M' + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') + 'Z';
 }
 
+// ---------- Cache ----------
+// Outlines are built around (0, 0); center and rotation go into the transform. So the geometry
+// depends only on type and radius, the path only on type, radius and whether the line is wavy.
+// A widget draws a few dozen distinct shapes at most, so the maps need no limit; they live as long
+// as the widget's script.
+
+interface Geometry {
+  segments: SampledSegment[];
+  shift: Point;
+  length: number;
+}
+
+const geometryCache = new Map<string, Geometry>();
+const outlineCache = new Map<string, { d: string; length: number }>();
+
+/** Sampled segments, centering shift and length of a shape, computed once per type and radius. */
+function geometry(type: ShapeType, radius: number): Geometry {
+  const key = `${type}|${radius}`;
+  let entry = geometryCache.get(key);
+  if (!entry) {
+    const segments = segmentsFor(type, radius).map(sample);
+    const length = segments.reduce((sum, segment) => sum + segment.length, 0);
+    entry = { segments, shift: centeringShift(segments), length };
+    geometryCache.set(key, entry);
+  }
+  return entry;
+}
+
+/** Path data of the whole outline, centered on (0, 0) by its extent, and its length. Dashed styles share the solid path. */
+function outline(type: ShapeType, radius: number, style: LineStyle): { d: string; length: number } {
+  const wave = isWavy(style) ? style : 'plain';
+  const key = `${type}|${radius}|${wave}`;
+  let entry = outlineCache.get(key);
+  if (!entry) {
+    const { segments, shift: [shiftX, shiftY], length } = geometry(type, radius);
+    const points: Point[] = [];
+    for (const segment of segments) {
+      if (wave === 'plain') {
+        points.push(...segment.points.slice(0, -1)); // the end point is the start of the next segment
+      } else {
+        points.push(...wavyPoints(segment, WAVE_SETTINGS[wave]));
+      }
+    }
+    entry = { d: toPathData(points.map(([x, y]) => [x + shiftX, y + shiftY])), length };
+    outlineCache.set(key, entry);
+  }
+  return entry;
+}
+
 // ---------- Dash patterns ----------
 
+/** Width in px of a stroke width grade; throws on anything else, since the compiled script has no types. */
+function strokePx(strokeWidth: StrokeWidth): number {
+  if (!Object.prototype.hasOwnProperty.call(STROKE_WIDTH, strokeWidth)) {
+    throw new Error(`Unknown stroke width: ${String(strokeWidth)} (use thin, medium or thick)`);
+  }
+  return STROKE_WIDTH[strokeWidth];
+}
+
 /** Factor by which a growing pattern gets larger: 1 at thin, about 1.4 at medium, 2 at thick. */
-function patternScale(strokeWidth: StrokeWidth): number {
-  return 1 + (strokeWidth - STROKE_WIDTH.thin) / (STROKE_WIDTH.thick - STROKE_WIDTH.thin);
+function patternScale(px: number): number {
+  return 1 + (px - STROKE_WIDTH.thin) / (STROKE_WIDTH.thick - STROKE_WIDTH.thin);
 }
 
 /** Stretches or squeezes the pattern slightly so it repeats a whole number of times around the outline, without a seam. */
@@ -263,9 +303,9 @@ function fitToLength(pattern: number[], contourLength: number): number[] {
   return pattern.map((value) => value * stretch);
 }
 
-function dashArray(style: DashedStyle, strokeWidth: StrokeWidth, contourLength: number): string {
+function dashArray(style: DashedStyle, px: number, contourLength: number): string {
   const { pattern, scalesWithStroke } = DASH_SETTINGS[style];
-  const scale = scalesWithStroke ? patternScale(strokeWidth) : 1;
+  const scale = scalesWithStroke ? patternScale(px) : 1;
   const scaled = pattern.map((value) => (value === DOT ? DOT : value * scale));
   return fitToLength(scaled, contourLength).map((value) => value.toFixed(2)).join(' ');
 }
@@ -280,23 +320,24 @@ function drawShape(parent: SVGElement, shape: Shape): SVGPathElement {
   const {
     type, center, radius,
     lineStyle = 'solid',
-    strokeWidth = STROKE_WIDTH.thin,
+    strokeWidth = 'thin',
     fill = WHITE,
     rotation = 0,
   } = shape;
-  const { points, length } = outline(type, radius, lineStyle);
+  const px = strokePx(strokeWidth);
+  const { d, length } = outline(type, radius, lineStyle);
 
   const attributes: Record<string, string> = {
-    d: toPathData(points),
+    d,
     fill,
     stroke: LINE_COLOR,
-    'stroke-width': String(lineStyle === 'dotted' ? strokeWidth + DOT_EXTRA_WIDTH : strokeWidth),
+    'stroke-width': String(lineStyle === 'dotted' ? px + DOT_EXTRA_WIDTH : px),
     'stroke-linejoin': 'miter',
     'stroke-miterlimit': '10',
     transform: `translate(${center[0]} ${center[1]}) rotate(${rotation})`,
   };
   if (isDashed(lineStyle)) {
-    attributes['stroke-dasharray'] = dashArray(lineStyle, strokeWidth, length);
+    attributes['stroke-dasharray'] = dashArray(lineStyle, px, length);
   }
   if (STYLES_WITH_ROUND_CAPS.includes(lineStyle)) {
     attributes['stroke-linecap'] = 'round';
@@ -314,7 +355,7 @@ function drawShape(parent: SVGElement, shape: Shape): SVGPathElement {
  */
 function circumcenter(shape: Shape): Point {
   const { type, center, radius, rotation = 0 } = shape;
-  const [shiftX, shiftY] = centeringShift(segmentsFor(type, radius).map(sample));
+  const [shiftX, shiftY] = geometry(type, radius).shift;
   const angle = (rotation * Math.PI) / 180;
   return [
     center[0] + shiftX * Math.cos(angle) - shiftY * Math.sin(angle),

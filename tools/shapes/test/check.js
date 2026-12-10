@@ -12,7 +12,7 @@ const parent = { appendChild() {} };
 
 const shapeTypes = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const lineStyles = ['solid', 'longDash', 'shortDash', 'dashDot', 'dotted', 'wavy', 'zigzag'];
-const strokeWidths = [1, 2.5, 4.5];
+const strokeWidths = ['thin', 'medium', 'thick'];
 
 let failures = 0;
 for (const type of shapeTypes) {
@@ -22,7 +22,7 @@ for (const type of shapeTypes) {
       const values = Object.values(path.attributes).join(' ');
       if (/NaN|undefined|Infinity/.test(values)) {
         failures++;
-        console.error(`Invalid: shape ${type}, ${lineStyle}, ${strokeWidth} px`);
+        console.error(`Invalid: shape ${type}, ${lineStyle}, ${strokeWidth}`);
       }
     }
   }
@@ -30,6 +30,15 @@ for (const type of shapeTypes) {
 
 const total = shapeTypes.length * lineStyles.length * strokeWidths.length;
 console.log(`${total - failures} of ${total} combinations valid`);
+
+// Anything other than a grade name is refused, since the compiled script has no types.
+for (const strokeWidth of [1, 2.5, 'thik', 'toString']) {
+  try {
+    drawShape(parent, { type: 3, center: [0, 0], radius: 20, strokeWidth });
+    failures++;
+    console.error(`Accepted invalid stroke width: ${strokeWidth}`);
+  } catch {}
+}
 
 // Every shape is centered by its extent: left and right, top and bottom are equally far from the center.
 // Shapes with an odd number of corners have their circumcenter below the center, all others on it.

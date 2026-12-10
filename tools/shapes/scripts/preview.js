@@ -92,7 +92,7 @@ function strokeWidthPicker() {
     button.textContent = name + ' (' + width + ' px)';
     button.onclick = () => {
       picker.querySelectorAll('button').forEach((other) => other.classList.toggle('active', other === button));
-      drawAll(width);
+      drawAll(name);
     };
     picker.appendChild(button);
   }
