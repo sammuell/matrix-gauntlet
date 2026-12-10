@@ -3,7 +3,7 @@
 import { loadPuzzle, type Puzzle } from '../src/model.ts';
 
 export type RawValue = number | string | readonly number[];
-export type RawGrid = readonly [readonly [RawValue, RawValue, RawValue], readonly [RawValue, RawValue, RawValue], readonly [RawValue, RawValue, RawValue]];
+export type RawMatrix = readonly [readonly [RawValue, RawValue, RawValue], readonly [RawValue, RawValue, RawValue], readonly [RawValue, RawValue, RawValue]];
 export type RawKind =
   | { readonly type: 'nominal'; readonly values: readonly string[] }
   | { readonly type: 'ordinal'; readonly min: number; readonly max: number }
@@ -18,7 +18,7 @@ export interface RawFeature {
   readonly role: 'layer' | 'constant' | 'noise';
   readonly rule?: string;
   readonly attribute?: string;
-  readonly values: RawGrid;
+  readonly values: RawMatrix;
 }
 
 export interface RawPuzzle {
@@ -34,19 +34,19 @@ export interface RawPuzzle {
 
 export const BOTTOM_RIGHT = { row: 2, column: 2 } as const;
 
-export function ordinal(name: string, min: number, max: number, rule: string, values: RawGrid): RawFeature {
+export function ordinal(name: string, min: number, max: number, rule: string, values: RawMatrix): RawFeature {
   return { name, kind: { type: 'ordinal', min, max }, role: 'layer', rule, values };
 }
 
-export function nominal(name: string, names: readonly string[], rule: string, values: RawGrid): RawFeature {
+export function nominal(name: string, names: readonly string[], rule: string, values: RawMatrix): RawFeature {
   return { name, kind: { type: 'nominal', values: names }, role: 'layer', rule, values };
 }
 
-export function placeset(name: string, layout: string, rule: string, values: RawGrid): RawFeature {
+export function placeset(name: string, layout: string, rule: string, values: RawMatrix): RawFeature {
   return { name, kind: { type: 'placeset', layout }, role: 'layer', rule, values };
 }
 
-export function cyclic(name: string, size: number, rule: string, values: RawGrid): RawFeature {
+export function cyclic(name: string, size: number, rule: string, values: RawMatrix): RawFeature {
   return { name, kind: { type: 'cyclic', size }, role: 'layer', rule, values };
 }
 
@@ -68,11 +68,11 @@ export function build(raw: RawPuzzle): Puzzle {
 }
 
 /** Symbol values per place: 0 empty, 1 and 2 the two symbols; one list entry per place of the layout. */
-export function symbols(name: string, layout: string, rule: string, values: RawGrid): RawFeature {
+export function symbols(name: string, layout: string, rule: string, values: RawMatrix): RawFeature {
   return { name, kind: { type: 'symbols', layout }, role: 'layer', rule, values };
 }
 
 /** Side as sign: the net count per field, elements on the plus side minus elements on the minus side. */
-export function sides(name: string, capacity: number, rule: string, values: RawGrid): RawFeature {
+export function sides(name: string, capacity: number, rule: string, values: RawMatrix): RawFeature {
   return { name, kind: { type: 'sides', capacity }, role: 'layer', rule, values };
 }

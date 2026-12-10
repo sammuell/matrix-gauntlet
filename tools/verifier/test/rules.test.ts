@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPlaces as p } from '../src/bits.ts';
 import type { FeatureKind } from '../src/features.ts';
-import type { Grid } from '../src/grid.ts';
+import type { Matrix } from '../src/matrix.ts';
 import { findRule, rulesFor } from '../src/rules/index.ts';
 import { ruleHolds, type Rule } from '../src/rules/types.ts';
 import { SET_OPERATIONS, applySetOperation } from '../src/rules/sets.ts';
@@ -11,7 +11,7 @@ import { sameFunction } from '../src/rules/equivalence.ts';
 
 const COUNT: FeatureKind = { type: 'ordinal', min: 0, max: 9 };
 const POSITION: FeatureKind = { type: 'cyclic', size: 8 };
-const FILL: FeatureKind = { type: 'nominal', values: ['black', 'white', 'grey'] };
+const FILL: FeatureKind = { type: 'nominal', values: ['black', 'white', 'gray'] };
 const HALVES: FeatureKind = { type: 'placeset', layout: 'halves6' };
 const CORNERS: FeatureKind = { type: 'placeset', layout: 'corners4' };
 
@@ -21,8 +21,8 @@ function rule(kind: FeatureKind, id: string): Rule {
   return found;
 }
 
-function holds(kind: FeatureKind, id: string, grid: Grid<number>): boolean {
-  return ruleHolds(rule(kind, id), grid);
+function holds(kind: FeatureKind, id: string, matrix: Matrix<number>): boolean {
+  return ruleHolds(rule(kind, id), matrix);
 }
 
 describe('rule catalogue', () => {
@@ -66,7 +66,7 @@ describe('basic rules', () => {
     assert.equal(holds(COUNT, 'latin/row', [[1, 2, 3], [2, 3, 4], [3, 1, 2]]), false);
   });
 
-  it('distribute three: every line is the previous one shifted by the same amount', () => {
+  it('Distribute Three: every line is the previous one shifted by the same amount', () => {
     assert.equal(holds(FILL, 'distributeThree(shift=1)/row', [[0, 1, 2], [2, 0, 1], [1, 2, 0]]), true);
     assert.equal(holds(FILL, 'distributeThree(shift=1)/row', [[0, 1, 2], [1, 2, 0], [2, 0, 1]]), false);
     assert.equal(holds(FILL, 'distributeThree(shift=2)/row', [[0, 1, 2], [1, 2, 0], [2, 0, 1]]), true);
@@ -89,7 +89,7 @@ describe('progressions', () => {
     assert.equal(holds(POSITION, 'progression(start=free,step=3)/row', [[6, 1, 4], [0, 3, 6], [7, 2, 5]]), true);
   });
 
-  it('both directions: steps to the right and downwards are fixed', () => {
+  it('both directions: steps to the right and downward are fixed', () => {
     assert.equal(holds(COUNT, 'progression(across=1,down=-1)/matrix', [[3, 4, 5], [2, 3, 4], [1, 2, 3]]), true);
     assert.equal(holds(COUNT, 'progression(across=1,down=-1)/matrix', [[3, 4, 5], [2, 3, 4], [0, 1, 2]]), false);
   });
@@ -141,45 +141,45 @@ describe('set operations', () => {
   });
 
   it('operation: field 3 from field 1 and 2 in every line', () => {
-    const grid: Grid<number> = [
+    const matrix: Matrix<number> = [
       [p([0]), p([1]), p([0, 1])],
       [p([2]), p([2, 3]), p([2, 3])],
       [p([]), p([3]), p([3])],
     ];
-    assert.equal(holds(CORNERS, 'setOperation(op=or)/row', grid), true);
-    assert.equal(holds(CORNERS, 'setOperation(op=xor)/row', grid), false);
+    assert.equal(holds(CORNERS, 'setOperation(op=or)/row', matrix), true);
+    assert.equal(holds(CORNERS, 'setOperation(op=xor)/row', matrix), false);
   });
 
   it('operation with post-processing: union, then top and bottom swapped', () => {
-    const grid: Grid<number> = [
+    const matrix: Matrix<number> = [
       [p([0, 4]), p([1, 4, 5]), p([1, 2, 3, 4])],
       [p([2, 3]), p([0, 3]), p([0, 3, 5])],
       [p([1, 5]), p([0, 1]), p([2, 3, 4])],
     ];
-    assert.equal(holds(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row', grid), true);
-    assert.equal(holds(HALVES, 'setOperation(op=or)/row', grid), false);
+    assert.equal(holds(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row', matrix), true);
+    assert.equal(holds(HALVES, 'setOperation(op=or)/row', matrix), false);
   });
 
   it('symmetry step: every field is the previous one turned or mirrored', () => {
-    const grid: Grid<number> = [
+    const matrix: Matrix<number> = [
       [p([0]), p([1]), p([2])],
       [p([0, 1]), p([1, 2]), p([2, 3])],
       [p([3]), p([0]), p([1])],
     ];
-    assert.equal(holds(CORNERS, 'symmetryStep(by=rotate90)/row', grid), true);
-    assert.equal(holds(CORNERS, 'symmetryStep(by=rotate270)/row', grid), false);
+    assert.equal(holds(CORNERS, 'symmetryStep(by=rotate90)/row', matrix), true);
+    assert.equal(holds(CORNERS, 'symmetryStep(by=rotate270)/row', matrix), false);
   });
 
   it('inversion: every field is the complement of the previous one', () => {
-    const grid: Grid<number> = [
+    const matrix: Matrix<number> = [
       [p([0]), p([1, 2, 3]), p([0])],
       [p([0, 1]), p([2, 3]), p([0, 1])],
       [p([]), p([0, 1, 2, 3]), p([])],
     ];
-    assert.equal(holds(CORNERS, 'inversion/row', grid), true);
+    assert.equal(holds(CORNERS, 'inversion/row', matrix), true);
   });
 
-  it('knows which operations can be computed backwards from field 3', () => {
+  it('knows which operations can be computed backward from field 3', () => {
     assert.equal(rule(HALVES, 'setOperation(op=xor)/row').operation, 'invertible');
     assert.equal(rule(HALVES, 'setOperation(op=or)/row').operation, 'forwardOnly');
     assert.equal(rule(COUNT, 'linear(a=1,b=1,offset=0)/row').operation, 'invertible');

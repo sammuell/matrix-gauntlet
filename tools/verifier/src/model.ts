@@ -2,7 +2,7 @@
 
 import { fromPlaces } from './bits.ts';
 import type { FeatureKind } from './features.ts';
-import { samePosition, type Grid, type Index, type Position } from './grid.ts';
+import { samePosition, type Index, type Matrix, type Position } from './matrix.ts';
 import { isLayoutName, layoutOf } from './layouts.ts';
 import { isLevel, type Level } from './levels.ts';
 import { parseRuleId, type RuleId } from './rules/id.ts';
@@ -29,17 +29,16 @@ export interface Feature {
   readonly rule: RuleId | null;
   /** What the feature stands for in the drawing, e.g. "lineStyle" or "rotation". */
   readonly attribute: string | null;
-  readonly values: Grid<number>;
+  readonly values: Matrix<number>;
 }
 
-/** Values of one answer option, by feature name. */
+/** Values of one option, by feature name. */
 export type Option = ReadonlyMap<string, number>;
 
 export interface History {
   readonly question: Position;
   readonly rules: readonly string[];
   readonly anchor: string;
-  readonly answer: string;
 }
 
 export interface Puzzle {
@@ -136,7 +135,7 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
   const role = readRole(object['role'], `${path}.role`, problems);
   const rule = role === undefined ? undefined : readRule(object['rule'], role, `${path}.rule`, problems);
   const attribute = object['attribute'] === undefined ? null : readString(object['attribute'], `${path}.attribute`, problems);
-  const values = kind === undefined ? undefined : readGrid(object['values'], kind, `${path}.values`, problems);
+  const values = kind === undefined ? undefined : readMatrix(object['values'], kind, `${path}.values`, problems);
   if (name === undefined || kind === undefined || role === undefined || rule === undefined) return undefined;
   if (attribute === undefined || values === undefined) return undefined;
   return { name, kind, role, rule, attribute, values };
@@ -265,7 +264,7 @@ function readPlaces(value: unknown, path: string, problems: ProblemList): number
   return places === undefined ? undefined : fromPlaces(places);
 }
 
-function readGrid(value: unknown, kind: FeatureKind, path: string, problems: ProblemList): Grid<number> | undefined {
+function readMatrix(value: unknown, kind: FeatureKind, path: string, problems: ProblemList): Matrix<number> | undefined {
   const rows = readArray(value, path, problems);
   if (rows === undefined) return undefined;
   if (rows.length !== 3) {
@@ -277,13 +276,13 @@ function readGrid(value: unknown, kind: FeatureKind, path: string, problems: Pro
 }
 
 function readRow(value: unknown, kind: FeatureKind, path: string, problems: ProblemList): readonly [number, number, number] | undefined {
-  const cells = readArray(value, path, problems);
-  if (cells === undefined) return undefined;
-  if (cells.length !== 3) {
+  const fields = readArray(value, path, problems);
+  if (fields === undefined) return undefined;
+  if (fields.length !== 3) {
     problems.add(path, 'expected 3 fields');
     return undefined;
   }
-  const [a, b, c] = cells.map((cell, index) => readValue(cell, kind, `${path}[${index}]`, problems));
+  const [a, b, c] = fields.map((field, index) => readValue(field, kind, `${path}[${index}]`, problems));
   return a === undefined || b === undefined || c === undefined ? undefined : [a, b, c];
 }
 
@@ -320,7 +319,6 @@ function readHistory(value: unknown, problems: ProblemList): History | null | un
   const question = readPosition(value['question'], 'history.question', problems);
   const rules = readStringList(value['rules'], 'history.rules', problems);
   const anchor = readString(value['anchor'], 'history.anchor', problems);
-  const answer = readString(value['answer'], 'history.answer', problems);
-  if (question === undefined || rules === undefined || anchor === undefined || answer === undefined) return undefined;
-  return { question, rules, anchor, answer };
+  if (question === undefined || rules === undefined || anchor === undefined) return undefined;
+  return { question, rules, anchor };
 }

@@ -1,9 +1,9 @@
 /**
  * #11 Noise looks random: it forms no rule in any line or across the matrix, it does not single out
- * the answer, and it does not hide a rotation behind rotation noise.
+ * the solution, and it does not hide a rotation behind rotation noise.
  */
 
-import { lineValues, linesOf, scopeWord, type LineScope } from '../grid.ts';
+import { lineValues, linesOf, scopeWord, type LineScope } from '../matrix.ts';
 import { formatValue } from '../features.ts';
 import { optionValue, type Feature } from '../model.ts';
 import { MAX_STEP } from '../rules/costs.ts';
@@ -42,17 +42,17 @@ function matrixPatterns(feature: Feature): readonly Finding[] {
     .map((rule) => finding('noise', 'error', feature.name, `noise forms ${rule.key}`));
 }
 
-function extremeAnswer(context: CheckContext, feature: Feature): readonly Finding[] {
+function extremeSolution(context: CheckContext, feature: Feature): readonly Finding[] {
   const values = context.puzzle.options.map((option) => optionValue(option, feature.name));
-  const answer = values[context.puzzle.answer];
-  if (answer === undefined) return [];
+  const solution = values[context.puzzle.answer];
+  if (solution === undefined) return [];
   const others = values.filter((_value, index) => index !== context.puzzle.answer);
   if (feature.kind.type === 'ordinal' || feature.kind.type === 'cyclic') {
-    if (others.every((value) => value < answer)) return [finding('noise', 'error', feature.name, 'the answer has the only largest value')];
-    if (others.every((value) => value > answer)) return [finding('noise', 'error', feature.name, 'the answer has the only smallest value')];
+    if (others.every((value) => value < solution)) return [finding('noise', 'error', feature.name, 'the solution has the only largest value')];
+    if (others.every((value) => value > solution)) return [finding('noise', 'error', feature.name, 'the solution has the only smallest value')];
     return [];
   }
-  return others.includes(answer) ? [] : [finding('noise', 'error', feature.name, `the answer alone has ${formatValue(feature.kind, answer)}`)];
+  return others.includes(solution) ? [] : [finding('noise', 'error', feature.name, `the solution alone has ${formatValue(feature.kind, solution)}`)];
 }
 
 function hidesTurning(context: CheckContext, feature: Feature): readonly Finding[] {
@@ -74,7 +74,7 @@ export const noise: Check = {
       .flatMap((feature) => [
         ...linePatterns(feature),
         ...matrixPatterns(feature),
-        ...extremeAnswer(context, feature),
+        ...extremeSolution(context, feature),
         ...hidesTurning(context, feature),
       ]),
 };

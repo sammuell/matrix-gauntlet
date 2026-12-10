@@ -56,10 +56,10 @@ describe('running time', () => {
           [[1, 2, 3], [3, 5], [1, 2, 5]],
           [[6, 7], [2, 7], [2, 6]],
         ]),
-        nominal('fill', ['black', 'white', 'grey'], 'latin/row', [
-          ['black', 'white', 'grey'],
-          ['white', 'grey', 'black'],
-          ['grey', 'black', 'white'],
+        nominal('fill', ['black', 'white', 'gray'], 'latin/row', [
+          ['black', 'white', 'gray'],
+          ['white', 'gray', 'black'],
+          ['gray', 'black', 'white'],
         ]),
         ordinal('size', 1, 6, 'progression(across=1,down=1)/matrix', [
           [1, 2, 3],
@@ -71,7 +71,7 @@ describe('running time', () => {
       question: { row: 2, column: 2 },
       options: [0, 1].flatMap((dots) =>
         [0, 1].flatMap((fill) =>
-          [0, 1].map((size) => ({ dots: dots === 0 ? [2, 6] : [6, 2, 0], fill: fill === 0 ? 'white' : 'grey', size: 5 + size })),
+          [0, 1].map((size) => ({ dots: dots === 0 ? [2, 6] : [6, 2, 0], fill: fill === 0 ? 'white' : 'gray', size: 5 + size })),
         ),
       ),
       answer: 0,

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { cyclic, nominal, ordinal, placeset, singleLayer, type RawFeature, type RawGrid, type RawPuzzle } from './helpers.ts';
+import { cyclic, nominal, ordinal, placeset, singleLayer, type RawFeature, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, messages, runCheck, severities } from './check-helpers.ts';
 import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle, validLevel4 } from './puzzles.ts';
 
@@ -35,37 +35,37 @@ function orWithHidden(hidden: RawPuzzle['hidden'], level = 6): RawPuzzle {
   };
 }
 
-describe('hiddenCells', () => {
+describe('hiddenFields', () => {
   it('accepts a puzzle without hidden fields below level VI', () => {
-    assert.deepEqual(runCheck('hiddenCells', validLevel4()), []);
+    assert.deepEqual(runCheck('hiddenFields', validLevel4()), []);
   });
 
   it('allows no hidden field before level VI', () => {
-    const findings = runCheck('hiddenCells', { ...validLevel4(), level: 5, hidden: [{ row: 0, column: 0 }] });
+    const findings = runCheck('hiddenFields', { ...validLevel4(), level: 5, hidden: [{ row: 0, column: 0 }] });
     assert.match(messages(errors(findings)), /level V allows at most 0 hidden fields, found 1/);
   });
 
   it('allows at most two hidden fields on level VIII', () => {
     const hidden = [{ row: 0, column: 0 }, { row: 0, column: 1 }, { row: 1, column: 0 }];
-    assert.match(messages(errors(runCheck('hiddenCells', { ...validLevel4(), level: 8, hidden }))), /at most 2 hidden fields, found 3/);
+    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 8, hidden }))), /at most 2 hidden fields, found 3/);
   });
 
   it('requires a hidden field on level X', () => {
-    assert.match(messages(errors(runCheck('hiddenCells', { ...validLevel4(), level: 10 }))), /level X needs at least 1 hidden field/);
+    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 10 }))), /level X needs at least 1 hidden field/);
   });
 
   it('keeps the line of the "?" free of hidden fields for operations', () => {
-    const findings = runCheck('hiddenCells', orWithHidden([{ row: 2, column: 0 }]));
+    const findings = runCheck('hiddenFields', orWithHidden([{ row: 2, column: 0 }]));
     assert.match(messages(errors(findings)), /dots: the row with the "\?" has another hidden field/);
   });
 
   it('needs a fully visible line for operations', () => {
-    const findings = runCheck('hiddenCells', orWithHidden([{ row: 0, column: 0 }, { row: 1, column: 1 }], 8));
+    const findings = runCheck('hiddenFields', orWithHidden([{ row: 0, column: 0 }, { row: 1, column: 1 }], 8));
     assert.match(messages(errors(findings)), /dots: setOperation\(op=or\)\/row needs a fully visible row/);
   });
 
   it('accepts an operation with one hidden field outside the line of the "?"', () => {
-    assert.deepEqual(runCheck('hiddenCells', orWithHidden([{ row: 0, column: 0 }])), []);
+    assert.deepEqual(runCheck('hiddenFields', orWithHidden([{ row: 0, column: 0 }])), []);
   });
 });
 
@@ -100,7 +100,7 @@ describe('realWork', () => {
 });
 
 describe('noise', () => {
-  it('accepts noise without a pattern and without an extreme answer', () => {
+  it('accepts noise without a pattern and without an extreme solution', () => {
     assert.deepEqual(runCheck('noise', withNoise(PATTERNLESS)), []);
   });
 
@@ -109,14 +109,14 @@ describe('noise', () => {
     assert.match(messages(errors(findings)), /size: noise forms constant in row 1/);
   });
 
-  it('reports noise that forms a latin square', () => {
+  it('reports noise that forms a Latin square', () => {
     const findings = runCheck('noise', withNoise([[1, 4, 6], [4, 6, 1], [6, 1, 4]]));
     assert.match(messages(errors(findings)), /size: noise forms latin\/row/);
   });
 
-  it('reports an answer with the only largest noise value', () => {
+  it('reports a solution with the only largest noise value', () => {
     const findings = runCheck('noise', withNoise(PATTERNLESS, [3, 1, 5, 2, 6, 4, 2, 5]));
-    assert.match(messages(errors(findings)), /size: the answer has the only largest value/);
+    assert.match(messages(errors(findings)), /size: the solution has the only largest value/);
   });
 
   it('forbids rotation noise next to a turning rule', () => {
@@ -195,12 +195,12 @@ describe('levelConformance', () => {
       [[0], [1], [2, 3, 4, 5]],
       [[0, 1, 2], [3], [4, 5]],
     ]), [[4, 5], [5], [4], [3, 4, 5]], 0, 7);
-    assert.match(messages(errors(runCheck('levelConformance', raw))), /dots: nor needs visible places \(a raster anchor\)/);
+    assert.match(messages(errors(runCheck('levelConformance', raw))), /dots: nor needs visible places \(a grid anchor\)/);
   });
 });
 
 describe('history', () => {
-  const previous = { question: { row: 0, column: 0 }, rules: ['latin/row'], anchor: 'cross', answer: 'B' };
+  const previous = { question: { row: 0, column: 0 }, rules: ['latin/row'], anchor: 'cross' };
 
   it('has nothing to say without a previous puzzle', () => {
     assert.deepEqual(runCheck('history', validLevel4()), []);
@@ -213,7 +213,7 @@ describe('history', () => {
   it('reports the same field, the same rules and the same anchor', () => {
     const raw = {
       ...validLevel4(),
-      history: { question: { row: 2, column: 2 }, rules: ['latin/column', 'progression(step=1,start=free)/row'], anchor: 'frame', answer: 'B' },
+      history: { question: { row: 2, column: 2 }, rules: ['latin/column', 'progression(step=1,start=free)/row'], anchor: 'frame' },
     };
     const text = messages(errors(runCheck('history', raw)));
     assert.match(text, /the "\?" is on the same field as in the previous puzzle/);
@@ -227,10 +227,6 @@ describe('history', () => {
       assert.deepEqual(runCheck('history', { ...validLevel4(), level, history: sameField }), []);
     }
     assert.match(messages(errors(runCheck('history', { ...validLevel4(), history: sameField }))), /same field/);
-  });
-
-  it('accepts an answer that keeps its letter', () => {
-    assert.deepEqual(runCheck('history', { ...validLevel4(), history: { ...previous, answer: 'E' } }), []);
   });
 });
 
@@ -246,12 +242,12 @@ describe('distractors', () => {
     const valid = validLevel4();
     const [count] = valid.features;
     if (count === undefined) throw new Error('fixture changed');
-    const fill = nominal('fill', ['black', 'white', 'grey', 'red'], 'latin/column', [
-      ['black', 'white', 'grey'],
-      ['white', 'grey', 'black'],
-      ['grey', 'black', 'white'],
+    const fill = nominal('fill', ['black', 'white', 'gray', 'red'], 'latin/column', [
+      ['black', 'white', 'gray'],
+      ['white', 'gray', 'black'],
+      ['gray', 'black', 'white'],
     ]);
-    const options = valid.options.map((option) => (option['fill'] === 'grey' ? { ...option, fill: 'red' } : option));
+    const options = valid.options.map((option) => (option['fill'] === 'gray' ? { ...option, fill: 'red' } : option));
     assert.match(messages(runCheck('distractors', { ...valid, features: [count, fill], options })), /warning: fill: red is no typical mistake/);
   });
 });
@@ -280,7 +276,7 @@ describe('shortcut', () => {
 describe('shortcut with equivalent notations', () => {
   it('does not count the intended function written another way as a shortcut', () => {
     const raw = { ...validLevel4(), level: 8 };
-    const xnorRows: RawGrid = [[[0], [1], [2, 3]], [[0, 1], [0, 2], [0, 3]], [[1, 2], [1], [0, 1, 3]]];
+    const xnorRows: RawMatrix = [[[0], [1], [2, 3]], [[0, 1], [0, 2], [0, 3]], [[1, 2], [1], [0, 1, 3]]];
     const withXnor = {
       ...raw,
       features: raw.features.map((feature) =>

@@ -1,7 +1,7 @@
 /**
  * #15 No rule of a lower level than the intended one, on the feature or on a view derived from it,
- * picks the answer on its own together with the other layers. Otherwise the puzzle is solvable below
- * its level, even though the answer is right.
+ * is enough, together with the other layers, to pick the solution. Otherwise the puzzle is solvable
+ * below its level, even though the solution is correct.
  */
 
 import type { View } from '../derived.ts';
@@ -22,8 +22,8 @@ interface Shortcut {
 function keptOptions(context: CheckContext, layer: Feature, view: View, candidate: Candidate): readonly number[] {
   const others = context.layers
     .filter((other) => other !== layer)
-    .map((other) => ({ view: context.baseView(other), allowed: new Set([context.answerValue(other)]) }));
-  return eliminate(context.puzzle, [{ view, allowed: candidate.answers }, ...others]);
+    .map((other) => ({ view: context.baseView(other), allowed: new Set([context.solutionValue(other)]) }));
+  return eliminate(context.puzzle, [{ view, allowed: candidate.solutions }, ...others]);
 }
 
 function isBetter(candidate: Candidate, known: Shortcut | undefined): boolean {

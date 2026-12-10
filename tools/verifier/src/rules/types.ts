@@ -1,11 +1,11 @@
 /** What a rule is and how it is evaluated on a complete matrix. */
 
-import { lineValues, linesOf, type Grid, type LineScope } from '../grid.ts';
+import { lineValues, linesOf, type LineScope, type Matrix } from '../matrix.ts';
 import { levelFrom, type Level } from '../levels.ts';
 import { SCOPE_EXTRA_COST, SCOPE_MIN_LEVEL } from './costs.ts';
 import { formatRuleId, type ParamValue, type RuleId, type RuleScope } from './id.ts';
 
-/** Whether field 3 is computed from fields 1 and 2, and whether that can be done backwards. */
+/** Whether field 3 is computed from fields 1 and 2, and whether that can be done backward. */
 export type OperationKind = 'none' | 'invertible' | 'forwardOnly';
 
 interface RuleBase {
@@ -33,7 +33,7 @@ export interface MatrixRule extends RuleBase {
   readonly form: 'matrix';
   /** Unchanged when values are renamed, so unseen values need only one representative each. */
   readonly symbolic: boolean;
-  holds(grid: Grid<number>): boolean;
+  holds(matrix: Matrix<number>): boolean;
 }
 
 export type Rule = LineRule | MatrixRule;
@@ -67,7 +67,7 @@ export function lineRule(
   return { ...identify(spec, scope), form: 'line', scope, holds, third };
 }
 
-export function matrixRule(spec: RuleSpec, scope: RuleScope, symbolic: boolean, holds: (grid: Grid<number>) => boolean): MatrixRule {
+export function matrixRule(spec: RuleSpec, scope: RuleScope, symbolic: boolean, holds: (matrix: Matrix<number>) => boolean): MatrixRule {
   return { ...identify(spec, scope), form: 'matrix', symbolic, holds };
 }
 
@@ -82,7 +82,7 @@ export function inEveryScope(
 
 export const LINE_SCOPES: readonly LineScope[] = ['row', 'column', 'diagonal', 'antiDiagonal'];
 
-export function ruleHolds(rule: Rule, grid: Grid<number>): boolean {
-  if (rule.form === 'matrix') return rule.holds(grid);
-  return linesOf(rule.scope).every((line) => rule.holds(...lineValues(grid, line)));
+export function ruleHolds(rule: Rule, matrix: Matrix<number>): boolean {
+  if (rule.form === 'matrix') return rule.holds(matrix);
+  return linesOf(rule.scope).every((line) => rule.holds(...lineValues(matrix, line)));
 }

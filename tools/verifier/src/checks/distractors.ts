@@ -4,7 +4,7 @@
  */
 
 import { distance, formatValue } from '../features.ts';
-import { ALL_POSITIONS, isOnLine, lineValues, linesOf, valueAt, type Line } from '../grid.ts';
+import { ALL_POSITIONS, isOnLine, lineValues, linesOf, valueAt, type Line } from '../matrix.ts';
 import { optionValue, type Feature } from '../model.ts';
 import { rulesFor } from '../rules/index.ts';
 import type { LineRule } from '../rules/types.ts';
@@ -50,8 +50,8 @@ function explain(context: CheckContext, layer: Feature, value: number, budget: n
   if (layer.kind.type === 'nominal' && layer.values.flat().includes(value)) {
     return finding('distractors', 'info', layer.name, `${shown} is another value of the matrix`);
   }
-  if (layer.kind.type !== 'nominal' && distance(layer.kind, value, context.answerValue(layer)) === 1) {
-    return finding('distractors', 'info', layer.name, `${shown} is one step off the answer`);
+  if (layer.kind.type !== 'nominal' && distance(layer.kind, value, context.solutionValue(layer)) === 1) {
+    return finding('distractors', 'info', layer.name, `${shown} is one step off the solution`);
   }
   return finding('distractors', 'warning', layer.name, `${shown} is no typical mistake`);
 }
@@ -60,8 +60,8 @@ function checkLayer(context: CheckContext, layer: Feature): readonly Finding[] {
   const intended = context.intendedRule(layer);
   if (intended === undefined) return [];
   const budget = intended.cost + context.margin + MISTAKE_COST_SLACK;
-  const answer = valueAt(layer.values, context.puzzle.question);
-  const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== answer);
+  const solution = valueAt(layer.values, context.puzzle.question);
+  const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== solution);
   return wrong.map((value) => explain(context, layer, value, budget));
 }
 

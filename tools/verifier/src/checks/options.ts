@@ -1,7 +1,7 @@
-/** #4 The answer options: count, no duplicates, a complete option matrix, and who gets the 4 values. */
+/** #4 The options: count, no duplicates, complete option combinations, and who gets the 4 values. */
 
 import { domainOf } from '../features.ts';
-import { valueAt } from '../grid.ts';
+import { valueAt } from '../matrix.ts';
 import { optionValue, type Feature, type Option } from '../model.ts';
 import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';

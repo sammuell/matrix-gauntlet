@@ -8,7 +8,7 @@ export const everyRuleNeeded: Check = {
   run: (context) =>
     context.layers.flatMap((layer) => {
       const missesOnlyLayer = context.puzzle.options.some((option) =>
-        context.layers.every((other) => (optionValue(option, other.name) === context.answerValue(other)) !== (other === layer)),
+        context.layers.every((other) => (optionValue(option, other.name) === context.solutionValue(other)) !== (other === layer)),
       );
       return missesOnlyLayer ? [] : [finding('everyRuleNeeded', 'error', null, `no option misses only ${layer.name}`)];
     }),

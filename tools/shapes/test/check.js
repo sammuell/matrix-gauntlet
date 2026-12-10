@@ -36,13 +36,13 @@ console.log(`${total - failures} of ${total} combinations valid`);
 const TOLERANCE = 0.2;
 let offCenter = 0;
 for (const type of shapeTypes) {
-  const options = { type, center: [0, 0], radius: 40 };
-  const path = drawShape(parent, options);
+  const shape = { type, center: [0, 0], radius: 40 };
+  const path = drawShape(parent, shape);
   const points = path.attributes.d.slice(1, -1).split('L').map((point) => point.split(',').map(Number));
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
   const middle = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-  const [, circumY] = circumcenter(options);
+  const [, circumY] = circumcenter(shape);
   const odd = type % 2 === 1;
   if (Math.hypot(...middle) > TOLERANCE || (odd ? circumY <= TOLERANCE : Math.abs(circumY) > TOLERANCE)) {
     offCenter++;

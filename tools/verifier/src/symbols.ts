@@ -1,5 +1,5 @@
 /**
- * Symbol values per place, as in "computing with symbol values": 0 is empty, 1 and 2 are two clearly
+ * Symbol values per place, as in "arithmetic with symbol values": 0 is empty, 1 and 2 are two clearly
  * different symbols. A field is stored as a number in base 3, place i being digit i.
  */
 

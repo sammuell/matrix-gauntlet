@@ -6,7 +6,7 @@
 
 import { popcount } from './bits.ts';
 import type { FeatureKind } from './features.ts';
-import { gridFrom, mapGrid, valueAt, type Grid } from './grid.ts';
+import { mapMatrix, matrixFrom, valueAt, type Matrix } from './matrix.ts';
 import { layoutOf } from './layouts.ts';
 import { optionValue, type Feature, type Option, type Puzzle } from './model.ts';
 import { DERIVED_VIEW_COST } from './rules/costs.ts';
@@ -21,7 +21,7 @@ export interface View {
   readonly attribute: string | null;
   /** Added to the cost of every rule on this view. */
   readonly extraCost: number;
-  readonly values: Grid<number>;
+  readonly values: Matrix<number>;
   valueOfOption(option: Option): number;
 }
 
@@ -71,7 +71,7 @@ function viewWithKind(feature: Feature, suffix: string, kind: FeatureKind, map: 
     kind,
     attribute: null,
     extraCost: DERIVED_VIEW_COST,
-    values: mapGrid(feature.values, map),
+    values: mapMatrix(feature.values, map),
     valueOfOption: (option) => map(optionValue(option, feature.name)),
   };
 }
@@ -91,7 +91,7 @@ function countViews(feature: Feature): readonly View[] {
 function totalView(features: readonly Feature[]): View {
   const total = (valueOf: (feature: Feature) => number): number =>
     features.reduce((sum, feature) => sum + popcount(valueOf(feature)), 0);
-  const values = gridFrom((position) => total((feature) => valueAt(feature.values, position)));
+  const values = matrixFrom((position) => total((feature) => valueAt(feature.values, position)));
   return {
     name: TOTAL_ELEMENTS_VIEW,
     sources: features.map((feature) => feature.name),
@@ -135,7 +135,7 @@ function sideViews(feature: Feature): readonly View[] {
 
 export const SIDES_VIEW = 'sides';
 
-/** All colours together: per side, in all, and with the sign but the colours not kept apart. */
+/** All colors together: per side, in all, and with the sign but the colors not kept apart. */
 function combinedSideViews(features: readonly Feature[]): readonly View[] {
   if (features.length < 2) return [];
   const capacity = features.reduce((sum, feature) => sum + (feature.kind.type === 'sides' ? feature.kind.capacity : 0), 0);
@@ -156,7 +156,7 @@ function combinedView(features: readonly Feature[], suffix: string, kind: Featur
     kind,
     attribute: null,
     extraCost: DERIVED_VIEW_COST,
-    values: gridFrom((position) => total((feature) => valueAt(feature.values, position))),
+    values: matrixFrom((position) => total((feature) => valueAt(feature.values, position))),
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name)),
   };
 }

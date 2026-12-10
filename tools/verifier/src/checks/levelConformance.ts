@@ -19,8 +19,8 @@ import { fillsEmptyPlaces } from '../rules/sets.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
 
-/** Inverting places without visible places starts at level III (section "Grundregeln"). */
-const INVERSION_WITHOUT_RASTER_FROM_LEVEL: Level = 3;
+/** Inverting places without visible places starts at level III (section "Basic rules"). */
+const INVERSION_WITHOUT_GRID_FROM_LEVEL: Level = 3;
 const ALL_LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 function layerCount(context: CheckContext): readonly Finding[] {
@@ -92,7 +92,7 @@ function fillsEmpty(feature: Feature, level: Level): string | null {
   const op = rule.params['op'];
   if (rule.family === 'setOperation' && typeof op === 'string' && fillsEmptyPlaces(op)) return op;
   if (rule.params['post'] === 'complement') return 'complement';
-  if (rule.family === 'inversion' && level < INVERSION_WITHOUT_RASTER_FROM_LEVEL) return 'inversion';
+  if (rule.family === 'inversion' && level < INVERSION_WITHOUT_GRID_FROM_LEVEL) return 'inversion';
   return null;
 }
 
@@ -100,7 +100,7 @@ function visiblePlaces(context: CheckContext): readonly Finding[] {
   return context.layers.flatMap((layer) => {
     if (layer.kind.type !== 'placeset' || layoutOf(layer.kind.layout).placesVisible) return [];
     const operation = fillsEmpty(layer, context.puzzle.level);
-    return operation === null ? [] : [finding('levelConformance', 'error', layer.name, `${operation} needs visible places (a raster anchor)`)];
+    return operation === null ? [] : [finding('levelConformance', 'error', layer.name, `${operation} needs visible places (a grid anchor)`)];
   });
 }
 

@@ -6,7 +6,7 @@ type Point = [x: number, y: number];
 /** One piece of the outline between two corners; t runs from 0 to 1. */
 type Segment = (t: number) => Point;
 
-/** Number of corners, as on the skill's corner scale: 0 circle, 1 drop, 2 lens, 3–8 polygon. */
+/** Number of corners, as on the skill's corner scale: 0 circle, 1 teardrop, 2 lens, 3–8 polygon. */
 type ShapeType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 type DashedStyle = 'longDash' | 'shortDash' | 'dashDot' | 'dotted';
@@ -17,7 +17,7 @@ type LineStyle = 'solid' | DashedStyle | WavyStyle;
 const STROKE_WIDTH = { thin: 1, medium: 2.5, thick: 4.5 } as const;
 type StrokeWidth = (typeof STROKE_WIDTH)[keyof typeof STROKE_WIDTH];
 
-interface ShapeOptions {
+interface Shape {
   type: ShapeType;
   center: Point;
   radius: number;
@@ -76,9 +76,9 @@ const WAVE_AMPLITUDE = 2;
 /** Points per segment, used to measure lengths along the outline. */
 const SAMPLES_PER_SEGMENT = 200;
 
-/** Proportions of drop and lens, relative to the radius. */
-const DROP_BODY_OFFSET = 0.25;
-const DROP_BODY_RADIUS = 0.7;
+/** Proportions of teardrop and lens, relative to the radius. */
+const TEARDROP_BODY_OFFSET = 0.25;
+const TEARDROP_BODY_RADIUS = 0.7;
 const LENS_HALF_HEIGHT = 0.5;
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -102,10 +102,10 @@ function circleSegments(radius: number): Segment[] {
 }
 
 /** Tip at the top, an arc below; the sides meet the arc tangentially. */
-function dropSegments(radius: number): Segment[] {
+function teardropSegments(radius: number): Segment[] {
   const tip: Point = [0, -radius];
-  const bodyCenter: Point = [0, radius * DROP_BODY_OFFSET];
-  const bodyRadius = radius * DROP_BODY_RADIUS;
+  const bodyCenter: Point = [0, radius * TEARDROP_BODY_OFFSET];
+  const bodyRadius = radius * TEARDROP_BODY_RADIUS;
   const tipToCenter = bodyCenter[1] - tip[1];
   const tangentAngle = Math.acos(bodyRadius / tipToCenter);
   const arcStart = TOP + tangentAngle;
@@ -145,7 +145,7 @@ function polygonSegments(corners: number, radius: number): Segment[] {
 function segmentsFor(type: ShapeType, radius: number): Segment[] {
   switch (type) {
     case 0: return circleSegments(radius);
-    case 1: return dropSegments(radius);
+    case 1: return teardropSegments(radius);
     case 2: return lensSegments(radius);
     default: return polygonSegments(type, radius);
   }
@@ -276,14 +276,14 @@ function dashArray(style: DashedStyle, strokeWidth: StrokeWidth, contourLength: 
  * Draws the shape as an SVG path into `parent` and returns the path. `center` is the middle of the
  * shape's extent. A copy of the path can serve as a clipPath for sector fills.
  */
-function drawShape(parent: SVGElement, options: ShapeOptions): SVGPathElement {
+function drawShape(parent: SVGElement, shape: Shape): SVGPathElement {
   const {
     type, center, radius,
     lineStyle = 'solid',
     strokeWidth = STROKE_WIDTH.thin,
     fill = WHITE,
     rotation = 0,
-  } = options;
+  } = shape;
   const { points, length } = outline(type, radius, lineStyle);
 
   const attributes: Record<string, string> = {
@@ -309,11 +309,11 @@ function drawShape(parent: SVGElement, options: ShapeOptions): SVGPathElement {
 }
 
 /**
- * Center of the circumscribed circle, for the same options as drawShape. Sector fills start here,
+ * Center of the circumscribed circle of the same shape that drawShape draws. Sector fills start here,
  * and the inside of a nested shape sits here: for a triangle it lies a quarter radius below `center`.
  */
-function circumcenter(options: ShapeOptions): Point {
-  const { type, center, radius, rotation = 0 } = options;
+function circumcenter(shape: Shape): Point {
+  const { type, center, radius, rotation = 0 } = shape;
   const [shiftX, shiftY] = centeringShift(segmentsFor(type, radius).map(sample));
   const angle = (rotation * Math.PI) / 180;
   return [

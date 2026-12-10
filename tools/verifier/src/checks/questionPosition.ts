@@ -1,7 +1,7 @@
 /** #8 The "?" sits on a field the level uses, and on a field every operation can compute. */
 
-import { fieldClass, positionInLine } from '../grid.ts';
-import { fieldClassesAt, INVERSE_TASKS_FROM_LEVEL, toRoman } from '../levels.ts';
+import { fieldClass, positionInLine } from '../matrix.ts';
+import { fieldClassesAt, INVERSE_PROBLEMS_FROM_LEVEL, toRoman } from '../levels.ts';
 import type { Feature } from '../model.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
@@ -20,10 +20,10 @@ function operationProblem(context: CheckContext, layer: Feature): readonly Findi
   if (rule === undefined || rule.form !== 'line' || rule.operation === 'none') return [];
   if (positionInLine(rule.scope, context.puzzle.question) === LAST_FIELD) return [];
   if (rule.operation === 'forwardOnly') {
-    return [finding('questionPosition', 'error', layer.name, `${rule.key} cannot be computed backwards, so the "?" must be on field 3`)];
+    return [finding('questionPosition', 'error', layer.name, `${rule.key} cannot be computed backward, so the "?" must be on field 3`)];
   }
-  if (context.puzzle.level < INVERSE_TASKS_FROM_LEVEL) {
-    return [finding('questionPosition', 'error', layer.name, `inverse tasks start at level ${toRoman(INVERSE_TASKS_FROM_LEVEL)}`)];
+  if (context.puzzle.level < INVERSE_PROBLEMS_FROM_LEVEL) {
+    return [finding('questionPosition', 'error', layer.name, `inverse problems start at level ${toRoman(INVERSE_PROBLEMS_FROM_LEVEL)}`)];
   }
   return [];
 }

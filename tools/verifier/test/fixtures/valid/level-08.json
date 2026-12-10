@@ -4,14 +4,14 @@
   "features": [
     { "name": "dots", "kind": {"type": "placeset", "layout": "grid2x2"}, "role": "layer", "rule": "setOperation(op=xnor)/row",
       "values": [[[3], [2], [0, 1]], [[0], [0], [0, 1, 2, 3]], [[1, 2], [0], [3]]] },
-    { "name": "fill", "kind": {"type": "nominal", "values": ["black", "white", "grey"]}, "role": "layer", "rule": "latin/row",
-      "values": [["black", "white", "grey"], ["white", "grey", "black"], ["grey", "black", "white"]] }
+    { "name": "fill", "kind": {"type": "nominal", "values": ["black", "white", "gray"]}, "role": "layer", "rule": "latin/row",
+      "values": [["black", "white", "gray"], ["white", "gray", "black"], ["gray", "black", "white"]] }
   ],
   "hidden": [{"row": 1, "column": 0}],
   "question": { "row": 2, "column": 2 },
   "options": [
     { "dots": [1], "fill": "white" }, { "dots": [2], "fill": "white" }, { "dots": [0], "fill": "white" }, { "dots": [3], "fill": "white" },
-    { "dots": [1], "fill": "grey" }, { "dots": [2], "fill": "grey" }, { "dots": [0], "fill": "grey" }, { "dots": [3], "fill": "grey" }
+    { "dots": [1], "fill": "gray" }, { "dots": [2], "fill": "gray" }, { "dots": [0], "fill": "gray" }, { "dots": [3], "fill": "gray" }
   ],
   "answer": 3
 }

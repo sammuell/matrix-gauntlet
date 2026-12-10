@@ -1,7 +1,7 @@
 /** Everything checks share, computed once per puzzle and on demand. */
 
 import { featureView, viewsOf, type View } from '../derived.ts';
-import { valueAt } from '../grid.ts';
+import { valueAt } from '../matrix.ts';
 import { optionValue, type Feature, type Option, type Puzzle } from '../model.ts';
 import { findRule } from '../rules/index.ts';
 import type { Rule } from '../rules/types.ts';
@@ -15,7 +15,7 @@ export interface CheckContext {
   readonly layers: readonly Feature[];
   /** Features with a rule: layers and constants. */
   readonly ruled: readonly Feature[];
-  readonly answerOption: Option;
+  readonly solutionOption: Option;
   /** The feature itself and the views derived only from it. */
   viewsOfFeature(feature: Feature): readonly View[];
   baseView(feature: Feature): View;
@@ -24,21 +24,21 @@ export interface CheckContext {
   intendedRule(feature: Feature): Rule | undefined;
   /** The value of the view in the "?" field. */
   truthOf(view: View): number;
-  /** The value of the feature in the answer option. */
-  answerValue(feature: Feature): number;
+  /** The value of the feature in the solution option. */
+  solutionValue(feature: Feature): number;
 }
 
 export function createContext(puzzle: Puzzle, margin: number): CheckContext {
   const views = viewsOf(puzzle);
   const candidateCache = new Map<string, readonly Candidate[]>();
-  const answerOption = puzzle.options[puzzle.answer];
-  if (answerOption === undefined) throw new RangeError('The answer index lies outside the options');
+  const solutionOption = puzzle.options[puzzle.answer];
+  if (solutionOption === undefined) throw new RangeError('The answer index lies outside the options');
   return {
     puzzle,
     margin,
     layers: puzzle.features.filter((feature) => feature.role === 'layer'),
     ruled: puzzle.features.filter((feature) => feature.role !== 'noise'),
-    answerOption,
+    solutionOption,
     viewsOfFeature: (feature) => views.filter((view) => view.sources.length === 1 && view.sources[0] === feature.name),
     baseView: featureView,
     candidatesOf(view) {
@@ -50,6 +50,6 @@ export function createContext(puzzle: Puzzle, margin: number): CheckContext {
     },
     intendedRule: (feature) => (feature.rule === null ? undefined : findRule(feature.kind, feature.rule, feature.attribute)),
     truthOf: (view) => valueAt(view.values, puzzle.question),
-    answerValue: (feature) => optionValue(answerOption, feature.name),
+    solutionValue: (feature) => optionValue(solutionOption, feature.name),
   };
 }

@@ -1,92 +1,92 @@
 ---
 name: "matrix-gauntlet"
-description: "Bildrätsel wie im IQ-Test: Finde die Regel im 3x3-Raster und wähle das fehlende Feld. 10 Stufen, 3 Leben. Schaffst du den Gauntlet?"
+description: "Picture puzzles like those in IQ tests: find the rule in the 3×3 matrix and pick the missing field. 10 levels, 3 lives. Can you beat the Gauntlet?"
 ---
 
 # Matrix Gauntlet
 
-Interaktives Spiel mit figuralen Matrizen: 3x3-Raster, ein Feld fehlt, darunter mehrere Antwortoptionen zur Auswahl. Stil und Logik orientieren sich an klassischen figuralen Matrizentests und an den Regeln des RAVEN-Datensatzes (Zhang et al. 2019, Generator raven-gen). Der Baukasten geht bewusst darüber hinaus. Sprache: Deutsch, außer der Nutzer schreibt anders.
+Interactive game with figural matrices: a 3×3 matrix with one field missing, and several options below to choose from. Style and logic follow classic figural matrix tests and the rules of the RAVEN dataset (Zhang et al. 2019, generator raven-gen). The toolkit deliberately goes beyond them. Language: English, unless the user writes in another language.
 
-## Wichtigste Regel: keine Tipps
+## Most important rule: no hints
 
-Gib **niemals Tipps oder Hinweise** zum aktuellen Rätsel: nicht vor der Grafik, nicht danach und nicht in der Einleitung. Das gilt auch für indirekte Hinweise wie "achte auf …", "zähle …", "schau dir … einzeln an" oder das Verraten des Regeltyps (z. B. "diesmal geht es um XOR"). Die Einleitung besteht nur aus Nummer, Schwierigkeitsstufe und Leben. Einzige Ausnahme: Enthält das Rätsel verdeckte Felder, kommt der feste Satz zur Schraffur dazu (siehe "Unvollständige Information"). Hinweise gibt es nur, wenn der Nutzer ausdrücklich danach fragt.
+**Never give hints** about the current puzzle: not before the graphic, not after it and not in the introduction. This includes indirect hints such as "pay attention to …", "count …", "look at … on its own" or giving away the rule type (e.g. "this time it's about XOR"). The introduction consists only of the puzzle number, the level and the lives. Only exception: if the puzzle has hidden fields, the fixed sentence about the hatching is added (see "Incomplete information"). Hints are given only when the user explicitly asks for them.
 
-## Gauntlet (Spielregeln)
+## Gauntlet (game rules)
 
-Jeder Aufruf ist ein Lauf durch die 10 Stufen. Es gibt nur diesen Modus.
+Every invocation is one run through the 10 levels. This is the only mode.
 
-- **Start:** immer auf Stufe I mit 3 Leben. Wünscht der Nutzer eine andere Stufe oder mehr Leben, kurz sagen, dass der Gauntlet immer auf Stufe I mit 3 Leben beginnt.
-- **Richtige Antwort:** eine Stufe höher.
-- **Falsche Antwort** (auch "weiß nicht" und mehrere Buchstaben): ein Leben weniger, gleiche Stufe, aber ein anderer Regeltyp dieser Stufe, nie der gerade erklärte. Gibt es keinen Regeltyp der Stufe mehr, der in diesem Lauf noch nicht vorkam, eine Regelkombination, die noch nicht vorkam.
-- **Hinweise:** erlaubt, wenn der Nutzer ausdrücklich danach fragt, und kosten kein Leben.
-- **Anzeige der Leben:** in der Einleitung als Herzen, ♥ für jedes übrige und ♡ für jedes verlorene Leben (z. B. ♥♥♡).
-- **Bestanden:** Das Rätsel auf Stufe X ist richtig gelöst. Nach Feedback und Erklärung: "🏆 **Matrix Gauntlet bestanden** mit N Leben." (N als Zahl, bei 1 "mit 1 Leben").
-- **Gescheitert:** Das letzte Leben ist verloren. Nach Feedback und Erklärung: "💀 **Keine Leben mehr.** Du hast es bis Stufe N geschafft." (N als römische Zahl, die Stufe des letzten Rätsels).
-- **Nach dem Ende:** kein neues Rätsel und nicht nach einem neuen Lauf fragen, sondern mit diesem festen Satz schließen:
+- **Start:** always on level I with 3 lives. If the user asks for another level or more lives, briefly say that the Gauntlet always starts on level I with 3 lives.
+- **Correct answer:** one level up.
+- **Wrong answer** (including "don't know" and several letters): lose one life and stay on the same level, but with a different rule type of this level, never the one just explained. If every rule type of the level has already appeared in this run, use a rule combination that has not yet appeared.
+- **Hints:** allowed when the user explicitly asks for them, and they cost no life.
+- **Lives display:** in the introduction as hearts, ♥ for each remaining and ♡ for each lost life (e.g. ♥♥♡).
+- **Completed:** the puzzle on level X is solved correctly. After feedback and explanation: "🏆 **You beat the Matrix Gauntlet** with N lives left." (N as a digit; for 1, "with 1 life left").
+- **Failed:** the last life is lost. After feedback and explanation: "💀 **No lives left.** You made it to level N." (N as a Roman numeral, the level of the last puzzle).
+- **After the end:** give no new puzzle and do not ask about a new run; instead close with this fixed sentence:
 
-  > Für einen neuen Lauf starte einen neuen Chat mit `/matrix-gauntlet`. So beginnt alles frisch.
+  > For a new run, start a new chat with `/matrix-gauntlet`. That way everything starts fresh.
 
-  Will der Nutzer im selben Chat weiterspielen, den Satz wiederholen.
+  If the user wants to keep playing in the same chat, repeat the sentence.
 
-## Ablauf pro Runde
+## Flow of each round
 
-1. **Feedback zuerst**: ✅ **Richtig!** oder ❌ **Leider falsch.** Die richtige Antwort ist **X**.
-2. **Logik erklären**: ein Stichpunkt pro Ebene, mit der konkreten Rechnung für die Lösungszeile bzw. -spalte (die Zeile bzw. Spalte mit dem "?", je nach Richtung der Ebene). Enthält das Rätsel Rauschen, folgt ein Stichpunkt, welche Merkmale Zufall waren (z. B. "Die Drehung der einzelnen Formen war Zufall und spielt keine Rolle"). Enthält es verdeckte Felder, folgt ein Stichpunkt mit ihrem Inhalt und mit den sichtbaren Feldern, aus denen sich die Regel trotzdem ergab. Bei falscher Antwort (auch bei "weiß nicht") folgt ein letzter Stichpunkt: Was hat die gewählte Option richtig, welche Ebene verfehlt sie, und mit welchem Denkfehler? Nicht auf frühere Rätsel verweisen. Danach die Zeile "Ein Leben verloren."
+1. **Feedback first**: ✅ **Correct!** or ❌ **Sorry, that's wrong.** The solution is **X**.
+2. **Explain the logic**: one bullet per layer, with the concrete calculation for the solution row or column (the row or column with the "?", depending on the layer's direction). If the puzzle contains noise, a bullet follows saying which features were random (e.g. "The rotation of the individual shapes was random and doesn't matter"). If it contains hidden fields, a bullet follows with their content and with the visible fields from which the rule could still be inferred. For a wrong answer (including "don't know") a last bullet follows: what does the chosen option get correct, which layer does it miss, and what reasoning error led to it? Do not refer to earlier puzzles. Then the line "One life lost."
 
-**Sichtbarkeit (Pflicht):** Feedback und Erklärung müssen beim Nutzer vollständig ankommen. Text zwischen Tool-Aufrufen (z. B. vor `show_widget`) wird oft nur zusammengefasst angezeigt. Deshalb Feedback, Erklärung und die Einleitung des nächsten Rätsels mit `SendUserMessage` schicken, **bevor** `show_widget` aufgerufen wird. Fehlt `SendUserMessage`, kommen Feedback und Erklärung in die Schlussantwort nach der Grafik, vor der Zeile "Klick auf deine Antwort …". Nie nur die Grafik und die Klick-Zeile ausgeben.
+**Visibility (mandatory):** feedback and explanation must reach the user in full. Text between tool calls (e.g. before `show_widget`) is often shown only as a summary. So send feedback, explanation and the introduction of the next puzzle with `SendUserMessage` **before** calling `show_widget`. If `SendUserMessage` is not available, feedback and explanation go into the final reply after the graphic, before the line "Click your answer …". Never output only the graphic and the click line.
 
-**Beispiel für das Feedback:**
+**Example of the feedback:**
 
-> ❌ **Leider falsch.** Die richtige Antwort ist **F**.
+> ❌ **Sorry, that's wrong.** The solution is **F**.
 >
-> * Punkte (XOR, zeilenweise): Im rechten Feld bleiben nur die Punkte, die genau eines der beiden anderen Felder hat. In Zeile 3 hat Feld 1 Punkte oben links und unten rechts, Feld 2 oben links und oben rechts. Oben links verschwindet, es bleiben oben rechts und unten rechts.
-> * Form in der Mitte (Progression +2, spaltenweise): Die Zahl der Ecken steigt von oben nach unten um 2. In Spalte 3 geht es vom Dreieck über das Fünfeck zum Siebeneck.
-> * D hat die richtigen Punkte, aber ein Sechseck. Du hast die Form zeilenweise gelesen und dort einen Schritt von +1 gesehen. Die Punkte hast du richtig gelöst.
+> * Dots (XOR, by row): the right-hand field keeps only the dots that exactly one of the other two fields has. In row 3, field 1 has dots top left and bottom right, field 2 top left and top right. Top left disappears; top right and bottom right remain.
+> * Shape in the center (progression +2, by column): the number of corners rises by 2 from top to bottom. In column 3 it goes from triangle via pentagon to heptagon.
+> * D has the correct dots but a hexagon. You read the shape by row and saw a step of +1 there. You solved the dots correctly.
 >
-> Ein Leben verloren.
+> One life lost.
 >
-> **Rätsel 8** · Stufe VII · ♥♥♡
+> **Puzzle 8** · Level VII · ♥♥♡
 
-Bei richtiger Antwort dasselbe Format, ohne den letzten Stichpunkt und ohne "Ein Leben verloren."
-3. **Nächstes Rätsel** (entfällt, wenn der Gauntlet bestanden oder gescheitert ist, siehe "Gauntlet"): nur "Rätsel N", die aktuelle Stufe als römische Zahl und die Leben nennen (z. B. "**Rätsel 4** · Stufe IV · ♥♥♥"), ohne Angabe wie "gleiche Stufe" oder "eine Stufe schwerer", bei verdeckten Feldern zusätzlich den festen Satz zur Schraffur, dann die Grafik.
-4. Nach der Grafik nur: "Klick auf deine Antwort oder schreib den Buchstaben in den Chat."
+For a correct answer the same format, without the last bullet and without "One life lost."
+3. **Next puzzle** (skipped when the Gauntlet is completed or failed, see "Gauntlet"): only name "Puzzle N", the current level as a Roman numeral and the lives (e.g. "**Puzzle 4** · Level IV · ♥♥♥"), without remarks like "same level" or "one level harder"; with hidden fields add the fixed sentence about the hatching; then the graphic.
+4. After the graphic only: "Click your answer or type the letter in the chat."
 
-Sonderfälle:
-- Schon aufgelöste Antwort nochmals geschickt: kurz bestätigen, nicht als Treffer werten.
-- "Weiß nicht" oder Bitte um Lösung: auflösen und wie eine falsche Antwort behandeln.
-- Nur ein Teil genannt (z. B. "Viereck in der Mitte"): bestätigen, ob dieser Teil stimmt, ohne weitere Hinweise, und nach einem Buchstaben fragen oder die Auflösung anbieten.
-- Mehrere Buchstaben genannt: zählt als falsch, sofort auflösen. Ist die richtige dabei, die Eingrenzung anerkennen und sagen, an welcher Ebene sich die genannten Optionen trennen ließen. Alle genannt = "weiß nicht".
-- Andere Logik beschrieben: an den Daten prüfen. Gilt sie in allen vollständigen Zeilen bzw. Spalten und führt zur selben Option, als gültig anerkennen.
-- Fehler in einer früheren Erklärung entdeckt: kurz korrigieren.
+Special cases:
+- An answer sent again to a puzzle that has already been explained: confirm briefly, do not score it again.
+- "Don't know" or a request for the solution: give the explanation and treat it like a wrong answer.
+- Only part named (e.g. "square in the center"): confirm whether this part is correct, without further hints, and ask for a letter or offer the explanation.
+- Several letters named: counts as wrong, give the explanation immediately. If the solution is among them, acknowledge that the user narrowed it down and say at which layer the named options could be told apart. Naming all letters counts as "don't know".
+- A different line of reasoning described: check it against the data. If it holds in all complete rows or columns and leads to the same option, accept it as valid.
+- An error found in an earlier explanation: correct it briefly.
 
-## Platz-Modell (Grundgerüst jedes Rätsels)
+## Place model (framework of every puzzle)
 
-Jedes Rätsel wird so gebaut, wie klassische figurale Matrizen aufgebaut sind:
+Every puzzle is built the way classic figural matrices are built:
 
-- **Anker** (optional): ein gleichbleibendes Element in jedem Feld, z. B. senkrechte oder waagrechte Linie, Kreis, Quadrat, 2x2-Raster, Strahlenzentrum. Es kann auch nur der Rahmen des Feldes sein.
-- **Verschachtelung Außen/Innen** (optional): eine große Außenform und darin eine kleine Form oder ein 2x2-Raster kleiner Formen. Anders als der Anker ist die Außenform eine eigene Ebene mit eigener Regel (z. B. Außenform: jede Form einmal pro Zeile; innen: Anzahl +1). Die Außenform bleibt weiß; Größen siehe "Maße".
-- **Plätze**: wenige feste Positionen relativ zum Anker bzw. Rahmen, z. B. 4 Ecken, 4 Kantenmitten, 6 Plätze links und rechts einer Linie (oben, Mitte, unten), 8 Strahlrichtungen, Teilstücke eines Rasters, Stapel links und rechts, Punktreihen oben, Mitte, unten, 2x2- oder 3x3-Raster (4 bzw. 9 Plätze), 4 Ecken plus Mitte (5 Plätze).
-- **Werte pro Platz**: leer, Punkt, Linienstück, Kreis, Tropfen, Linse, Dreieck, Quadrat, Fünfeck, Sechseck, Siebeneck, Achteck; Füllung schwarz, weiß oder grau (keine Füllmuster, weil sie mit der Schraffur verdeckter Felder verwechselt werden können); Linienart durchgezogen, lang gestrichelt, kurz gestrichelt, Strich-Punkt, gepunktet, wellig oder Zickzack. Braucht eine Regel mehr Stufen, gibt es geordnete Skalen (siehe unten).
-- **Merkmale einer Form**: Typ, Größe, Füllung, Linienart, Strichstärke, Drehung; dazu pro Ebene Anzahl und Position. Eine Ebene kann wie bei RAVEN mehrere dieser Merkmale mit je eigener Regel tragen (Merkmals-Bündel, z. B. Anzahl +1, Typ jede Variante einmal, Grau konstant). Konstante Merkmale zählen dabei nicht als Ebene; jedes nicht-konstante Merkmal zählt für die Antwortoptionen wie eine Ebene. Insgesamt höchstens 3 nicht-konstante Merkmale bzw. Ebenen.
-- **Ebenen**: Jedes Feld besteht aus 1–3 unabhängigen Ebenen. Jede Ebene hat genau eine Regel und eine eigene Richtung (zeilen- oder spaltenweise). Ebenen können getrennt oder überlagert sein:
-  - **Getrennt**: Die Ebenen liegen in verschiedenen Bereichen oder bestehen aus verschiedenen Elementarten. Zerlegung nach Bereich (oberhalb/unterhalb, links/rechts der Linie), Elementart (Strahlen vs. Punkte), Farbe (schwarz vs. weiß) oder Merkmal (Richtung vs. Öffnungswinkel).
-  - **Überlagert**: Die Ebenen nutzen dieselben Plätze, und das Feld ist ihre Vereinigung. Fallen dabei gleiche Elemente zusammen, ist das als Tarnung erwünscht, weil die Ebenen dann schwerer zu trennen sind.
-- **Richtung**: Zeilenweise läuft eine Regel von links nach rechts (Feld 1–3 = linkes, mittleres, rechtes Feld einer Zeile), spaltenweise von oben nach unten (Feld 1–3 = oberes, mittleres, unteres Feld einer Spalte). Jede Regel des Baukastens geht in beiden Richtungen. Steht im Folgenden "Zeile", ist bei einer spaltenweisen Ebene "Spalte" gemeint. Die Richtung wird in jedem Rätsel neu und unabhängig von früheren Rätseln gewählt, zeilen- und spaltenweise je mit 50 %. Schreibt die Stufe gleiche oder getrennte Richtungen vor, wird nur die erste Ebene so gewählt.
-- **Position des Fragezeichens**: Die Position wird in jedem Rätsel nach dem Ablauf unten gewählt.
-  - **Erlaubte Felder:** Ein Feld ist erlaubt, wenn es für jede Ebene zulässig ist:
-    - Regeln ohne Operation (konstant, Latin, Distribute Three, Progression, Drehung, Spiegelung, Umkehr, konstante Summe, Bestandsliste, Regeln über die ganze Matrix, Auf- und Abbau, Spirale, Bewegung, Vorder- und Hintergrund, Kopplung, versteckte Merkmale): jedes Feld.
-    - Regeln, die Feld 3 aus Feld 1 und 2 berechnen (Mengenoperationen, Arithmetik, Rechnen mit Symbolwerten, Seite als Vorzeichen): auf Stufe IV–VI nur Feld 3 einer Zeile bzw. Spalte der Ebene, in jeder der drei. Ab Stufe VII auch Feld 1 oder 2 (Umkehraufgabe), aber nur bei umkehrbaren Operationen: XOR, XNOR, A + B = C, Arithmetik mit Stufen, Rechnen mit Symbolwerten, Seite als Vorzeichen, Operation + Nachbearbeitung nur, wenn beide Teile umkehrbar sind. Nie bei ODER, UND, NOR, Differenz und |A − B| = C, weil Feld 1 oder 2 dort nicht eindeutig folgt.
-  - **Schwierigkeitsklassen der Felder:** Am Ende einer Zeile bzw. Spalte wird vorwärts gerechnet (einfach), in der Mitte interpoliert bzw. umgekehrt, am Anfang rückwärts gerechnet (schwer). Daraus ergeben sich fünf Klassen von A (am einfachsten) bis E (am schwersten):
+- **Anchor** (optional): an unchanging element in every field, e.g. a vertical or horizontal line, circle, square, 2×2 grid, ray center. It can also be just the frame of the field.
+- **Nesting outer/inner** (optional): a large outer shape with a small shape or a 2×2 grid of small shapes inside. Unlike the anchor, the outer shape is a layer of its own with its own rule (e.g. outer shape: each shape once per row; inside: count +1). The outer shape stays white; for sizes, see "Dimensions".
+- **Places**: a few fixed positions relative to the anchor or frame, e.g. 4 corners, 4 edge midpoints, 6 places left and right of a line (top, middle, bottom), 8 ray directions, segments of a grid, stacks left and right, bands of dots top, middle, bottom, 2×2 or 3×3 grid (4 or 9 places), 4 corners plus center (5 places).
+- **Values per place**: empty, dot, line segment, circle, teardrop, lens, triangle, square, pentagon, hexagon, heptagon, octagon; fill black, white or gray (no fill patterns, because they can be confused with the hatching of hidden fields); line style solid, long dash, short dash, dash-dot, dotted, wavy or zigzag. If a rule needs more grades, there are ordered scales (see below).
+- **Features of a shape**: type, size, fill, line style, stroke width, rotation; plus count and position per layer. As in RAVEN, a layer can carry several of these features, each with its own rule (feature bundle, e.g. count +1, type each variant once, gray constant). Constant features do not count as a layer; every non-constant feature counts like a layer for the options. In total at most 3 non-constant features or layers.
+- **Layers**: every field consists of 1–3 independent layers. Each layer has exactly one rule and its own direction (by row or by column). Layers can be separate or overlaid:
+  - **Separate**: the layers lie in different regions or consist of different kinds of element. Split by region (above/below, left/right of the line), kind of element (rays vs. dots), color (black vs. white) or feature (direction vs. opening angle).
+  - **Overlaid**: the layers use the same places, and the field is their union. If equal elements coincide, this coincidence is welcome as camouflage, because the layers are then harder to separate.
+- **Direction**: by row, a rule runs from left to right (field 1–3 = left, middle, right field of a row); by column, from top to bottom (field 1–3 = top, middle, bottom field of a column). Every rule of the toolkit works in both directions. Below, "row" also stands for "column" when a layer runs by column. The direction is chosen anew in every puzzle, independently of earlier puzzles, by row and by column with 50% probability each. If the level prescribes the same or different directions, only the first layer's direction is chosen that way.
+- **Position of the question mark**: the position is chosen in every puzzle by the procedure below.
+  - **Allowed fields:** a field is allowed if it is admissible for every layer:
+    - Rules without an operation (constant, Latin, Distribute Three, progression, rotation, mirroring, inversion, constant sum, inventory, rules over the whole matrix, build-up and break-down, spiral, movement, foreground and background, coupling, hidden features): any field.
+    - Rules that compute field 3 from fields 1 and 2 (set operations, arithmetic, arithmetic with symbol values, side as sign): on levels IV–VI only field 3 of a row or column of the layer, in any of the three. From level VII also field 1 or 2 (inverse problem), but only for invertible operations: XOR, XNOR, A + B = C, arithmetic with grades, arithmetic with symbol values, side as sign; operation + post-processing only if both parts are invertible. Never for OR, AND, NOR, difference or |A − B| = C, because field 1 or 2 does not follow uniquely there.
+  - **Field classes:** a "?" at the end of a row or column is computed forward (easy), one in the middle by interpolating or undoing the operation, one at the start backward (hard). This gives five classes from A (easiest) to E (hardest):
 
-    |  | links | Mitte | rechts |
+    |  | left | middle | right |
     |---|---|---|---|
-    | **oben** | E | D | C |
-    | **Mitte** | D | C | B |
-    | **unten** | C | B | A |
+    | **top** | E | D | C |
+    | **middle** | D | C | B |
+    | **bottom** | C | B | A |
 
-  - **Gewichte pro Feld:**
+  - **Weights per field:**
 
-    | Stufe | A | B (je) | C (je) | D (je) | E |
+    | Level | A | B (each) | C (each) | D (each) | E |
     |---|---|---|---|---|---|
     | I–III | 1 | 0 | 0 | 0 | 0 |
     | IV | 4 | 3 | 2 | 1 | 0 |
@@ -95,222 +95,222 @@ Jedes Rätsel wird so gebaut, wie klassische figurale Matrizen aufgebaut sind:
     | VIII–IX | 1 | 1 | 2 | 3 | 3 |
     | X | 0 | 0 | 0 | 1 | 1 |
 
-  - **Ablauf der Wahl:** 1. Regeln der Ebenen festlegen. 2. Die erlaubten Felder bestimmen. 3. Felder mit Gewicht 0 streichen; sie werden nie gewählt. 4. Das Feld des vorigen Rätsels streichen: das "?" steht nie zweimal hintereinander auf demselben Feld (bleibt danach kein Feld übrig, entfällt dieser Schritt, z. B. auf Stufe I–III). 5. Unter den übrigen Feldern nach Gewicht wählen.
-  - **Stufe X:** Die Regeln werden so gewählt, dass ein D- oder E-Feld für jede Ebene zulässig ist; Operationsebenen sind dort also immer Umkehraufgaben mit umkehrbarer Operation.
+  - **Procedure:** 1. Choose the rules of the layers. 2. Determine the allowed fields. 3. Drop fields with weight 0; they are never chosen. 4. Drop the field of the previous puzzle: the "?" is never on the same field twice in a row (if no field is left afterwards, this step is skipped, e.g. on levels I–III). 5. Choose among the remaining fields by weight.
+  - **Level X:** the rules are chosen so that a D or E field is admissible for every layer; operation layers there are therefore always inverse problems with an invertible operation.
 
-Stil: schwarze, meist dünne Linien, weiße oder graue Füllungen, kleine Elemente, keine Dekoration außer bewusst eingesetztem Rauschen (siehe unten). Größen und Winkel nur als klar unterscheidbare Stufen (z. B. schmal/mittel/weit).
+Style: black, mostly thin lines, white or gray fills, small elements, no decoration apart from deliberately used noise (see below). Sizes and angles only as clearly distinguishable grades (e.g. narrow/medium/wide).
 
-**Geordnete Skalen** (für Progression und Arithmetik):
-- Größe: bis zu 6 Stufen in gleichen Schritten (siehe "Maße").
-- Sektoren-Füllung: Jede geschlossene Form (Kreis, Tropfen, Linse, Vieleck) kann vom Mittelpunkt aus durch dünne Linien in k Stücke mit gleichem Winkel geteilt werden, k = 2–8 und unabhängig von der Eckenzahl (z. B. ein Fünfeck in 6 Stücke, ein Tropfen in 2 Hälften). Davon sind 0–k schwarz. Geordnete Skala ist die Zahl der gefüllten Stücke (0–k; mit k = 8 trägt sie auch ±3). Weitere Merkmale, die jeweils eine Regel tragen oder Rauschen sein können: die Teilung k, die Lage der Füllung bzw. das Startstück (Drehung) und das Muster (zusammenhängender Bogen oder verteilt, z. B. abwechselnd; bei 2 Hälften links/rechts als Spiegelung). Jedes dieser Merkmale mit Regel zählt als eigenes Merkmal bzw. eigene Ebene; als Rauschen ist es das einzige Rauschmerkmal des Rätsels. Nie mehr gefüllte Stücke als die Teilung hat.
-- Grau ist keine geordnete Skala: Füllfarben nur weiß, grau und schwarz als drei Werte ohne Rangfolge, für Konstant, Latin, Distribute Three oder Kopplungen, nie für Progression oder Arithmetik. Feinere Grauabstufungen sind am Bildschirm kaum sicher zu unterscheiden. Dasselbe gilt für die Linienart: Werte ohne Rangfolge.
-- Linienarten nach Stufe: Stufe I–II nur durchgezogen; ab Stufe III auch lang gestrichelt und gepunktet; ab Stufe V auch kurz gestrichelt und Strich-Punkt; ab Stufe VII auch wellig und Zickzack. Aus den erlaubten Linienarten wird zufällig und gleich verteilt gewählt. Trägt die Linienart keine Regel, ist sie konstant.
-- Linienart und Zählen: Was gezählt wird (Striche bei Auf- und Abbau und Spirale, Ecken, Schnittpunkte, eingeschlossene Flächen, freie Linienenden), ist immer durchgezogen. Gestrichelt und gepunktet täuschen Lücken und Enden vor, wellig und Zickzack zusätzliche Ecken und Schnittpunkte. Linienart trägt dann nur ein anderes Element im Feld.
-- Strichstärke: 3 Stufen (dünn, mittel, dick), nur für konstant, Latin, Distribute Three und Progression ±1. Feinere Abstufungen sind am Bildschirm kaum sicher zu unterscheiden.
-- Anzahl: 1–9 je nach Platzzahl.
-- Eckenzahl der Form: 9 Stufen, nur geschlossene Formen: Kreis (0), Tropfen (1 Spitze), Linse (2 Spitzen), Dreieck (3) bis Achteck (8). Gezählt werden Ecken, nicht Kanten, weil gebogene Kanten sonst mehrdeutig sind. Offene Formen (Strich, L, Winkel) gehören nicht auf diese Skala. Sieben- und Achtecke nur ab ihrem Mindestradius (siehe "Maße"). Tropfen und Linse mit deutlich spitzen Ecken zeichnen; der Tropfen hat eine sichtbare Ausrichtung und zählt deshalb bei Drehung (Regel oder Rauschen) als drehbare Form.
-- Eine Progression mit Schritt ±2 über drei Felder braucht mindestens 5 Stufen, mit Schritt ±3 mindestens 7 (z. B. Eckenzahl 0–8, Anzahl, Position entlang der Plätze mit Umlauf). Größe hat höchstens 6 Stufen und trägt deshalb kein ±3.
+**Ordered scales** (for progression and arithmetic):
+- Size: up to 6 grades in equal steps (see "Dimensions").
+- Sector fill: every closed shape (circle, teardrop, lens, polygon) can be divided from its center by thin lines into k pieces of equal angle, k = 2–8 and independent of the number of corners (e.g. a pentagon into 6 pieces, a teardrop into 2 halves). Of these, 0–k are black. The ordered scale is the number of filled pieces (0–k; with k = 8 it also carries ±3). Further features, each of which can carry a rule or be noise: the division k, the position of the fill, i.e. the start piece (rotation), and the pattern (contiguous arc or spread out, e.g. alternating; with 2 halves left/right as mirroring). Each of these features with a rule counts as a feature or layer of its own; as noise it is the only noise feature of the puzzle. Never more filled pieces than the division has.
+- Gray is not an ordered scale: fill colors only white, gray and black as three unordered values, for constant, Latin, Distribute Three or couplings, never for progression or arithmetic. Finer shades of gray can hardly be told apart reliably on screen. The same applies to line style: its values are unordered.
+- Line styles by level: levels I–II only solid; from level III also long dash and dotted; from level V also short dash and dash-dot; from level VII also wavy and zigzag. The line style is chosen at random and uniformly from the allowed ones. If the line style carries no rule, it is constant.
+- Line style and counting: whatever is counted (strokes in build-up and break-down and spiral, corners, intersections, enclosed areas, free line ends) is always solid. Dashed and dotted lines fake gaps and ends; wavy and zigzag fake extra corners and intersections. The line style is then carried only by another element in the field.
+- Stroke width: 3 grades (thin, medium, thick), only for constant, Latin, Distribute Three and progression ±1. Finer gradations can hardly be told apart reliably on screen.
+- Count: 1–9 depending on the number of places.
+- Number of corners of the shape: 9 grades, closed shapes only: circle (0), teardrop (1 tip), lens (2 tips), triangle (3) up to octagon (8). Corners are counted, not edges, because curved edges are otherwise ambiguous. Open shapes (stroke, L, angle) do not belong on this scale. Heptagons and octagons only from their minimum radius (see "Dimensions"). Draw teardrop and lens with clearly pointed corners; the teardrop has a visible orientation, so it counts as a rotatable shape for rotation (rule or noise).
+- A progression with step ±2 over three fields needs at least 5 grades, with step ±3 at least 7 (e.g. number of corners 0–8, count, position along the places with wrap-around). Size has at most 6 grades and therefore carries no ±3.
 
-## Maße
+## Dimensions
 
-Alle Größen leiten sich aus wenigen Grundwerten ab. Pixel meinen immer die gezeichnete Form, im Raster und in den Optionen gleich.
+All sizes derive from a few base values. Pixels always mean the drawn shape, the same in the matrix and in the options.
 
-**Grundwerte**
-- Zelle: 100 px, davon 5 px Rand auf jeder Seite; es bleibt eine Nutzfläche von 90 px. Rahmen 2,5 px.
-- Platzgröße P = Nutzfläche ÷ Plätze pro Reihe: ein Platz in der Mitte 90 px; 4 Ecken, 4 Kantenmitten oder 2×2-Raster 45 px; 3×3-Raster und Punktreihen 30 px. Bei anderen Anordnungen ist P der Abstand benachbarter Plätze. Das Innere einer Verschachtelung ist ein Platz mit P = Radius der Außenform.
-- Strichstärke: dünn, mittel, dick; die Werte legt [shapes.js](shapes.js) fest.
-- Feste Größen: Raster und Optionen in fester Pixelgröße und im selben Maßstab zeichnen, nie skalieren, damit alle Grenzen überall gelten. Das Raster ist damit 300 px breit.
+**Base values**
+- Field: 100 px, with a 5 px margin on each side; that leaves a usable area of 90 px. Frame 2.5 px.
+- Place size P = usable area ÷ the number of places across: one place in the center 90 px; 4 corners, 4 edge midpoints or 2×2 grid 45 px; 3×3 grid and bands of dots 30 px. For other layouts, P is the distance between neighboring places. The inside of a nesting is one place with P = radius of the outer shape.
+- Stroke width: thin, medium, thick; the values are set by [shapes.js](shapes.js).
+- Fixed sizes: draw matrix and options at a fixed pixel size and on the same scale, never scale them, so that all limits apply everywhere. The matrix is thus 300 px wide.
 
-**Größe einer Form**
-- Größenstufen: bis zu 6 Stufen in gleichen Schritten von 0,4 bis 0,9 der Platzgröße (RAVEN); ohne Bedarf 3 Stufen (0,4, 0,65, 0,9). Radius = Stufe × P / 2. Der Radius ist der des Umkreises, auf dem alle Ecken liegen. Formen sind nach ihrem Umriss zentriert und ragen gedreht leicht in den Rand.
-- Verschachtelung: Außenform in der oberen Hälfte der Größenskala, das Innere klein, damit beides sichtbar bleibt. Das Innere sitzt auf dem Mittelpunkt des Umkreises der Außenform (`circumcenter()`, siehe "Darstellung"), nicht auf der Zellmitte. Als Außenform nur Kreis, Quadrat und Fünf- bis Achteck: Um den Mittelpunkt bleibt dort mindestens 0,7 r frei. Dreieck und Linse (0,5 r) und Tropfen (0,56 r) sind innen zu schmal, das Innere (bis 0,45 r) stieße an die Kontur. Trägt die Außenform eine Regel über die Eckenzahl, bleiben damit die Werte 0 und 4–8.
+**Size of a shape**
+- Size grades: up to 6 grades in equal steps from 0.4 to 0.9 of the place size (RAVEN); unless more are needed, 3 grades (0.4, 0.65, 0.9). Radius = grade × P / 2. The radius is that of the circumcircle on which all corners lie. Shapes are centered by their outline and, when rotated, reach slightly into the margin.
+- Nesting: outer shape in the upper half of the size scale, the inside small, so that both stay visible. The inside sits on the center of the outer shape's circumcircle (`circumcenter()`, see "Rendering"), not on the center of the field. As outer shape only circle, square and pentagon to octagon: these leave at least 0.7 r free around the center. Triangle and lens (0.5 r) and teardrop (0.56 r) are too narrow inside; the inside (up to 0.45 r) would touch the outline. If the outer shape carries a rule on the number of corners, this leaves the values 0 and 4–8.
 
-**Mindestradius** (gezeichneter Radius; kleinere Formen nur durchgezogen und nicht dick)
+**Minimum radius** (drawn radius; smaller shapes only solid and not thick)
 
-| Was | dünn, mittel | dick |
+| What | thin, medium | thick |
 |---|---|---|
-| Form durchgezogen | – | 16 px |
-| lang gestrichelt, kurz gestrichelt, Strich-Punkt, gepunktet | 16 px | 26 px |
-| wellig, Zickzack | 26 px | 26 px |
-| Sieben- und Achteck (sonst nicht vom Sechseck bzw. Kreis zu unterscheiden) | 20 px | 20 px |
-| Sektoren-Füllung | 20 px | 20 px |
-| Spirale (dazu Striche ab 8 px Länge, 3 px freie Lücke zwischen den Windungen) | 35 px | – |
+| solid shape | – | 16 px |
+| long dash, short dash, dash-dot, dotted | 16 px | 26 px |
+| wavy, zigzag | 26 px | 26 px |
+| heptagon and octagon (otherwise not distinguishable from hexagon or circle) | 20 px | 20 px |
+| sector fill | 20 px | 20 px |
+| spiral (plus strokes at least 8 px long, a clear gap of 3 px between the turns) | 35 px | – |
 
-- Verwechslung: Linienarten außer durchgezogen dürfen Formen schwerer erkennbar machen; das ist gewollt. Unterscheiden sich aber Lösung und eine Fehloption nur in der Form, zeigen die beiden nicht Kreis und Vieleck ab 6 Ecken oder zwei Vielecke ab 6 Ecken mit benachbarter Eckenzahl, wenn die Linienart nicht durchgezogen ist oder der Radius unter 26 px liegt.
+- Confusion: line styles other than solid may make shapes harder to recognize; that is intended. But if the solution and a wrong option differ only in the shape, the two must not show circle and polygon with 6 or more corners, or two polygons with 6 or more corners and neighboring corner counts, when the line style is not solid or the radius is below 26 px.
 
-## Regelbaukasten (pro Ebene genau eine Regel)
+## Rule toolkit (exactly one rule per layer)
 
-**Grundregeln**
-- Konstant: ein Merkmal bleibt innerhalb der Zeile bzw. Spalte gleich und darf von Zeile zu Zeile bzw. Spalte zu Spalte wechseln
-- Latin (lateinisches Quadrat, Stufe II): Jede Zeile und jede Spalte enthält jede Variante genau einmal. Bei 3 × 3 ist das immer eine Verschiebung, z. B. A B C / B C A / C A B.
-- Distribute Three (RAVEN, Stufe IV): Jede Variante einmal nur pro Zeile oder nur pro Spalte. In der anderen Richtung gilt die Regel nicht, die Richtung muss also erst gefunden werden.
-- Für Latin und Distribute Three gilt: Jede Zeile enthält dieselben drei Werte; wichtig bei Merkmalen mit mehr als drei Werten (Linienart, Eckenzahl), damit nicht jeder in der Zeile fehlende Wert passt. Variante: zwei Werte plus "leer" verteilen sich (RAVEN: Distribute Two)
-- Feld konstant pro Spalte (bzw. Zeile), zur Richtungstrennung zwischen Ebenen
-- Drehung oder Spiegelung von Feld zu Feld (z. B. 90° im Uhrzeigersinn, oben-unten); Spiegelung ist leicht mit Drehung zu verwechseln
-- Umkehr (NICHT) von Feld zu Feld, in zwei Formen: Farbumkehr (schwarz ↔ weiß, Grau kommt dabei nicht vor) oder Platz-Komplement (belegt ↔ leer). Platz-Komplement auf Stufe II nur, wenn alle Plätze sichtbar sind (z. B. 2x2- oder 3x3-Raster als Anker), sonst erst ab Stufe III
-- Progression: konstanter Schritt von Feld zu Feld auf einer geordneten Skala (Anzahl, Größe, gefüllte Sektoren, Eckenzahl der Form, Position entlang der Plätze mit Umlauf). Schritt −3, −2, −1, +1, +2 oder +3, in allen Zeilen bzw. Spalten gleich. Zwei Formen:
-  - In beiden Richtungen (Stufe I–III): Auch die Startwerte der Zeilen bzw. Spalten ändern sich mit festem Schritt (nie 0, nie ein halber Umlauf), z. B. nach rechts +1 und nach unten +1 oder −1. Jedes Feld folgt damit aus seiner Zeile und aus seiner Spalte. Alle 9 Werte müssen in der Skala liegen; bei kurzen Skalen (Strichstärke, Striche eines Dreiecks) deshalb entgegengesetzte Schritte wählen, z. B. nach rechts +1 und nach unten −1.
-  - Mit freiem Startwert (ab Stufe IV): Der Startwert darf je Zeile bzw. Spalte beliebig wechseln, die Progression gilt also nur in einer Richtung.
-  - Für beide Formen gilt: Bei ±2 und ±3 kommen die Zwischenstufen nie vor. Bei Position mit Umlauf ist ein Schritt, der dem halben Umlauf entspricht (z. B. 4 von 8 Plätzen), nicht erlaubt, weil Vorwärts- und Rückwärtsrichtung dann nicht zu unterscheiden sind.
-- Progression mit veränderlicher Schrittweite: Die Schrittweite ändert sich selbst um einen festen Betrag, entweder von Spalte zu Spalte bzw. Zeile zu Zeile (z. B. −1 / 0 / +1: Spalte 1 läuft rückwärts, Spalte 2 bleibt stehen, Spalte 3 läuft vorwärts) oder innerhalb der Zeile bzw. Spalte von Schritt zu Schritt (z. B. erst +1, dann +2, in allen Zeilen bzw. Spalten gleich). Am besten auf Positionen mit Umlauf (Ring, Ecken, Rasterumlauf), weil dort kein Rand im Weg ist und auch mehrere Umrundungen möglich sind. Auf begrenzten Skalen nur, wenn alle Werte innerhalb der Skala bleiben. Kein Schritt von einem halben Umlauf, Schritte höchstens ±3. Auf dem Umlauf sind Schritte nur modulo der Platzzahl zu unterscheiden (auf 8 Plätzen sieht +7 aus wie −1), deshalb 8 Plätze und kleine Schritte bevorzugen.
-- Arithmetik mit Anzahlen: A + B = C, |A − B| = C, konstante Summe pro Zeile bzw. Spalte
-- Arithmetik mit Stufen (RAVEN): Größe oder gefüllte Sektoren wie Zahlen behandeln, Größenstufen ab 1 gezählt, Sektoren als Zahl der gefüllten Stücke. Feld 3 = Feld 1 + Feld 2 oder Feld 1 − Feld 2. Nicht mit dem Formtyp, und nur, wenn die Skala genug Stufen hat
+**Basic rules**
+- Constant: a feature stays the same within the row or column and may change from row to row or column to column
+- Latin (Latin square, level II): every row and every column contains each variant exactly once. With 3×3 this is always a shift, e.g. A B C / B C A / C A B.
+- Distribute Three (RAVEN, level IV): each variant once only per row or only per column. The rule does not hold in the other direction, so the direction has to be found first.
+- For Latin and Distribute Three: every row contains the same three values; important for features with more than three values (line style, number of corners), so that not just any value missing from the row fits. Variant: two values plus "empty" are distributed (RAVEN: Distribute Two)
+- Field constant per column (or row), to separate the directions of layers
+- Rotation or mirroring from field to field (e.g. 90° clockwise, top-bottom); mirroring is easily confused with rotation
+- Inversion (NOT) from field to field, in two forms: color inversion (black ↔ white, gray does not occur) or place complement (occupied ↔ empty). Place complement on level II only if all places are visible (e.g. 2×2 or 3×3 grid as anchor), otherwise only from level III
+- Progression: constant step from field to field on an ordered scale (count, size, filled sectors, number of corners of the shape, position along the places with wrap-around). Step −3, −2, −1, +1, +2 or +3, the same in all rows or columns. Two forms:
+  - In both directions (levels I–III): the start values of the rows or columns also change with a fixed step (never 0, never half a cycle), e.g. +1 to the right and +1 or −1 downward. Every field thus follows from its row and from its column. All 9 values must lie on the scale; for short scales (stroke width, strokes of a triangle) therefore choose opposite steps, e.g. +1 to the right and −1 downward.
+  - With free start value (from level IV): the start value may change freely per row or column, so the progression holds in one direction only.
+  - For both forms: with ±2 and ±3 the intermediate grades never occur. For position with wrap-around, a step equal to half a cycle (e.g. 4 of 8 places) is not allowed, because forward and backward then cannot be told apart.
+- Progression with changing step: the step itself changes by a fixed amount, either from column to column or row to row (e.g. −1 / 0 / +1: column 1 runs backward, column 2 stands still, column 3 runs forward) or within the row or column from step to step (e.g. first +1, then +2, the same in all rows or columns). Best on positions with wrap-around (ring, corners, grid cycle), because no edge is in the way there and several cycles are possible. On bounded scales only if all values stay on the scale. No step of half a cycle, steps at most ±3. On the wrap-around, steps can only be told apart modulo the number of places (on 8 places +7 looks like −1), so prefer 8 places and small steps.
+- Arithmetic with counts: A + B = C, |A − B| = C, constant sum per row or column
+- Arithmetic with grades (RAVEN): treat size or filled sectors like numbers, size grades counted from 1, sectors as the number of filled pieces. Field 3 = field 1 + field 2 or field 1 − field 2. Not with the shape type, and only if the scale has enough grades
 
-**Mengenoperationen auf Plätzen** (Feld 3 aus Feld 1 und 2 in Richtung der Ebene: zeilenweise das rechte Feld aus dem linken und dem mittleren, spaltenweise das untere aus dem oberen und dem mittleren)
-- XOR: Gemeinsames verschwindet
-- UND: nur Gemeinsames bleibt
-- ODER: alles zusammen
-- Differenz: Feld 1 minus Feld 2 (die umgekehrte Richtung, Feld 2 minus Feld 1, nur als Distraktor)
-- NOR (ODER, dann umkehren): nur die Plätze, die in keinem der beiden Felder belegt sind
-- XNOR (XOR, dann umkehren): nur die Plätze, auf denen beide Felder übereinstimmen, also beide belegt oder beide leer
-- NOR und XNOR brauchen eine feste, sichtbare Platzmenge (z. B. Raster als Anker), weil das Ergebnis auf den leeren Plätzen liegt. NAND und Implikation nicht verwenden.
+**Set operations on places** (field 3 from fields 1 and 2 in the layer's direction: by row the right-hand field from the left-hand and the middle one, by column the bottom one from the top and the middle one)
+- XOR: what is shared disappears
+- AND: only what is shared remains
+- OR: everything together
+- Difference: field 1 minus field 2 (the reverse direction, field 2 minus field 1, only as a distractor)
+- NOR (OR, then invert): only the places occupied in neither of the two fields
+- XNOR (XOR, then invert): only the places where both fields agree, i.e. both occupied or both empty
+- NOR and XNOR need a fixed, visible set of places (e.g. a grid as anchor), because the result lies on the empty places. Do not use NAND or implication.
 
-**Verpackte Regeln** (höhere Stufen)
-- Überlagerte Ebenen mit Deckungen (siehe Platz-Modell)
-- Operation + Nachbearbeitung: z. B. UND, danach oben-unten spiegeln
-- verschiedene Operationen pro Elementart im selben Feld (z. B. Strahlen XOR, Punkte UND)
-- Rechnen mit Symbolwerten pro Platz, Rest bei 3: zwei klar unterscheidbare Werte aus "Werte pro Platz" (verschiedene Formen oder dieselbe Form in verschiedener Füllung), pro Rätsel neu gewählt. Der eine zählt 1, der andere 2, leer zählt 0: 1 + 1 = 2, 1 + 2 = leer, 2 + 2 = 1
-- Seite als Vorzeichen: Eine Linie als Anker teilt jedes Feld in zwei Seiten; die eine zählt plus, die andere minus, Farben getrennt; Feld 1 + Feld 2 = Feld 3, Gleiches auf verschiedenen Seiten hebt sich auf.
-  - Unterteilung: senkrecht (links/rechts), waagrecht (oben/unten) oder entlang einer der beiden Diagonalen (oben links/unten rechts bzw. oben rechts/unten links), pro Rätsel zufällig und gleich verteilt gewählt. Die Linie ist in allen Feldern und Optionen dieselbe.
-  - Die Elemente liegen auf festen Plätzen parallel zur Linie, auf jeder Seite gleich viele (z. B. 3); bei einer Diagonale in der Dreieckshälfte, mit gleichem Abstand zur Linie, damit die Seite jedes Elements eindeutig ist.
-  - Welche Seite plus zählt, ist für die Lösung gleichgültig: Werden alle Vorzeichen vertauscht, gilt die Rechnung weiterhin. Deshalb muss die Plus-Seite nirgends erklärt werden.
-- feste Bestandsliste: jede Zeile, Spalte und Position (links/Mitte/rechts) über alle 9 Felder enthält dieselbe Symbolmenge
-- Drehung entlang der Diagonalen statt der Zeilen oder Spalten
-- Verdecken: ein Element verschwindet, wenn es auf einem anderen landet
+**Disguised rules** (higher levels)
+- Overlaid layers with coincidences (see "Place model")
+- Operation + post-processing: e.g. AND, then mirror top-bottom
+- Different operations per kind of element in the same field (e.g. rays XOR, dots AND)
+- Arithmetic with symbol values per place, modulo 3: two clearly distinguishable values from "Values per place" (different shapes or the same shape in different fills), chosen anew for each puzzle. One counts 1, the other 2, empty counts 0: 1 + 1 = 2, 1 + 2 = empty, 2 + 2 = 1
+- Side as sign: a line as anchor divides every field into two sides; one counts plus, the other minus, each color counted separately; field 1 + field 2 = field 3, equal elements on different sides cancel.
+  - Division: vertical (left/right), horizontal (top/bottom) or along one of the two diagonals (top left/bottom right or top right/bottom left), chosen at random and uniformly per puzzle. The line is the same in all fields and options.
+  - The elements lie on fixed places parallel to the line, the same number on each side (e.g. 3); for a diagonal in the triangular half, at the same distance from the line, so that the side of every element is unambiguous.
+  - Which side counts plus does not matter for the solution: if all signs are swapped, the calculation still holds. So the plus side never needs to be explained.
+- Fixed inventory: every row, column and position (left/middle/right) across all 9 fields contains the same set of symbols
+- Rotation along the diagonals instead of the rows or columns
+- Occlusion: an element disappears when it lands on another one
 
-**Weitere Regeltypen** (Stufe jeweils in Klammern, siehe "Schwierigkeit")
-- Schrittweiser Auf- oder Abbau: Eine Figur entsteht oder verschwindet Strich für Strich in fester Reihenfolge; geordnete Skala ist die Zahl der Striche.
-  - Innerhalb einer Figur: höchstens bis zur Eckenzahl (beim Dreieck bis 3 Striche), Schritt ±1 (Stufe I). Wie bei der Progression auf Stufe I–III in beiden Richtungen, ab Stufe IV mit freiem Startwert.
-  - Spirale mit einem Ende: Die Striche setzen sich über die Eckenzahl hinaus als Spirale in der Form des Vielecks fort; ein Ende wächst oder schrumpft (Stufe IV mit Schritt ±1, ab Stufe V auch ±2).
-  - Spirale mit zwei Enden: Die Spirale ist eine feste Folge von Strichen, und jedes Feld zeigt ein zusammenhängendes Stück davon. Inneres und äußeres Ende tragen je eine eigene Progression und zählen für die Antwortoptionen als zwei Merkmale (Stufe VI).
-  - Nur Vielecke: innerhalb einer Figur Dreieck bis Achteck, als Spirale Dreieck bis Sechseck. Kreis, Tropfen und Linse nicht, weil sich gebogene Kanten nicht in zählbare Striche teilen lassen.
-  - Erkennbarkeit: Jeder Strich und jede Windung muss klar erkennbar und zählbar sein (Mindestmaße siehe "Maße"). Höchstens 2 Windungen, Schritt höchstens ±2 pro Ende, immer in dünner Strichstärke. Lage und Drehung der Spirale bleiben in allen Feldern gleich.
-- Vorder- und Hintergrund: Zwei oder drei Formen überlappen sich. Welche Form vorne liegt, ist ein Merkmal und trägt konstant, Latin, Distribute Three oder einen zyklischen Wechsel. Alle Formen weiß gefüllt, damit die Verdeckung sichtbar ist (Stufe II).
-- Bewegung: Zwei Elemente wandern auf Ring oder Ecken, jedes mit eigener Geschwindigkeit oder Richtung. Jede Bewegung ist eine Progression der Position mit Umlauf und zählt als eigenes Merkmal (Stufe IV). Ein einzelnes wanderndes Element ist eine gewöhnliche Progression der Position.
-- Kopplung zwischen Merkmalen: In jedem Feld bestimmt ein Merkmal ein anderes, z. B. Zahl der Punkte = Eckenzahl der Form oder schwarze Formen immer groß. Die Kopplung gilt in allen 9 Feldern; das führende Merkmal trägt eine eigene Regel über die Zeile bzw. Spalte (Stufe V).
-- Versteckte Merkmale zählen: Gezählt wird ein Merkmal, das nicht als eigenes Element gezeichnet ist, sondern erst aus der Anordnung entsteht. Die Zahl trägt eine Regel wie eine Anzahl (konstant, Progression, Arithmetik). Erlaubt sind:
-  - **Schnittpunkte**: Stellen, an denen sich zwei Linien kreuzen (Stufe V)
-  - **Ecken insgesamt**: Summe der Ecken aller Formen im Feld, nach der Eckenzahl-Skala (Kreis 0, Tropfen 1, Linse 2, Dreieck 3 usw.) (Stufe V)
-  - **Eingeschlossene Flächen**: Gebiete, die ringsum von Linien umschlossen sind, auch solche, die erst durch Überlappung entstehen (Stufe VI)
-  - **Freie Linienenden**: Enden einer Linie, die an keine andere Linie oder Form stoßen (Stufe VI)
-  - Kanten nicht zählen: Bei Vielecken entsprechen sie den Ecken, bei gebogenen Formen sind sie mehrdeutig, und Teilstücke zwischen Schnittpunkten zählt kaum jemand intuitiv.
-  - Eindeutig zeichnen: keine bloßen Berührungen, nie drei Linien durch einen Punkt, Enden klar frei oder klar angeschlossen.
-  - Tarnung: Die gezählte Zahl stimmt nicht in allen Feldern mit der Zahl der sichtbaren Linien bzw. Formen überein, sonst ist das Merkmal nicht versteckt.
-- Regeln über die ganze Matrix: alle 9 Felder verschieden, Folge in Leserichtung oder Schlangenlinie (Stufe IX)
+**Further rule types** (level in parentheses, see "Difficulty")
+- Step-by-step build-up or break-down: a figure appears or disappears stroke by stroke in a fixed order; the ordered scale is the number of strokes.
+  - Within one figure: at most up to the number of corners (for the triangle up to 3 strokes), step ±1 (level I). As with progression, in both directions on levels I–III, with free start value from level IV.
+  - Spiral with one end: the strokes continue past the number of corners as a spiral in the shape of the polygon; one end grows or shrinks (level IV with step ±1, from level V also ±2).
+  - Spiral with two ends: the spiral is a fixed sequence of strokes, and every field shows a connected piece of it. Inner and outer end each carry their own progression and count as two features for the options (level VI).
+  - Polygons only: within one figure triangle to octagon, as a spiral triangle to hexagon. Not circle, teardrop or lens, because curved edges cannot be divided into countable strokes.
+  - Recognizability: every stroke and every turn must be clearly recognizable and countable (for minimum sizes, see "Dimensions"). At most 2 turns, step at most ±2 per end, always in thin stroke width. Position and rotation of the spiral stay the same in all fields.
+- Foreground and background: two or three shapes overlap. Which shape lies in front is a feature and carries constant, Latin, Distribute Three or a cyclic change. All shapes filled white, so that it is visible which shape is in front (level II).
+- Movement: two elements travel around the ring or corners, each with its own speed or direction. Each movement is a progression of position with wrap-around and counts as a feature of its own (level IV). A single traveling element is an ordinary progression of position.
+- Coupling between features: in every field one feature determines another, e.g. number of dots = number of corners of the shape, or black shapes always large. The coupling holds in all 9 fields; the leading feature carries a rule of its own across the row or column (level V).
+- Counting hidden features: what is counted is a feature that is not drawn as an element of its own but only arises from the arrangement. The number carries a rule like a count (constant, progression, arithmetic). The allowed features are:
+  - **Intersections**: points where two lines cross (level V)
+  - **Total corners**: sum of the corners of all shapes in the field, by the corner scale (circle 0, teardrop 1, lens 2, triangle 3 etc.) (level V)
+  - **Enclosed areas**: regions closed in by lines all around, including those that only arise from overlap (level VI)
+  - **Free line ends**: ends of a line that touch no other line or shape (level VI)
+  - Do not count edges: for polygons they match the corners, for curved shapes they are ambiguous, and hardly anyone intuitively counts segments between intersections.
+  - Draw unambiguously: no mere touching, never three lines through one point, ends clearly free or clearly attached.
+  - Camouflage: in at least one field the counted number differs from the number of visible lines or shapes, otherwise the feature is not hidden.
+- Rules over the whole matrix: all 9 fields different, sequence in reading order or in snake order (level IX)
 
-## Rauschen (Störmerkmale)
+## Noise (distracting features)
 
-Merkmale, die keiner Regel folgen und zufällig variieren. Sie prüfen, ob irrelevante Unterschiede ignoriert werden.
+Features that follow no rule and vary at random. They test whether irrelevant differences are ignored.
 
-- **Drehung pro Form** (RAVEN, "Uniformity aus"): jede Form im Feld bekommt einen eigenen zufälligen Winkel (45°- oder 90°-Schritte).
-- **Drehung pro Feld** (RAVEN, "Orientation"): alle Formen eines Feldes teilen einen zufälligen Winkel, der von Feld zu Feld wechselt.
-- **Weitere Merkmale** (über RAVEN hinaus, sparsam): z. B. Größe oder Typ der Formen zufällig gemischt, wenn weder Größe noch Typ eine Regel tragen, oder Lage bzw. Muster der Sektoren-Füllung.
+- **Rotation per shape** (RAVEN, "uniformity off"): every shape in the field gets its own random angle (steps of 45° or 90°).
+- **Rotation per field** (RAVEN, "orientation"): all shapes of a field share a random angle that changes from field to field.
+- **Further features** (beyond RAVEN, sparingly): e.g. size or type of the shapes randomly mixed when neither size nor type carries a rule, or position or pattern of the sector fill.
 
-Regeln:
-- Rauschen erst ab Stufe VI, höchstens ein Rauschmerkmal pro Rätsel.
-- Nie auf einem Merkmal, das eine Regel trägt, und keine Drehung als Rauschen, wenn eine Drehungs- oder Spiegelungsregel im Rätsel steckt. Drehung nur bei Formen, an denen man sie sieht (nicht bei Kreisen oder Punkten).
-- Die Antwortoptionen bekommen Rauschen auf dieselbe Weise wie die Felder. Keine Option darf allein dadurch auffallen, dass ihre Formen gleichförmiger oder gemischter sind als die übrigen. (raven-gen hat genau diesen Fehler: Dort haben falsche Optionen gemischte Werte im Feld, die richtige nie.)
+Rules:
+- Noise only from level VI, at most one noise feature per puzzle.
+- Never on a feature that carries a rule, and no rotation as noise if the puzzle contains a rotation or mirroring rule. Rotation only for shapes on which it can be seen (not circles or dots).
+- The options get noise in the same way as the fields. No option may stand out just because its shapes are more uniform or more mixed than the others. (raven-gen has exactly this flaw: there, wrong options have mixed values within the field, the correct one never.)
 
-## Unvollständige Information (verdeckte Felder)
+## Incomplete information (hidden fields)
 
-Wie in vielen Online-Tests können neben dem gesuchten Feld weitere Felder verdeckt sein. Sie sind schraffiert und gehören zur Matrix, werden aber nicht gezeigt. Die Regeln müssen dann aus den sichtbaren Feldern erschlossen werden, oft aus einer unvollständigen Zeile oder über die andere Richtung.
+As in many online tests, further fields besides the one asked for can be hidden. They are hatched and belong to the matrix but are not shown. The rules must then be inferred from the visible fields, often from an incomplete row or via the other direction.
 
-- **Menge:** Stufe VI–VII höchstens ein verdecktes Feld, Stufe VIII–IX höchstens zwei, jeweils nur in etwa jedem zweiten bis dritten Rätsel. Stufe X immer ein oder zwei. Auf Stufe VI–VII entweder Rauschen oder ein verdecktes Feld, nicht beides.
-- **Feste Daten:** Die vollständige Matrix existiert in den Daten, das verdeckte Feld wird nur in der Grafik verdeckt.
-- **Lösbarkeit:** Die Lösung muss sich allein aus den sichtbaren Feldern ergeben, entweder direkt oder über eine Regel, die das verdeckte Feld eindeutig rekonstruiert (z. B. Latin: es fehlt genau eine Variante).
-- **Geeignete Regeln:** Regeln mit Redundanz eignen sich gut (konstant, Latin, Distribute Three, Progression, Bestandsliste, Drehung), weil sie sich auch aus einer unvollständigen Zeile oder aus der anderen Richtung bestätigen lassen. Bei Mengenoperationen und Arithmetik braucht jede Ebene mindestens eine vollständig sichtbare Zeile bzw. Spalte in ihrer Richtung, und in der Lösungszeile bzw. -spalte darf kein weiteres Feld verdeckt sein.
-- **Echte Arbeit:** Die Verdeckung soll mindestens eine naheliegende Alternativregel offen lassen, die mit einer vollständig sichtbaren Zeile bzw. Spalte vereinbar ist und erst durch eine teilweise sichtbare Zeile oder Spalte ausscheidet. So wird das Erschließen geübt, nicht nur das Ignorieren.
-- **Erklärung in der Einleitung (Pflicht):** Enthält ein Rätsel verdeckte Felder, erklärt die Einleitung jedes Mal, was die Schraffur bedeutet, mit diesem festen Satz direkt nach Nummer und Stufe:
+- **Amount:** levels VI–VII at most one hidden field, levels VIII–IX at most two, each in only about 40% of puzzles. Level X always one or two. On levels VI–VII either noise or a hidden field, not both.
+- **Fixed data:** the complete matrix exists in the data; the hidden field is only covered in the graphic.
+- **Solvability:** the solution must follow from the visible fields alone, either directly or via a rule that reconstructs the hidden field uniquely (e.g. Latin: exactly one variant is missing).
+- **Suitable rules:** rules with redundancy work well (constant, Latin, Distribute Three, progression, inventory, rotation), because they can also be confirmed from an incomplete row or from the other direction. With set operations and arithmetic, every layer needs at least one fully visible row or column in its direction, and no further field may be hidden in the solution row or column.
+- **Real work:** the hiding should leave open at least one obvious alternative rule that is consistent with a fully visible row or column and is only ruled out by a partly visible row or column. That way inferring is practiced, not just ignoring.
+- **Hatching sentence in the introduction (mandatory):** if a puzzle contains hidden fields, the introduction explains every time what the hatching means, with this fixed sentence directly after number and level:
 
-  > Schraffierte Felder sind verdeckt: Sie gehören zur Matrix und folgen denselben Regeln, ihr Inhalt wird aber nicht gezeigt. Gesucht ist nur das Feld mit dem "?".
+  > Hatched fields are hidden: they belong to the matrix and follow the same rules, but their content is not shown. You only need to find the field with the "?".
 
-  Den Satz nicht abwandeln und nichts zum konkreten Rätsel ergänzen, damit er keinen Hinweis enthält.
-- **Keine Tipps:** Über diesen Satz hinaus die Schraffur nicht kommentieren und nicht sagen, welche Zeile oder Spalte trägt. Fragt der Nutzer nach dem Inhalt eines verdeckten Feldes, gilt das als Bitte um einen Hinweis: nur auf ausdrückliche Bitte, sonst erst in der Auflösung.
+  Do not alter the sentence and add nothing about the specific puzzle, so that it contains no hint.
+- **No hints:** beyond this sentence, do not comment on the hatching and do not say which row or column carries the rule. If the user asks about the content of a hidden field, that counts as a request for a hint: only on explicit request, otherwise only in the explanation.
 
-## Schwierigkeit
+## Difficulty
 
-Die Schwierigkeit entsteht vor allem durch Verpackung, nicht durch das Stapeln vieler Regeln.
+Difficulty comes mainly from disguise, not from stacking many rules.
 
-1. Eine Ebene, einfachste Grundregel: konstant, Progression ±1 in beiden Richtungen (nicht auf der Eckenzahl der Form) oder schrittweiser Auf- bzw. Abbau innerhalb einer Figur
-2. Eine Ebene, schwerere Grundregel: Latin, Progression ±1 der Eckenzahl, Drehung, Spiegelung, Umkehr (Farbumkehr oder Platz-Komplement) oder Vorder- und Hintergrund
-3. Zwei getrennte Ebenen mit Grundregeln, beide in derselben Richtung
-4. Zwei Ebenen mit Richtungstrennung (zeilen- vs. spaltenweise), Distribute Three, Progression mit freiem Startwert, ein Merkmals-Bündel mit zwei nicht-konstanten Regeln oder Bewegung zweier Elemente; eine der beiden Ebenen kann auch eine Spirale mit einem Ende sein (Schritt ±1); ab hier steht das "?" nicht mehr immer rechts unten (siehe "Position des Fragezeichens")
-5. Zwei Ebenen, eine davon mit einfacher Mengenoperation (ODER, UND), Arithmetik mit Anzahlen, Progression ±2, Progression mit Schrittweite, die sich pro Spalte bzw. Zeile ändert, Kopplung zwischen Merkmalen oder versteckte Merkmale (Schnittpunkte, Ecken insgesamt)
-6. Zwei Ebenen mit XOR, Differenz, Arithmetik mit Stufen, Progression ±3, Verschachtelung Außen/Innen, versteckte Merkmale (eingeschlossene Flächen, freie Linienenden) oder Spirale mit zwei Enden; optional Rauschen oder ein verdecktes Feld
-7. Erste verpackte Regel: überlagerte Ebenen mit Deckung, Operation + Nachbearbeitung, NOR, Progression mit Schrittweite, die sich innerhalb der Zeile bzw. Spalte ändert, oder Umkehraufgabe (das "?" auf Feld 1 oder 2 einer umkehrbaren Operation); optional Rauschen oder ein verdecktes Feld
-8. Schwerere verpackte Regel: verschiedene Operationen pro Elementart, Seite als Vorzeichen oder XNOR; optional bis zu zwei verdeckte Felder, Rauschen auch zusätzlich
-9. Rechnen mit Symbolwerten, Bestandsliste, Verdecken oder Regeln über die ganze Matrix; optional bis zu zwei verdeckte Felder
-10. Drei Ebenen (8 Optionen), mindestens eine davon verpackt; das "?" auf einem schweren Feld (D oder E, siehe "Position des Fragezeichens"); immer ein oder zwei verdeckte Felder, Rauschen optional zusätzlich
+1. One layer, simplest basic rule: constant, progression ±1 in both directions (not on the number of corners of the shape) or step-by-step build-up or break-down within one figure
+2. One layer, harder basic rule: Latin, progression ±1 of the number of corners, rotation, mirroring, inversion (color inversion or place complement) or foreground and background
+3. Two separate layers with basic rules, both in the same direction
+4. Two layers with different directions (by row vs. by column), Distribute Three, progression with free start value, a feature bundle with two non-constant rules or movement of two elements; one of the two layers can also be a spiral with one end (step ±1); from here on the "?" is no longer always bottom right (see "Position of the question mark")
+5. Two layers, one of them with a simple set operation (OR, AND), arithmetic with counts, progression ±2, progression with a step that changes per column or row, coupling between features or hidden features (intersections, total corners)
+6. Two layers with XOR, difference, arithmetic with grades, progression ±3, nesting outer/inner, hidden features (enclosed areas, free line ends) or spiral with two ends; optionally noise or one hidden field
+7. First disguised rule: overlaid layers with coincidence, operation + post-processing, NOR, progression with a step that changes within the row or column, or inverse problem (the "?" on field 1 or 2 of an invertible operation); optionally noise or one hidden field
+8. Harder disguised rule: different operations per kind of element, side as sign or XNOR; optionally up to two hidden fields, and noise may be added as well
+9. Arithmetic with symbol values, inventory, occlusion or rules over the whole matrix; optionally up to two hidden fields
+10. Three layers (8 options), at least one of them disguised; the "?" on a hard field (D or E, see "Position of the question mark"); always one or two hidden fields, noise optionally in addition
 
-- Die Stufe wird dem Nutzer nur als römische Zahl (I–X) neben der Rätselnummer genannt, nie ihre Beschreibung aus dieser Liste, weil diese den Regeltyp verrät.
-- Aufstieg und Leben regelt der Abschnitt "Gauntlet". Die Stufe sinkt nie.
-- Nie zweimal hintereinander dieselbe Regelkombination oder denselben Anker.
-- **Frühere Regeln bleiben erlaubt:** Die Liste nennt, was auf einer Stufe neu dazukommt. Mindestens eine Ebene trägt eine Regel, die auf der aktuellen Stufe genannt ist; welche, wird in jedem Rätsel neu gewählt, gleich verteilt auf die Regeltypen der Stufe, soweit die übrigen Vorgaben (z. B. nach falscher Antwort) es zulassen. Die übrigen Ebenen dürfen auch Regeln früherer Stufen nutzen, und eine Regel mit größerem Schritt schließt die kleineren ein (z. B. auf Stufe V Progression ±2 in der einen Ebene, Latin oder Progression ±1 in der anderen).
-- **Regelstufe einer Ebene:** die erste Stufe dieser Liste, auf der ihre Regel vorkommt, mit der Schrittweite (z. B. konstant und Progression ±1: I, Progression ±1 der Eckenzahl und Latin: II, Distribute Three und Progression mit freiem Startwert: IV, Spirale mit einem Ende: IV, Progression ±2: V, XOR: VI). Bei einem Merkmals-Bündel zählt jedes nicht-konstante Merkmal wie eine eigene Ebene.
+- The level is told to the user only as a Roman numeral (I–X) next to the puzzle number, never its description from this list, because that gives away the rule type.
+- Advancement and lives are governed by the section "Gauntlet". The level never goes down.
+- Never the same rule combination or the same anchor twice in a row.
+- **Earlier rules stay allowed:** the list names what is new on a level. At least one layer carries a rule named on the current level; which of those rules is chosen anew in every puzzle, uniformly across the rule types of the level, as far as the other requirements (e.g. after a wrong answer) allow. The other layers may also use rules of earlier levels, and a rule with a larger step includes the smaller ones (e.g. on level V progression ±2 in one layer, Latin or progression ±1 in the other).
+- **Rule level of a layer:** the first level of this list on which its rule appears, with the step (e.g. constant and progression ±1: I, progression ±1 of the number of corners and Latin: II, Distribute Three and progression with free start value: IV, spiral with one end: IV, progression ±2: V, XOR: VI). In a feature bundle every non-constant feature counts like a layer of its own.
 
-## Antwortoptionen
+## Options
 
-Jede Ebene ist ein Merkmal der Optionen. Die Distraktoren zeigen typische Denkfehler pro Ebene: falsche Operation (XOR statt UND, ODER statt XOR, NAND statt NOR), Differenz in falscher Richtung (Feld 2 minus Feld 1), Nachbearbeitung oder Umkehr vergessen (ODER statt NOR, XOR statt XNOR), Vorzeichen vertauscht, falsche Drehrichtung, falsche Variante bei Latin oder Distribute Three, falsch gezählt, falsche Schrittweite (±1 statt ±2, ±2 statt ±3), Progression eine Stufe zu weit oder in die falsche Richtung, bei veränderlicher Schrittweite konstanter Schritt statt wachsendem bzw. schrumpfendem oder "konstant" wegen des Schritts 0, Arithmetik mit vertauschtem Vorzeichen auf der Skala, bei Umkehraufgaben die Operation vorwärts statt umgekehrt gerechnet (z. B. Feld 2 + Feld 3 statt Feld 3 − Feld 2), sofern das einen anderen Wert ergibt; bei überlagerten Ebenen zusätzlich eine Ebene vergessen oder die Deckung nicht berücksichtigt; bei verdeckten Feldern zusätzlich die Lösung einer Alternativregel, die nur zur vollständig sichtbaren Zeile bzw. Spalte passt und an der teilweise sichtbaren scheitert; bei versteckten Merkmalen die sichtbare Zahl (Linien bzw. Formen) statt der versteckten gezählt; bei Auf- oder Abbau und Spirale ein Strich zu viel oder zu wenig, das falsche Ende fortgesetzt oder bei zwei Enden nur eines; bei Bewegung Geschwindigkeit oder Richtung der beiden Elemente vertauscht; bei Vorder- und Hintergrund die falsche Form vorne; bei Kopplung eine verschobene Kopplung (z. B. Punkte = Ecken − 1).
+Every layer is a feature of the options. The distractors show typical reasoning errors per layer: wrong operation (XOR instead of AND, OR instead of XOR, NAND instead of NOR); difference in the wrong direction (field 2 minus field 1); post-processing or inversion forgotten (OR instead of NOR, XOR instead of XNOR); signs swapped; wrong direction of rotation; wrong variant in Latin or Distribute Three; miscounted; wrong step (±1 instead of ±2, ±2 instead of ±3); progression one grade too far or in the wrong direction; with a changing step, a constant step instead of a growing or shrinking one, or "constant" because of the step 0; arithmetic with a swapped sign on the scale; in inverse problems, the operation computed forward instead of inverted (e.g. field 2 + field 3 instead of field 3 − field 2), if that gives a different value; with overlaid layers, also a layer forgotten or the coincidence not taken into account; with hidden fields, also the solution of an alternative rule that fits only the fully visible row or column and fails on the partly visible one; with hidden features, the visible number (lines or shapes) counted instead of the hidden one; with build-up or break-down and spiral, one stroke too many or too few, the wrong end continued or, with two ends, only one; with movement, speed or direction of the two elements swapped; with foreground and background, the wrong shape in front; with coupling, a shifted coupling (e.g. dots = corners − 1).
 
-- **1 Ebene:** 4 Optionen = Lösung + 3 verschiedene plausible Fehler dieser Ebene.
-- **2 Ebenen:** 8 Optionen = vollständiges 2 × 4: eine Ebene mit (richtig, Fehler), die andere mit (richtig, Fehler 1, Fehler 2, Fehler 3). Alle 8 Kombinationen kommen vor. Die Ebene mit der höheren Regelstufe (siehe "Schwierigkeit") bekommt die 4 Ausprägungen, damit unter den verbleibenden Optionen die schwerere Regel wirklich gelöst werden muss. Bei gleicher Regelstufe wird in jedem Rätsel neu und je mit 50 % gewählt. Hat eine Ebene weniger als 4 plausible Ausprägungen (Lösung + 3 Fehler; z. B. Strichstärke, Füllfarbe oder die Linienart auf Stufe III–IV mit je 3 Werten), bekommt die andere die 4 Ausprägungen; das geht der Regelstufe vor. Zwei Ebenen mit je höchstens 3 Ausprägungen nicht kombinieren.
-- **3 Ebenen:** 8 Optionen = vollständiges 2 × 2 × 2.
-- Mehr als 3 Ebenen nicht verwenden.
-- Gekoppelte Merkmale (z. B. Füllung folgt aus der Punktzahl) bleiben in jeder Option in sich stimmig und zeichenbar (keine Duplikate), außer die Kopplung ist selbst die geprüfte Regel.
-- Position der richtigen Option in jedem Rätsel zufällig und gleich verteilt wählen.
-- Rauschmerkmale sind kein Merkmal der Optionen-Matrix: Sie werden in jeder Option neu und nach demselben Verfahren gezogen wie in den Feldern.
+- **1 layer:** 4 options = solution + 3 different plausible errors of this layer.
+- **2 layers:** 8 options = full 2×4: one layer with (correct, error), the other with (correct, error 1, error 2, error 3). All 8 combinations occur. The layer with the higher rule level (see "Difficulty") gets the 4 variants, so that among the remaining options the harder rule really has to be solved. With equal rule level, which layer gets the 4 variants is chosen anew in every puzzle, with 50% probability each. If a layer has fewer than 4 plausible variants (solution + 3 errors; e.g. stroke width, fill color or the line style on levels III–IV with 3 values each), the other one gets the 4 variants; this takes precedence over the rule level. Do not combine two layers with at most 3 variants each.
+- **3 layers:** 8 options = full 2×2×2.
+- Do not use more than 3 layers.
+- Coupled features (e.g. fill follows from the number of dots) stay consistent and drawable within every option (no duplicates), unless the coupling itself is the rule being tested.
+- Choose the position of the solution among the options at random and uniformly in every puzzle.
+- Noise features are not part of the option combinations: their random values are picked anew in every option, by the same procedure as in the fields.
 
-## Verifikation (Pflicht vor jedem Rätsel)
+## Verification (mandatory before every puzzle)
 
-Jedes Rätsel geht vor der Grafik durch den Prüfer [verify.mjs](verify.mjs) (Quelle: `tools/verifier`). Er probiert für jede Ebene alle Regeln des Baukastens aus, auch nicht naheliegende: alle 16 Booleschen Funktionen mit Symmetrien und Komplement, alle Schrittweiten und Richtungen bis zu den Diagonalen, Rechenregeln auf abgeleiteten Zählwerten (Anzahl gesamt und je Bereich). Verdeckte Felder und das "?" belegt er per Brute Force.
+Every puzzle goes through the verifier [verify.mjs](verify.mjs) (source: `tools/verifier`) before the graphic. For every layer it tries all rules of the toolkit, including non-obvious ones: all 16 Boolean functions with symmetries and complement, all steps and directions up to the diagonals, arithmetic rules on derived counts (total count and per region). It fills hidden fields and the "?" by brute force.
 
-1. Das Rätsel als JSON ins Scratchpad schreiben:
-   - `level` (1–10), `anchor`, `question` (`{ "row", "column" }`, 0-basiert), `hidden` (Liste von Positionen), `answer` (Index der richtigen Option)
-   - `features`: je Merkmal `name`, `kind`, `role` (`layer`, `constant` oder `noise`), `rule` (Regel-ID, bei `noise` weglassen), optional `attribute` und `values` als 3×3-Raster. `attribute` nennt das gezeichnete Merkmal, wo es für die Prüfung zählt: `corners` (Eckenzahl der Form, Progression ab Stufe II), `size` (kein ±3), `lineStyle` (Linienarten nach Stufe), `rotation` (Drehung als Rauschen)
-   - `kind` ist `{ "type": "nominal", "values": [...] }` (Werte als Namen), `{ "type": "ordinal", "min", "max" }`, `{ "type": "cyclic", "size" }` `{ "type": "placeset", "layout" }` (Werte als Listen belegter Plätze; Layouts `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`) oder `{ "type": "symbols", "layout" }` für Rechnen mit Symbolwerten (Werte als Liste mit einer Ziffer pro Platz: 0 leer, 1 und 2 die beiden Symbole; Regeln `symbolSum` und `symbolDifference(order=firstMinusSecond|secondMinusFirst)`, optional mit `post`) oder `{ "type": "sides", "capacity" }` für Seite als Vorzeichen (eine Ebene pro Farbe; Wert ist die Nettozahl: Elemente auf der Plus-Seite minus Elemente auf der Minus-Seite, höchstens `capacity` pro Seite; Regeln `sideSum` und `sideDifference(order=…)`, optional `post=swap`; die Lage der Trennlinie spielt für den Prüfer keine Rolle)
-   - `options`: je Option die Werte **aller** Merkmale, auch der Rauschmerkmale
-   - optional `history` mit `question`, `rules`, `anchor` und `answer` (Buchstabe) des vorigen Rätsels
-   - Regel-IDs haben die Form `familie(parameter)/richtung` mit der Richtung `row`, `column`, `diagonal`, `antiDiagonal` oder `matrix`, z. B. `latin/row`, `progression(start=free,step=2)/row`, `setOperation(op=xor,post=mirrorTopBottom)/column`. Die vollständige Liste steht in `tools/verifier/README.md`.
-2. `node .claude/skills/matrix-gauntlet/verify.mjs <rätsel.json> --widget-out <widget.json>` ausführen.
-   - **Exit 0:** Das Rätsel ist gültig. Warnungen lesen; sie betreffen Alternativen, auf die keine Option zeigt, oder Distraktoren ohne erklärbaren Denkfehler.
-   - **Exit 1:** Ein Prüfer schlägt an. Die Meldung nennt die Gegenregel und die Option, zu der sie führt. Daten ändern und erneut prüfen, nie die Meldung übergehen.
-   - **Exit 2:** Eine Regelfamilie wird nicht unterstützt (z. B. überlagerte Ebenen, Kopplung, Bestandsliste, Verdecken, Spiralen mit zwei Enden). Die übrigen Prüfungen sind gelaufen; die gemeldete Ebene nach der Liste unten von Hand prüfen, wie bisher mit einem Skript.
-3. Die Info-Meldungen von `distractors` nennen, aus welcher Regel ein falscher Wert entsteht. Sie dienen als Grundlage für den Stichpunkt zum Denkfehler in der Auflösung.
+1. Write the puzzle as JSON to the scratchpad:
+   - `level` (1–10), `anchor`, `question` (`{ "row", "column" }`, 0-based), `hidden` (list of positions), `answer` (index of the solution among the options)
+   - `features`: per feature `name`, `kind`, `role` (`layer`, `constant` or `noise`), `rule` (rule id, omit for `noise`), optional `attribute` and `values` as a 3×3 matrix. `attribute` names the drawn feature where it matters for the checks: `corners` (number of corners of the shape, progression from level II), `size` (no ±3), `lineStyle` (line styles by level), `rotation` (rotation as noise)
+   - `kind` is `{ "type": "nominal", "values": [...] }` (values as names), `{ "type": "ordinal", "min", "max" }`, `{ "type": "cyclic", "size" }`, `{ "type": "placeset", "layout" }` (values as lists of occupied places; layouts `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`) or `{ "type": "symbols", "layout" }` for arithmetic with symbol values (values as a list with one digit per place: 0 empty, 1 and 2 the two symbols; rules `symbolSum` and `symbolDifference(order=firstMinusSecond|secondMinusFirst)`, optionally with `post`) or `{ "type": "sides", "capacity" }` for side as sign (one layer per color; the value is the net count: elements on the plus side minus elements on the minus side, at most `capacity` per side; rules `sideSum` and `sideDifference(order=…)`, optionally `post=swap`; the position of the dividing line does not matter to the verifier)
+   - `options`: per option the values of **all** features, including the noise features
+   - optional `history` with `question`, `rules` and `anchor` of the previous puzzle
+   - Rule ids have the form `family(parameters)/direction` with the direction `row`, `column`, `diagonal`, `antiDiagonal` or `matrix`, e.g. `latin/row`, `progression(start=free,step=2)/row`, `setOperation(op=xor,post=mirrorTopBottom)/column`. The full list is in `tools/verifier/README.md`.
+2. Run `node .claude/skills/matrix-gauntlet/verify.mjs <puzzle.json> --widget-out <widget.json>`.
+   - **Exit 0:** the puzzle is valid. Read the warnings; they concern alternatives no option points to, or distractors without an explainable reasoning error.
+   - **Exit 1:** a check fails. The message names the counter-rule and the option it leads to. Change the data and check again; never ignore the message.
+   - **Exit 2:** a rule family is not supported (e.g. overlaid layers, coupling, inventory, occlusion, spirals with two ends). The other checks have run; check the reported layer yourself against the list below, with a script of your own.
+3. The info messages from `distractors` say which rule a wrong value comes from. They serve as the basis for the bullet on the reasoning error in the explanation.
 
-**Grenze:** Der Prüfer löst jedes Merkmal für sich. Eine Alternative, die eine Ebene durch ein anderes Merkmal erklärt, erkennt er nicht; bei gekoppelten Merkmalen von Hand nachprüfen.
+**Limitation:** the verifier solves every feature on its own. It does not detect an alternative that explains a layer through another feature; check coupled features by hand.
 
-Der Prüfer setzt die folgenden Punkte um; für Regelfamilien mit Exit 2 gelten sie weiterhin als Checkliste:
+The verifier implements the following points; for rule families with exit 2 they still apply as a checklist:
 
-- Jede Regel gilt in allen vollständigen Zeilen bzw. Spalten (assert).
-- Naheliegende Alternativregeln gelten **nicht**: andere Mengenoperationen (bei Teilmengen-Fällen aufpassen, dass Differenz und XOR nicht zusammenfallen), andere Richtung, ohne Nachbearbeitung bzw. ohne Umkehr, Differenz in umgekehrter Richtung, mit vertauschtem Vorzeichen, Summe statt Differenz, bei Latin und Distribute Three ein Wert, der in keiner anderen Zeile vorkommt. Ergibt eine Alternative eine andere Lösung, Daten ändern.
-- **Alle Fälle sichtbar:** Bei Regeln, die Werte pro Platz verknüpfen, kommt in den vollständigen Zeilen bzw. Spalten jeder Fall der Rechentabelle mindestens einmal vor: bei Symbolwerten 1 + 1, 1 + 2 und 2 + 2, bei Seite als Vorzeichen das gegenseitige Aufheben.
-- Lösung aus den Regeln berechnen. Dazu das Feld mit dem "?" wie ein verdecktes Feld behandeln: alle Werte aus dem Wertebereich des Platz-Modells durchprobieren; genau einer darf alle Regeln erfüllen. Die Position des "?" ist für jede Ebene zulässig (siehe "Position des Fragezeichens").
-- Genau eine Option entspricht der Lösung, alle Optionen sind verschieden.
-- **Jede Regel nötig:** Für jede Ebene gibt es eine Option, die nur diese Ebene verfehlt.
-- **Keine Mehrheit:** Für jedes Merkmal kommt der Wert der Lösung nicht häufiger vor als der häufigste falsche Wert.
-- **Kein Mittelpunkt:** Die Lösung hat nicht als einzige die kleinste Summe der Merkmalsabstände zu allen anderen Optionen. Dasselbe innerhalb jeder Ebene: Die richtige Ausprägung ist nicht als einzige allen anderen Ausprägungen dieser Ebene am nächsten (z. B. nicht 5 Punkte bei den Fehlern 4, 6 und 7).
-- **Eindeutige Zerlegung:** Bei überlagerten Ebenen lässt sich jedes Feld und jede Option nur auf eine Weise in die Ebenen zerlegen. Sonst gibt es mehrere gültige Lösungen.
-- **Schrittweite und Richtung:** Bei Progression ergibt keine andere Schrittweite (±1/±2/±3) und keine andere Richtung dieselben vollständigen Zeilen bzw. Spalten. Bei veränderlicher Schrittweite ergibt keine konstante Progression dieselben sichtbaren Felder; auf dem Umlauf werden Schritte dabei modulo der Platzzahl verglichen.
-- **Skalen-Grenzen:** Alle Werte in Feldern und Optionen liegen innerhalb der Skala.
-- **Rauschen ohne Muster:** Das Rauschmerkmal bildet in keiner Zeile, Spalte oder Diagonale zufällig eine Regel (konstant, Latin, Distribute Three, Progression). Sonst neu ziehen.
-- **Rauschen verrät nichts:** Die richtige Option ist bei keinem Rauschmaß (z. B. Zahl verschiedener Winkel im Feld) die einzige mit dem kleinsten oder größten Wert.
-- **Zusammenstöße:** Landen zwei Elemente auf demselben Platz, muss eine Regel festlegen, was passiert (z. B. Vereinigung bei überlagerten Ebenen, Verdecken: das obere bleibt sichtbar, XOR: Auslöschung). Ohne solche Regel sind Zusammenstöße verboten, weil das Bild sonst mehrdeutig wird. Ist Verdecken oder Deckung Teil der Regel, muss es im Rätsel mindestens einmal sichtbar vorkommen, damit es erschlossen werden kann.
+- Every rule holds in all complete rows or columns (assert).
+- Obvious alternative rules do **not** hold: other set operations (with subset cases, watch that difference and XOR do not give the same result), other direction, without post-processing or without inversion, difference in the reverse direction, with swapped sign, sum instead of difference, for Latin and Distribute Three a value that occurs in no other row. If an alternative gives a different solution, change the data.
+- **All cases visible:** for rules that combine values per place, every case of the operation table occurs at least once in the complete rows or columns: for symbol values 1 + 1, 1 + 2 and 2 + 2, for side as sign the mutual canceling.
+- Compute the solution from the rules. To do so, treat the field with the "?" like a hidden field: try all values from the value range of the place model; exactly one may satisfy all rules. The position of the "?" is admissible for every layer (see "Position of the question mark").
+- Exactly one option matches the solution, all options are different.
+- **Every rule needed:** for every layer there is an option that misses only this layer.
+- **No majority:** for every feature, the value of the solution does not occur more often than the most frequent wrong value.
+- **No center:** the solution is not the only one with the smallest sum of feature distances to all other options. The same within every layer: the correct variant is not the only one closest to all other variants of this layer (e.g. not 5 dots with the errors 4, 6 and 7).
+- **Unique decomposition:** with overlaid layers, every field and every option can be decomposed into the layers in only one way. Otherwise there are several valid solutions.
+- **Step and direction:** with progression, no other step (±1/±2/±3) and no other direction gives the same complete rows or columns. With a changing step, no constant progression gives the same visible fields; on the wrap-around, steps are compared modulo the number of places.
+- **Scale limits:** all values in fields and options lie within the scale.
+- **Noise without pattern:** the noise feature does not happen to form a rule (constant, Latin, Distribute Three, progression) in any row, column or diagonal. Otherwise pick new random values.
+- **Noise gives nothing away:** the solution is never the only option with the smallest or largest value of a noise measure (e.g. number of different angles in the field).
+- **Collisions:** if two elements land on the same place, a rule must determine what happens (e.g. union for overlaid layers, occlusion: the upper one stays visible, XOR: cancellation). Without such a rule, collisions are forbidden, because the picture becomes ambiguous otherwise. If occlusion or coincidence is part of the rule, it must visibly occur at least once in the puzzle so that it can be inferred.
 
-- **Lösbarkeit trotz Verdeckung:** Alle obigen Prüfungen nur mit den sichtbaren Feldern durchführen. Dazu jede mögliche Belegung der verdeckten Felder aus dem Wertebereich des Platz-Modells durchprobieren und mit jeder Kombination von Regel-Kandidaten pro Ebene kombinieren (Baukasten-Regeln, beide Richtungen, Schrittweiten). Jede Kombination, die mit den sichtbaren Feldern vereinbar ist, muss dieselbe Lösung liefern. Außerdem muss mindestens eine Alternativregel mit einer vollständig sichtbaren Zeile bzw. Spalte vereinbar sein und erst an einem teilweise sichtbaren Feld scheitern.
-- **Keine Abkürzung unter der Stufe:** Keine Regel niedrigerer Stufe, auch auf abgeleiteten Zählwerten (Anzahl gesamt oder je Bereich), führt zusammen mit den anderen Ebenen allein zur Lösung. Beispiel: Bei ODER mit Spiegelung ist die Schnittmenge in jeder Zeile gleich groß, dann gilt nebenbei auch die Zählregel c = a + b − k. Lässt eine solche Abkürzung mehrere Optionen übrig, blockiert mindestens eine falsche Option sie (gleiche Anzahl, andere Plätze). Eine einzelne Ebene darf leichter lösbar sein, solange eine andere Ebene die Regel der Stufe weiterhin braucht (der Prüfer meldet das als Warnung).
+- **Solvability despite hiding:** run all checks above with the visible fields only. To do so, try every possible filling of the hidden fields from the value range of the place model and combine it with every combination of rule candidates per layer (toolkit rules, both directions, steps). Every combination consistent with the visible fields must give the same solution. In addition, at least one alternative rule must be consistent with a fully visible row or column and only fail on a partly visible field.
+- **No shortcut below the level:** no rule of a lower level, including on derived counts (total count or per region), is enough, together with the other layers, to reach the solution. Example: with OR plus mirroring, the intersection is equally large in every row; then the counting rule c = a + b − k holds as a side effect. If such a shortcut leaves several options, at least one wrong option blocks it (same count, different places). A single layer may be easier to solve, as long as another layer still needs the rule of the level (the verifier reports that as a warning).
 
-Die Grafik erst nach Exit 0 (bzw. Exit 2 und bestandener Handprüfung) zeigen. Die Daten im Widget stammen 1:1 aus der Datei von `--widget-out`: Sie enthält weder die verdeckten Felder noch das "?" noch die Lösung, damit nichts davon im Quelltext landet.
+Show the graphic only after exit 0 (or exit 2 and a passed manual check). The data in the widget is taken 1:1 from the `--widget-out` file: it contains neither the hidden fields nor the "?" nor the solution, so that none of it ends up in the source.
 
-## Darstellung
+## Rendering
 
-Mit dem Visualizer (`show_widget`) als HTML-Widget zeichnen, nach einmaligem Laden des `interactive`-Moduls über `read_me`:
+Draw with the visualizer (`show_widget`) as an HTML widget, after loading the `interactive` module once via `read_me`:
 
-- Ein SVG mit 3x3-Raster und "?" im fehlenden Feld, mit `width` und `height` in px statt in Prozent (Zellgröße und Rahmen siehe "Maße").
-- Verdeckte Felder mit einer Schraffur füllen: SVG-`<pattern>` mit 45°-Linien im Abstand von ca. 8 px, Strichfarbe `var(--border-strong)`, ohne "?" und ohne Inhalt. Die Daten verdeckter Felder nicht ins Widget schreiben, auch nicht versteckt, damit sie nicht im Quelltext stehen.
-- Darunter die Buttons, mit ca. 20 px Abstand zum Raster. Jeder Button zeigt eine Zelle von 100 × 100 px wie im Raster, der Buchstabe darunter; den Rahmen der Zelle innen zeichnen, damit die Vorschau genau 100 px bleibt und nicht skaliert wird. Höchstens 4 Buttons pro Zeile; ist weniger Platz, brechen sie in weitere Zeilen um. Klick ruft `sendPrompt("Rätsel N: Meine Antwort ist X")` auf.
-- Daten als JS-Arrays plus eine Funktion `cell(g, cx, cy, ...)`, die für Raster und Optionen gleich verwendet wird. Plätze als Koordinatentabelle relativ zum Anker bzw. Rahmen.
-- Drehung (Regel oder Rauschen): Formen aus `drawShape()` über die Option `rotation`, andere Elemente per `transform="rotate(w, cx, cy)"` um ihren Mittelpunkt.
-- Formen mit Kontur (Kreis, Tropfen, Linse, Vielecke) mit `drawShape()` aus [shapes.js](shapes.js) zeichnen, auch in den Optionen. Die Datei vor dem ersten Widget lesen und unverändert ins Script übernehmen; sie legt Form, Linienart und Strichstärke fest. Aufruf: `drawShape(svg, { type, center: [x, y], radius, lineStyle, strokeWidth, fill, rotation })` mit `type` = Eckenzahl (0 Kreis, 1 Tropfen, 2 Linse, 3–8 Vieleck), `lineStyle` = `solid`, `longDash`, `shortDash`, `dashDot`, `dotted`, `wavy` oder `zigzag`, `strokeWidth` = 1, 2.5 oder 4.5 (dünn, mittel, dick), `rotation` in Grad. `center` ist die Mitte der Ausdehnung; `circumcenter(options)` gibt für dieselben Optionen den Mittelpunkt des Umkreises zurück.
-- Sektoren-Füllung: Die Stücke als Pfade von `circumcenter()` aus bilden und mit einer Kopie des Pfads beschneiden, den `drawShape()` zurückgibt (`clipPath`), die Kontur darüber zeichnen; gefüllte Stücke `var(--text-primary)`, leere `var(--surface-1)`, alle Trennlinien und die Kontur dünn in `var(--text-primary)`, damit sich die Stücke zählen lassen.
-- Farben sonst nur über CSS-Variablen: Linien und Schwarz `var(--text-primary)`, Weiß `var(--surface-1)`, Grau `#888780`, Hilfslinien `var(--border-strong)`, damit der Dark Mode funktioniert.
-- Den Lösungsbuchstaben nirgends im Widget anzeigen oder in Labels verraten.
+- One SVG with the 3×3 matrix and "?" in the missing field, with `width` and `height` in px rather than percent (for field size and frame, see "Dimensions").
+- Fill hidden fields with hatching: an SVG `<pattern>` with 45° lines about 8 px apart, stroke color `var(--border-strong)`, without "?" and without content. Do not write the data of hidden fields into the widget, not even hidden, so that it is not in the source.
+- Below, the buttons, about 20 px from the matrix. Every button shows the option at the size of a field, 100×100 px, with the letter below; draw its frame inside, so that the preview stays exactly 100 px and is not scaled. At most 4 buttons per row; with less space they wrap into further rows. A click calls `sendPrompt("Puzzle N: My answer is X")`.
+- Data as JS arrays plus a function `drawField(g, cx, cy, ...)` used the same way for matrix fields and options. Places as a coordinate table relative to the anchor or frame.
+- Rotation (rule or noise): shapes from `drawShape()` via the `rotation` property, other elements via `transform="rotate(w, cx, cy)"` around their center.
+- Draw outlined shapes (circle, teardrop, lens, polygons) with `drawShape()` from [shapes.js](shapes.js), in the options too. Read the file before the first widget and copy it unchanged into the script; it defines shape, line style and stroke width. Call: build one shape object `shape = { type, center: [x, y], radius, lineStyle, strokeWidth, fill, rotation }` with `center` = the center of the shape's bounding box, `type` = number of corners (0 circle, 1 teardrop, 2 lens, 3–8 polygon), `lineStyle` = `solid`, `longDash`, `shortDash`, `dashDot`, `dotted`, `wavy` or `zigzag`, `strokeWidth` = 1, 2.5 or 4.5 (thin, medium, thick), `rotation` in degrees. `drawShape(svg, shape)` draws it; `circumcenter(shape)` returns the center of its circumcircle.
+- Sector fill: build the pieces as paths from `circumcenter()` and clip them with a copy of the path that `drawShape()` returns (`clipPath`), then draw the outline on top; filled pieces `var(--text-primary)`, empty ones `var(--surface-1)`, all dividing lines and the outline thin in `var(--text-primary)`, so that the pieces can be counted.
+- Colors otherwise only via CSS variables: lines and black `var(--text-primary)`, white `var(--surface-1)`, gray `#888780`, guide lines `var(--border-strong)`, so that dark mode works.
+- Never show the solution letter anywhere in the widget or give it away in labels.

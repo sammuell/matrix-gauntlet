@@ -1,6 +1,6 @@
 /**
  * Rules on symbol values: per place, empty counts 0 and the two symbols count 1 and 2; field 3 is the
- * sum or a difference of fields 1 and 2, with the rest of 3 (1 + 2 = empty, 2 + 2 = 1).
+ * sum or a difference of fields 1 and 2, modulo 3 (1 + 2 = empty, 2 + 2 = 1).
  */
 
 import { layoutOf, type LayoutName } from '../layouts.ts';

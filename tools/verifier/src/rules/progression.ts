@@ -1,7 +1,7 @@
 /** Progressions on ordinal and cyclic scales. */
 
 import type { FeatureKind } from '../features.ts';
-import { ALL_POSITIONS, INDICES, lineValues, linesOf, valueAt, type Grid, type LineScope, type Position } from '../grid.ts';
+import { ALL_POSITIONS, INDICES, lineValues, linesOf, valueAt, type LineScope, type Matrix, type Position } from '../matrix.ts';
 import { MAX_STEP, PROGRESSION, progressionLevel } from './costs.ts';
 import { signedSteps, wrapFor, type Wrap } from './scale.ts';
 import { inEveryScope, LINE_SCOPES, matrixRule, type Rule } from './types.ts';
@@ -45,9 +45,9 @@ function bothDirections(across: number, down: number, wrap: Wrap): Rule {
     cost: PROGRESSION.bothDirections.cost + Math.max(stepCost(across), stepCost(down)),
     level: progressionLevel(Math.max(Math.abs(across), Math.abs(down)), false),
   };
-  return matrixRule(spec, 'matrix', false, (grid) => {
-    const start = grid[0][0];
-    return ALL_POSITIONS.every((p) => valueAt(grid, p) === wrap(start + p.column * across + p.row * down));
+  return matrixRule(spec, 'matrix', false, (matrix) => {
+    const start = matrix[0][0];
+    return ALL_POSITIONS.every((p) => valueAt(matrix, p) === wrap(start + p.column * across + p.row * down));
   });
 }
 
@@ -64,10 +64,10 @@ function variableStep(first: number, change: number, wrap: Wrap): readonly Rule[
 /** Line i of the scope runs with step first + i * change. */
 function stepByLine(first: number, change: number, scope: LineScope, wrap: Wrap): Rule {
   const spec = { family: 'stepByLine', params: { first, change }, ...PROGRESSION.stepByLine };
-  return matrixRule(spec, scope, false, (grid) =>
+  return matrixRule(spec, scope, false, (matrix) =>
     linesOf(scope).every((line, index) => {
       const step = first + index * change;
-      const [a, b, c] = lineValues(grid, line);
+      const [a, b, c] = lineValues(matrix, line);
       return wrap(a + step) === b && wrap(b + step) === c;
     }),
   );
@@ -84,7 +84,7 @@ function orderOf(order: Order): readonly Position[] {
 function sequence(order: Order, step: number, wrap: Wrap): Rule {
   const spec = { family: 'sequence', params: { order, step }, cost: PROGRESSION.sequence.cost + stepCost(step), level: PROGRESSION.sequence.level };
   const path = orderOf(order);
-  return matrixRule(spec, 'matrix', false, (grid: Grid<number>) =>
-    path.every((position, index) => index === 0 || valueAt(grid, position) === wrap(valueAt(grid, path[0] ?? position) + index * step)),
+  return matrixRule(spec, 'matrix', false, (matrix: Matrix<number>) =>
+    path.every((position, index) => index === 0 || valueAt(matrix, position) === wrap(valueAt(matrix, path[0] ?? position) + index * step)),
   );
 }

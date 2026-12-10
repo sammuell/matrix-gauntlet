@@ -1,4 +1,4 @@
-/** #2 The intended rule holds, gives exactly the answer, and its parameters are allowed by the skill. */
+/** #2 The intended rule holds, gives exactly the solution, and its parameters are allowed by the skill. */
 
 import { formatRuleId, type ParamValue } from '../rules/id.ts';
 import { ruleHolds, type Rule } from '../rules/types.ts';
@@ -20,7 +20,7 @@ function parameterProblems(feature: Feature, rule: Rule): readonly string[] {
   const kind = feature.kind;
   return stepsOf(rule).flatMap((step) => {
     const size = Math.abs(step);
-    if (kind.type === 'cyclic' && size * 2 === kind.size) return ['a step of half a turn cannot tell forwards from backwards'];
+    if (kind.type === 'cyclic' && size * 2 === kind.size) return ['a step of half a cycle cannot tell forward from backward'];
     if (kind.type !== 'ordinal') return [];
     const needed = LEVELS_PER_STEP * size + 1;
     const problems: string[] = [];
@@ -43,8 +43,8 @@ function checkFeature(context: CheckContext, feature: Feature): readonly Finding
   const problems = [...constantProblems(feature), ...parameterProblems(feature, rule)];
   if (!ruleHolds(rule, feature.values)) problems.push(`${key} does not hold in the full matrix`);
   else {
-    const answers = solveRule(context.puzzle, context.baseView(feature), rule);
-    const count = answers?.size ?? 0;
+    const solutions = solveRule(context.puzzle, context.baseView(feature), rule);
+    const count = solutions?.size ?? 0;
     if (count > 1) problems.push(`${key} leaves ${count} values for the "?"`);
   }
   return problems.map((problem) => finding('intendedRule', 'error', feature.name, problem));

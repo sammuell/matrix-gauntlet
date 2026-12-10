@@ -3,7 +3,7 @@
  * fails only on a partly hidden one.
  */
 
-import { ALL_POSITIONS, isOnLine, linesOf, type Line, type LineScope } from '../grid.ts';
+import { ALL_POSITIONS, isOnLine, linesOf, type Line, type LineScope } from '../matrix.ts';
 import type { Feature } from '../model.ts';
 import { rulesFor } from '../rules/index.ts';
 import type { Rule } from '../rules/types.ts';

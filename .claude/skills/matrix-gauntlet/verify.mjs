@@ -219,7 +219,7 @@ function describeDomain(kind) {
   }
 }
 
-// src/grid.ts
+// src/matrix.ts
 var INDICES = [0, 1, 2];
 var ALL_POSITIONS = INDICES.flatMap((row) => INDICES.map((column) => ({ row, column })));
 var CLASS_BY_DIAGONAL = ["E", "D", "C", "B", "A"];
@@ -261,22 +261,22 @@ function positionInLine(scope, position) {
 }
 function fieldClass(position) {
   const fieldClassValue = CLASS_BY_DIAGONAL[position.row + position.column];
-  if (fieldClassValue === void 0) throw new RangeError("Position outside the grid");
+  if (fieldClassValue === void 0) throw new RangeError("Position outside the matrix");
   return fieldClassValue;
 }
-function valueAt(grid, position) {
-  return grid[position.row][position.column];
+function valueAt(matrix, position) {
+  return matrix[position.row][position.column];
 }
-function mapGrid(grid, transform) {
+function mapMatrix(matrix, transform) {
   const row = (r) => [
-    transform(grid[r][0], { row: r, column: 0 }),
-    transform(grid[r][1], { row: r, column: 1 }),
-    transform(grid[r][2], { row: r, column: 2 })
+    transform(matrix[r][0], { row: r, column: 0 }),
+    transform(matrix[r][1], { row: r, column: 1 }),
+    transform(matrix[r][2], { row: r, column: 2 })
   ];
   return [row(0), row(1), row(2)];
 }
-function gridFrom(valueOf) {
-  return mapGrid(
+function matrixFrom(valueOf) {
+  return mapMatrix(
     [
       [null, null, null],
       [null, null, null],
@@ -285,8 +285,8 @@ function gridFrom(valueOf) {
     (_value, position) => valueOf(position)
   );
 }
-function lineValues(grid, line) {
-  return [valueAt(grid, line[0]), valueAt(grid, line[1]), valueAt(grid, line[2])];
+function lineValues(matrix, line) {
+  return [valueAt(matrix, line[0]), valueAt(matrix, line[1]), valueAt(matrix, line[2])];
 }
 var SCOPE_WORDS = { row: "row", column: "column", diagonal: "diagonal", antiDiagonal: "anti-diagonal" };
 function scopeWord(scope) {
@@ -299,7 +299,7 @@ function isOnLine(line, position) {
 // src/levels.ts
 var MAX_LAYERS = 3;
 var NOISE_FROM_LEVEL = 6;
-var INVERSE_TASKS_FROM_LEVEL = 7;
+var INVERSE_PROBLEMS_FROM_LEVEL = 7;
 var NOISE_OR_HIDDEN_UNTIL_LEVEL = 7;
 var MAX_NOISE_FEATURES = 1;
 var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
@@ -503,7 +503,7 @@ function readFeature(value, path, problems) {
   const role = readRole(object["role"], `${path}.role`, problems);
   const rule = role === void 0 ? void 0 : readRule(object["rule"], role, `${path}.rule`, problems);
   const attribute = object["attribute"] === void 0 ? null : readString(object["attribute"], `${path}.attribute`, problems);
-  const values = kind === void 0 ? void 0 : readGrid(object["values"], kind, `${path}.values`, problems);
+  const values = kind === void 0 ? void 0 : readMatrix(object["values"], kind, `${path}.values`, problems);
   if (name === void 0 || kind === void 0 || role === void 0 || rule === void 0) return void 0;
   if (attribute === void 0 || values === void 0) return void 0;
   return { name, kind, role, rule, attribute, values };
@@ -618,7 +618,7 @@ function readPlaces(value, path, problems) {
   const places = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
   return places === void 0 ? void 0 : fromPlaces(places);
 }
-function readGrid(value, kind, path, problems) {
+function readMatrix(value, kind, path, problems) {
   const rows = readArray(value, path, problems);
   if (rows === void 0) return void 0;
   if (rows.length !== 3) {
@@ -629,13 +629,13 @@ function readGrid(value, kind, path, problems) {
   return first === void 0 || second === void 0 || third === void 0 ? void 0 : [first, second, third];
 }
 function readRow(value, kind, path, problems) {
-  const cells = readArray(value, path, problems);
-  if (cells === void 0) return void 0;
-  if (cells.length !== 3) {
+  const fields = readArray(value, path, problems);
+  if (fields === void 0) return void 0;
+  if (fields.length !== 3) {
     problems.add(path, "expected 3 fields");
     return void 0;
   }
-  const [a, b, c] = cells.map((cell, index) => readValue(cell, kind, `${path}[${index}]`, problems));
+  const [a, b, c] = fields.map((field, index) => readValue(field, kind, `${path}[${index}]`, problems));
   return a === void 0 || b === void 0 || c === void 0 ? void 0 : [a, b, c];
 }
 function readOptions(value, features, problems) {
@@ -668,9 +668,8 @@ function readHistory(value, problems) {
   const question = readPosition(value["question"], "history.question", problems);
   const rules = readStringList(value["rules"], "history.rules", problems);
   const anchor = readString(value["anchor"], "history.anchor", problems);
-  const answer = readString(value["answer"], "history.answer", problems);
-  if (question === void 0 || rules === void 0 || anchor === void 0 || answer === void 0) return void 0;
-  return { question, rules, anchor, answer };
+  if (question === void 0 || rules === void 0 || anchor === void 0) return void 0;
+  return { question, rules, anchor };
 }
 
 // src/checks/types.ts
@@ -683,7 +682,7 @@ var CHECK_NAMES = [
   "noMajority",
   "noCenter",
   "questionPosition",
-  "hiddenCells",
+  "hiddenFields",
   "realWork",
   "noise",
   "levelConformance",
@@ -716,8 +715,8 @@ function optionsOutside(context, feature) {
     return [finding("bounds", "error", feature.name, message)];
   });
 }
-function answerMismatch(context) {
-  const differing = context.ruled.filter((feature) => context.answerValue(feature) !== valueAt(feature.values, context.puzzle.question));
+function solutionMismatch(context) {
+  const differing = context.ruled.filter((feature) => context.solutionValue(feature) !== valueAt(feature.values, context.puzzle.question));
   if (differing.length === 0) return [];
   const names = differing.map((feature) => feature.name).join(", ");
   return [finding("bounds", "error", null, `option ${optionLetter(context.puzzle.answer)} differs from the "?" field in ${names}`)];
@@ -726,7 +725,7 @@ var bounds = {
   name: "bounds",
   run: (context) => [
     ...context.puzzle.features.flatMap((feature) => [...fieldsOutside(feature), ...optionsOutside(context, feature)]),
-    ...answerMismatch(context)
+    ...solutionMismatch(context)
   ]
 };
 
@@ -811,9 +810,9 @@ function inEveryScope(spec, holds, third = null) {
   return LINE_SCOPES.map((scope) => lineRule(spec, scope, holds, third));
 }
 var LINE_SCOPES = ["row", "column", "diagonal", "antiDiagonal"];
-function ruleHolds(rule, grid) {
-  if (rule.form === "matrix") return rule.holds(grid);
-  return linesOf(rule.scope).every((line) => rule.holds(...lineValues(grid, line)));
+function ruleHolds(rule, matrix) {
+  if (rule.form === "matrix") return rule.holds(matrix);
+  return linesOf(rule.scope).every((line) => rule.holds(...lineValues(matrix, line)));
 }
 
 // src/rules/arithmetic.ts
@@ -860,37 +859,37 @@ var SHIFTS = [1, 2];
 function basicRules() {
   return [
     ...inEveryScope({ family: "constant", ...BASIC.constant }, (a, b, c) => a === b && b === c, (_a, b) => b),
-    ...LINE_SCOPES.map((scope) => matrixRule({ family: "latin", ...BASIC.latin }, scope, true, (grid) => isLatin(grid, scope))),
+    ...LINE_SCOPES.map((scope) => matrixRule({ family: "latin", ...BASIC.latin }, scope, true, (matrix) => isLatin(matrix, scope))),
     ...LINE_SCOPES.flatMap(
       (scope) => SHIFTS.map(
         (shift) => matrixRule(
           { family: "distributeThree", params: { shift }, ...BASIC.distributeThree },
           scope,
           true,
-          (grid) => isDistributed(grid, scope, shift)
+          (matrix) => isDistributed(matrix, scope, shift)
         )
       )
     ),
-    matrixRule({ family: "allDifferent", ...BASIC.allDifferent }, "matrix", true, (grid) => new Set(grid.flat()).size === 9)
+    matrixRule({ family: "allDifferent", ...BASIC.allDifferent }, "matrix", true, (matrix) => new Set(matrix.flat()).size === 9)
   ];
 }
-function valuesOfLines(grid, scope) {
-  return linesOf(scope).map((line) => lineValues(grid, line));
+function valuesOfLines(matrix, scope) {
+  return linesOf(scope).map((line) => lineValues(matrix, line));
 }
 function sameSet(a, b) {
   return [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
 }
-function isLatin(grid, scope) {
-  const [first, ...rest2] = valuesOfLines(grid, scope);
+function isLatin(matrix, scope) {
+  const [first, ...rest2] = valuesOfLines(matrix, scope);
   if (first === void 0 || new Set(first).size !== 3) return false;
   return rest2.every((line) => sameSet(line, first));
 }
 function shifted(line, shift) {
   return [0, 1, 2].map((index) => line[(index - shift + 3) % 3] ?? Number.NaN);
 }
-function isDistributed(grid, scope, shift) {
-  if (!isLatin(grid, scope)) return false;
-  const lines = valuesOfLines(grid, scope);
+function isDistributed(matrix, scope, shift) {
+  if (!isLatin(matrix, scope)) return false;
+  const lines = valuesOfLines(matrix, scope);
   return lines.slice(1).every((line, index) => {
     const previous = lines[index];
     return previous !== void 0 && shifted(previous, shift).join() === line.join();
@@ -941,9 +940,9 @@ function bothDirections(across, down, wrap) {
     cost: PROGRESSION.bothDirections.cost + Math.max(stepCost(across), stepCost(down)),
     level: progressionLevel(Math.max(Math.abs(across), Math.abs(down)), false)
   };
-  return matrixRule(spec, "matrix", false, (grid) => {
-    const start = grid[0][0];
-    return ALL_POSITIONS.every((p) => valueAt(grid, p) === wrap(start + p.column * across + p.row * down));
+  return matrixRule(spec, "matrix", false, (matrix) => {
+    const start = matrix[0][0];
+    return ALL_POSITIONS.every((p) => valueAt(matrix, p) === wrap(start + p.column * across + p.row * down));
   });
 }
 function variableStep(first, change, wrap) {
@@ -960,9 +959,9 @@ function stepByLine(first, change, scope, wrap) {
     spec,
     scope,
     false,
-    (grid) => linesOf(scope).every((line, index) => {
+    (matrix) => linesOf(scope).every((line, index) => {
       const step = first + index * change;
-      const [a, b, c] = lineValues(grid, line);
+      const [a, b, c] = lineValues(matrix, line);
       return wrap(a + step) === b && wrap(b + step) === c;
     })
   );
@@ -980,7 +979,7 @@ function sequence(order, step, wrap) {
     spec,
     "matrix",
     false,
-    (grid) => path.every((position, index) => index === 0 || valueAt(grid, position) === wrap(valueAt(grid, path[0] ?? position) + index * step))
+    (matrix) => path.every((position, index) => index === 0 || valueAt(matrix, position) === wrap(valueAt(matrix, path[0] ?? position) + index * step))
   );
 }
 
@@ -1171,28 +1170,28 @@ function unknownPositions(puzzle, options2 = {}) {
 }
 function candidates(puzzle, view, options2 = {}) {
   return rulesFor(view.kind, view.attribute).flatMap((rule) => {
-    const answers = solveRule(puzzle, view, rule, options2);
-    return answers === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, answers }];
+    const solutions = solveRule(puzzle, view, rule, options2);
+    return solutions === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, solutions }];
   });
 }
 function solveRule(puzzle, view, rule, options2 = {}) {
   const unknown = unknownPositions(puzzle, options2);
   const firstOnly = options2.firstOnly ?? false;
-  const answers = rule.form === "line" ? solveLines(view, rule, unknown, puzzle.question, firstOnly) : solveMatrix(view, rule, unknown, puzzle.question, firstOnly);
-  return answers.size === 0 ? null : answers;
+  const solutions = rule.form === "line" ? solveLines(view, rule, unknown, puzzle.question, firstOnly) : solveMatrix(view, rule, unknown, puzzle.question, firstOnly);
+  return solutions.size === 0 ? null : solutions;
 }
 function isUnknown(unknown, position) {
   return unknown.some((other) => samePosition(other, position));
 }
 function solveLines(view, rule, unknown, question, firstOnly) {
-  const answers = /* @__PURE__ */ new Set();
+  const solutions = /* @__PURE__ */ new Set();
   for (const line of linesOf(rule.scope)) {
     const questionStep = line.findIndex((position) => samePosition(position, question));
     const found = completionsOf(view, rule, line, unknown, questionStep >= 0 && !firstOnly);
     if (found.length === 0) return /* @__PURE__ */ new Set();
-    if (questionStep >= 0) found.forEach((values) => answers.add(values[questionStep] ?? Number.NaN));
+    if (questionStep >= 0) found.forEach((values) => solutions.add(values[questionStep] ?? Number.NaN));
   }
-  return answers;
+  return solutions;
 }
 function completionsOf(view, rule, line, unknown, all) {
   const known = line.map((position) => isUnknown(unknown, position) ? null : valueAt(view.values, position));
@@ -1232,14 +1231,14 @@ function solveMatrix(view, rule, unknown, question, firstOnly) {
   const pool = valuePool(view, rule, unknown);
   const total = pool.length ** unknown.length;
   if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
-  const answers = /* @__PURE__ */ new Set();
+  const solutions = /* @__PURE__ */ new Set();
   for (const assignment of assignments(pool, unknown.length)) {
-    const grid = fill(view.values, unknown, assignment);
-    if (!rule.holds(grid)) continue;
-    answers.add(valueAt(grid, question));
+    const matrix = fill(view.values, unknown, assignment);
+    if (!rule.holds(matrix)) continue;
+    solutions.add(valueAt(matrix, question));
     if (firstOnly) break;
   }
-  return answers;
+  return solutions;
 }
 function fill(values, unknown, assignment) {
   const valueFor = (position, value) => {
@@ -1283,8 +1282,8 @@ function explain(context, layer, value, budget) {
   if (layer.kind.type === "nominal" && layer.values.flat().includes(value)) {
     return finding("distractors", "info", layer.name, `${shown} is another value of the matrix`);
   }
-  if (layer.kind.type !== "nominal" && distance(layer.kind, value, context.answerValue(layer)) === 1) {
-    return finding("distractors", "info", layer.name, `${shown} is one step off the answer`);
+  if (layer.kind.type !== "nominal" && distance(layer.kind, value, context.solutionValue(layer)) === 1) {
+    return finding("distractors", "info", layer.name, `${shown} is one step off the solution`);
   }
   return finding("distractors", "warning", layer.name, `${shown} is no typical mistake`);
 }
@@ -1292,8 +1291,8 @@ function checkLayer(context, layer) {
   const intended = context.intendedRule(layer);
   if (intended === void 0) return [];
   const budget = intended.cost + context.margin + MISTAKE_COST_SLACK;
-  const answer = valueAt(layer.values, context.puzzle.question);
-  const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== answer);
+  const solution = valueAt(layer.values, context.puzzle.question);
+  const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== solution);
   return wrong.map((value) => explain(context, layer, value, budget));
 }
 var distractors = {
@@ -1306,22 +1305,22 @@ var everyRuleNeeded = {
   name: "everyRuleNeeded",
   run: (context) => context.layers.flatMap((layer) => {
     const missesOnlyLayer = context.puzzle.options.some(
-      (option) => context.layers.every((other) => optionValue(option, other.name) === context.answerValue(other) !== (other === layer))
+      (option) => context.layers.every((other) => optionValue(option, other.name) === context.solutionValue(other) !== (other === layer))
     );
     return missesOnlyLayer ? [] : [finding("everyRuleNeeded", "error", null, `no option misses only ${layer.name}`)];
   })
 };
 
-// src/checks/hiddenCells.ts
+// src/checks/hiddenFields.ts
 function countProblems(context) {
   const { level, hidden } = context.puzzle;
   const max = maxHiddenAt(level);
   const min = minHiddenAt(level);
   if (hidden.length > max) {
-    return [finding("hiddenCells", "error", null, `level ${toRoman(level)} allows at most ${max} hidden fields, found ${hidden.length}`)];
+    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} allows at most ${max} hidden fields, found ${hidden.length}`)];
   }
   if (hidden.length < min) {
-    return [finding("hiddenCells", "error", null, `level ${toRoman(level)} needs at least ${min} hidden field${min === 1 ? "" : "s"}`)];
+    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} needs at least ${min} hidden field${min === 1 ? "" : "s"}`)];
   }
   return [];
 }
@@ -1337,15 +1336,15 @@ function operationProblems(context, layer) {
   const problems = [];
   if (!lines.some((line) => !hasHidden(context, line) && !isOnLine(line, question))) problems.push(`${rule.key} needs a fully visible ${word}`);
   if (lines.some((line) => isOnLine(line, question) && hasHidden(context, line))) problems.push(`the ${word} with the "?" has another hidden field`);
-  return problems.map((problem) => finding("hiddenCells", "error", layer.name, problem));
+  return problems.map((problem) => finding("hiddenFields", "error", layer.name, problem));
 }
-var hiddenCells = {
-  name: "hiddenCells",
+var hiddenFields = {
+  name: "hiddenFields",
   run: (context) => [...countProblems(context), ...context.layers.flatMap((layer) => operationProblems(context, layer))]
 };
 
 // src/checks/history.ts
-function normalised(rule) {
+function normalized(rule) {
   try {
     return formatRuleId(parseRuleId(rule));
   } catch {
@@ -1358,7 +1357,7 @@ function hasSingleField(level) {
 }
 function sameRules(context, previous) {
   const current = context.ruled.flatMap((feature) => feature.rule === null ? [] : [formatRuleId(feature.rule)]).sort();
-  const before = previous.map(normalised).sort();
+  const before = previous.map(normalized).sort();
   return current.length === before.length && current.every((rule, index) => rule === before[index]);
 }
 var history = {
@@ -1387,7 +1386,7 @@ function parameterProblems(feature, rule) {
   const kind = feature.kind;
   return stepsOf(rule).flatMap((step) => {
     const size = Math.abs(step);
-    if (kind.type === "cyclic" && size * 2 === kind.size) return ["a step of half a turn cannot tell forwards from backwards"];
+    if (kind.type === "cyclic" && size * 2 === kind.size) return ["a step of half a cycle cannot tell forward from backward"];
     if (kind.type !== "ordinal") return [];
     const needed = LEVELS_PER_STEP * size + 1;
     const problems = [];
@@ -1408,8 +1407,8 @@ function checkFeature(context, feature) {
   const problems = [...constantProblems(feature), ...parameterProblems(feature, rule)];
   if (!ruleHolds(rule, feature.values)) problems.push(`${key} does not hold in the full matrix`);
   else {
-    const answers = solveRule(context.puzzle, context.baseView(feature), rule);
-    const count = answers?.size ?? 0;
+    const solutions = solveRule(context.puzzle, context.baseView(feature), rule);
+    const count = solutions?.size ?? 0;
     if (count > 1) problems.push(`${key} leaves ${count} values for the "?"`);
   }
   return problems.map((problem) => finding("intendedRule", "error", feature.name, problem));
@@ -1420,7 +1419,7 @@ var intendedRule = {
 };
 
 // src/checks/levelConformance.ts
-var INVERSION_WITHOUT_RASTER_FROM_LEVEL = 3;
+var INVERSION_WITHOUT_GRID_FROM_LEVEL = 3;
 var ALL_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 function layerCount(context) {
   const count = context.layers.length;
@@ -1481,14 +1480,14 @@ function fillsEmpty(feature, level) {
   const op = rule.params["op"];
   if (rule.family === "setOperation" && typeof op === "string" && fillsEmptyPlaces(op)) return op;
   if (rule.params["post"] === "complement") return "complement";
-  if (rule.family === "inversion" && level < INVERSION_WITHOUT_RASTER_FROM_LEVEL) return "inversion";
+  if (rule.family === "inversion" && level < INVERSION_WITHOUT_GRID_FROM_LEVEL) return "inversion";
   return null;
 }
 function visiblePlaces(context) {
   return context.layers.flatMap((layer) => {
     if (layer.kind.type !== "placeset" || layoutOf(layer.kind.layout).placesVisible) return [];
     const operation = fillsEmpty(layer, context.puzzle.level);
-    return operation === null ? [] : [finding("levelConformance", "error", layer.name, `${operation} needs visible places (a raster anchor)`)];
+    return operation === null ? [] : [finding("levelConformance", "error", layer.name, `${operation} needs visible places (a grid anchor)`)];
   });
 }
 var levelConformance = {
@@ -1503,7 +1502,7 @@ var levelConformance = {
 };
 
 // src/checks/noCenter.ts
-var MIN_VALUES_FOR_CENTRE = 3;
+var MIN_VALUES_FOR_CENTER = 3;
 function isOnlyMinimum(sums, index) {
   const own = sums[index];
   return own !== void 0 && sums.every((sum, other) => other === index || sum > own);
@@ -1514,14 +1513,14 @@ function optionDistance(layers, a, b) {
 function overall(context) {
   const { options: options2, answer } = context.puzzle;
   const sums = options2.map((option) => options2.reduce((sum, other) => sum + optionDistance(context.layers, option, other), 0));
-  return isOnlyMinimum(sums, answer) ? [finding("noCenter", "error", null, "the answer is the only option closest to all others")] : [];
+  return isOnlyMinimum(sums, answer) ? [finding("noCenter", "error", null, "the solution is the only option closest to all others")] : [];
 }
 function withinLayer(context, layer) {
   const values = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))];
-  if (values.length < MIN_VALUES_FOR_CENTRE) return [];
+  if (values.length < MIN_VALUES_FOR_CENTER) return [];
   const sums = values.map((value) => values.reduce((sum, other) => sum + distance(layer.kind, value, other), 0));
-  const index = values.indexOf(context.answerValue(layer));
-  return isOnlyMinimum(sums, index) ? [finding("noCenter", "error", layer.name, "the answer value is the only one closest to the other values")] : [];
+  const index = values.indexOf(context.solutionValue(layer));
+  return isOnlyMinimum(sums, index) ? [finding("noCenter", "error", layer.name, "the solution value is the only one closest to the other values")] : [];
 }
 var noCenter = {
   name: "noCenter",
@@ -1537,12 +1536,12 @@ var noMajority = {
       const value = optionValue(option, layer.name);
       counts.set(value, (counts.get(value) ?? 0) + 1);
     }
-    const answer = context.answerValue(layer);
-    const answerCount = counts.get(answer) ?? 0;
-    const wrongCounts = [...counts].filter(([value]) => value !== answer).map(([, count]) => count);
+    const solution = context.solutionValue(layer);
+    const solutionCount = counts.get(solution) ?? 0;
+    const wrongCounts = [...counts].filter(([value]) => value !== solution).map(([, count]) => count);
     const mostWrong = Math.max(0, ...wrongCounts);
-    if (answerCount <= mostWrong) return [];
-    const message = `the answer value appears ${answerCount} times, the most frequent wrong value ${mostWrong} times`;
+    if (solutionCount <= mostWrong) return [];
+    const message = `the solution value appears ${solutionCount} times, the most frequent wrong value ${mostWrong} times`;
     return [finding("noMajority", "error", layer.name, message)];
   })
 };
@@ -1571,17 +1570,17 @@ function linePatterns(feature) {
 function matrixPatterns(feature) {
   return rulesFor(feature.kind, feature.attribute).filter((rule) => MATRIX_PATTERNS.includes(rule.id.family) && ruleHolds(rule, feature.values)).map((rule) => finding("noise", "error", feature.name, `noise forms ${rule.key}`));
 }
-function extremeAnswer(context, feature) {
+function extremeSolution(context, feature) {
   const values = context.puzzle.options.map((option) => optionValue(option, feature.name));
-  const answer = values[context.puzzle.answer];
-  if (answer === void 0) return [];
+  const solution = values[context.puzzle.answer];
+  if (solution === void 0) return [];
   const others = values.filter((_value, index) => index !== context.puzzle.answer);
   if (feature.kind.type === "ordinal" || feature.kind.type === "cyclic") {
-    if (others.every((value) => value < answer)) return [finding("noise", "error", feature.name, "the answer has the only largest value")];
-    if (others.every((value) => value > answer)) return [finding("noise", "error", feature.name, "the answer has the only smallest value")];
+    if (others.every((value) => value < solution)) return [finding("noise", "error", feature.name, "the solution has the only largest value")];
+    if (others.every((value) => value > solution)) return [finding("noise", "error", feature.name, "the solution has the only smallest value")];
     return [];
   }
-  return others.includes(answer) ? [] : [finding("noise", "error", feature.name, `the answer alone has ${formatValue(feature.kind, answer)}`)];
+  return others.includes(solution) ? [] : [finding("noise", "error", feature.name, `the solution alone has ${formatValue(feature.kind, solution)}`)];
 }
 function hidesTurning(context, feature) {
   if (feature.attribute !== "rotation") return [];
@@ -1598,7 +1597,7 @@ var noise = {
   run: (context) => context.puzzle.features.filter((feature) => feature.role === "noise").flatMap((feature) => [
     ...linePatterns(feature),
     ...matrixPatterns(feature),
-    ...extremeAnswer(context, feature),
+    ...extremeSolution(context, feature),
     ...hidesTurning(context, feature)
   ])
 };
@@ -1683,10 +1682,10 @@ function operationProblem(context, layer) {
   if (rule === void 0 || rule.form !== "line" || rule.operation === "none") return [];
   if (positionInLine(rule.scope, context.puzzle.question) === LAST_FIELD) return [];
   if (rule.operation === "forwardOnly") {
-    return [finding("questionPosition", "error", layer.name, `${rule.key} cannot be computed backwards, so the "?" must be on field 3`)];
+    return [finding("questionPosition", "error", layer.name, `${rule.key} cannot be computed backward, so the "?" must be on field 3`)];
   }
-  if (context.puzzle.level < INVERSE_TASKS_FROM_LEVEL) {
-    return [finding("questionPosition", "error", layer.name, `inverse tasks start at level ${toRoman(INVERSE_TASKS_FROM_LEVEL)}`)];
+  if (context.puzzle.level < INVERSE_PROBLEMS_FROM_LEVEL) {
+    return [finding("questionPosition", "error", layer.name, `inverse problems start at level ${toRoman(INVERSE_PROBLEMS_FROM_LEVEL)}`)];
   }
   return [];
 }
@@ -1751,8 +1750,8 @@ function sameFunction(kind, first, second) {
 
 // src/checks/shortcut.ts
 function keptOptions(context, layer, view, candidate) {
-  const others = context.layers.filter((other) => other !== layer).map((other) => ({ view: context.baseView(other), allowed: /* @__PURE__ */ new Set([context.answerValue(other)]) }));
-  return eliminate(context.puzzle, [{ view, allowed: candidate.answers }, ...others]);
+  const others = context.layers.filter((other) => other !== layer).map((other) => ({ view: context.baseView(other), allowed: /* @__PURE__ */ new Set([context.solutionValue(other)]) }));
+  return eliminate(context.puzzle, [{ view, allowed: candidate.solutions }, ...others]);
 }
 function isBetter(candidate, known) {
   if (known === void 0) return true;
@@ -1853,7 +1852,7 @@ function completions(context, feature, line, unknown, size, table, arrangement) 
 function optionsShowing(context, feature, value) {
   const others = context.layers.filter((layer) => layer.name !== feature.name);
   return context.puzzle.options.flatMap(
-    (option, index) => index !== context.puzzle.answer && optionValue(option, feature.name) === value && others.every((layer) => optionValue(option, layer.name) === context.answerValue(layer)) ? [index] : []
+    (option, index) => index !== context.puzzle.answer && optionValue(option, feature.name) === value && others.every((layer) => optionValue(option, layer.name) === context.solutionValue(layer)) ? [index] : []
   );
 }
 function missingCases(context, feature, scope, size) {
@@ -1889,7 +1888,7 @@ function sideCases(context, feature) {
     const [first = 0, second = 0, third = 0] = lineValues(feature.values, line);
     return Math.abs(third) < Math.abs(first) + Math.abs(second);
   });
-  return cancels ? [] : [finding("everyCase", "error", feature.name, `the full ${intended.scope}s never show elements cancelling`)];
+  return cancels ? [] : [finding("everyCase", "error", feature.name, `the full ${intended.scope}s never show elements canceling`)];
 }
 function checkFeature2(context, feature) {
   const intended = context.intendedRule(feature);
@@ -1897,7 +1896,7 @@ function checkFeature2(context, feature) {
   if (feature.kind.type !== "symbols" || intended === void 0 || intended.form !== "line") return [];
   if (!SYMBOL_FAMILIES.includes(intended.id.family)) return [];
   const size = layoutOf(feature.kind.layout).size;
-  const truth = context.answerValue(feature);
+  const truth = context.solutionValue(feature);
   const post = intended.id.params["post"];
   const findings = [...missingCases(context, feature, intended.scope, size)];
   for (const arrangement of arrangementsOf(feature, intended.scope)) {
@@ -1956,7 +1955,7 @@ function viewWithKind(feature, suffix, kind, map) {
     kind,
     attribute: null,
     extraCost: DERIVED_VIEW_COST,
-    values: mapGrid(feature.values, map),
+    values: mapMatrix(feature.values, map),
     valueOfOption: (option) => map(optionValue(option, feature.name))
   };
 }
@@ -1973,7 +1972,7 @@ function countViews(feature) {
 }
 function totalView(features) {
   const total = (valueOf) => features.reduce((sum, feature) => sum + popcount(valueOf(feature)), 0);
-  const values = gridFrom((position) => total((feature) => valueAt(feature.values, position)));
+  const values = matrixFrom((position) => total((feature) => valueAt(feature.values, position)));
   return {
     name: TOTAL_ELEMENTS_VIEW,
     sources: features.map((feature) => feature.name),
@@ -2029,7 +2028,7 @@ function combinedView(features, suffix, kind, map) {
     kind,
     attribute: null,
     extraCost: DERIVED_VIEW_COST,
-    values: gridFrom((position) => total((feature) => valueAt(feature.values, position))),
+    values: matrixFrom((position) => total((feature) => valueAt(feature.values, position))),
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
   };
 }
@@ -2038,14 +2037,14 @@ function combinedView(features, suffix, kind, map) {
 function createContext(puzzle, margin) {
   const views = viewsOf(puzzle);
   const candidateCache = /* @__PURE__ */ new Map();
-  const answerOption = puzzle.options[puzzle.answer];
-  if (answerOption === void 0) throw new RangeError("The answer index lies outside the options");
+  const solutionOption = puzzle.options[puzzle.answer];
+  if (solutionOption === void 0) throw new RangeError("The answer index lies outside the options");
   return {
     puzzle,
     margin,
     layers: puzzle.features.filter((feature) => feature.role === "layer"),
     ruled: puzzle.features.filter((feature) => feature.role !== "noise"),
-    answerOption,
+    solutionOption,
     viewsOfFeature: (feature) => views.filter((view) => view.sources.length === 1 && view.sources[0] === feature.name),
     baseView: featureView,
     candidatesOf(view) {
@@ -2057,7 +2056,7 @@ function createContext(puzzle, margin) {
     },
     intendedRule: (feature) => feature.rule === null ? void 0 : findRule(feature.kind, feature.rule, feature.attribute),
     truthOf: (view) => valueAt(view.values, puzzle.question),
-    answerValue: (feature) => optionValue(answerOption, feature.name)
+    solutionValue: (feature) => optionValue(solutionOption, feature.name)
   };
 }
 
@@ -2069,7 +2068,7 @@ function alternativesFor(context, feature, intendedKey, budget) {
     for (const candidate of context.candidatesOf(view)) {
       const isIntended = view.extraCost === 0 && candidate.rule.key === intendedKey;
       if (isIntended || candidate.cost > budget) continue;
-      for (const value of candidate.answers) {
+      for (const value of candidate.solutions) {
         const key = `${view.name}=${value}`;
         const known = found.get(key);
         if (value !== truth && (known === void 0 || candidate.cost < known.candidate.cost)) found.set(key, { view, value, candidate });
@@ -2082,7 +2081,7 @@ function optionsReached(context, alternative) {
   const others = context.layers.filter((layer) => !alternative.view.sources.includes(layer.name));
   return context.puzzle.options.flatMap((option, index) => {
     if (index === context.puzzle.answer || alternative.view.valueOfOption(option) !== alternative.value) return [];
-    return others.every((layer) => optionValue(option, layer.name) === context.answerValue(layer)) ? [index] : [];
+    return others.every((layer) => optionValue(option, layer.name) === context.solutionValue(layer)) ? [index] : [];
   });
 }
 function report2(context, alternative, budget) {
@@ -2114,7 +2113,7 @@ var CHECKS = [
   noMajority,
   noCenter,
   questionPosition,
-  hiddenCells,
+  hiddenFields,
   realWork,
   noise,
   levelConformance,
@@ -2199,7 +2198,7 @@ function widgetFeature(puzzle, feature) {
     name: feature.name,
     kind: feature.kind,
     attribute: feature.attribute,
-    values: mapGrid(feature.values, (value, position) => isConcealed(puzzle, position) ? null : rawValue(feature.kind, value))
+    values: mapMatrix(feature.values, (value, position) => isConcealed(puzzle, position) ? null : rawValue(feature.kind, value))
   };
 }
 function widgetOption(features, option) {
@@ -2223,7 +2222,7 @@ var USAGE = [
   "Usage: node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
   "  --margin n         how much more an alternative rule may cost and still count (default 1)",
   "  --json             print the findings as JSON",
-  "  --widget-out file  write the data for the widget, without hidden fields and answer, if no check fails",
+  "  --widget-out file  write the data for the widget, without hidden fields and the solution, if no check fails",
   "Exit code: 0 passed, 1 a check failed, 2 a rule is not supported and must be checked by hand."
 ].join("\n");
 function parseArguments(argv) {

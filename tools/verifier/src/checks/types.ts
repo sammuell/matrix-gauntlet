@@ -11,7 +11,7 @@ export const CHECK_NAMES = [
   'noMajority',
   'noCenter',
   'questionPosition',
-  'hiddenCells',
+  'hiddenFields',
   'realWork',
   'noise',
   'levelConformance',

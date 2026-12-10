@@ -3,7 +3,7 @@
 import { bounds } from './bounds.ts';
 import { distractors } from './distractors.ts';
 import { everyRuleNeeded } from './everyRuleNeeded.ts';
-import { hiddenCells } from './hiddenCells.ts';
+import { hiddenFields } from './hiddenFields.ts';
 import { history } from './history.ts';
 import { intendedRule } from './intendedRule.ts';
 import { levelConformance } from './levelConformance.ts';
@@ -32,7 +32,7 @@ export const CHECKS: readonly Check[] = [
   noMajority,
   noCenter,
   questionPosition,
-  hiddenCells,
+  hiddenFields,
   realWork,
   noise,
   levelConformance,

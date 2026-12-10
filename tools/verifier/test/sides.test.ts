@@ -8,11 +8,11 @@ import { sameFunction } from '../src/rules/equivalence.ts';
 import { findRule } from '../src/rules/index.ts';
 import { ruleHolds, type Rule } from '../src/rules/types.ts';
 import { errors, messages, runCheck, severities } from './check-helpers.ts';
-import { build, sides, type RawGrid, type RawPuzzle } from './helpers.ts';
+import { build, sides, type RawMatrix, type RawPuzzle } from './helpers.ts';
 
-/** Rätsel 2: per colour, field 3 = field 1 + field 2 row by row; the "?" on field 2 of row 1. */
-export const BLACK: RawGrid = [[1, -2, -1], [1, -3, -2], [1, 1, 2]];
-export const WHITE: RawGrid = [[2, 1, 3], [2, 1, 3], [-2, 2, 0]];
+/** Puzzle 2: per color, field 3 = field 1 + field 2 row by row; the "?" on field 2 of row 1. */
+export const BLACK: RawMatrix = [[1, -2, -1], [1, -3, -2], [1, 1, 2]];
+export const WHITE: RawMatrix = [[2, 1, 3], [2, 1, 3], [-2, 2, 0]];
 const OPTIONS = [[-2, -1], [-1, 1], [0, -1], [-2, 1], [0, 1], [-1, -1], [2, -1], [2, 1]];
 
 export function sidesPuzzle(rule = 'sideSum/row'): RawPuzzle {
@@ -68,7 +68,7 @@ describe('rules on sides', () => {
     assert.equal(third('sideSum/row', -2, 2), 0);
   });
 
-  it('holds in both colours of Rätsel 2 and is a level VIII rule that works backwards', () => {
+  it('holds in both colors of Puzzle 2 and is a level VIII rule that works backward', () => {
     const puzzle = build(sidesPuzzle());
     const sum = rule('sideSum/row');
     assert.ok(puzzle.features.every((feature) => ruleHolds(sum, feature.values)));
@@ -91,14 +91,14 @@ describe('views of sides', () => {
     return found;
   };
 
-  it('counts the elements of one colour on each side and in all, without the sign', () => {
+  it('counts the elements of one color on each side and in all, without the sign', () => {
     assert.equal(view('black.plus').values[1]?.[2], 0);
     assert.equal(view('black.minus').values[1]?.[2], 2);
     assert.equal(view('black.count').values[1]?.[1], 3);
     assert.deepEqual(view('black.count').kind, { type: 'ordinal', min: 0, max: 3 });
   });
 
-  it('counts both colours together on each side, in all, and with the sign but without colours', () => {
+  it('counts both colors together on each side, in all, and with the sign but without colors', () => {
     assert.equal(view('sides.plus').values[0]?.[2], 3);
     assert.equal(view('sides.minus').values[0]?.[2], 1);
     assert.equal(view('sides.count').values[0]?.[2], 4);
@@ -123,10 +123,10 @@ describe('everyCase for side as sign', () => {
     assert.deepEqual(runCheck('everyCase', sidesPuzzle()), []);
   });
 
-  it('asks the full lines to show elements cancelling', () => {
+  it('asks the full lines to show elements canceling', () => {
     const raw = sidesPuzzle();
-    const black: RawGrid = [[1, -2, -1], [1, 1, 2], [-1, -1, -2]];
-    const withoutCancelling = { ...raw, features: [sides('black', 3, 'sideSum/row', black), ...raw.features.slice(1)] };
-    assert.match(messages(errors(runCheck('everyCase', withoutCancelling))), /black: the full rows never show elements cancelling/);
+    const black: RawMatrix = [[1, -2, -1], [1, 1, 2], [-1, -1, -2]];
+    const withoutCanceling = { ...raw, features: [sides('black', 3, 'sideSum/row', black), ...raw.features.slice(1)] };
+    assert.match(messages(errors(runCheck('everyCase', withoutCanceling))), /black: the full rows never show elements canceling/);
   });
 });

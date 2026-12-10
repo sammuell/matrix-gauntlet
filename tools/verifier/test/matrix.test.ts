@@ -1,20 +1,20 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_POSITIONS, fieldClass, linesOf, lineIndexOf, positionInLine, samePosition } from '../src/grid.ts';
+import { ALL_POSITIONS, fieldClass, linesOf, lineIndexOf, positionInLine, samePosition } from '../src/matrix.ts';
 
-describe('grid', () => {
+describe('matrix', () => {
   it('lists the nine positions in reading order', () => {
     assert.equal(ALL_POSITIONS.length, 9);
     assert.deepEqual(ALL_POSITIONS[0], { row: 0, column: 0 });
     assert.deepEqual(ALL_POSITIONS[8], { row: 2, column: 2 });
   });
 
-  it('splits the grid into three rows from left to right', () => {
+  it('splits the matrix into three rows from left to right', () => {
     const rows = linesOf('row');
     assert.deepEqual(rows[1], [{ row: 1, column: 0 }, { row: 1, column: 1 }, { row: 1, column: 2 }]);
   });
 
-  it('splits the grid into three columns from top to bottom', () => {
+  it('splits the matrix into three columns from top to bottom', () => {
     const columns = linesOf('column');
     assert.deepEqual(columns[2], [{ row: 0, column: 2 }, { row: 1, column: 2 }, { row: 2, column: 2 }]);
   });
@@ -36,7 +36,7 @@ describe('grid', () => {
     assert.equal(positionInLine('column', position), 2);
   });
 
-  it('assigns the difficulty classes of the skill, from E at the top left to A at the bottom right', () => {
+  it('assigns the field classes of the skill, from E at the top left to A at the bottom right', () => {
     assert.equal(fieldClass({ row: 0, column: 0 }), 'E');
     assert.equal(fieldClass({ row: 0, column: 1 }), 'D');
     assert.equal(fieldClass({ row: 1, column: 1 }), 'C');

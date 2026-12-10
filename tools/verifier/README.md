@@ -10,7 +10,7 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 
 - Exit code 0: passed. 1: a check failed. 2: a rule is not supported; check that layer by hand.
 - `--margin n`: how much more than the intended rule an alternative may cost and still count (default 1).
-- `--widget-out`: the data for the widget, without hidden fields, the "?", rules and answer. Written only
+- `--widget-out`: the data for the widget, without hidden fields, the "?", the rules and the solution. Written only
   when no check fails.
 
 ## Development
@@ -29,21 +29,21 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 |---|---|
 | `level` | 1–10 |
 | `anchor` | anchor or layout, compared with `history` |
-| `features[]` | `name`, `kind`, `role` (`layer`, `constant`, `noise`), `rule` (not for noise), optional `attribute`, `values` as a 3×3 grid |
+| `features[]` | `name`, `kind`, `role` (`layer`, `constant`, `noise`), `rule` (not for noise), optional `attribute`, `values` as a 3×3 matrix |
 | `hidden` | positions `{ "row", "column" }`, 0-based |
 | `question` | position of the "?" |
 | `options[]` | values of **all** features per option, noise included |
 | `answer` | index of the correct option |
-| `history` | optional: `question`, `rules`, `anchor`, `answer` (letter) of the previous puzzle |
+| `history` | optional: `question`, `rules`, `anchor` of the previous puzzle |
 
 Attributes name the drawn property where a check depends on it: `corners` (number of corners of a shape:
 progressions are at least level II), `size` (no ±3), `lineStyle` (line styles per level), `rotation` (rotation
 as noise). Without an attribute a feature is only its kind.
 
 Kinds: `nominal { values }` (values as names), `ordinal { min, max }`, `cyclic { size }`,
-`placeset { layout }` (values as lists of occupied places), `symbols { layout }` (computing with symbol
+`placeset { layout }` (values as lists of occupied places), `symbols { layout }` (arithmetic with symbol
 values: one digit per place, 0 empty, 1 and 2 the two symbols), `sides { capacity }` (side as sign, one
-feature per colour: the net count, elements on the plus side minus those on the minus side; the
+feature per color: the net count, elements on the plus side minus those on the minus side; the
 orientation of the dividing line does not matter to the verifier). Layouts: `corners4`, `edges4`, `grid2x2`,
 `grid3x3`, `ring8`, `halves6` (places 0–2 top, 3–5 bottom).
 
@@ -75,9 +75,9 @@ A rule id is `family(key=value,…)/scope` with scope `row`, `column`, `diagonal
 Alternatives are also searched on derived views: the count of a place set (`X.count`), the count per
 region (`X.top`, `X.left`, …) and the number of elements over all place-set layers (`elements`).
 Side as sign adds the elements per side and in all without the sign (`X.plus`, `X.minus`, `X.count`)
-and, for two or more colours, the same over all colours plus the net count with the colours not kept
+and, for two or more colors, the same over all colors plus the net count with the colors not kept
 apart (`sides.plus`, `sides.minus`, `sides.count`, `sides.net`); `everyCase` asks the full lines to show
-elements cancelling.
+elements canceling.
 
 Symbol values add the places of each symbol and of both as place sets (`X.ones`, `X.twos`,
 `X.occupied`), the number of symbols (`X.count`) and the sum of their values (`X.sum`).

@@ -1,5 +1,5 @@
 /**
- * Data for the widget: what the player may see. Hidden fields, the "?" field, the answer and the rules
+ * Data for the widget: what the player may see. Hidden fields, the "?" field, the solution and the rules
  * are left out, so nothing of the solution ends up in the page source.
  */
 
@@ -7,7 +7,7 @@ import { toPlaces } from './bits.ts';
 import { layoutOf } from './layouts.ts';
 import { toDigits } from './symbols.ts';
 import type { FeatureKind } from './features.ts';
-import { mapGrid, samePosition, type Position } from './grid.ts';
+import { mapMatrix, samePosition, type Position } from './matrix.ts';
 import { optionValue, type Feature, type Option, type Puzzle } from './model.ts';
 
 export type WidgetValue = number | string | readonly number[];
@@ -54,7 +54,7 @@ function widgetFeature(puzzle: Puzzle, feature: Feature): WidgetFeature {
     name: feature.name,
     kind: feature.kind,
     attribute: feature.attribute,
-    values: mapGrid(feature.values, (value, position) => (isConcealed(puzzle, position) ? null : rawValue(feature.kind, value))),
+    values: mapMatrix(feature.values, (value, position) => (isConcealed(puzzle, position) ? null : rawValue(feature.kind, value))),
   };
 }
 

@@ -25,7 +25,7 @@ export interface Symmetry {
 export interface Layout {
   readonly name: LayoutName;
   readonly size: number;
-  /** Places are visible in every field (a raster anchor), so complements can be seen. */
+  /** Places are visible in every field (a grid anchor), so complements can be seen. */
   readonly placesVisible: boolean;
   /** Named groups of places, for derived counts such as "circles above the line". */
   readonly regions: Readonly<Record<string, readonly number[]>>;
@@ -38,7 +38,7 @@ interface LayoutSpec {
   readonly regions: Readonly<Record<string, readonly number[]>>;
 }
 
-/** Screen coordinates: x to the right, y downwards, centered on the field. */
+/** Screen coordinates: x to the right, y downward, centered on the field. */
 const SPECS: Readonly<Record<LayoutName, LayoutSpec>> = {
   corners4: { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]], placesVisible: false, regions: {} },
   edges4: { points: [[0, -1], [1, 0], [0, 1], [-1, 0]], placesVisible: false, regions: {} },

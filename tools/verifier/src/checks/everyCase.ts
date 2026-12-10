@@ -1,13 +1,13 @@
 /**
  * #16 Every case of an operation per place is visible. Side as sign: elements cancel in a full line.
- * Computing with symbol values: the full lines show every case of the table (1 + 1, 1 + 2, 2 + 2),
+ * Arithmetic with symbol values: the full lines show every case of the table (1 + 1, 1 + 2, 2 + 2),
  * and no table per place that fits them, in any direction and after any symmetry, gives the "?"
  * another value that an option shows. Each table is one of the 3^9 functions from two symbols to one;
  * the check never lists them, it only asks whether the full lines leave a table entry open.
  */
 
 import { formatValue } from '../features.ts';
-import { lineValues, linesOf, samePosition, type Line, type LineScope, type Position } from '../grid.ts';
+import { lineValues, linesOf, samePosition, type Line, type LineScope, type Position } from '../matrix.ts';
 import { layoutOf } from '../layouts.ts';
 import { optionValue, type Feature } from '../model.ts';
 import type { ParamValue } from '../rules/id.ts';
@@ -78,13 +78,13 @@ function completions(context: CheckContext, feature: Feature, line: Line, unknow
   return found;
 }
 
-/** Options that show this value here and the answer in every other layer. */
+/** Options that show this value here and the solution in every other layer. */
 function optionsShowing(context: CheckContext, feature: Feature, value: number): readonly number[] {
   const others = context.layers.filter((layer) => layer.name !== feature.name);
   return context.puzzle.options.flatMap((option, index) =>
     index !== context.puzzle.answer &&
     optionValue(option, feature.name) === value &&
-    others.every((layer) => optionValue(option, layer.name) === context.answerValue(layer))
+    others.every((layer) => optionValue(option, layer.name) === context.solutionValue(layer))
       ? [index]
       : [],
   );
@@ -131,7 +131,7 @@ function sideCases(context: CheckContext, feature: Feature): readonly Finding[] 
       const [first = 0, second = 0, third = 0] = lineValues(feature.values, line);
       return Math.abs(third) < Math.abs(first) + Math.abs(second);
     });
-  return cancels ? [] : [finding('everyCase', 'error', feature.name, `the full ${intended.scope}s never show elements cancelling`)];
+  return cancels ? [] : [finding('everyCase', 'error', feature.name, `the full ${intended.scope}s never show elements canceling`)];
 }
 
 function checkFeature(context: CheckContext, feature: Feature): readonly Finding[] {
@@ -140,7 +140,7 @@ function checkFeature(context: CheckContext, feature: Feature): readonly Finding
   if (feature.kind.type !== 'symbols' || intended === undefined || intended.form !== 'line') return [];
   if (!SYMBOL_FAMILIES.includes(intended.id.family)) return [];
   const size = layoutOf(feature.kind.layout).size;
-  const truth = context.answerValue(feature);
+  const truth = context.solutionValue(feature);
   const post = intended.id.params['post'];
   const findings: Finding[] = [...missingCases(context, feature, intended.scope, size)];
   for (const arrangement of arrangementsOf(feature, intended.scope)) {

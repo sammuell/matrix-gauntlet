@@ -1,4 +1,4 @@
-/** Geometry of the 3x3 matrix: positions, lines and difficulty classes. */
+/** Geometry of the 3×3 matrix: positions, lines and field classes. */
 
 export type Index = 0 | 1 | 2;
 
@@ -7,8 +7,8 @@ export interface Position {
   readonly column: Index;
 }
 
-/** A 3x3 matrix of values, indexed [row][column]. */
-export type Grid<T> = readonly [readonly [T, T, T], readonly [T, T, T], readonly [T, T, T]];
+/** A 3×3 matrix of values, indexed [row][column]. */
+export type Matrix<T> = readonly [readonly [T, T, T], readonly [T, T, T], readonly [T, T, T]];
 
 /** Lines that a rule runs along. Diagonals wrap around, so every scope covers all nine fields once. */
 export type LineScope = 'row' | 'column' | 'diagonal' | 'antiDiagonal';
@@ -22,7 +22,7 @@ export const INDICES: readonly Index[] = [0, 1, 2];
 
 export const ALL_POSITIONS: readonly Position[] = INDICES.flatMap((row) => INDICES.map((column) => ({ row, column })));
 
-/** Classes by row + column: the top left is computed backwards (hardest), the bottom right forwards. */
+/** Classes by row + column: the top left is computed backward (hardest), the bottom right forward. */
 const CLASS_BY_DIAGONAL: readonly FieldClass[] = ['E', 'D', 'C', 'B', 'A'];
 
 export function toIndex(value: number): Index {
@@ -74,25 +74,25 @@ export function positionInLine(scope: LineScope, position: Position): Index {
 
 export function fieldClass(position: Position): FieldClass {
   const fieldClassValue = CLASS_BY_DIAGONAL[position.row + position.column];
-  if (fieldClassValue === undefined) throw new RangeError('Position outside the grid');
+  if (fieldClassValue === undefined) throw new RangeError('Position outside the matrix');
   return fieldClassValue;
 }
 
-export function valueAt<T>(grid: Grid<T>, position: Position): T {
-  return grid[position.row][position.column];
+export function valueAt<T>(matrix: Matrix<T>, position: Position): T {
+  return matrix[position.row][position.column];
 }
 
-export function mapGrid<T, U>(grid: Grid<T>, transform: (value: T, position: Position) => U): Grid<U> {
+export function mapMatrix<T, U>(matrix: Matrix<T>, transform: (value: T, position: Position) => U): Matrix<U> {
   const row = (r: Index): readonly [U, U, U] => [
-    transform(grid[r][0], { row: r, column: 0 }),
-    transform(grid[r][1], { row: r, column: 1 }),
-    transform(grid[r][2], { row: r, column: 2 }),
+    transform(matrix[r][0], { row: r, column: 0 }),
+    transform(matrix[r][1], { row: r, column: 1 }),
+    transform(matrix[r][2], { row: r, column: 2 }),
   ];
   return [row(0), row(1), row(2)];
 }
 
-export function gridFrom<T>(valueOf: (position: Position) => T): Grid<T> {
-  return mapGrid<null, T>(
+export function matrixFrom<T>(valueOf: (position: Position) => T): Matrix<T> {
+  return mapMatrix<null, T>(
     [
       [null, null, null],
       [null, null, null],
@@ -102,8 +102,8 @@ export function gridFrom<T>(valueOf: (position: Position) => T): Grid<T> {
   );
 }
 
-export function lineValues<T>(grid: Grid<T>, line: Line): readonly [T, T, T] {
-  return [valueAt(grid, line[0]), valueAt(grid, line[1]), valueAt(grid, line[2])];
+export function lineValues<T>(matrix: Matrix<T>, line: Line): readonly [T, T, T] {
+  return [valueAt(matrix, line[0]), valueAt(matrix, line[1]), valueAt(matrix, line[2])];
 }
 
 const SCOPE_WORDS: Readonly<Record<LineScope, string>> = { row: 'row', column: 'column', diagonal: 'diagonal', antiDiagonal: 'anti-diagonal' };

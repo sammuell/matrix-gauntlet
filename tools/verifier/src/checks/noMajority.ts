@@ -1,4 +1,4 @@
-/** #6 The answer value of a layer is not more frequent among the options than the most frequent wrong value. */
+/** #6 The solution value of a layer is not more frequent among the options than the most frequent wrong value. */
 
 import { optionValue } from '../model.ts';
 import { finding, type Check } from './types.ts';
@@ -12,12 +12,12 @@ export const noMajority: Check = {
         const value = optionValue(option, layer.name);
         counts.set(value, (counts.get(value) ?? 0) + 1);
       }
-      const answer = context.answerValue(layer);
-      const answerCount = counts.get(answer) ?? 0;
-      const wrongCounts = [...counts].filter(([value]) => value !== answer).map(([, count]) => count);
+      const solution = context.solutionValue(layer);
+      const solutionCount = counts.get(solution) ?? 0;
+      const wrongCounts = [...counts].filter(([value]) => value !== solution).map(([, count]) => count);
       const mostWrong = Math.max(0, ...wrongCounts);
-      if (answerCount <= mostWrong) return [];
-      const message = `the answer value appears ${answerCount} times, the most frequent wrong value ${mostWrong} times`;
+      if (solutionCount <= mostWrong) return [];
+      const message = `the solution value appears ${solutionCount} times, the most frequent wrong value ${mostWrong} times`;
       return [finding('noMajority', 'error', layer.name, message)];
     }),
 };

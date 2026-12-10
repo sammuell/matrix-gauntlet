@@ -57,7 +57,7 @@ describe('layouts', () => {
     quarter.forEach((image, place) => assert.equal(threeQuarters[image], place));
   });
 
-  it('marks the places of raster anchors as visible', () => {
+  it('marks the places of grid anchors as visible', () => {
     assert.equal(layoutOf('grid2x2').placesVisible, true);
     assert.equal(layoutOf('halves6').placesVisible, false);
   });
@@ -65,7 +65,7 @@ describe('layouts', () => {
 
 describe('features', () => {
   it('lists the domain of every kind of feature', () => {
-    assert.deepEqual(domainOf({ type: 'nominal', values: ['black', 'white', 'grey'] }), [0, 1, 2]);
+    assert.deepEqual(domainOf({ type: 'nominal', values: ['black', 'white', 'gray'] }), [0, 1, 2]);
     assert.deepEqual(domainOf({ type: 'ordinal', min: 1, max: 4 }), [1, 2, 3, 4]);
     assert.deepEqual(domainOf({ type: 'cyclic', size: 3 }), [0, 1, 2]);
     assert.equal(domainOf({ type: 'placeset', layout: 'halves6' }).length, 64);

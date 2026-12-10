@@ -1,6 +1,6 @@
 /**
  * #3 No alternative rule as obvious as the intended one (cost up to the intended cost plus the margin)
- * gives a different answer, neither on the feature itself nor on a view derived from it.
+ * gives a different solution, neither on the feature itself nor on a view derived from it.
  */
 
 import type { View } from '../derived.ts';
@@ -24,7 +24,7 @@ function alternativesFor(context: CheckContext, feature: Feature, intendedKey: s
     for (const candidate of context.candidatesOf(view)) {
       const isIntended = view.extraCost === 0 && candidate.rule.key === intendedKey;
       if (isIntended || candidate.cost > budget) continue;
-      for (const value of candidate.answers) {
+      for (const value of candidate.solutions) {
         const key = `${view.name}=${value}`;
         const known = found.get(key);
         if (value !== truth && (known === undefined || candidate.cost < known.candidate.cost)) found.set(key, { view, value, candidate });
@@ -34,12 +34,12 @@ function alternativesFor(context: CheckContext, feature: Feature, intendedKey: s
   return [...found.values()];
 }
 
-/** Options a solver following the alternative would pick: its value here, the answer everywhere else. */
+/** Options a solver following the alternative would pick: its value here, the solution everywhere else. */
 function optionsReached(context: CheckContext, alternative: Alternative): readonly number[] {
   const others = context.layers.filter((layer) => !alternative.view.sources.includes(layer.name));
   return context.puzzle.options.flatMap((option, index) => {
     if (index === context.puzzle.answer || alternative.view.valueOfOption(option) !== alternative.value) return [];
-    return others.every((layer) => optionValue(option, layer.name) === context.answerValue(layer)) ? [index] : [];
+    return others.every((layer) => optionValue(option, layer.name) === context.solutionValue(layer)) ? [index] : [];
   });
 }
 

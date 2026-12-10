@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { fromPlaces as p } from '../src/bits.ts';
 import { viewsOf, type View } from '../src/derived.ts';
 import { eliminate } from '../src/eliminate.ts';
-import { answerTable, candidates, solveRule, type Candidate } from '../src/solve.ts';
+import { solutionTable, candidates, solveRule, type Candidate } from '../src/solve.ts';
 import { findRule } from '../src/rules/index.ts';
-import { ALL_POSITIONS } from '../src/grid.ts';
+import { ALL_POSITIONS } from '../src/matrix.ts';
 import { build, nominal, ordinal, placeset, singleLayer, type RawPuzzle } from './helpers.ts';
 import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle } from './puzzles.ts';
 
@@ -15,7 +15,7 @@ function view(raw: RawPuzzle, name: string): View {
   return found;
 }
 
-function answersOf(raw: RawPuzzle, viewName: string, ruleId: string): readonly number[] | null {
+function solutionsOf(raw: RawPuzzle, viewName: string, ruleId: string): readonly number[] | null {
   const puzzle = build(raw);
   const target = view(raw, viewName);
   const rule = findRule(target.kind, ruleId);
@@ -65,49 +65,49 @@ describe('derived views', () => {
 });
 
 describe('solver', () => {
-  it('finds the answer of the intended rule', () => {
-    assert.deepEqual(answersOf(orFlipPuzzle(), 'circles', 'setOperation(op=or,post=mirrorTopBottom)/row'), [p([2, 3, 4])]);
+  it('finds the solution of the intended rule', () => {
+    assert.deepEqual(solutionsOf(orFlipPuzzle(), 'circles', 'setOperation(op=or,post=mirrorTopBottom)/row'), [p([2, 3, 4])]);
   });
 
   it('returns null for a rule that contradicts the visible fields', () => {
-    assert.equal(answersOf(orFlipPuzzle(), 'circles', 'setOperation(op=xor)/row'), null);
+    assert.equal(solutionsOf(orFlipPuzzle(), 'circles', 'setOperation(op=xor)/row'), null);
   });
 
   it('finds the counting rule that the overlap of one place creates', () => {
-    assert.deepEqual(answersOf(orFlipPuzzle(), 'circles.count', 'linear(a=1,b=1,offset=-1)/row'), [3]);
-    assert.deepEqual(answersOf(orFlipPuzzle(), 'circles.count', 'linear(a=0,b=1,offset=1)/row'), [3]);
+    assert.deepEqual(solutionsOf(orFlipPuzzle(), 'circles.count', 'linear(a=1,b=1,offset=-1)/row'), [3]);
+    assert.deepEqual(solutionsOf(orFlipPuzzle(), 'circles.count', 'linear(a=0,b=1,offset=1)/row'), [3]);
   });
 
-  it('reconstructs a hidden field when latin leaves exactly one value', () => {
+  it('reconstructs a hidden field when Latin leaves exactly one value', () => {
     const raw: RawPuzzle = {
-      ...singleLayer(nominal('fill', ['black', 'white', 'grey'], 'latin/row', [
-        ['black', 'white', 'grey'],
-        ['white', 'grey', 'black'],
-        ['grey', 'black', 'white'],
-      ]), ['white', 'black', 'grey'], 0, 6),
+      ...singleLayer(nominal('fill', ['black', 'white', 'gray'], 'latin/row', [
+        ['black', 'white', 'gray'],
+        ['white', 'gray', 'black'],
+        ['gray', 'black', 'white'],
+      ]), ['white', 'black', 'gray'], 0, 6),
       hidden: [{ row: 0, column: 1 }],
     };
-    assert.deepEqual(answersOf(raw, 'fill', 'latin/row'), [1]);
+    assert.deepEqual(solutionsOf(raw, 'fill', 'latin/row'), [1]);
   });
 
   it('tells progressions of ±1 and ±2 apart', () => {
     const raw = singleLayer(ordinal('size', 1, 9, 'progression(start=free,step=2)/row', [[1, 3, 5], [2, 4, 6], [3, 5, 7]]), [7, 6, 8, 5], 0);
-    assert.equal(answersOf(raw, 'size', 'progression(start=free,step=1)/row'), null);
-    assert.deepEqual(answersOf(raw, 'size', 'progression(start=free,step=2)/row'), [7]);
+    assert.equal(solutionsOf(raw, 'size', 'progression(start=free,step=1)/row'), null);
+    assert.deepEqual(solutionsOf(raw, 'size', 'progression(start=free,step=2)/row'), [7]);
   });
 
-  it('sees OR and XOR give different answers when no visible row shows a shared place', () => {
+  it('sees OR and XOR give different solutions when no visible row shows a shared place', () => {
     const raw = singleLayer(placeset('dots', 'corners4', 'setOperation(op=or)/row', [
       [[0], [1], [0, 1]],
       [[2], [3], [2, 3]],
       [[0, 1], [1], [0, 1]],
     ]), [[0, 1], [0], [1], [0, 2]], 0, 6);
     const list = candidates(build(raw), view(raw, 'dots'));
-    assert.deepEqual([...(byKey(list, 'setOperation(op=or)/row')?.answers ?? [])], [p([0, 1])]);
-    assert.deepEqual([...(byKey(list, 'setOperation(op=xor)/row')?.answers ?? [])], [p([0])]);
+    assert.deepEqual([...(byKey(list, 'setOperation(op=or)/row')?.solutions ?? [])], [p([0, 1])]);
+    assert.deepEqual([...(byKey(list, 'setOperation(op=xor)/row')?.solutions ?? [])], [p([0])]);
   });
 
-  it('leaves several answers for an inverse task with OR', () => {
+  it('leaves several solutions for an inverse problem with OR', () => {
     const raw: RawPuzzle = {
       ...singleLayer(placeset('dots', 'corners4', 'setOperation(op=or)/row', [
         [[0], [1], [0, 1]],
@@ -116,8 +116,8 @@ describe('solver', () => {
       ]), [[0]], 0, 7),
       question: { row: 2, column: 0 },
     };
-    const answers = answersOf(raw, 'dots', 'setOperation(op=or)/row');
-    assert.ok(answers !== null && answers.length > 1);
+    const solutions = solutionsOf(raw, 'dots', 'setOperation(op=or)/row');
+    assert.ok(solutions !== null && solutions.length > 1);
   });
 
   it('can solve with more fields treated as unknown', () => {
@@ -150,8 +150,8 @@ describe('solver', () => {
     assert.equal(solveRule(puzzle, target, latin, onlyFirstRow)?.size, 1);
   });
 
-  it('groups consistent rules by their answer, cheapest first', () => {
-    const table = answerTable(candidates(build(orFlipPuzzle()), view(orFlipPuzzle(), 'circles.count')));
+  it('groups consistent rules by their solution, cheapest first', () => {
+    const table = solutionTable(candidates(build(orFlipPuzzle()), view(orFlipPuzzle(), 'circles.count')));
     const three = table.get(3) ?? [];
     assert.ok(three.length > 1);
     assert.ok(three.every((candidate, index) => index === 0 || (three[index - 1]?.cost ?? 0) <= candidate.cost));
@@ -163,17 +163,17 @@ describe('eliminate', () => {
     const puzzle = build(orFlipPuzzle());
     const views = viewsOf(puzzle);
     const count = views.find((candidate) => candidate.name === 'circles.count');
-    const colour = views.find((candidate) => candidate.name === 'colour');
-    assert.ok(count !== undefined && colour !== undefined);
+    const color = views.find((candidate) => candidate.name === 'color');
+    assert.ok(count !== undefined && color !== undefined);
     const kept = eliminate(puzzle, [
       { view: count, allowed: new Set([3]) },
-      { view: colour, allowed: new Set([1]) },
+      { view: color, allowed: new Set([1]) },
     ]);
     assert.deepEqual(kept, [0, 4]);
     const withoutBlocker = build(orFlipPuzzle(OR_FLIP_OPTIONS_WITHOUT_BLOCKER));
     assert.deepEqual(eliminate(withoutBlocker, [
       { view: count, allowed: new Set([3]) },
-      { view: colour, allowed: new Set([1]) },
+      { view: color, allowed: new Set([1]) },
     ]), [4]);
   });
 });

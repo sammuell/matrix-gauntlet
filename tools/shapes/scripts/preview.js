@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const COMPILED = new URL('../../../.claude/skills/matrix-gauntlet/shapes.js', import.meta.url);
 const OUTPUT = new URL('../preview.html', import.meta.url);
 
-const SHAPE_NAMES = ['Circle', 'Drop', 'Lens', 'Triangle', 'Square', 'Pentagon', 'Hexagon', 'Heptagon', 'Octagon'];
+const SHAPE_NAMES = ['Circle', 'Teardrop', 'Lens', 'Triangle', 'Square', 'Pentagon', 'Hexagon', 'Heptagon', 'Octagon'];
 const LINE_STYLES = {
   solid: 'solid',
   longDash: 'long dash',
@@ -21,8 +21,8 @@ const STROKE_WIDTHS = { thin: 1, medium: 2.5, thick: 4.5 };
 const ROW_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 0];
 
 /**
- * Shape radii in px: the minimum radii from the skill's "Maße" section (16, 20, 26, 35) and the
- * largest shape, a single one in the middle of a 100 px cell (40.5).
+ * Shape radii in px: the minimum radii from the skill's "Dimensions" section (16, 20, 26, 35) and the
+ * largest shape, a single one in the middle of a 100 px field (40.5).
  */
 const RADII = [16, 20, 26, 35, 40.5];
 

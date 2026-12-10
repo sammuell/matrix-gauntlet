@@ -9,12 +9,12 @@ import { viewsOf, type View } from '../src/derived.ts';
 import { sameFunction } from '../src/rules/equivalence.ts';
 import { findRule } from '../src/rules/index.ts';
 import { ruleHolds, type Rule } from '../src/rules/types.ts';
-import { build, nominal, singleLayer, symbols, type RawGrid, type RawPuzzle } from './helpers.ts';
+import { build, nominal, singleLayer, symbols, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, messages, runCheck } from './check-helpers.ts';
 import { runChecks } from '../src/checks/index.ts';
 
-/** Field 3 = field 1 + field 2 per place, rest of 3; places top left, top right, bottom left, bottom right. */
-export const SYMBOL_ROWS: RawGrid = [
+/** Field 3 = field 1 + field 2 per place, modulo 3; places top left, top right, bottom left, bottom right. */
+export const SYMBOL_ROWS: RawMatrix = [
   [[2, 0, 0, 2], [1, 1, 1, 2], [0, 1, 1, 1]],
   [[1, 1, 2, 0], [1, 2, 1, 2], [2, 0, 0, 2]],
   [[2, 0, 2, 1], [2, 0, 1, 2], [1, 0, 0, 0]],
@@ -64,7 +64,7 @@ describe('rules on symbol values', () => {
     assert.deepEqual(third('symbolSum/row', [1, 1, 2, 0], [1, 2, 2, 2]), [2, 0, 1, 2]);
   });
 
-  it('holds in every row of a puzzle built that way, and is a level IX rule that works backwards', () => {
+  it('holds in every row of a puzzle built that way, and is a level IX rule that works backward', () => {
     const sum = rule('symbolSum/row');
     const feature = build(singleLayer(symbols('marks', 'grid2x2', 'symbolSum/row', SYMBOL_ROWS), [[1, 0, 0, 0]], 0)).features[0];
     assert.ok(feature !== undefined && ruleHolds(sum, feature.values));
@@ -107,7 +107,7 @@ describe('views of symbol values', () => {
 });
 
 describe('everyCase', () => {
-  const SHAPES: RawGrid = [['circle', 'square', 'hexagon'], ['square', 'hexagon', 'circle'], ['hexagon', 'circle', 'square']];
+  const SHAPES: RawMatrix = [['circle', 'square', 'hexagon'], ['square', 'hexagon', 'circle'], ['hexagon', 'circle', 'square']];
   const symbolPuzzle = (): RawPuzzle => {
     const marks = [[1, 2, 2, 0], [1, 0, 0, 1], [1, 0, 0, 0], [2, 0, 0, 2]];
     const options = ['circle', 'square'].flatMap((shape) => marks.map((value) => ({ marks: value, shape })));
@@ -128,7 +128,7 @@ describe('everyCase', () => {
   });
 
   it('asks the full lines to show 1 + 1, 1 + 2 and 2 + 2', () => {
-    const rows: RawGrid = [
+    const rows: RawMatrix = [
       [[1, 0, 2, 1], [1, 1, 1, 0], [2, 1, 0, 1]],
       [[0, 2, 1, 1], [2, 1, 2, 0], [2, 0, 0, 1]],
       [[2, 1, 0, 2], [2, 1, 1, 0], [1, 2, 1, 2]],
@@ -138,7 +138,7 @@ describe('everyCase', () => {
   });
 
   it('finds a table per place that fits the full rows and leads to another option', () => {
-    const rows: RawGrid = [
+    const rows: RawMatrix = [
       [[1, 1, 2, 0], [2, 1, 2, 1], [0, 2, 1, 1]],
       [[1, 0, 2, 1], [0, 2, 0, 1], [1, 2, 2, 2]],
       [[2, 0, 0, 1], [1, 1, 2, 0], [0, 1, 2, 1]],

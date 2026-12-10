@@ -42,9 +42,9 @@ describe('model', () => {
           [[1], [1], [1]],
           [[], [], []],
         ]),
-        nominal('fill', ['black', 'white', 'grey'], 'constant/row', [
+        nominal('fill', ['black', 'white', 'gray'], 'constant/row', [
           ['black', 'black', 'black'],
-          ['grey', 'grey', 'grey'],
+          ['gray', 'gray', 'gray'],
           ['white', 'white', 'white'],
         ]),
       ],
@@ -66,7 +66,7 @@ describe('model', () => {
     assert.match(problems, /answer: expected an option index/);
   });
 
-  it('rejects a grid that is not 3x3', () => {
+  it('rejects a matrix that is not 3×3', () => {
     const feature = { ...COUNT, values: [[1, 2, 3], [2, 3, 4]] };
     assert.match(problemsOf(withChange({ features: [feature] })).join('\n'), /features\[0\]\.values: expected 3 rows/);
   });
@@ -112,12 +112,12 @@ describe('model', () => {
     assert.match(problems, /options\[1\]\.count: missing/);
   });
 
-  it('reads the optional history of the previous puzzle', () => {
+  it('reads the optional history of the previous puzzle and ignores an old answer letter', () => {
     const puzzle = build({
       ...VALID,
       history: { question: { row: 1, column: 2 }, rules: ['latin/row'], anchor: 'cross', answer: 'B' },
     });
-    assert.deepEqual(puzzle.history, { question: { row: 1, column: 2 }, rules: ['latin/row'], anchor: 'cross', answer: 'B' });
+    assert.deepEqual(puzzle.history, { question: { row: 1, column: 2 }, rules: ['latin/row'], anchor: 'cross' });
     assert.equal(build(VALID).history, null);
   });
 });

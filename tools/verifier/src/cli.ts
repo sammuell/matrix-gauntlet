@@ -25,7 +25,7 @@ const USAGE = [
   'Usage: node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]',
   '  --margin n         how much more an alternative rule may cost and still count (default 1)',
   '  --json             print the findings as JSON',
-  '  --widget-out file  write the data for the widget, without hidden fields and answer, if no check fails',
+  '  --widget-out file  write the data for the widget, without hidden fields and the solution, if no check fails',
   'Exit code: 0 passed, 1 a check failed, 2 a rule is not supported and must be checked by hand.',
 ].join('\n');
 

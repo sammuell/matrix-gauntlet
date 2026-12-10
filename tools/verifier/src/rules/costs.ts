@@ -36,7 +36,7 @@ export const PROGRESSION = {
 
 /**
  * Features on which a rule family appears later than its own level says. Progression ±1 in both
- * directions is level I, but on the number of corners of a shape it is level II ("Schwierigkeit").
+ * directions is level I, but on the number of corners of a shape it is level II (section "Difficulty").
  */
 export const ATTRIBUTE_MIN_LEVEL: Readonly<Record<string, Readonly<Record<string, Level>>>> = {
   corners: { progression: 2 },
@@ -75,7 +75,7 @@ export const SET_RULES = {
   postProcessing: { cost: 2, level: 7 },
 } as const;
 
-/** Computing with symbol values per place, rest of 3 (level IX). */
+/** Arithmetic with symbol values per place, modulo 3 (level IX). */
 export const SYMBOL_RULES = {
   sum: { cost: 3, level: 9 },
   difference: { cost: 4, level: 9 },

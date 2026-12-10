@@ -1,6 +1,6 @@
 /** Stable rule ids such as "progression(start=free,step=2)/row", used in puzzle files and reports. */
 
-import type { LineScope } from '../grid.ts';
+import type { LineScope } from '../matrix.ts';
 
 /** Line rules run along a scope; "matrix" rules look at all nine fields at once. */
 export type RuleScope = LineScope | 'matrix';

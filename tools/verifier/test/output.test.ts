@@ -54,7 +54,7 @@ describe('report', () => {
 });
 
 describe('widget data', () => {
-  it('leaves out hidden fields, the "?" and the answer', () => {
+  it('leaves out hidden fields, the "?" and the solution', () => {
     const raw: RawPuzzle = { ...orFlipPuzzle(), hidden: [{ row: 0, column: 1 }] };
     const data = widgetData(build(raw));
     const text = JSON.stringify(data);
@@ -69,7 +69,7 @@ describe('widget data', () => {
 
   it('writes values the way puzzle files do: names and lists of places', () => {
     const data = widgetData(build(orFlipPuzzle()));
-    assert.deepEqual(data.options[4], { circles: [2, 3, 4], colour: 'grey' });
+    assert.deepEqual(data.options[4], { circles: [2, 3, 4], color: 'gray' });
   });
 });
 
@@ -107,7 +107,7 @@ describe('command line', () => {
     const io = fakeIo({});
     assert.equal(main([], io), 1);
     assert.match(io.output, /Usage: node verify\.mjs <puzzle\.json>/);
-    assert.equal(main(['p.json', '--colour'], fakeIo({ 'p.json': '{}' })), 1);
+    assert.equal(main(['p.json', '--color'], fakeIo({ 'p.json': '{}' })), 1);
     assert.equal(main(['p.json', '--margin', 'x'], fakeIo({ 'p.json': '{}' })), 1);
   });
 });

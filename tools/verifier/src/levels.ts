@@ -1,12 +1,12 @@
-/** Level table of the skill (section "Schwierigkeit" and "Unvollständige Information"). */
+/** Level table of the skill (sections "Difficulty" and "Incomplete information"). */
 
-import type { FieldClass } from './grid.ts';
+import type { FieldClass } from './matrix.ts';
 
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export const MAX_LAYERS = 3;
 export const NOISE_FROM_LEVEL: Level = 6;
-export const INVERSE_TASKS_FROM_LEVEL: Level = 7;
+export const INVERSE_PROBLEMS_FROM_LEVEL: Level = 7;
 /** On levels VI and VII a puzzle has noise or a hidden field, not both. */
 export const NOISE_OR_HIDDEN_UNTIL_LEVEL: Level = 7;
 export const MAX_NOISE_FEATURES = 1;
@@ -36,7 +36,7 @@ export function minHiddenAt(level: Level): number {
   return level === 10 ? 1 : 0;
 }
 
-/** Line styles in the order they become available (section "Geordnete Skalen"). */
+/** Line styles in the order they become available (section "Ordered scales"). */
 export function lineStylesAt(level: Level): readonly string[] {
   if (level >= 7) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot', 'wavy', 'zigzag'];
   if (level >= 5) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot'];
@@ -44,7 +44,7 @@ export function lineStylesAt(level: Level): readonly string[] {
   return ['solid'];
 }
 
-/** Field classes with a weight above zero in the skill's table "Gewichte pro Feld". */
+/** Field classes with a weight above zero in the skill's table "Weights per field". */
 export function fieldClassesAt(level: Level): readonly FieldClass[] {
   if (level <= 3) return ['A'];
   if (level === 4) return ['A', 'B', 'C', 'D'];

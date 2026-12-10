@@ -1,12 +1,12 @@
 /** #13 The puzzle differs from the previous one: field of the "?", rule combination, anchor. */
 
-import { samePosition } from '../grid.ts';
+import { samePosition } from '../matrix.ts';
 import { fieldClassesAt, type Level } from '../levels.ts';
 import { formatRuleId, parseRuleId } from '../rules/id.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
 
-function normalised(rule: string): string {
+function normalized(rule: string): string {
   try {
     return formatRuleId(parseRuleId(rule));
   } catch {
@@ -22,7 +22,7 @@ function hasSingleField(level: Level): boolean {
 
 function sameRules(context: CheckContext, previous: readonly string[]): boolean {
   const current = context.ruled.flatMap((feature) => (feature.rule === null ? [] : [formatRuleId(feature.rule)])).sort();
-  const before = previous.map(normalised).sort();
+  const before = previous.map(normalized).sort();
   return current.length === before.length && current.every((rule, index) => rule === before[index]);
 }
 

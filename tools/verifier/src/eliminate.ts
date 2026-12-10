@@ -1,4 +1,4 @@
-/** Which answer options survive when each view only allows certain values. */
+/** Which options survive when each view only allows certain values. */
 
 import type { View } from './derived.ts';
 import type { Puzzle } from './model.ts';

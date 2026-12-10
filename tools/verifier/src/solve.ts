@@ -5,7 +5,7 @@
 
 import type { View } from './derived.ts';
 import { domainOf } from './features.ts';
-import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Grid, type Line, type Position } from './grid.ts';
+import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Line, type Matrix, type Position } from './matrix.ts';
 import type { Puzzle } from './model.ts';
 import { rulesFor } from './rules/index.ts';
 import type { LineRule, MatrixRule, Rule } from './rules/types.ts';
@@ -16,7 +16,7 @@ export interface Candidate {
   /** Rule cost plus the cost of the view. */
   readonly cost: number;
   /** Values the rule allows for the "?". */
-  readonly answers: ReadonlySet<number>;
+  readonly solutions: ReadonlySet<number>;
 }
 
 export interface SolveOptions {
@@ -48,8 +48,8 @@ export function unknownPositions(puzzle: Puzzle, options: SolveOptions = {}): re
 
 export function candidates(puzzle: Puzzle, view: View, options: SolveOptions = {}): readonly Candidate[] {
   return rulesFor(view.kind, view.attribute).flatMap((rule) => {
-    const answers = solveRule(puzzle, view, rule, options);
-    return answers === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, answers }];
+    const solutions = solveRule(puzzle, view, rule, options);
+    return solutions === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, solutions }];
   });
 }
 
@@ -57,20 +57,20 @@ export function candidates(puzzle: Puzzle, view: View, options: SolveOptions = {
 export function solveRule(puzzle: Puzzle, view: View, rule: Rule, options: SolveOptions = {}): ReadonlySet<number> | null {
   const unknown = unknownPositions(puzzle, options);
   const firstOnly = options.firstOnly ?? false;
-  const answers =
+  const solutions =
     rule.form === 'line'
       ? solveLines(view, rule, unknown, puzzle.question, firstOnly)
       : solveMatrix(view, rule, unknown, puzzle.question, firstOnly);
-  return answers.size === 0 ? null : answers;
+  return solutions.size === 0 ? null : solutions;
 }
 
-/** Groups candidates by answer; within each answer the cheapest come first. */
-export function answerTable(list: readonly Candidate[]): ReadonlyMap<number, readonly Candidate[]> {
+/** Groups candidates by solution; within each solution the cheapest come first. */
+export function solutionTable(list: readonly Candidate[]): ReadonlyMap<number, readonly Candidate[]> {
   const table = new Map<number, Candidate[]>();
   for (const candidate of list) {
-    for (const answer of candidate.answers) table.set(answer, [...(table.get(answer) ?? []), candidate]);
+    for (const solution of candidate.solutions) table.set(solution, [...(table.get(solution) ?? []), candidate]);
   }
-  for (const [answer, group] of table) table.set(answer, [...group].sort((a, b) => a.cost - b.cost));
+  for (const [solution, group] of table) table.set(solution, [...group].sort((a, b) => a.cost - b.cost));
   return table;
 }
 
@@ -80,14 +80,14 @@ function isUnknown(unknown: readonly Position[], position: Position): boolean {
 
 /** Line rules: the lines of a scope are disjoint, so each line is solved on its own. */
 function solveLines(view: View, rule: LineRule, unknown: readonly Position[], question: Position, firstOnly: boolean): Set<number> {
-  const answers = new Set<number>();
+  const solutions = new Set<number>();
   for (const line of linesOf(rule.scope)) {
     const questionStep = line.findIndex((position) => samePosition(position, question));
     const found = completionsOf(view, rule, line, unknown, questionStep >= 0 && !firstOnly);
     if (found.length === 0) return new Set();
-    if (questionStep >= 0) found.forEach((values) => answers.add(values[questionStep] ?? Number.NaN));
+    if (questionStep >= 0) found.forEach((values) => solutions.add(values[questionStep] ?? Number.NaN));
   }
-  return answers;
+  return solutions;
 }
 
 type Triple = readonly [number, number, number];
@@ -138,17 +138,17 @@ function solveMatrix(view: View, rule: MatrixRule, unknown: readonly Position[],
   const pool = valuePool(view, rule, unknown);
   const total = pool.length ** unknown.length;
   if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
-  const answers = new Set<number>();
+  const solutions = new Set<number>();
   for (const assignment of assignments(pool, unknown.length)) {
-    const grid = fill(view.values, unknown, assignment);
-    if (!rule.holds(grid)) continue;
-    answers.add(valueAt(grid, question));
+    const matrix = fill(view.values, unknown, assignment);
+    if (!rule.holds(matrix)) continue;
+    solutions.add(valueAt(matrix, question));
     if (firstOnly) break;
   }
-  return answers;
+  return solutions;
 }
 
-function fill(values: Grid<number>, unknown: readonly Position[], assignment: readonly number[]): Grid<number> {
+function fill(values: Matrix<number>, unknown: readonly Position[], assignment: readonly number[]): Matrix<number> {
   const valueFor = (position: Position, value: number): number => {
     const index = unknown.findIndex((other) => samePosition(other, position));
     return index < 0 ? value : (assignment[index] ?? value);

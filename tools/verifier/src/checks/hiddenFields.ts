@@ -1,6 +1,6 @@
 /** #9 Number of hidden fields per level, and enough visible lines for operations. */
 
-import { isOnLine, linesOf, scopeWord, type Line } from '../grid.ts';
+import { isOnLine, linesOf, scopeWord, type Line } from '../matrix.ts';
 import { maxHiddenAt, minHiddenAt, toRoman } from '../levels.ts';
 import type { Feature } from '../model.ts';
 import type { CheckContext } from './context.ts';
@@ -11,10 +11,10 @@ function countProblems(context: CheckContext): readonly Finding[] {
   const max = maxHiddenAt(level);
   const min = minHiddenAt(level);
   if (hidden.length > max) {
-    return [finding('hiddenCells', 'error', null, `level ${toRoman(level)} allows at most ${max} hidden fields, found ${hidden.length}`)];
+    return [finding('hiddenFields', 'error', null, `level ${toRoman(level)} allows at most ${max} hidden fields, found ${hidden.length}`)];
   }
   if (hidden.length < min) {
-    return [finding('hiddenCells', 'error', null, `level ${toRoman(level)} needs at least ${min} hidden field${min === 1 ? '' : 's'}`)];
+    return [finding('hiddenFields', 'error', null, `level ${toRoman(level)} needs at least ${min} hidden field${min === 1 ? '' : 's'}`)];
   }
   return [];
 }
@@ -33,10 +33,10 @@ function operationProblems(context: CheckContext, layer: Feature): readonly Find
   const problems: string[] = [];
   if (!lines.some((line) => !hasHidden(context, line) && !isOnLine(line, question))) problems.push(`${rule.key} needs a fully visible ${word}`);
   if (lines.some((line) => isOnLine(line, question) && hasHidden(context, line))) problems.push(`the ${word} with the "?" has another hidden field`);
-  return problems.map((problem) => finding('hiddenCells', 'error', layer.name, problem));
+  return problems.map((problem) => finding('hiddenFields', 'error', layer.name, problem));
 }
 
-export const hiddenCells: Check = {
-  name: 'hiddenCells',
+export const hiddenFields: Check = {
+  name: 'hiddenFields',
   run: (context) => [...countProblems(context), ...context.layers.flatMap((layer) => operationProblems(context, layer))],
 };

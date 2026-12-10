@@ -4,14 +4,14 @@
   "features": [
     { "name": "circles", "kind": {"type": "placeset", "layout": "halves6"}, "role": "layer", "rule": "setOperation(op=or,post=mirrorTopBottom)/row",
       "values": [[[0, 4], [1, 4, 5], [1, 2, 3, 4]], [[2, 3], [0, 3], [0, 3, 5]], [[1, 5], [0, 1], [2, 3, 4]]] },
-    { "name": "colour", "kind": {"type": "nominal", "values": ["outline", "grey", "white"]}, "role": "layer", "rule": "latin/row",
-      "values": [["outline", "grey", "white"], ["grey", "white", "outline"], ["white", "outline", "grey"]] }
+    { "name": "color", "kind": {"type": "nominal", "values": ["outline", "gray", "white"]}, "role": "layer", "rule": "latin/row",
+      "values": [["outline", "gray", "white"], ["gray", "white", "outline"], ["white", "outline", "gray"]] }
   ],
   "hidden": [],
   "question": { "row": 2, "column": 2 },
   "options": [
-    { "circles": [0, 1, 5], "colour": "grey" }, { "circles": [2, 3, 4], "colour": "outline" }, { "circles": [2, 3], "colour": "grey" },
-    { "circles": [2, 3], "colour": "outline" }, { "circles": [2, 3, 4], "colour": "grey" }, { "circles": [0, 1, 5], "colour": "outline" }
+    { "circles": [0, 1, 5], "color": "gray" }, { "circles": [2, 3, 4], "color": "outline" }, { "circles": [2, 3], "color": "gray" },
+    { "circles": [2, 3], "color": "outline" }, { "circles": [2, 3, 4], "color": "gray" }, { "circles": [0, 1, 5], "color": "outline" }
   ],
   "answer": 4
 }
