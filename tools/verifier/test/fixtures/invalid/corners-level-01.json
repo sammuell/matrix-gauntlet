@@ -1,0 +1,12 @@
+{
+  "level": 1,
+  "anchor": "horizontalLine",
+  "features": [
+    { "name": "corners", "kind": { "type": "ordinal", "min": 0, "max": 8 }, "role": "layer", "rule": "progression(across=-1,down=1)/matrix", "attribute": "corners",
+      "values": [[6, 5, 4], [7, 6, 5], [8, 7, 6]] }
+  ],
+  "hidden": [],
+  "question": { "row": 2, "column": 2 },
+  "options": [{ "corners": 7 }, { "corners": 5 }, { "corners": 8 }, { "corners": 6 }],
+  "answer": 3
+}

@@ -30,7 +30,7 @@ function excludedByPartlyHiddenLine(context: CheckContext, layer: Feature): bool
   const view = context.baseView(layer);
   const budget = intended.cost + context.margin;
   const consistent = new Set(context.candidatesOf(view).map((candidate) => candidate.rule.key));
-  return rulesFor(layer.kind).some((rule) => {
+  return rulesFor(layer.kind, layer.attribute).some((rule) => {
     if (rule.key === intended.key || rule.cost > budget || consistent.has(rule.key) || !judgesSingleLines(rule)) return false;
     const scope = VISIBLE_LINE_SCOPES.find((candidate) => candidate === rule.id.scope) ?? 'row';
     return fullyVisibleLines(context, scope).some((line) => {

@@ -48,7 +48,7 @@ export function createContext(puzzle: Puzzle, margin: number): CheckContext {
       candidateCache.set(view.name, list);
       return list;
     },
-    intendedRule: (feature) => (feature.rule === null ? undefined : findRule(feature.kind, feature.rule)),
+    intendedRule: (feature) => (feature.rule === null ? undefined : findRule(feature.kind, feature.rule, feature.attribute)),
     truthOf: (view) => valueAt(view.values, puzzle.question),
     answerValue: (feature) => optionValue(answerOption, feature.name),
   };

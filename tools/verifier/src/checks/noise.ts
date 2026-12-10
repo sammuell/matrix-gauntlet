@@ -37,7 +37,7 @@ function linePatterns(feature: Feature): readonly Finding[] {
 }
 
 function matrixPatterns(feature: Feature): readonly Finding[] {
-  return rulesFor(feature.kind)
+  return rulesFor(feature.kind, feature.attribute)
     .filter((rule) => MATRIX_PATTERNS.includes(rule.id.family) && ruleHolds(rule, feature.values))
     .map((rule) => finding('noise', 'error', feature.name, `noise forms ${rule.key}`));
 }

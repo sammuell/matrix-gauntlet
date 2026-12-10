@@ -47,7 +47,7 @@ export function unknownPositions(puzzle: Puzzle, options: SolveOptions = {}): re
 }
 
 export function candidates(puzzle: Puzzle, view: View, options: SolveOptions = {}): readonly Candidate[] {
-  return rulesFor(view.kind).flatMap((rule) => {
+  return rulesFor(view.kind, view.attribute).flatMap((rule) => {
     const answers = solveRule(puzzle, view, rule, options);
     return answers === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, answers }];
   });

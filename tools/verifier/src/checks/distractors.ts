@@ -32,7 +32,7 @@ function suggestedByVisibleLine(context: CheckContext, layer: Feature, rule: Lin
 
 function explainingRule(context: CheckContext, layer: Feature, value: number, budget: number): LineRule | undefined {
   const view = context.baseView(layer);
-  const lineRules = rulesFor(layer.kind)
+  const lineRules = rulesFor(layer.kind, layer.attribute)
     .filter((rule): rule is LineRule => rule.form === 'line' && rule.cost <= budget)
     .sort((a, b) => a.cost - b.cost);
   return lineRules.find((rule) => {

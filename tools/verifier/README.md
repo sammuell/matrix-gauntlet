@@ -36,6 +36,10 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 | `answer` | index of the correct option |
 | `history` | optional: `question`, `rules`, `anchor`, `answer` (letter) of the previous puzzle |
 
+Attributes name the drawn property where a check depends on it: `corners` (number of corners of a shape:
+progressions are at least level II), `size` (no ±3), `lineStyle` (line styles per level), `rotation` (rotation
+as noise). Without an attribute a feature is only its kind.
+
 Kinds: `nominal { values }` (values as names), `ordinal { min, max }`, `cyclic { size }`,
 `placeset { layout }` (values as lists of occupied places), `symbols { layout }` (computing with symbol
 values: one digit per place, 0 empty, 1 and 2 the two symbols), `sides { capacity }` (side as sign, one

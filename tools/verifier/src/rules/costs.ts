@@ -34,6 +34,20 @@ export const PROGRESSION = {
   sequence: { cost: 5, level: 9 },
 } as const;
 
+/**
+ * Features on which a rule family appears later than its own level says. Progression ±1 in both
+ * directions is level I, but on the number of corners of a shape it is level II ("Schwierigkeit").
+ */
+export const ATTRIBUTE_MIN_LEVEL: Readonly<Record<string, Readonly<Record<string, Level>>>> = {
+  corners: { progression: 2 },
+};
+
+/** The level of a rule of this family on a feature with this attribute. */
+export function levelOnAttribute(family: string, level: Level, attribute: string | null): Level {
+  const minimum = attribute === null ? undefined : ATTRIBUTE_MIN_LEVEL[attribute]?.[family];
+  return minimum === undefined || minimum <= level ? level : minimum;
+}
+
 export function progressionLevel(step: number, freeStart: boolean): Level {
   const size = Math.abs(step);
   if (size >= 3) return 6;

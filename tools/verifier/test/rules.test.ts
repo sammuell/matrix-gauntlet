@@ -196,6 +196,28 @@ describe('set operations', () => {
   });
 });
 
+describe('levels on an attribute', () => {
+  const corners: FeatureKind = { type: 'ordinal', min: 0, max: 8 };
+  const level = (id: string, attribute: string | null): number | undefined => findRule(corners, id, attribute)?.level;
+
+  it('makes progression ±1 in both directions a level II rule on the number of corners', () => {
+    assert.equal(level('progression(across=1,down=-1)/matrix', null), 1);
+    assert.equal(level('progression(across=1,down=-1)/matrix', 'corners'), 2);
+  });
+
+  it('keeps higher progressions and other families where they are', () => {
+    assert.equal(level('progression(start=free,step=1)/row', 'corners'), 4);
+    assert.equal(level('progression(start=free,step=2)/row', 'corners'), 5);
+    assert.equal(level('constant/row', 'corners'), 1);
+    assert.equal(level('latin/row', 'corners'), 2);
+  });
+
+  it('keeps the catalogue of a kind without attribute apart', () => {
+    assert.notEqual(rulesFor(corners, 'corners'), rulesFor(corners));
+    assert.equal(rulesFor(corners, 'corners').length, rulesFor(corners).length);
+  });
+});
+
 describe('equivalent rules', () => {
   const kind: FeatureKind = { type: 'placeset', layout: 'grid2x2' };
   const rule = (id: string): Rule => {

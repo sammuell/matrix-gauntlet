@@ -17,6 +17,8 @@ export interface View {
   /** Names of the features this view reads. */
   readonly sources: readonly string[];
   readonly kind: FeatureKind;
+  /** The attribute of the feature itself; null for views derived from it (counts, sums). */
+  readonly attribute: string | null;
   /** Added to the cost of every rule on this view. */
   readonly extraCost: number;
   readonly values: Grid<number>;
@@ -47,6 +49,7 @@ export function featureView(feature: Feature): View {
     name: feature.name,
     sources: [feature.name],
     kind: feature.kind,
+    attribute: feature.attribute,
     extraCost: 0,
     values: feature.values,
     valueOfOption: (option) => optionValue(option, feature.name),
@@ -66,6 +69,7 @@ function viewWithKind(feature: Feature, suffix: string, kind: FeatureKind, map: 
     name: `${feature.name}.${suffix}`,
     sources: [feature.name],
     kind,
+    attribute: null,
     extraCost: DERIVED_VIEW_COST,
     values: mapGrid(feature.values, map),
     valueOfOption: (option) => map(optionValue(option, feature.name)),
@@ -92,6 +96,7 @@ function totalView(features: readonly Feature[]): View {
     name: TOTAL_ELEMENTS_VIEW,
     sources: features.map((feature) => feature.name),
     kind: { type: 'ordinal', min: 0, max: features.reduce((sum, feature) => sum + placeCount(feature), 0) },
+    attribute: null,
     extraCost: DERIVED_VIEW_COST,
     values,
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name)),
@@ -149,6 +154,7 @@ function combinedView(features: readonly Feature[], suffix: string, kind: Featur
     name: `${SIDES_VIEW}.${suffix}`,
     sources: features.map((feature) => feature.name),
     kind,
+    attribute: null,
     extraCost: DERIVED_VIEW_COST,
     values: gridFrom((position) => total((feature) => valueAt(feature.values, position))),
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name)),

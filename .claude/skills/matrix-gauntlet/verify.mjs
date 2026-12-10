@@ -749,6 +749,13 @@ var PROGRESSION = {
   variableStep: { cost: 4, level: 7 },
   sequence: { cost: 5, level: 9 }
 };
+var ATTRIBUTE_MIN_LEVEL = {
+  corners: { progression: 2 }
+};
+function levelOnAttribute(family, level, attribute) {
+  const minimum = attribute === null ? void 0 : ATTRIBUTE_MIN_LEVEL[attribute]?.[family];
+  return minimum === void 0 || minimum <= level ? level : minimum;
+}
 function progressionLevel(step, freeStart2) {
   const size = Math.abs(step);
   if (size >= 3) return 6;
@@ -1129,17 +1136,23 @@ function buildRules(kind) {
       return [...basicRules(), ...sideRules()];
   }
 }
-function rulesFor(kind) {
-  const key = JSON.stringify(kind);
+function onAttribute(rules, attribute) {
+  return rules.map((rule) => {
+    const level = levelOnAttribute(rule.id.family, rule.level, attribute);
+    return level === rule.level ? rule : { ...rule, level };
+  });
+}
+function rulesFor(kind, attribute = null) {
+  const key = JSON.stringify({ kind, attribute });
   const cached = catalogue.get(key);
   if (cached !== void 0) return cached;
-  const rules = buildRules(kind);
+  const rules = onAttribute(buildRules(kind), attribute);
   catalogue.set(key, rules);
   return rules;
 }
-function findRule(kind, id) {
+function findRule(kind, id, attribute = null) {
   const key = typeof id === "string" ? formatRuleId(parseRuleId(id)) : formatRuleId(id);
-  return rulesFor(kind).find((rule) => rule.key === key);
+  return rulesFor(kind, attribute).find((rule) => rule.key === key);
 }
 
 // src/solve.ts
@@ -1157,7 +1170,7 @@ function unknownPositions(puzzle, options2 = {}) {
   );
 }
 function candidates(puzzle, view, options2 = {}) {
-  return rulesFor(view.kind).flatMap((rule) => {
+  return rulesFor(view.kind, view.attribute).flatMap((rule) => {
     const answers = solveRule(puzzle, view, rule, options2);
     return answers === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, answers }];
   });
@@ -1255,7 +1268,7 @@ function suggestedByVisibleLine(context, layer, rule) {
 }
 function explainingRule(context, layer, value, budget) {
   const view = context.baseView(layer);
-  const lineRules = rulesFor(layer.kind).filter((rule) => rule.form === "line" && rule.cost <= budget).sort((a, b) => a.cost - b.cost);
+  const lineRules = rulesFor(layer.kind, layer.attribute).filter((rule) => rule.form === "line" && rule.cost <= budget).sort((a, b) => a.cost - b.cost);
   return lineRules.find((rule) => {
     const line = questionLine(context, rule);
     if (line === void 0 || !suggestedByVisibleLine(context, layer, rule)) return false;
@@ -1556,7 +1569,7 @@ function linePatterns(feature) {
   );
 }
 function matrixPatterns(feature) {
-  return rulesFor(feature.kind).filter((rule) => MATRIX_PATTERNS.includes(rule.id.family) && ruleHolds(rule, feature.values)).map((rule) => finding("noise", "error", feature.name, `noise forms ${rule.key}`));
+  return rulesFor(feature.kind, feature.attribute).filter((rule) => MATRIX_PATTERNS.includes(rule.id.family) && ruleHolds(rule, feature.values)).map((rule) => finding("noise", "error", feature.name, `noise forms ${rule.key}`));
 }
 function extremeAnswer(context, feature) {
   const values = context.puzzle.options.map((option) => optionValue(option, feature.name));
@@ -1698,7 +1711,7 @@ function excludedByPartlyHiddenLine(context, layer) {
   const view = context.baseView(layer);
   const budget = intended.cost + context.margin;
   const consistent = new Set(context.candidatesOf(view).map((candidate) => candidate.rule.key));
-  return rulesFor(layer.kind).some((rule) => {
+  return rulesFor(layer.kind, layer.attribute).some((rule) => {
     if (rule.key === intended.key || rule.cost > budget || consistent.has(rule.key) || !judgesSingleLines(rule)) return false;
     const scope = VISIBLE_LINE_SCOPES.find((candidate) => candidate === rule.id.scope) ?? "row";
     return fullyVisibleLines(context, scope).some((line) => {
@@ -1924,6 +1937,7 @@ function featureView(feature) {
     name: feature.name,
     sources: [feature.name],
     kind: feature.kind,
+    attribute: feature.attribute,
     extraCost: 0,
     values: feature.values,
     valueOfOption: (option) => optionValue(option, feature.name)
@@ -1940,6 +1954,7 @@ function viewWithKind(feature, suffix, kind, map) {
     name: `${feature.name}.${suffix}`,
     sources: [feature.name],
     kind,
+    attribute: null,
     extraCost: DERIVED_VIEW_COST,
     values: mapGrid(feature.values, map),
     valueOfOption: (option) => map(optionValue(option, feature.name))
@@ -1963,6 +1978,7 @@ function totalView(features) {
     name: TOTAL_ELEMENTS_VIEW,
     sources: features.map((feature) => feature.name),
     kind: { type: "ordinal", min: 0, max: features.reduce((sum, feature) => sum + placeCount(feature), 0) },
+    attribute: null,
     extraCost: DERIVED_VIEW_COST,
     values,
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
@@ -2011,6 +2027,7 @@ function combinedView(features, suffix, kind, map) {
     name: `${SIDES_VIEW}.${suffix}`,
     sources: features.map((feature) => feature.name),
     kind,
+    attribute: null,
     extraCost: DERIVED_VIEW_COST,
     values: gridFrom((position) => total((feature) => valueAt(feature.values, position))),
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
@@ -2038,7 +2055,7 @@ function createContext(puzzle, margin) {
       candidateCache.set(view.name, list);
       return list;
     },
-    intendedRule: (feature) => feature.rule === null ? void 0 : findRule(feature.kind, feature.rule),
+    intendedRule: (feature) => feature.rule === null ? void 0 : findRule(feature.kind, feature.rule, feature.attribute),
     truthOf: (view) => valueAt(view.values, puzzle.question),
     answerValue: (feature) => optionValue(answerOption, feature.name)
   };
