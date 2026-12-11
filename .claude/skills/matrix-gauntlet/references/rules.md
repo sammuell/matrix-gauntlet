@@ -243,13 +243,19 @@ Rules:
 - Never on a feature that carries a rule, and no rotation as noise if the puzzle contains a rotation or mirroring rule. Rotation only for shapes on which it can be seen (not circles or dots).
 - The options get noise in the same way as the fields. No option may stand out just because its shapes are more uniform or more mixed than the others. (raven-gen has exactly this flaw: there, wrong options have mixed values within the field, the correct one never.)
 
-## Incomplete information (hidden fields)
+## Incomplete information (hidden field)
 
 As in many online tests, one further field besides the one asked for can be hidden. It is hatched and belongs to the matrix but is not shown. The rules must then be inferred from the visible fields, often from an incomplete row or via the other direction.
 
-- **Amount:** per level, see "Parameters per level" in [SKILL.md](../SKILL.md).
+- **Amount:** at most one hidden field per puzzle, either present or not. Whether it is present is a percentage draw on levels VI–IX (see "Parameters per level" in [SKILL.md](../SKILL.md)); on level X it is always present.
+- **Position** (only when present; the "?" is drawn first):
+  - Levels VI–VII (restricted): in the same row or column as the "?", never on the "?" itself. This blocks exactly one more row or column than the "?" already does, so three complete rows and columns remain.
+  - Levels VIII–IX (random): uniformly among all fields except the "?" and the fields on the "?" line of an axis that carries an operation layer.
+  - Level X (always): in neither the row nor the column of the "?", so two more lines become incomplete.
+  - Drawn uniformly among the fields that qualify. If no field qualifies, the puzzle has no hidden field.
+- **Free axis:** an operation layer needs its line with the "?" fully visible (see "Real work" below). So a hidden field in the row of the "?" is allowed only if no layer by row is an operation; the same for the column. On levels VI–VII, where the hidden field must share the row or column of the "?", this means: if neither axis is free, the puzzle has no hidden field.
 - **Fixed data:** the complete matrix exists in the data; the hidden field is only covered in the graphic.
 - **Solvability:** the solution must follow from the visible fields alone, either directly or via a rule that reconstructs the hidden field uniquely (e.g. Latin: exactly one variant is missing).
 - **Suitable rules:** rules with redundancy work well (constant, Latin, Distribute Three, progression, inventory, rotation), because they can also be confirmed from an incomplete row or from the other direction. With set operations and arithmetic, every layer needs at least one fully visible row or column in its direction, and no further field may be hidden in the solution row or column.
 - **Real work:** the hiding should leave open at least one obvious alternative rule that is consistent with a fully visible row or column and is only ruled out by a partly visible row or column. That way inferring is practiced, not just ignoring.
-- **Introduction and hints:** the fixed hatching sentence and what not to say about hidden fields are in "Hidden fields in the introduction" in [SKILL.md](../SKILL.md).
+- **Introduction and hints:** the fixed hatching sentence and what not to say about the hidden field are in "Hidden field in the introduction" in [SKILL.md](../SKILL.md).

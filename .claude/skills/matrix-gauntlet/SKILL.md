@@ -9,7 +9,7 @@ Interactive game with figural matrices: a 3×3 matrix with one field missing, an
 
 ## Most important rule: no hints
 
-**Never give hints** about the current puzzle: not before the graphic, not after it and not in the introduction. This includes indirect hints such as "pay attention to …", "count …", "look at … on its own" or giving away the rule type (e.g. "this time it's about XOR"). The introduction consists only of the puzzle number, the level and the lives. Only exception: if the puzzle has hidden fields, the fixed sentence about the hatching is added (see "Hidden fields in the introduction"). Hints are given only when the user explicitly asks for them.
+**Never give hints** about the current puzzle: not before the graphic, not after it and not in the introduction. This includes indirect hints such as "pay attention to …", "count …", "look at … on its own" or giving away the rule type (e.g. "this time it's about XOR"). The introduction consists only of the puzzle number, the level and the lives. Only exception: if the puzzle has a hidden field, the fixed sentence about the hatching is added (see "Hidden field in the introduction"). Hints are given only when the user explicitly asks for them.
 
 ## Gauntlet (game rules)
 
@@ -31,7 +31,7 @@ Every invocation is one run through the 10 levels. This is the only mode.
 ## Flow of each round
 
 1. **Feedback first**: ✅ **Correct!** or ❌ **Sorry, that's wrong.** The solution is **X**.
-2. **Explain the logic**: one bullet per layer, with the concrete calculation for the solution row or column (the row or column with the "?", depending on the layer's direction). If the puzzle contains noise, a bullet follows saying which features were random (e.g. "The rotation of the individual shapes was random and doesn't matter"). If it contains hidden fields, a bullet follows with their content and with the visible fields from which the rule could still be inferred. For a wrong answer (including "don't know") a last bullet follows: what does the chosen option get correct, which layer does it miss, and what reasoning error led to it? Do not refer to earlier puzzles. Then the line "One life lost."
+2. **Explain the logic**: one bullet per layer, with the concrete calculation for the solution row or column (the row or column with the "?", depending on the layer's direction). If the puzzle contains noise, a bullet follows saying which features were random (e.g. "The rotation of the individual shapes was random and doesn't matter"). If it contains the hidden field, a bullet follows with its content and with the visible fields from which the rule could still be inferred. For a wrong answer (including "don't know") a last bullet follows: what does the chosen option get correct, which layer does it miss, and what reasoning error led to it? Do not refer to earlier puzzles. Then the line "One life lost."
 
 **Visibility (mandatory):** feedback and explanation must reach the user in full. Text between tool calls (e.g. before `show_widget`) is often shown only as a summary. So send feedback, explanation and the introduction of the next puzzle with `SendUserMessage` **before** calling `show_widget`. If `SendUserMessage` is not available, feedback and explanation go into the final reply after the graphic, before the line "Click your answer …". Never output only the graphic and the click line.
 
@@ -48,7 +48,7 @@ Every invocation is one run through the 10 levels. This is the only mode.
 > **Puzzle 8** · Level VII · ♥♥♡
 
 For a correct answer the same format, without the last bullet and without "One life lost."
-3. **Next puzzle** (skipped when the Gauntlet is completed or failed, see "Gauntlet"): only name "Puzzle N", the current level as a Roman numeral and the lives (e.g. "**Puzzle 4** · Level IV · ♥♥♥"), without remarks like "same level" or "one level harder"; with hidden fields add the fixed sentence about the hatching; then the graphic.
+3. **Next puzzle** (skipped when the Gauntlet is completed or failed, see "Gauntlet"): only name "Puzzle N", the current level as a Roman numeral and the lives (e.g. "**Puzzle 4** · Level IV · ♥♥♥"), without remarks like "same level" or "one level harder"; with a hidden field add the fixed sentence about the hatching; then the graphic.
 4. After the graphic only: "Click your answer or type the letter in the chat."
 
 Special cases:
@@ -59,11 +59,11 @@ Special cases:
 - A different line of reasoning described: check it against the data. If it holds in all complete rows or columns and leads to the same option, accept it as valid.
 - An error found in an earlier explanation: correct it briefly.
 
-### Hidden fields in the introduction
+### Hidden field in the introduction
 
-- **Hatching sentence in the introduction (mandatory):** if a puzzle contains hidden fields, the introduction explains every time what the hatching means, with this fixed sentence directly after number and level:
+- **Hatching sentence in the introduction (mandatory):** if a puzzle contains a hidden field, the introduction explains every time what the hatching means, with this fixed sentence directly after number and level:
 
-  > Hatched fields are hidden: they belong to the matrix and follow the same rules, but their content is not shown. You only need to find the field with the "?".
+  > The hatched field is hidden: it belongs to the matrix and follows the same rules, but its content is not shown. You only need to find the field with the "?".
 
   Do not alter the sentence and add nothing about the specific puzzle, so that it contains no hint.
 - **No hints:** beyond this sentence, do not comment on the hatching and do not say which row or column carries the rule. If the user asks about the content of a hidden field, that counts as a request for a hint: only on explicit request, otherwise only in the explanation.
@@ -76,7 +76,7 @@ Before every puzzle, go through these steps in order. Each step names where its 
 2. **Rules:** draw the rules of the layers (see "Random choices") by "Levels" (rule level, earlier rules, repetition) and "Gauntlet" (after a wrong answer). Every rule, with its variants and their rule levels: [references/rules.md](references/rules.md). The number of plausible variants per layer also limits the choice: see "2 layers" in [references/options.md](references/options.md).
 3. **Place model:** anchor, places, values, features, layers and the direction of each layer, with ordered scales and sizes: [references/drawing.md](references/drawing.md).
 4. **Position of the "?":** [references/question.md](references/question.md).
-5. **Noise and hidden fields:** whether they are allowed is in "Parameters per level" below; how to use them is in "Noise" and "Incomplete information" in [references/rules.md](references/rules.md).
+5. **Noise and hidden field:** whether they are allowed is in "Parameters per level" below; how to use them is in "Noise" and "Incomplete information" in [references/rules.md](references/rules.md).
 6. **Options:** [references/options.md](references/options.md).
 7. **Verification:** [references/verification.md](references/verification.md). Show the graphic only after it passes.
 8. **Rendering:** "Rendering" in [references/drawing.md](references/drawing.md).
@@ -118,23 +118,24 @@ Every rule named here has a card with its variants in [references/rules.md](refe
 
 ### Parameters per level
 
-| Level | Layers | Directions of the layers | Line styles | Noise | Hidden fields | Field classes of the "?" |
+| Level | Layers | Directions of the layers | Line styles | Noise | Hidden field | Field classes of the "?" |
 |---|---|---|---|---|---|---|
 | I | 1 | – | solid | none | none | A |
 | II | 1 | – | solid | none | none | A |
 | III | 2 | same | solid, long dash, dotted | none | none | A |
-| IV | 2 | different, only if that is the novelty chosen for the puzzle | solid, long dash, dotted | none | none | A–D |
+| IV | 2 | different, only if that is the novelty chosen for the puzzle | solid, long dash, dotted | none | none | A–C |
 | V | 2 | – | solid, long dash, dotted, short dash, dash-dot | none | none | A–E |
-| VI | 2 | – | solid, long dash, dotted, short dash, dash-dot | in about 40% of puzzles, not together with a hidden field | at most 1, in only about 40% of puzzles; not together with noise | A–E |
-| VII | 2 | – | all seven | in about 40% of puzzles, not together with a hidden field | at most 1, in only about 40% of puzzles; not together with noise | A–E |
-| VIII | 2 | – | all seven | in about 40% of puzzles, also together with a hidden field | at most 1, in only about 40% of puzzles | A–E |
-| IX | 2 | – | all seven | in about 40% of puzzles, also together with a hidden field | at most 1, in only about 40% of puzzles | A–E |
-| X | 3 | – | all seven | in about 40% of puzzles, in addition to the hidden field | always 1 | D–E (a hard field) |
+| VI | 2 | – | solid, long dash, dotted, short dash, dash-dot | in about 40% of puzzles, not together with a hidden field | in about 40% of puzzles, not together with noise; if present, in the row or column of the "?" and not on an operation's "?" line; if no field qualifies, none | A–E |
+| VII | 2 | – | all seven | in about 40% of puzzles, not together with a hidden field | in about 40% of puzzles, not together with noise; if present, in the row or column of the "?" and not on an operation's "?" line; if no field qualifies, none | A–E |
+| VIII | 2 | – | all seven | in about 40% of puzzles, also together with a hidden field | in about 40% of puzzles, also together with noise; if present, any field except the "?" and the "?" line of an operation layer; if no field qualifies, none | A–E |
+| IX | 2 | – | all seven | in about 40% of puzzles, also together with a hidden field | in about 40% of puzzles, also together with noise; if present, any field except the "?" and the "?" line of an operation layer; if no field qualifies, none | A–E |
+| X | 3 | – | all seven | in about 40% of puzzles, in addition to the hidden field | always; never in the row or column of the "?" | D–E |
 
 - **Directions:** "–" means the level prescribes no direction. On level IV, "two layers with different directions" is one of the novelties of the level, like Distribute Three: a puzzle that uses another novelty may run both layers in the same direction; see "Direction" in [references/drawing.md](references/drawing.md).
 - **Line styles:** "all seven" adds wavy and zigzag. The line style is chosen at random and uniformly from the allowed ones (see "Random choices" and "Ordered scales" in [references/drawing.md](references/drawing.md)).
-- **Noise and hidden fields:** "in about 40% of puzzles" is a percentage draw (see "Random choices"), one for noise and one for hidden fields. On levels VI–VII, where they exclude each other, draw the hidden fields first and draw noise only if the puzzle has no hidden field. At most one noise feature per puzzle (see "Noise" in [references/rules.md](references/rules.md)).
+- **Noise and hidden field:** "in about 40% of puzzles" is a percentage draw (see "Random choices"), one for noise and one for the hidden field. On levels VI–VII, where they exclude each other, draw the hidden field first and draw noise only if the puzzle has no hidden field. At most one noise feature per puzzle (see "Noise" in [references/rules.md](references/rules.md)).
 - **Field classes:** the classes with a weight above 0; from level IV on, the "?" is no longer always bottom right. Classes, weights and procedure: [references/question.md](references/question.md).
+- **Hidden field:** at most one per puzzle, present or not (see the table). Position and the rules around it: [references/rules.md](references/rules.md) "Incomplete information".
 
 ### Rule level and repetition
 

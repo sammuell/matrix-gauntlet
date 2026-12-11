@@ -328,7 +328,7 @@ function lineStylesAt(level) {
 }
 function fieldClassesAt(level) {
   if (level <= 3) return ["A"];
-  if (level === 4) return ["A", "B", "C", "D"];
+  if (level === 4) return ["A", "B", "C"];
   if (level === 10) return ["D", "E"];
   return ["A", "B", "C", "D", "E"];
 }
@@ -1342,13 +1342,28 @@ var everyRuleNeeded = {
 // src/checks/hiddenFields.ts
 function countProblems(context) {
   const { level, hidden } = context.puzzle;
-  const max = maxHiddenAt(level);
-  const min = minHiddenAt(level);
-  if (hidden.length > max) {
-    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} allows at most ${max} hidden field${max === 1 ? "" : "s"}, found ${hidden.length}`)];
+  if (hidden.length > 1) {
+    return [finding("hiddenFields", "error", null, `a puzzle has at most one hidden field, found ${hidden.length}`)];
   }
-  if (hidden.length < min) {
-    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} needs at least ${min} hidden field${min === 1 ? "" : "s"}`)];
+  if (hidden.length > maxHiddenAt(level)) {
+    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} allows no hidden field, found ${hidden.length}`)];
+  }
+  if (hidden.length < minHiddenAt(level)) {
+    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} needs a hidden field`)];
+  }
+  return [];
+}
+function positionProblems(context) {
+  const { level, hidden, question } = context.puzzle;
+  if (hidden.length === 0) return [];
+  const [position] = hidden;
+  if (position === void 0) return [];
+  const sharesLine = position.row === question.row || position.column === question.column;
+  if ((level === 6 || level === 7) && !sharesLine) {
+    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} puts the hidden field in the row or column of the "?"`)];
+  }
+  if (level === 10 && sharesLine) {
+    return [finding("hiddenFields", "error", null, 'level X puts the hidden field neither in the row nor in the column of the "?"')];
   }
   return [];
 }
@@ -1368,7 +1383,11 @@ function operationProblems(context, layer) {
 }
 var hiddenFields = {
   name: "hiddenFields",
-  run: (context) => [...countProblems(context), ...context.layers.flatMap((layer) => operationProblems(context, layer))]
+  run: (context) => [
+    ...countProblems(context),
+    ...positionProblems(context),
+    ...context.layers.flatMap((layer) => operationProblems(context, layer))
+  ]
 };
 
 // src/checks/history.ts
@@ -2265,7 +2284,7 @@ var USAGE = [
   "Usage: node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
   "  --margin n         how much more an alternative rule may cost and still count (default 1)",
   "  --json             print the findings as JSON",
-  "  --widget-out file  write the data for the widget, without hidden fields and the solution, if no check fails",
+  "  --widget-out file  write the data for the widget, without the hidden field and the solution, if no check fails",
   "Exit code: 0 passed, 1 a check failed, 2 a rule is not supported and must be checked by hand."
 ].join("\n");
 function parseArguments(argv) {

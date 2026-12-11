@@ -46,7 +46,7 @@ export function lineStylesAt(level: Level): readonly string[] {
 /** Field classes with a weight above zero in the skill's table "Weights per field" (references/question.md). */
 export function fieldClassesAt(level: Level): readonly FieldClass[] {
   if (level <= 3) return ['A'];
-  if (level === 4) return ['A', 'B', 'C', 'D'];
+  if (level === 4) return ['A', 'B', 'C'];
   if (level === 10) return ['D', 'E'];
   return ['A', 'B', 'C', 'D', 'E'];
 }

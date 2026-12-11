@@ -23,7 +23,7 @@ const PATTERNLESS: RawFeature['values'] = [
   [2, 6, 3],
 ];
 
-/** An OR layer at level VI, with hidden fields to place. */
+/** An OR layer at level VI, with the hidden field to place. */
 function orWithHidden(hidden: RawPuzzle['hidden'], level = 6): RawPuzzle {
   return {
     ...singleLayer(placeset('dots', 'corners4', 'setOperation(op=or)/row', [
@@ -36,25 +36,25 @@ function orWithHidden(hidden: RawPuzzle['hidden'], level = 6): RawPuzzle {
 }
 
 describe('hiddenFields', () => {
-  it('accepts a puzzle without hidden fields below level VI', () => {
+  it('accepts a puzzle without a hidden field below level VI', () => {
     assert.deepEqual(runCheck('hiddenFields', validLevel4()), []);
   });
 
   it('allows no hidden field before level VI', () => {
     const findings = runCheck('hiddenFields', { ...validLevel4(), level: 5, hidden: [{ row: 0, column: 0 }] });
-    assert.match(messages(errors(findings)), /level V allows at most 0 hidden fields, found 1/);
+    assert.match(messages(errors(findings)), /level V allows no hidden field, found 1/);
   });
 
   it('allows at most one hidden field on level VIII', () => {
     const hidden = [{ row: 0, column: 0 }, { row: 1, column: 0 }];
-    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 8, hidden }))), /at most 1 hidden field, found 2/);
+    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 8, hidden }))), /a puzzle has at most one hidden field, found 2/);
   });
 
   it('requires a hidden field on level X', () => {
-    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 10 }))), /level X needs at least 1 hidden field/);
+    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 10 }))), /level X needs a hidden field/);
   });
 
-  it('keeps the line of the "?" free of hidden fields for operations', () => {
+  it('keeps the line of the "?" free of the hidden field for operations', () => {
     const findings = runCheck('hiddenFields', orWithHidden([{ row: 2, column: 0 }]));
     assert.match(messages(errors(findings)), /dots: the row with the "\?" has another hidden field/);
   });
@@ -65,12 +65,34 @@ describe('hiddenFields', () => {
   });
 
   it('accepts an operation with one hidden field outside the line of the "?"', () => {
-    assert.deepEqual(runCheck('hiddenFields', orWithHidden([{ row: 0, column: 0 }])), []);
+    assert.deepEqual(runCheck('hiddenFields', orWithHidden([{ row: 0, column: 2 }])), []);
+  });
+
+  it('places the hidden field on level VI in the row or column of the "?"', () => {
+    const findings = runCheck('hiddenFields', orWithHidden([{ row: 0, column: 0 }]));
+    assert.match(messages(errors(findings)), /level VI puts the hidden field in the row or column of the "\?"/);
+  });
+
+  it('places no hidden field on level X in the row or column of the "?"', () => {
+    const hidden = [{ row: 2, column: 0 }];
+    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 10, hidden }))), /level X puts the hidden field neither in the row nor in the column/);
+    assert.deepEqual(runCheck('hiddenFields', { ...validLevel4(), level: 10, hidden: [{ row: 0, column: 1 }] }), []);
+  });
+
+  it('places the hidden field in the row or column of the "?" on level VII', () => {
+    const findings = runCheck('hiddenFields', { ...validLevel4(), level: 7, hidden: [{ row: 0, column: 0 }] });
+    assert.match(messages(errors(findings)), /level VII puts the hidden field in the row or column of the "\?"/);
+    assert.deepEqual(runCheck('hiddenFields', { ...validLevel4(), level: 7, hidden: [{ row: 0, column: 2 }] }), []);
+  });
+
+  it('places the hidden field anywhere on levels VIII and IX', () => {
+    assert.deepEqual(runCheck('hiddenFields', { ...validLevel4(), level: 8, hidden: [{ row: 0, column: 0 }] }), []);
+    assert.deepEqual(runCheck('hiddenFields', { ...validLevel4(), level: 9, hidden: [{ row: 0, column: 0 }] }), []);
   });
 });
 
 describe('realWork', () => {
-  it('has nothing to say without hidden fields', () => {
+  it('has nothing to say without a hidden field', () => {
     assert.deepEqual(runCheck('realWork', validLevel4()), []);
   });
 

@@ -1,5 +1,5 @@
 /**
- * Brute force over the unknown fields (hidden fields and the "?"): which rules fit the visible fields,
+ * Brute force over the unknown fields (the hidden field and the "?"): which rules fit the visible fields,
  * and which values do they allow for the "?".
  */
 
@@ -20,7 +20,7 @@ export interface Candidate {
 }
 
 export interface SolveOptions {
-  /** Fields treated as unknown in addition to the hidden fields and the "?". */
+  /** Fields treated as unknown in addition to the hidden field and the "?". */
   readonly unknown?: readonly Position[];
   /** Stop at the first completion: enough to know that the rule fits, much faster. */
   readonly firstOnly?: boolean;

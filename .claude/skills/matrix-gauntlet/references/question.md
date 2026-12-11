@@ -18,7 +18,7 @@ The position is chosen in every puzzle by the procedure below.
   | Level | A | B (each) | C (each) | D (each) | E |
   |---|---|---|---|---|---|
   | I–III | 1 | 0 | 0 | 0 | 0 |
-  | IV | 4 | 3 | 2 | 1 | 0 |
+  | IV | 4 | 3 | 2 | 0 | 0 |
   | V | 3 | 3 | 2 | 1 | 1 |
   | VI–VII | 2 | 2 | 2 | 2 | 2 |
   | VIII–IX | 1 | 1 | 2 | 3 | 3 |

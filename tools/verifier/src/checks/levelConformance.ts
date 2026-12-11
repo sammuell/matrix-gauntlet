@@ -1,4 +1,4 @@
-/** #12 The puzzle fits its level: layers, rule levels, noise, hidden fields, line styles, visible places. */
+/** #12 The puzzle fits its level: layers, rule levels, noise, the hidden field, line styles, visible places. */
 
 import { formatValue } from '../features.ts';
 import { layoutOf } from '../layouts.ts';

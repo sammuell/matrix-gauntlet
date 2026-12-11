@@ -1,5 +1,5 @@
 /**
- * #10 Hidden fields make the solver work: some obvious alternative rule fits a fully visible line and
+ * #10 The hidden field makes the solver work: some obvious alternative rule fits a fully visible line and
  * fails only on a partly hidden one.
  */
 

@@ -1,7 +1,7 @@
 # Verifier for matrix-gauntlet
 
 Checks a puzzle before it is drawn: exactly one solution, no equally simple alternative rule, no
-shortcut below its level, and the design rules of the skill (options, distractors, hidden fields,
+shortcut below its level, and the design rules of the skill (options, distractors, the hidden field,
 noise, level). The skill runs the compiled `.claude/skills/matrix-gauntlet/verify.mjs`.
 
 ```
@@ -10,7 +10,7 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 
 - Exit code 0: passed. 1: a check failed. 2: a rule is not supported; check that layer by hand.
 - `--margin n`: how much more than the intended rule an alternative may cost and still count (default 1).
-- `--widget-out`: the data for the widget, without hidden fields, the "?", the rules and the solution. Written only
+- `--widget-out`: the data for the widget, without the hidden field, the "?", the rules and the solution. Written only
   when no check fails.
 
 ## Development
@@ -89,7 +89,7 @@ Symbol values add the places of each symbol and of both as place sets (`X.ones`,
 
 For symbol values, `everyCase` also asks that the full lines show 1 + 1, 1 + 2 and 2 + 2, and tries every
 table per place (all 3^9 functions from two symbols to one), in rows and columns and after every symmetry:
-none that fits the full lines may give the "?" another value an option shows. Lines with hidden fields
+none that fits the full lines may give the "?" another value an option shows. Lines with the hidden field
 other than the line of the "?" are left out, which can only make the check stricter.
 
 ## Limits

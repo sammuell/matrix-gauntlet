@@ -51,8 +51,8 @@ Use these terms consistently in the skill, code, comments and tests.
 | field | one of the 9 positions in the matrix, and the square drawn there; field 1–3 along a row or column |
 | field class | A (easiest) to E (hardest), by where the "?" sits |
 | solution row | the row or column with the "?" |
-| hidden fields | hatched fields whose content isn't shown |
-| hatching | how hidden fields are drawn |
+| hidden field | the hatched field whose content isn't shown (at most one per puzzle) |
+| hatching | how the hidden field is drawn |
 | anchor | the unchanging element in every field |
 | place | a fixed position inside a field, relative to the anchor |
 | grid | a 2×2 or 3×3 arrangement of places inside one field, never the matrix |
@@ -118,7 +118,7 @@ Use these terms consistently in the skill, code, comments and tests.
 **Easily confused**
 - *matrix* (the whole puzzle, 3×3 fields) vs. *grid* (2×2 or 3×3 places inside one field).
 - *field* (a position in the matrix) vs. *place* (a position inside a field).
-- *hidden fields* (covered fields) vs. *hidden features* (counted properties).
+- *hidden field* (the covered field) vs. *hidden features* (counted properties).
 - *inversion* (NOT on colors or places) vs. *inverse problem* (solving for field 1 or 2).
 - *solution* (the correct option) vs. *answer* (the user's pick) vs. *explanation* (what follows the answer).
 - *correct* (the solution, a value that fits the rule) vs. *right* (only the side, as in "right-hand field").

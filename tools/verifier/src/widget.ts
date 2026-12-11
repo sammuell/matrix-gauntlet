@@ -1,5 +1,5 @@
 /**
- * Data for the widget: what the player may see. Hidden fields, the "?" field, the solution and the rules
+ * Data for the widget: what the player may see. The hidden field, the "?" field, the solution and the rules
  * are left out, so nothing of the solution ends up in the page source.
  */
 

@@ -87,7 +87,7 @@ describe('levels', () => {
     assert.equal(isLevel(3.5), false);
   });
 
-  it('allows hidden fields from level VI, two from level VIII and requires one at level X', () => {
+  it('allows a hidden field from level VI and requires one at level X', () => {
     assert.equal(maxHiddenAt(5), 0);
     assert.equal(maxHiddenAt(6), 1);
     assert.equal(maxHiddenAt(8), 1);

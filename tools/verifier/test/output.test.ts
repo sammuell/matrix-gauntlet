@@ -54,7 +54,7 @@ describe('report', () => {
 });
 
 describe('widget data', () => {
-  it('leaves out hidden fields, the "?" and the solution', () => {
+  it('leaves out the hidden field, the "?" and the solution', () => {
     const raw: RawPuzzle = { ...orFlipPuzzle(), hidden: [{ row: 0, column: 1 }] };
     const data = widgetData(build(raw));
     const text = JSON.stringify(data);
