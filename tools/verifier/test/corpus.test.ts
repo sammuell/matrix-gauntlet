@@ -46,7 +46,7 @@ describe('calibration corpus', () => {
 });
 
 describe('running time', () => {
-  it(`checks three layers, nine places and two hidden fields in under ${MAX_SECONDS} s`, () => {
+  it(`checks three layers, nine places and a hidden field in under ${MAX_SECONDS} s`, () => {
     const raw: RawPuzzle = {
       level: 8,
       anchor: 'grid3x3',
@@ -67,7 +67,7 @@ describe('running time', () => {
           [3, 4, 5],
         ]),
       ],
-      hidden: [{ row: 0, column: 1 }, { row: 1, column: 0 }],
+      hidden: [{ row: 0, column: 1 }],
       question: { row: 2, column: 2 },
       options: [0, 1].flatMap((dots) =>
         [0, 1].flatMap((fill) =>

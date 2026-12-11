@@ -18,6 +18,7 @@ export interface RawFeature {
   readonly role: 'layer' | 'constant' | 'noise';
   readonly rule?: string;
   readonly attribute?: string;
+  readonly variants?: number;
   readonly values: RawMatrix;
 }
 

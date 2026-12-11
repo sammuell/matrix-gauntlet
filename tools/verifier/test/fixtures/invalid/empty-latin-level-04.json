@@ -1,0 +1,103 @@
+{
+  "level": 4,
+  "anchor": "frame",
+  "features": [
+    {
+      "name": "count",
+      "kind": {
+        "type": "ordinal",
+        "min": 1,
+        "max": 9
+      },
+      "role": "layer",
+      "rule": "progression(start=free,step=1)/row",
+      "values": [
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          5,
+          6,
+          7
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "name": "fill",
+      "kind": {
+        "type": "nominal",
+        "values": [
+          "black",
+          "white",
+          "empty"
+        ]
+      },
+      "role": "layer",
+      "rule": "latin/column",
+      "values": [
+        [
+          "black",
+          "white",
+          "empty"
+        ],
+        [
+          "white",
+          "empty",
+          "black"
+        ],
+        [
+          "empty",
+          "black",
+          "white"
+        ]
+      ]
+    }
+  ],
+  "hidden": [],
+  "question": {
+    "row": 2,
+    "column": 2
+  },
+  "options": [
+    {
+      "count": 3,
+      "fill": "empty"
+    },
+    {
+      "count": 2,
+      "fill": "empty"
+    },
+    {
+      "count": 4,
+      "fill": "empty"
+    },
+    {
+      "count": 1,
+      "fill": "empty"
+    },
+    {
+      "count": 3,
+      "fill": "white"
+    },
+    {
+      "count": 2,
+      "fill": "white"
+    },
+    {
+      "count": 4,
+      "fill": "white"
+    },
+    {
+      "count": 1,
+      "fill": "white"
+    }
+  ],
+  "answer": 4
+}

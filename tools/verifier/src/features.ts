@@ -5,7 +5,8 @@ import { layoutOf, type LayoutName } from './layouts.ts';
 import { symbolDomainSize, toDigits } from './symbols.ts';
 
 export type FeatureKind =
-  | { readonly type: 'nominal'; readonly values: readonly string[] }
+  /** usesEmpty: whether the matrix shows the value `empty`; set by the parser, absent means it may. */
+  | { readonly type: 'nominal'; readonly values: readonly string[]; readonly usesEmpty?: boolean }
   | { readonly type: 'ordinal'; readonly min: number; readonly max: number }
   | { readonly type: 'cyclic'; readonly size: number }
   | { readonly type: 'placeset'; readonly layout: LayoutName }

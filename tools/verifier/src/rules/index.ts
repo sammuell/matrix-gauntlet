@@ -3,7 +3,7 @@
 import type { FeatureKind } from '../features.ts';
 import { arithmeticRules } from './arithmetic.ts';
 import { basicRules } from './basic.ts';
-import { levelOnAttribute } from './costs.ts';
+import { levelOnAttribute, levelOnKind } from './costs.ts';
 import { formatRuleId, parseRuleId, type RuleId } from './id.ts';
 import { progressionRules } from './progression.ts';
 import { setRules } from './sets.ts';
@@ -30,20 +30,20 @@ function buildRules(kind: FeatureKind): readonly Rule[] {
   }
 }
 
-/** Raises the level of the rules that appear later on this feature (see ATTRIBUTE_MIN_LEVEL). */
-function onAttribute(rules: readonly Rule[], attribute: string | null): readonly Rule[] {
+/** Raises the level of the rules that appear later on this feature (see ATTRIBUTE_MIN_LEVEL and EMPTY_VALUE_MIN_LEVEL). */
+function onFeature(rules: readonly Rule[], kind: FeatureKind, attribute: string | null): readonly Rule[] {
   return rules.map((rule) => {
-    const level = levelOnAttribute(rule.id.family, rule.level, attribute);
+    const level = levelOnKind(rule.id.family, levelOnAttribute(rule.id, rule.level, attribute), kind);
     return level === rule.level ? rule : { ...rule, level };
   });
 }
 
-/** Every candidate rule for a kind of feature; the attribute (e.g. corners) can raise their levels. */
+/** Every candidate rule for a kind of feature; the attribute (e.g. corners) and an empty value can raise their levels. */
 export function rulesFor(kind: FeatureKind, attribute: string | null = null): readonly Rule[] {
   const key = JSON.stringify({ kind, attribute });
   const cached = catalogue.get(key);
   if (cached !== undefined) return cached;
-  const rules = onAttribute(buildRules(kind), attribute);
+  const rules = onFeature(buildRules(kind), kind, attribute);
   catalogue.set(key, rules);
   return rules;
 }

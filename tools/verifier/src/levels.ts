@@ -1,4 +1,4 @@
-/** Level table of the skill (sections "Difficulty" and "Incomplete information"). */
+/** Level table of the skill (SKILL.md, section "Levels"). */
 
 import type { FieldClass } from './matrix.ts';
 
@@ -27,7 +27,6 @@ export function toRoman(level: Level): string {
 }
 
 export function maxHiddenAt(level: Level): number {
-  if (level >= 8) return 2;
   if (level >= 6) return 1;
   return 0;
 }
@@ -36,7 +35,7 @@ export function minHiddenAt(level: Level): number {
   return level === 10 ? 1 : 0;
 }
 
-/** Line styles in the order they become available (section "Ordered scales"). */
+/** Line styles in the order they become available (SKILL.md, table "Parameters per level"). */
 export function lineStylesAt(level: Level): readonly string[] {
   if (level >= 7) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot', 'wavy', 'zigzag'];
   if (level >= 5) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot'];
@@ -44,7 +43,7 @@ export function lineStylesAt(level: Level): readonly string[] {
   return ['solid'];
 }
 
-/** Field classes with a weight above zero in the skill's table "Weights per field". */
+/** Field classes with a weight above zero in the skill's table "Weights per field" (references/question.md). */
 export function fieldClassesAt(level: Level): readonly FieldClass[] {
   if (level <= 3) return ['A'];
   if (level === 4) return ['A', 'B', 'C', 'D'];
@@ -62,10 +61,9 @@ export function ruleLevelsNamedAt(level: Level): readonly Level[] {
   return [level];
 }
 
-/** Number of layers a level prescribes, or null when the skill leaves it open. */
-export function layersAt(level: Level): number | null {
+/** Number of layers a level prescribes (SKILL.md, table "Parameters per level"). */
+export function layersAt(level: Level): number {
   if (level <= 2) return 1;
-  if (level <= 6) return 2;
-  if (level === 10) return 3;
-  return null;
+  if (level <= 9) return 2;
+  return 3;
 }

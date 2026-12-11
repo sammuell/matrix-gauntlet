@@ -3,8 +3,9 @@
  * skill on which it first appears. Alternatives up to the intended rule's cost plus the margin count.
  */
 
+import type { FeatureKind } from '../features.ts';
 import type { Level } from '../levels.ts';
-import type { RuleScope } from './id.ts';
+import type { ParamValue, RuleId, RuleScope } from './id.ts';
 
 /** Diagonals are less obvious than rows and columns. */
 export const SCOPE_EXTRA_COST: Readonly<Record<RuleScope, number>> = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
@@ -36,14 +37,47 @@ export const PROGRESSION = {
 
 /**
  * Features on which a rule family appears later than its own level says. Progression ±1 in both
- * directions is level I, but on the number of corners of a shape it is level II (section "Difficulty").
+ * directions is level I, but on the number of corners of a shape it is level II (SKILL.md, section "Levels").
  */
 export const ATTRIBUTE_MIN_LEVEL: Readonly<Record<string, Readonly<Record<string, Level>>>> = {
   corners: { progression: 2 },
+  /** The angle of a single shape: rotation is level II (references/rules.md, card "Rotation and mirroring"). */
+  rotation: { progression: 2 },
+  /** The position of one of two moving elements: movement is level IV (card "Movement"). */
+  movement: { progression: 4 },
 };
 
-/** The level of a rule of this family on a feature with this attribute. */
-export function levelOnAttribute(family: string, level: Level, attribute: string | null): Level {
+/** Strokes of a spiral with one end: step ±1 level III, free start or step ±2 level IV (card "Build-up and break-down"). */
+const SPIRAL = 'spiral';
+const SPIRAL_LEVELS = { bothDirections: 3, freeStartOrTwo: 4 } as const;
+export const MAX_SPIRAL_STEP = 2;
+
+function spiralLevel(params: Readonly<Record<string, ParamValue>>, level: Level): Level {
+  const steps = ['step', 'across', 'down'].map((key) => params[key]).filter((value): value is number => typeof value === 'number');
+  const size = Math.max(...steps.map(Math.abs));
+  if (size > MAX_SPIRAL_STEP) return level;
+  return size === MAX_SPIRAL_STEP || params['start'] === 'free' ? SPIRAL_LEVELS.freeStartOrTwo : SPIRAL_LEVELS.bothDirections;
+}
+
+/**
+ * A nominal feature with this value has an empty field as one of its three values. Latin and
+ * Distribute Three with an empty value are level V (references/rules.md, card "Latin and Distribute
+ * Three").
+ */
+export const EMPTY_VALUE = 'empty';
+export const EMPTY_VALUE_MIN_LEVEL: Readonly<Record<string, Level>> = { latin: 5, distributeThree: 5 };
+
+/** The level of a rule of this family on a feature of this kind, raised when one of its values is empty. */
+export function levelOnKind(family: string, level: Level, kind: FeatureKind): Level {
+  if (kind.type !== 'nominal' || !kind.values.includes(EMPTY_VALUE) || kind.usesEmpty === false) return level;
+  const minimum = EMPTY_VALUE_MIN_LEVEL[family];
+  return minimum === undefined || minimum <= level ? level : minimum;
+}
+
+/** The level of a rule on a feature with this attribute. */
+export function levelOnAttribute(id: RuleId, level: Level, attribute: string | null): Level {
+  const family = id.family;
+  if (attribute === SPIRAL && family === 'progression') return spiralLevel(id.params, level);
   const minimum = attribute === null ? undefined : ATTRIBUTE_MIN_LEVEL[attribute]?.[family];
   return minimum === undefined || minimum <= level ? level : minimum;
 }

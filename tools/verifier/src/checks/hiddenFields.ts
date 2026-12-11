@@ -11,7 +11,7 @@ function countProblems(context: CheckContext): readonly Finding[] {
   const max = maxHiddenAt(level);
   const min = minHiddenAt(level);
   if (hidden.length > max) {
-    return [finding('hiddenFields', 'error', null, `level ${toRoman(level)} allows at most ${max} hidden fields, found ${hidden.length}`)];
+    return [finding('hiddenFields', 'error', null, `level ${toRoman(level)} allows at most ${max} hidden field${max === 1 ? '' : 's'}, found ${hidden.length}`)];
   }
   if (hidden.length < min) {
     return [finding('hiddenFields', 'error', null, `level ${toRoman(level)} needs at least ${min} hidden field${min === 1 ? '' : 's'}`)];

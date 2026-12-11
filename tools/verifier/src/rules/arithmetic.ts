@@ -1,4 +1,4 @@
-/** Arithmetic between fields on ordinal scales (counts, size levels, filled sectors). */
+/** Arithmetic between fields on ordinal scales (counts, filled sectors); never the intended rule on size. */
 
 import type { FeatureKind } from '../features.ts';
 import { ARITHMETIC, linearCost, MAX_OFFSET } from './costs.ts';

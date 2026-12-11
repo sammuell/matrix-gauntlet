@@ -314,7 +314,6 @@ function toRoman(level) {
   return ROMAN[level - 1] ?? String(level);
 }
 function maxHiddenAt(level) {
-  if (level >= 8) return 2;
   if (level >= 6) return 1;
   return 0;
 }
@@ -340,10 +339,90 @@ function ruleLevelsNamedAt(level) {
 }
 function layersAt(level) {
   if (level <= 2) return 1;
-  if (level <= 6) return 2;
-  if (level === 10) return 3;
-  return null;
+  if (level <= 9) return 2;
+  return 3;
 }
+
+// src/rules/costs.ts
+var SCOPE_EXTRA_COST = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
+var SCOPE_MIN_LEVEL = { row: 1, column: 1, diagonal: 9, antiDiagonal: 9, matrix: 1 };
+var DERIVED_VIEW_COST = 1;
+var MAX_STEP = 3;
+var MAX_OFFSET = 3;
+var BASIC = {
+  constant: { cost: 1, level: 1 },
+  latin: { cost: 2, level: 2 },
+  distributeThree: { cost: 3, level: 4 },
+  allDifferent: { cost: 4, level: 9 }
+};
+var PROGRESSION = {
+  bothDirections: { cost: 1 },
+  freeStart: { cost: 2 },
+  stepByLine: { cost: 4, level: 5 },
+  variableStep: { cost: 4, level: 7 },
+  sequence: { cost: 5, level: 9 }
+};
+var ATTRIBUTE_MIN_LEVEL = {
+  corners: { progression: 2 },
+  /** The angle of a single shape: rotation is level II (references/rules.md, card "Rotation and mirroring"). */
+  rotation: { progression: 2 },
+  /** The position of one of two moving elements: movement is level IV (card "Movement"). */
+  movement: { progression: 4 }
+};
+var SPIRAL = "spiral";
+var SPIRAL_LEVELS = { bothDirections: 3, freeStartOrTwo: 4 };
+var MAX_SPIRAL_STEP = 2;
+function spiralLevel(params, level) {
+  const steps = ["step", "across", "down"].map((key) => params[key]).filter((value) => typeof value === "number");
+  const size = Math.max(...steps.map(Math.abs));
+  if (size > MAX_SPIRAL_STEP) return level;
+  return size === MAX_SPIRAL_STEP || params["start"] === "free" ? SPIRAL_LEVELS.freeStartOrTwo : SPIRAL_LEVELS.bothDirections;
+}
+var EMPTY_VALUE = "empty";
+var EMPTY_VALUE_MIN_LEVEL = { latin: 5, distributeThree: 5 };
+function levelOnKind(family, level, kind) {
+  if (kind.type !== "nominal" || !kind.values.includes(EMPTY_VALUE) || kind.usesEmpty === false) return level;
+  const minimum = EMPTY_VALUE_MIN_LEVEL[family];
+  return minimum === void 0 || minimum <= level ? level : minimum;
+}
+function levelOnAttribute(id, level, attribute) {
+  const family = id.family;
+  if (attribute === SPIRAL && family === "progression") return spiralLevel(id.params, level);
+  const minimum = attribute === null ? void 0 : ATTRIBUTE_MIN_LEVEL[attribute]?.[family];
+  return minimum === void 0 || minimum <= level ? level : minimum;
+}
+function progressionLevel(step, freeStart2) {
+  const size = Math.abs(step);
+  if (size >= 3) return 6;
+  if (size === 2) return 5;
+  return freeStart2 ? 4 : 1;
+}
+var ARITHMETIC = {
+  absoluteDifference: { cost: 3, level: 5 },
+  constantSum: { cost: 3, level: 5 },
+  linearLevel: 5
+};
+function linearCost(a, b) {
+  if (a === 1 && b === 1) return 2;
+  if (a + b === 0) return 3;
+  if (a === 0 || b === 0) return a + b > 0 ? 3 : 5;
+  return 5;
+}
+var SET_RULES = {
+  symmetryStep: { cost: 2, level: 2 },
+  inversion: { cost: 2, level: 2 },
+  postProcessing: { cost: 2, level: 7 }
+};
+var SYMBOL_RULES = {
+  sum: { cost: 3, level: 9 },
+  difference: { cost: 4, level: 9 },
+  postProcessing: { cost: 2 }
+};
+var SIDE_RULES = {
+  sum: { cost: 3, level: 8 },
+  difference: { cost: 4, level: 8 },
+  swapSides: { cost: 2 }
+};
 
 // src/rules/id.ts
 var RULE_SCOPES = ["row", "column", "diagonal", "antiDiagonal", "matrix"];
@@ -505,8 +584,16 @@ function readFeature(value, path, problems) {
   const attribute = object["attribute"] === void 0 ? null : readString(object["attribute"], `${path}.attribute`, problems);
   const values = kind === void 0 ? void 0 : readMatrix(object["values"], kind, `${path}.values`, problems);
   if (name === void 0 || kind === void 0 || role === void 0 || rule === void 0) return void 0;
-  if (attribute === void 0 || values === void 0) return void 0;
-  return { name, kind, role, rule, attribute, values };
+  const variants = object["variants"] === void 0 ? null : readInteger(object["variants"], `${path}.variants`, problems);
+  if (attribute === void 0 || values === void 0 || variants === void 0) return void 0;
+  if (variants !== null && variants < 1) problems.add(`${path}.variants`, "expected at least 1 plausible value");
+  return { name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values };
+}
+function markEmptyUse(kind, values) {
+  if (kind.type !== "nominal") return kind;
+  const index = kind.values.indexOf(EMPTY_VALUE);
+  if (index < 0) return kind;
+  return { ...kind, usesEmpty: values.flat().includes(index) };
 }
 function readRole(value, path, problems) {
   const role = ROLES.find((candidate) => candidate === value);
@@ -727,65 +814,6 @@ var bounds = {
     ...context.puzzle.features.flatMap((feature) => [...fieldsOutside(feature), ...optionsOutside(context, feature)]),
     ...solutionMismatch(context)
   ]
-};
-
-// src/rules/costs.ts
-var SCOPE_EXTRA_COST = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
-var SCOPE_MIN_LEVEL = { row: 1, column: 1, diagonal: 9, antiDiagonal: 9, matrix: 1 };
-var DERIVED_VIEW_COST = 1;
-var MAX_STEP = 3;
-var MAX_OFFSET = 3;
-var BASIC = {
-  constant: { cost: 1, level: 1 },
-  latin: { cost: 2, level: 2 },
-  distributeThree: { cost: 3, level: 4 },
-  allDifferent: { cost: 4, level: 9 }
-};
-var PROGRESSION = {
-  bothDirections: { cost: 1 },
-  freeStart: { cost: 2 },
-  stepByLine: { cost: 4, level: 5 },
-  variableStep: { cost: 4, level: 7 },
-  sequence: { cost: 5, level: 9 }
-};
-var ATTRIBUTE_MIN_LEVEL = {
-  corners: { progression: 2 }
-};
-function levelOnAttribute(family, level, attribute) {
-  const minimum = attribute === null ? void 0 : ATTRIBUTE_MIN_LEVEL[attribute]?.[family];
-  return minimum === void 0 || minimum <= level ? level : minimum;
-}
-function progressionLevel(step, freeStart2) {
-  const size = Math.abs(step);
-  if (size >= 3) return 6;
-  if (size === 2) return 5;
-  return freeStart2 ? 4 : 1;
-}
-var ARITHMETIC = {
-  absoluteDifference: { cost: 3, level: 5 },
-  constantSum: { cost: 3, level: 5 },
-  linearLevel: 5
-};
-function linearCost(a, b) {
-  if (a === 1 && b === 1) return 2;
-  if (a + b === 0) return 3;
-  if (a === 0 || b === 0) return a + b > 0 ? 3 : 5;
-  return 5;
-}
-var SET_RULES = {
-  symmetryStep: { cost: 2, level: 2 },
-  inversion: { cost: 2, level: 2 },
-  postProcessing: { cost: 2, level: 7 }
-};
-var SYMBOL_RULES = {
-  sum: { cost: 3, level: 9 },
-  difference: { cost: 4, level: 9 },
-  postProcessing: { cost: 2 }
-};
-var SIDE_RULES = {
-  sum: { cost: 3, level: 8 },
-  difference: { cost: 4, level: 8 },
-  swapSides: { cost: 2 }
 };
 
 // src/rules/types.ts
@@ -1135,9 +1163,9 @@ function buildRules(kind) {
       return [...basicRules(), ...sideRules()];
   }
 }
-function onAttribute(rules, attribute) {
+function onFeature(rules, kind, attribute) {
   return rules.map((rule) => {
-    const level = levelOnAttribute(rule.id.family, rule.level, attribute);
+    const level = levelOnKind(rule.id.family, levelOnAttribute(rule.id, rule.level, attribute), kind);
     return level === rule.level ? rule : { ...rule, level };
   });
 }
@@ -1145,7 +1173,7 @@ function rulesFor(kind, attribute = null) {
   const key = JSON.stringify({ kind, attribute });
   const cached = catalogue.get(key);
   if (cached !== void 0) return cached;
-  const rules = onAttribute(buildRules(kind), attribute);
+  const rules = onFeature(buildRules(kind), kind, attribute);
   catalogue.set(key, rules);
   return rules;
 }
@@ -1317,7 +1345,7 @@ function countProblems(context) {
   const max = maxHiddenAt(level);
   const min = minHiddenAt(level);
   if (hidden.length > max) {
-    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} allows at most ${max} hidden fields, found ${hidden.length}`)];
+    return [finding("hiddenFields", "error", null, `level ${toRoman(level)} allows at most ${max} hidden field${max === 1 ? "" : "s"}, found ${hidden.length}`)];
   }
   if (hidden.length < min) {
     return [finding("hiddenFields", "error", null, `level ${toRoman(level)} needs at least ${min} hidden field${min === 1 ? "" : "s"}`)];
@@ -1379,11 +1407,18 @@ var history = {
 var STEP_PARAMS = ["step", "across", "down"];
 var LEVELS_PER_STEP = 2;
 var MAX_SIZE_STEP = 2;
+var ARITHMETIC_FAMILIES = ["linear", "absoluteDifference", "constantSum"];
+var NO_ARITHMETIC = ["size", "corners"];
 function stepsOf(rule) {
   return STEP_PARAMS.map((key) => rule.id.params[key]).filter((value) => typeof value === "number");
 }
 function parameterProblems(feature, rule) {
   const kind = feature.kind;
+  const attribute = feature.attribute;
+  const arithmetic = attribute !== null && NO_ARITHMETIC.includes(attribute) && ARITHMETIC_FAMILIES.includes(rule.id.family) ? [`${attribute} carries no arithmetic`] : [];
+  return [...arithmetic, ...stepProblems(feature, rule, kind)];
+}
+function stepProblems(feature, rule, kind) {
   return stepsOf(rule).flatMap((step) => {
     const size = Math.abs(step);
     if (kind.type === "cyclic" && size * 2 === kind.size) return ["a step of half a cycle cannot tell forward from backward"];
@@ -1392,6 +1427,7 @@ function parameterProblems(feature, rule) {
     const problems = [];
     if (kind.max - kind.min + 1 < needed) problems.push(`a step of \xB1${size} needs at least ${needed} levels`);
     if (feature.attribute === "size" && size > MAX_SIZE_STEP) problems.push("size has at most 6 levels and carries no \xB13");
+    if (feature.attribute === "spiral" && size > MAX_SPIRAL_STEP) problems.push(`a spiral steps at most \xB1${MAX_SPIRAL_STEP} per end`);
     return problems;
   });
 }
@@ -1420,13 +1456,14 @@ var intendedRule = {
 
 // src/checks/levelConformance.ts
 var INVERSION_WITHOUT_GRID_FROM_LEVEL = 3;
+var DIRECTIONS_LEVEL = 4;
 var ALL_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 function layerCount(context) {
   const count = context.layers.length;
   if (count > MAX_LAYERS) return [finding("levelConformance", "error", null, `at most ${MAX_LAYERS} layers, found ${count}`)];
   const level = context.puzzle.level;
   const expected = layersAt(level);
-  if (expected === null || expected === count) return [];
+  if (expected === count) return [];
   const message = `level ${toRoman(level)} uses ${expected} layer${expected === 1 ? "" : "s"}, found ${count}`;
   return [finding("levelConformance", "error", null, message)];
 }
@@ -1441,8 +1478,13 @@ function ruleLevels(context) {
   const levels = context.layers.map((layer) => context.intendedRule(layer)?.level);
   const allKnown = levels.every((ruleLevel) => ruleLevel !== void 0);
   const named = ruleLevelsNamedAt(level);
-  const current = allKnown && context.layers.length > 0 && !levels.some((ruleLevel) => ruleLevel !== void 0 && named.includes(ruleLevel)) ? [finding("levelConformance", "error", null, `no layer uses a rule of level ${toRoman(level)}`)] : [];
+  const current = allKnown && context.layers.length > 0 && !hasOpposedDirections(context) && !levels.some((ruleLevel) => ruleLevel !== void 0 && named.includes(ruleLevel)) ? [finding("levelConformance", "error", null, `no layer uses a rule of level ${toRoman(level)}`)] : [];
   return [...above, ...current];
+}
+function hasOpposedDirections(context) {
+  if (context.puzzle.level !== DIRECTIONS_LEVEL) return false;
+  const scopes = new Set(context.layers.map((layer) => layer.rule?.scope));
+  return scopes.has("row") && scopes.has("column");
 }
 function noiseRules(context) {
   const { level, hidden } = context.puzzle;
@@ -1587,6 +1629,7 @@ function hidesTurning(context, feature) {
   const turning = context.layers.some((layer) => {
     const rule = layer.rule;
     if (rule === null) return false;
+    if (layer.attribute === "rotation") return true;
     const post = rule.params["post"];
     return TURNING_FAMILIES.includes(rule.family) || typeof post === "string" && post !== "complement";
   });
@@ -1651,7 +1694,7 @@ function wideLayer(context) {
   const wideLevel = context.intendedRule(wide)?.level;
   const narrowLevel = context.intendedRule(narrow)?.level;
   if (wideLevel === void 0 || narrowLevel === void 0 || narrowLevel <= wideLevel) return [];
-  if (domainOf(narrow.kind).length < WIDE_LAYER_VALUES) return [];
+  if ((narrow.variants ?? domainOf(narrow.kind).length) < WIDE_LAYER_VALUES) return [];
   return [finding("options", "error", null, `${narrow.name} has the higher rule level and should get the ${WIDE_LAYER_VALUES} values`)];
 }
 function constants(context) {

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { cyclic, nominal, ordinal, placeset, singleLayer, type RawPuzzle } from './helpers.ts';
+import { cyclic, nominal, ordinal, placeset, singleLayer, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, failingChecks, messages, runCheck, severities } from './check-helpers.ts';
 import { validLevel4 } from './puzzles.ts';
 
@@ -56,6 +56,24 @@ describe('intendedRule', () => {
     if (count === undefined || fill === undefined) throw new Error('fixture changed');
     const findings = runCheck('intendedRule', { ...valid, features: [{ ...count, rule: 'spiral(ends=2)/row' }, fill] });
     assert.deepEqual(severities(findings), ['unsupported']);
+  });
+
+  it('refuses arithmetic on the number of corners of a single shape', () => {
+    const corners = { ...ordinal('corners', 0, 8, 'linear(a=1,b=1,offset=0)/row', [[1, 1, 2], [2, 1, 3], [1, 3, 4]]), attribute: 'corners' };
+    assert.match(messages(errors(runCheck('intendedRule', singleLayer(corners, [4, 3, 5, 2], 0, 6)))), /corners carries no arithmetic/);
+  });
+
+  it('refuses a spiral step above ±2', () => {
+    const spiral = { ...ordinal('strokes', 0, 12, 'progression(start=free,step=3)/row', [[0, 3, 6], [1, 4, 7], [2, 5, 8]]), attribute: 'spiral' };
+    assert.match(messages(errors(runCheck('intendedRule', singleLayer(spiral, [8, 7, 9, 5], 0, 6)))), /a spiral steps at most ±2 per end/);
+  });
+
+  it('refuses arithmetic on size and on nothing else', () => {
+    const sum: RawMatrix = [[1, 1, 2], [2, 1, 3], [1, 3, 4]];
+    const size = { ...ordinal('size', 1, 6, 'linear(a=1,b=1,offset=0)/row', sum), attribute: 'size' };
+    const count = ordinal('count', 1, 6, 'linear(a=1,b=1,offset=0)/row', sum);
+    assert.match(messages(errors(runCheck('intendedRule', singleLayer(size, [4, 3, 5, 2], 0, 6)))), /size carries no arithmetic/);
+    assert.doesNotMatch(messages(runCheck('intendedRule', singleLayer(count, [4, 3, 5, 2], 0, 5))), /carries no arithmetic/);
   });
 
   it('reports a rule that leaves several values for the "?"', () => {
@@ -119,6 +137,17 @@ describe('uniqueSolution', () => {
 describe('options', () => {
   it('accepts complete 2×4 option combinations', () => {
     assert.deepEqual(runCheck('options', validLevel4()), []);
+  });
+
+  it('gives the 4 values to the other layer when the harder one has fewer plausible variants', () => {
+    const valid = validLevel4();
+    const [count, fill] = valid.features;
+    if (count === undefined || fill === undefined) throw new Error('fixture changed');
+    const easyCount = { ...count, rule: 'progression(across=1,down=1)/matrix' };
+    const hardFill = { ...fill, kind: { type: 'nominal' as const, values: ['black', 'white', 'gray', 'striped', 'dotted'] }, rule: 'distributeThree(shift=1)/column' };
+    const raw = (variants?: number): RawPuzzle => ({ ...valid, features: [easyCount, variants === undefined ? hardFill : { ...hardFill, variants }] });
+    assert.match(messages(errors(runCheck('options', raw()))), /fill has the higher rule level/);
+    assert.doesNotMatch(messages(runCheck('options', raw(2))), /higher rule level/);
   });
 
   it('reports duplicate options', () => {

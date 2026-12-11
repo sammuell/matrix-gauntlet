@@ -19,8 +19,10 @@ import { fillsEmptyPlaces } from '../rules/sets.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
 
-/** Inverting places without visible places starts at level III (section "Basic rules"). */
+/** Inverting places without visible places starts at level III (references/rules.md, card "Inversion"). */
 const INVERSION_WITHOUT_GRID_FROM_LEVEL: Level = 3;
+/** The level on which layers in different directions are new. */
+const DIRECTIONS_LEVEL: Level = 4;
 const ALL_LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 function layerCount(context: CheckContext): readonly Finding[] {
@@ -28,7 +30,7 @@ function layerCount(context: CheckContext): readonly Finding[] {
   if (count > MAX_LAYERS) return [finding('levelConformance', 'error', null, `at most ${MAX_LAYERS} layers, found ${count}`)];
   const level = context.puzzle.level;
   const expected = layersAt(level);
-  if (expected === null || expected === count) return [];
+  if (expected === count) return [];
   const message = `level ${toRoman(level)} uses ${expected} layer${expected === 1 ? '' : 's'}, found ${count}`;
   return [finding('levelConformance', 'error', null, message)];
 }
@@ -44,10 +46,17 @@ function ruleLevels(context: CheckContext): readonly Finding[] {
   const levels = context.layers.map((layer) => context.intendedRule(layer)?.level);
   const allKnown = levels.every((ruleLevel) => ruleLevel !== undefined);
   const named = ruleLevelsNamedAt(level);
-  const current = allKnown && context.layers.length > 0 && !levels.some((ruleLevel) => ruleLevel !== undefined && named.includes(ruleLevel))
+  const current = allKnown && context.layers.length > 0 && !hasOpposedDirections(context) && !levels.some((ruleLevel) => ruleLevel !== undefined && named.includes(ruleLevel))
     ? [finding('levelConformance', 'error', null, `no layer uses a rule of level ${toRoman(level)}`)]
     : [];
   return [...above, ...current];
+}
+
+/** On level IV, two layers in different directions are the novelty of the level (SKILL.md, "Earlier rules stay allowed"). */
+function hasOpposedDirections(context: CheckContext): boolean {
+  if (context.puzzle.level !== DIRECTIONS_LEVEL) return false;
+  const scopes = new Set(context.layers.map((layer) => layer.rule?.scope));
+  return scopes.has('row') && scopes.has('column');
 }
 
 function noiseRules(context: CheckContext): readonly Finding[] {

@@ -212,6 +212,34 @@ describe('levels on an attribute', () => {
     assert.equal(level('latin/row', 'corners'), 2);
   });
 
+  it('makes Latin and Distribute Three with an empty value level V rules', () => {
+    const withEmpty: FeatureKind = { type: 'nominal', values: ['black', 'white', 'empty'] };
+    const of = (kind: FeatureKind, id: string): number | undefined => findRule(kind, id)?.level;
+    assert.equal(of(withEmpty, 'latin/row'), 5);
+    assert.equal(of(withEmpty, 'distributeThree(shift=1)/column'), 5);
+    assert.equal(of(withEmpty, 'constant/row'), 1);
+    assert.equal(of(FILL, 'latin/row'), 2);
+    assert.equal(of(FILL, 'distributeThree(shift=1)/column'), 4);
+  });
+
+  it('rates a Latin square with an unused empty value as level II', () => {
+    const unused: FeatureKind = { type: 'nominal', values: ['black', 'white', 'empty'], usesEmpty: false };
+    assert.equal(findRule(unused, 'latin/row')?.level, 2);
+  });
+
+  it('rates spirals, rotation and movement by their attribute', () => {
+    const strokes: FeatureKind = { type: 'ordinal', min: 0, max: 12 };
+    const of = (kind: FeatureKind, id: string, attribute: string): number | undefined => findRule(kind, id, attribute)?.level;
+    assert.equal(of(strokes, 'progression(across=1,down=1)/matrix', 'spiral'), 3);
+    assert.equal(of(strokes, 'progression(start=free,step=1)/row', 'spiral'), 4);
+    assert.equal(of(strokes, 'progression(start=free,step=-2)/row', 'spiral'), 4);
+    assert.equal(of(strokes, 'progression(across=2,down=1)/matrix', 'spiral'), 4);
+    assert.equal(of(strokes, 'progression(start=free,step=3)/row', 'spiral'), 6);
+    assert.equal(of({ type: 'cyclic', size: 4 }, 'progression(across=1,down=1)/matrix', 'rotation'), 2);
+    assert.equal(of({ type: 'cyclic', size: 8 }, 'progression(across=1,down=1)/matrix', 'movement'), 4);
+    assert.equal(of({ type: 'cyclic', size: 8 }, 'progression(start=free,step=2)/row', 'movement'), 5);
+  });
+
   it('keeps the catalogue of a kind without attribute apart', () => {
     assert.notEqual(rulesFor(corners, 'corners'), rulesFor(corners));
     assert.equal(rulesFor(corners, 'corners').length, rulesFor(corners).length);

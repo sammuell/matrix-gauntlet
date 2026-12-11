@@ -90,7 +90,8 @@ describe('levels', () => {
   it('allows hidden fields from level VI, two from level VIII and requires one at level X', () => {
     assert.equal(maxHiddenAt(5), 0);
     assert.equal(maxHiddenAt(6), 1);
-    assert.equal(maxHiddenAt(8), 2);
+    assert.equal(maxHiddenAt(8), 1);
+    assert.equal(maxHiddenAt(10), 1);
     assert.equal(minHiddenAt(9), 0);
     assert.equal(minHiddenAt(10), 1);
   });

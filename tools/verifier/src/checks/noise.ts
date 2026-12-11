@@ -60,6 +60,7 @@ function hidesTurning(context: CheckContext, feature: Feature): readonly Finding
   const turning = context.layers.some((layer) => {
     const rule = layer.rule;
     if (rule === null) return false;
+    if (layer.attribute === 'rotation') return true;
     const post = rule.params['post'];
     return TURNING_FAMILIES.includes(rule.family) || (typeof post === 'string' && post !== 'complement');
   });

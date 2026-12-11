@@ -62,7 +62,7 @@ function wideLayer(context: CheckContext): readonly Finding[] {
   const wideLevel = context.intendedRule(wide)?.level;
   const narrowLevel = context.intendedRule(narrow)?.level;
   if (wideLevel === undefined || narrowLevel === undefined || narrowLevel <= wideLevel) return [];
-  if (domainOf(narrow.kind).length < WIDE_LAYER_VALUES) return [];
+  if ((narrow.variants ?? domainOf(narrow.kind).length) < WIDE_LAYER_VALUES) return [];
   return [finding('options', 'error', null, `${narrow.name} has the higher rule level and should get the ${WIDE_LAYER_VALUES} values`)];
 }
 

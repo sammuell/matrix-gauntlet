@@ -2,6 +2,7 @@
 
 import { formatRuleId, type ParamValue } from '../rules/id.ts';
 import { ruleHolds, type Rule } from '../rules/types.ts';
+import { MAX_SPIRAL_STEP } from '../rules/costs.ts';
 import { solveRule } from '../solve.ts';
 import type { Feature } from '../model.ts';
 import type { CheckContext } from './context.ts';
@@ -11,6 +12,10 @@ const STEP_PARAMS = ['step', 'across', 'down'] as const;
 /** A progression with step ±n over three fields needs 2n + 1 levels. */
 const LEVELS_PER_STEP = 2;
 const MAX_SIZE_STEP = 2;
+/** Sizes are seen as areas, so the skill puts no arithmetic on size (references/rules.md, card "Arithmetic"). */
+const ARITHMETIC_FAMILIES: readonly string[] = ['linear', 'absoluteDifference', 'constantSum'];
+/** Attributes that carry no arithmetic: size, and the number of corners of a single shape. */
+const NO_ARITHMETIC: readonly string[] = ['size', 'corners'];
 
 function stepsOf(rule: Rule): readonly number[] {
   return STEP_PARAMS.map((key) => rule.id.params[key]).filter((value: ParamValue | undefined): value is number => typeof value === 'number');
@@ -18,6 +23,12 @@ function stepsOf(rule: Rule): readonly number[] {
 
 function parameterProblems(feature: Feature, rule: Rule): readonly string[] {
   const kind = feature.kind;
+  const attribute = feature.attribute;
+  const arithmetic = attribute !== null && NO_ARITHMETIC.includes(attribute) && ARITHMETIC_FAMILIES.includes(rule.id.family) ? [`${attribute} carries no arithmetic`] : [];
+  return [...arithmetic, ...stepProblems(feature, rule, kind)];
+}
+
+function stepProblems(feature: Feature, rule: Rule, kind: Feature['kind']): readonly string[] {
   return stepsOf(rule).flatMap((step) => {
     const size = Math.abs(step);
     if (kind.type === 'cyclic' && size * 2 === kind.size) return ['a step of half a cycle cannot tell forward from backward'];
@@ -26,6 +37,7 @@ function parameterProblems(feature: Feature, rule: Rule): readonly string[] {
     const problems: string[] = [];
     if (kind.max - kind.min + 1 < needed) problems.push(`a step of ±${size} needs at least ${needed} levels`);
     if (feature.attribute === 'size' && size > MAX_SIZE_STEP) problems.push('size has at most 6 levels and carries no ±3');
+    if (feature.attribute === 'spiral' && size > MAX_SPIRAL_STEP) problems.push(`a spiral steps at most ±${MAX_SPIRAL_STEP} per end`);
     return problems;
   });
 }

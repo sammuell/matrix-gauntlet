@@ -5,6 +5,7 @@ import type { FeatureKind } from './features.ts';
 import { samePosition, type Index, type Matrix, type Position } from './matrix.ts';
 import { isLayoutName, layoutOf } from './layouts.ts';
 import { isLevel, type Level } from './levels.ts';
+import { EMPTY_VALUE } from './rules/costs.ts';
 import { parseRuleId, type RuleId } from './rules/id.ts';
 import { fromDigits, SYMBOL_BASE } from './symbols.ts';
 import {
@@ -29,6 +30,8 @@ export interface Feature {
   readonly rule: RuleId | null;
   /** What the feature stands for in the drawing, e.g. "lineStyle" or "rotation". */
   readonly attribute: string | null;
+  /** Plausible values of the layer, solution included, when there are fewer than 4; null when not given. */
+  readonly variants: number | null;
   readonly values: Matrix<number>;
 }
 
@@ -137,8 +140,18 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
   const attribute = object['attribute'] === undefined ? null : readString(object['attribute'], `${path}.attribute`, problems);
   const values = kind === undefined ? undefined : readMatrix(object['values'], kind, `${path}.values`, problems);
   if (name === undefined || kind === undefined || role === undefined || rule === undefined) return undefined;
-  if (attribute === undefined || values === undefined) return undefined;
-  return { name, kind, role, rule, attribute, values };
+  const variants = object['variants'] === undefined ? null : readInteger(object['variants'], `${path}.variants`, problems);
+  if (attribute === undefined || values === undefined || variants === undefined) return undefined;
+  if (variants !== null && variants < 1) problems.add(`${path}.variants`, 'expected at least 1 plausible value');
+  return { name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values };
+}
+
+/** Records whether a nominal feature with the value `empty` shows it in the matrix (references/rules.md, card "Latin and Distribute Three"). */
+function markEmptyUse(kind: FeatureKind, values: Matrix<number>): FeatureKind {
+  if (kind.type !== 'nominal') return kind;
+  const index = kind.values.indexOf(EMPTY_VALUE);
+  if (index < 0) return kind;
+  return { ...kind, usesEmpty: values.flat().includes(index) };
 }
 
 function readRole(value: unknown, path: string, problems: ProblemList): Role | undefined {

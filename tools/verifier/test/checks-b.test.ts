@@ -45,9 +45,9 @@ describe('hiddenFields', () => {
     assert.match(messages(errors(findings)), /level V allows at most 0 hidden fields, found 1/);
   });
 
-  it('allows at most two hidden fields on level VIII', () => {
-    const hidden = [{ row: 0, column: 0 }, { row: 0, column: 1 }, { row: 1, column: 0 }];
-    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 8, hidden }))), /at most 2 hidden fields, found 3/);
+  it('allows at most one hidden field on level VIII', () => {
+    const hidden = [{ row: 0, column: 0 }, { row: 1, column: 0 }];
+    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 8, hidden }))), /at most 1 hidden field, found 2/);
   });
 
   it('requires a hidden field on level X', () => {
@@ -119,6 +119,17 @@ describe('noise', () => {
     assert.match(messages(errors(findings)), /size: the solution has the only largest value/);
   });
 
+  it('forbids rotation noise next to a rotating shape', () => {
+    const angle: RawFeature = { ...cyclic('angle', 4, 'progression(across=1,down=1)/matrix', [[0, 1, 2], [1, 2, 3], [2, 3, 0]]), attribute: 'rotation' };
+    const rotation: RawFeature = { name: 'turn', kind: { type: 'cyclic', size: 8 }, role: 'noise', attribute: 'rotation', values: [[0, 3, 1], [6, 2, 7], [4, 1, 5]] };
+    const raw: RawPuzzle = {
+      ...singleLayer(angle, [0, 1, 2, 3], 0, 6),
+      features: [angle, rotation],
+      options: [0, 1, 2, 3].map((value, index) => ({ angle: value, turn: [2, 5, 0, 6][index] ?? 0 })),
+    };
+    assert.match(messages(errors(runCheck('noise', raw))), /turn: rotation noise next to a turning or mirroring rule/);
+  });
+
   it('forbids rotation noise next to a turning rule', () => {
     const layer = placeset('dots', 'corners4', 'symmetryStep(by=rotate90)/row', [
       [[0], [1], [2]],
@@ -140,6 +151,18 @@ describe('levelConformance', () => {
     assert.deepEqual(runCheck('levelConformance', validLevel4()), []);
   });
 
+  it('counts two layers in different directions as the novelty of level IV', () => {
+    const shapes = ['circle', 'square', 'triangle'];
+    const latin: RawMatrix = [['circle', 'square', 'triangle'], ['square', 'triangle', 'circle'], ['triangle', 'circle', 'square']];
+    const puzzle = (second: string): RawPuzzle => ({
+      ...validLevel4(),
+      features: [nominal('shape', shapes, 'latin/row', latin), nominal('frame', shapes, second, latin)],
+      options: shapes.flatMap((shape) => shapes.map((frame) => ({ shape, frame }))),
+    });
+    assert.doesNotMatch(messages(runCheck('levelConformance', puzzle('latin/column'))), /no layer uses a rule of level IV/);
+    assert.match(messages(errors(runCheck('levelConformance', puzzle('latin/row')))), /no layer uses a rule of level IV/);
+  });
+
   it('allows at most three layers', () => {
     const valid = validLevel4();
     const extra = (name: string): RawFeature => cyclic(name, 4, 'constant/row', [[0, 0, 0], [1, 1, 1], [2, 2, 2]]);
@@ -158,6 +181,10 @@ describe('levelConformance', () => {
 
   it('uses one layer on levels I and II and three on level X', () => {
     assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 2 }))), /level II uses 1 layer, found 2/);
+    const [count] = validLevel4().features;
+    if (count === undefined) throw new Error('fixture changed');
+    const oneLayer = { ...validLevel4(), level: 8, features: [count] };
+    assert.match(messages(errors(runCheck('levelConformance', oneLayer))), /level VIII uses 2 layers, found 1/);
     assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 10 }))), /level X uses 3 layers, found 2/);
   });
 

@@ -1,0 +1,41 @@
+# Verification (mandatory before every puzzle)
+
+Every puzzle goes through the verifier [verify.mjs](../verify.mjs) (source: `tools/verifier`) before the graphic. For every layer it tries all rules of the toolkit, including non-obvious ones: all 16 Boolean functions with symmetries and complement, all steps and directions up to the diagonals, arithmetic rules on derived counts (total count and per region). It fills hidden fields and the "?" by brute force.
+
+1. Write the puzzle as JSON to the scratchpad:
+   - `level` (1–10), `anchor`, `question` (`{ "row", "column" }`, 0-based), `hidden` (list of positions), `answer` (index of the solution among the options)
+   - `features`: per feature `name`, `kind`, `role` (`layer`, `constant` or `noise`), `rule` (rule id, omit for `noise`), optional `attribute` and `values` as a 3×3 matrix. `attribute` names the drawn feature where it matters for the checks: `corners` (number of corners of the shape: progression from level II, no arithmetic), `size` (no ±3, no arithmetic), `lineStyle` (line styles by level), `rotation` (angle of a shape: as a layer a rotation rule from level II, as noise checked against turning rules), `spiral` (strokes of a spiral with one end: level III, step ±2 level IV), `movement` (position of one of two moving elements: level IV)
+   - optional `variants`: the number of plausible values of a layer, solution included, if it is below 4 (e.g. place complement: solution and the uninverted field; stroke width or fill with 3 values). The layer with fewer than 4 plausible variants then does not get the 4 values among the options, whatever its rule level
+   - `kind` is `{ "type": "nominal", "values": [...] }` (values as names), `{ "type": "ordinal", "min", "max" }`, `{ "type": "cyclic", "size" }`, `{ "type": "placeset", "layout" }` (values as lists of occupied places; layouts `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`) or `{ "type": "symbols", "layout" }` for arithmetic with symbol values (values as a list with one digit per place: 0 empty, 1 and 2 the two symbols; rules `symbolSum` and `symbolDifference(order=firstMinusSecond|secondMinusFirst)`, optionally with `post`) or `{ "type": "sides", "capacity" }` for side as sign (one layer per color; the value is the net count: elements on the plus side minus elements on the minus side, at most `capacity` per side; rules `sideSum` and `sideDifference(order=…)`, optionally `post=swap`; the position of the dividing line does not matter to the verifier)
+   - `options`: per option the values of **all** features, including the noise features
+   - optional `history` with `question`, `rules` and `anchor` of the previous puzzle
+   - Rule ids have the form `family(parameters)/direction` with the direction `row`, `column`, `diagonal`, `antiDiagonal` or `matrix`, e.g. `latin/row`, `progression(start=free,step=2)/row`, `setOperation(op=xor,post=mirrorTopBottom)/column`. The full list is in `tools/verifier/README.md`.
+2. Run `node .claude/skills/matrix-gauntlet/verify.mjs <puzzle.json> --widget-out <widget.json>`.
+   - **Exit 0:** the puzzle is valid. Read the warnings; they concern alternatives no option points to, or distractors without an explainable reasoning error.
+   - **Exit 1:** a check fails. The message names the counter-rule and the option it leads to. Change the data and check again; never ignore the message.
+   - **Exit 2:** a rule family is not supported (e.g. overlaid layers, coupling, inventory, occlusion, spirals with two ends). The other checks have run; check the reported layer yourself against the list below, with a script of your own.
+3. The info messages from `distractors` say which rule a wrong value comes from. They serve as the basis for the bullet on the reasoning error in the explanation.
+
+**Limitation:** the verifier solves every feature on its own. It does not detect an alternative that explains a layer through another feature; check coupled features by hand.
+
+The verifier implements the following points; for rule families with exit 2 they still apply as a checklist:
+
+- Every rule holds in all complete rows or columns (assert).
+- Obvious alternative rules do **not** hold: other set operations (with subset cases, watch that difference and XOR do not give the same result), other direction, without post-processing or without inversion, difference in the reverse direction, with swapped sign, sum instead of difference, for Latin and Distribute Three a value that occurs in no other row. If an alternative gives a different solution, change the data.
+- **All cases visible:** for rules that combine values per place, every case of the operation table occurs at least once in the complete rows or columns: for symbol values 1 + 1, 1 + 2 and 2 + 2, for side as sign the mutual canceling.
+- Compute the solution from the rules. To do so, treat the field with the "?" like a hidden field: try all values from the value range of the place model; exactly one may satisfy all rules. The position of the "?" is admissible for every layer (see [question.md](question.md)).
+- Exactly one option matches the solution, all options are different.
+- **Every rule needed:** for every layer there is an option that misses only this layer.
+- **No majority:** for every feature, the value of the solution does not occur more often than the most frequent wrong value.
+- **No center:** the solution is not the only one with the smallest sum of feature distances to all other options. The same within every layer: the correct variant is not the only one closest to all other variants of this layer (e.g. not 5 dots with the errors 4, 6 and 7).
+- **Unique decomposition:** with overlaid layers, every field and every option can be decomposed into the layers in only one way. Otherwise there are several valid solutions.
+- **Step and direction:** with progression, no other step (±1/±2/±3) and no other direction gives the same complete rows or columns. With a changing step, no constant progression gives the same visible fields; on the wrap-around, steps are compared modulo the number of places.
+- **Scale limits:** all values in fields and options lie within the scale.
+- **Noise without pattern:** the noise feature does not happen to form a rule (constant, Latin, Distribute Three, progression) in any row, column or diagonal. Otherwise pick new random values (draw: see "Random choices" in [SKILL.md](../SKILL.md)).
+- **Noise gives nothing away:** the solution is never the only option with the smallest or largest value of a noise measure (e.g. number of different angles in the field).
+- **Collisions:** if two elements land on the same place, a rule must determine what happens (e.g. union for overlaid layers, occlusion: the upper one stays visible, XOR: cancellation). Without such a rule, collisions are forbidden, because the picture becomes ambiguous otherwise. If occlusion or coincidence is part of the rule, it must visibly occur at least once in the puzzle so that it can be inferred.
+
+- **Solvability despite hiding:** run all checks above with the visible fields only. To do so, try every possible filling of the hidden fields from the value range of the place model and combine it with every combination of rule candidates per layer (toolkit rules, both directions, steps). Every combination consistent with the visible fields must give the same solution. In addition, at least one alternative rule must be consistent with a fully visible row or column and only fail on a partly visible field.
+- **No shortcut below the level:** no rule of a lower level, including on derived counts (total count or per region), is enough, together with the other layers, to reach the solution. Example: with OR plus mirroring, the intersection is equally large in every row; then the counting rule c = a + b − k holds as a side effect. If such a shortcut leaves several options, at least one wrong option blocks it (same count, different places). A single layer may be easier to solve, as long as another layer still needs the rule of the level (the verifier reports that as a warning).
+
+Show the graphic only after exit 0 (or exit 2 and a passed manual check). The data in the widget is taken 1:1 from the `--widget-out` file: it contains neither the hidden fields nor the "?" nor the solution, so that none of it ends up in the source.

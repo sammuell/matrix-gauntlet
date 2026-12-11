@@ -91,7 +91,8 @@ Use these terms consistently in the skill, code, comments and tests.
 | post-processing | a step applied after an operation, e.g. mirroring |
 | inversion | NOT: color inversion or place complement |
 | inverse problem | the "?" on field 1 or 2 of an invertible operation |
-| disguised rules | the harder, combined rules of higher levels |
+| novelty | one entry of a level in "New on each level": a rule or a structure that first appears on that level; never "new thing" |
+| structure | a novelty that arranges the layers instead of giving them a rule: second layer, different directions, feature bundle, nesting, third layer |
 | arithmetic with symbol values | per place, empty counts 0 and the two symbols 1 and 2, modulo 3; never "computing with symbol values" |
 | side as sign | the two sides of a line count as plus and minus |
 | inventory | every row, column and position holds the same symbols |
