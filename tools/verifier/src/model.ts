@@ -5,7 +5,7 @@ import type { FeatureKind } from './features.ts';
 import { samePosition, type Index, type Matrix, type Position } from './matrix.ts';
 import { isLayoutName, layoutOf } from './layouts.ts';
 import { isLevel, type Level } from './levels.ts';
-import { EMPTY_VALUE } from './rules/costs.ts';
+import { EMPTY_VALUE } from './rules/descriptionLength.ts';
 import { parseRuleId, type RuleId } from './rules/id.ts';
 import { fromDigits, SYMBOL_BASE } from './symbols.ts';
 import {

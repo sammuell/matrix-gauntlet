@@ -1,7 +1,7 @@
 /** Rules for every kind of feature: constant, Latin, Distribute Three, all different. */
 
 import { lineValues, linesOf, type LineScope, type Matrix } from '../matrix.ts';
-import { BASIC } from './costs.ts';
+import { BASIC } from './descriptionLength.ts';
 import { inEveryScope, LINE_SCOPES, matrixRule, type Rule } from './types.ts';
 
 const SHIFTS = [1, 2] as const;

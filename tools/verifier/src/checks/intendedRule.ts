@@ -2,7 +2,7 @@
 
 import { formatRuleId, type ParamValue } from '../rules/id.ts';
 import { ruleHolds, type Rule } from '../rules/types.ts';
-import { MAX_SPIRAL_STEP } from '../rules/costs.ts';
+import { MAX_SPIRAL_STEP } from '../rules/descriptionLength.ts';
 import { solveRule } from '../solve.ts';
 import type { Feature } from '../model.ts';
 import type { CheckContext } from './context.ts';

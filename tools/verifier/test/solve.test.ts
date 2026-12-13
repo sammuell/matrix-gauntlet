@@ -29,9 +29,9 @@ function byKey(list: readonly Candidate[], key: string): Candidate | undefined {
 }
 
 describe('derived views', () => {
-  it('offers every feature itself at no extra cost', () => {
+  it('offers every feature itself at no extra description length', () => {
     const circles = view(orFlipPuzzle(), 'circles');
-    assert.equal(circles.extraCost, 0);
+    assert.equal(circles.extraDescriptionLength, 0);
     assert.equal(circles.values[0][0], p([0, 4]));
   });
 
@@ -39,7 +39,7 @@ describe('derived views', () => {
     const count = view(orFlipPuzzle(), 'circles.count');
     assert.deepEqual(count.values, [[2, 3, 4], [2, 2, 3], [2, 2, 3]]);
     assert.deepEqual(count.kind, { type: 'ordinal', min: 0, max: 6 });
-    assert.equal(count.extraCost, 1);
+    assert.equal(count.extraDescriptionLength, 1);
   });
 
   it('counts the places of every region of the layout', () => {
@@ -154,7 +154,7 @@ describe('solver', () => {
     const table = solutionTable(candidates(build(orFlipPuzzle()), view(orFlipPuzzle(), 'circles.count')));
     const three = table.get(3) ?? [];
     assert.ok(three.length > 1);
-    assert.ok(three.every((candidate, index) => index === 0 || (three[index - 1]?.cost ?? 0) <= candidate.cost));
+    assert.ok(three.every((candidate, index) => index === 0 || (three[index - 1]?.descriptionLength ?? 0) <= candidate.descriptionLength));
   });
 });
 

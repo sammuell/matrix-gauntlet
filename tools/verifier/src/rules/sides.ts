@@ -3,20 +3,20 @@
  * the sum or a difference of fields 1 and 2, and equal elements on different sides cancel.
  */
 
-import { SIDE_RULES } from './costs.ts';
+import { SIDE_RULES } from './descriptionLength.ts';
 import { inEveryScope, type LineRule } from './types.ts';
 
 interface Operation {
   readonly family: string;
   readonly params: Readonly<Record<string, string>>;
-  readonly cost: number;
+  readonly descriptionLength: number;
   combine(a: number, b: number): number;
 }
 
 const OPERATIONS: readonly Operation[] = [
-  { family: 'sideSum', params: {}, cost: SIDE_RULES.sum.cost, combine: (a, b) => a + b },
-  { family: 'sideDifference', params: { order: 'firstMinusSecond' }, cost: SIDE_RULES.difference.cost, combine: (a, b) => a - b },
-  { family: 'sideDifference', params: { order: 'secondMinusFirst' }, cost: SIDE_RULES.difference.cost, combine: (a, b) => b - a },
+  { family: 'sideSum', params: {}, descriptionLength: SIDE_RULES.sum.descriptionLength, combine: (a, b) => a + b },
+  { family: 'sideDifference', params: { order: 'firstMinusSecond' }, descriptionLength: SIDE_RULES.difference.descriptionLength, combine: (a, b) => a - b },
+  { family: 'sideDifference', params: { order: 'secondMinusFirst' }, descriptionLength: SIDE_RULES.difference.descriptionLength, combine: (a, b) => b - a },
 ];
 
 function sideRule(operation: Operation, swapSides: boolean): readonly LineRule[] {
@@ -27,7 +27,7 @@ function sideRule(operation: Operation, swapSides: boolean): readonly LineRule[]
   const spec = {
     family: operation.family,
     params: swapSides ? { ...operation.params, post: 'swap' } : operation.params,
-    cost: operation.cost + (swapSides ? SIDE_RULES.swapSides.cost : 0),
+    descriptionLength: operation.descriptionLength + (swapSides ? SIDE_RULES.swapSides.descriptionLength : 0),
     level: SIDE_RULES.sum.level,
     operation: 'invertible' as const,
   };

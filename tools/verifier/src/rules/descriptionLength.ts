@@ -1,6 +1,9 @@
 /**
- * The one place that defines what "obvious" means: the cost of every rule family, and the level of the
- * skill on which it first appears. Alternatives up to the intended rule's cost plus the margin count.
+ * The one place that defines what "obvious" means: the description length of every rule family, and the level
+ * of the skill on which it first appears. Alternatives up to the intended rule's description length plus the margin count.
+ *
+ * Description lengths are hand-set units, not measured from the rule id: one unit per idea a person must state to
+ * describe the rule. They add up (rule + scope + derived view + post-processing), and a shorter one is more obvious.
  */
 
 import type { FeatureKind } from '../features.ts';
@@ -8,31 +11,31 @@ import type { Level } from '../levels.ts';
 import type { ParamValue, RuleId, RuleScope } from './id.ts';
 
 /** Diagonals are less obvious than rows and columns. */
-export const SCOPE_EXTRA_COST: Readonly<Record<RuleScope, number>> = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
+export const SCOPE_EXTRA_DESCRIPTION_LENGTH: Readonly<Record<RuleScope, number>> = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
 
 /** Rules along diagonals are "rules over the whole matrix" (level IX). */
 export const SCOPE_MIN_LEVEL: Readonly<Record<RuleScope, Level>> = { row: 1, column: 1, diagonal: 9, antiDiagonal: 9, matrix: 1 };
 
-/** Counting instead of looking at the feature itself costs one step of abstraction. */
-export const DERIVED_VIEW_COST = 1;
+/** Counting instead of looking at the feature itself adds one step of abstraction. */
+export const DERIVED_VIEW_DESCRIPTION_LENGTH = 1;
 
 export const MAX_STEP = 3;
 export const MAX_OFFSET = 3;
 
 export const BASIC = {
-  constant: { cost: 1, level: 1 },
-  latin: { cost: 2, level: 2 },
-  distributeThree: { cost: 3, level: 4 },
-  allDifferent: { cost: 4, level: 9 },
+  constant: { descriptionLength: 1, level: 1 },
+  latin: { descriptionLength: 2, level: 2 },
+  distributeThree: { descriptionLength: 3, level: 4 },
+  allDifferent: { descriptionLength: 4, level: 9 },
 } as const;
 
-/** Progressions cost one more for every step beyond ±1. */
+/** Progressions get one longer for every step beyond ±1. */
 export const PROGRESSION = {
-  bothDirections: { cost: 1 },
-  freeStart: { cost: 2 },
-  stepByLine: { cost: 4, level: 5 },
-  variableStep: { cost: 4, level: 7 },
-  sequence: { cost: 5, level: 9 },
+  bothDirections: { descriptionLength: 1 },
+  freeStart: { descriptionLength: 2 },
+  stepByLine: { descriptionLength: 4, level: 5 },
+  variableStep: { descriptionLength: 4, level: 7 },
+  sequence: { descriptionLength: 5, level: 9 },
 } as const;
 
 /**
@@ -94,13 +97,13 @@ export function progressionLevel(step: number, freeStart: boolean): Level {
 }
 
 export const ARITHMETIC = {
-  absoluteDifference: { cost: 3, level: 5 },
-  constantSum: { cost: 3, level: 5 },
+  absoluteDifference: { descriptionLength: 3, level: 5 },
+  constantSum: { descriptionLength: 3, level: 5 },
   linearLevel: 5,
 } as const;
 
-/** Cost of field 3 = a * field 1 + b * field 2 by coefficients; the offset adds its size. */
-export function linearCost(a: number, b: number): number {
+/** Description length of field 3 = a * field 1 + b * field 2 by coefficients; the offset adds its size. */
+export function linearDescriptionLength(a: number, b: number): number {
   if (a === 1 && b === 1) return 2;
   if (a + b === 0) return 3;
   if (a === 0 || b === 0) return a + b > 0 ? 3 : 5;
@@ -108,21 +111,21 @@ export function linearCost(a: number, b: number): number {
 }
 
 export const SET_RULES = {
-  symmetryStep: { cost: 2, level: 2 },
-  inversion: { cost: 2, level: 2 },
-  postProcessing: { cost: 2, level: 7 },
+  symmetryStep: { descriptionLength: 2, level: 2 },
+  inversion: { descriptionLength: 2, level: 2 },
+  postProcessing: { descriptionLength: 2, level: 7 },
 } as const;
 
 /** Arithmetic with symbol values per place, modulo 3 (level IX). */
 export const SYMBOL_RULES = {
-  sum: { cost: 3, level: 9 },
-  difference: { cost: 4, level: 9 },
-  postProcessing: { cost: 2 },
+  sum: { descriptionLength: 3, level: 9 },
+  difference: { descriptionLength: 4, level: 9 },
+  postProcessing: { descriptionLength: 2 },
 } as const;
 
 /** Side as sign: elements count plus on one side and minus on the other (level VIII). */
 export const SIDE_RULES = {
-  sum: { cost: 3, level: 8 },
-  difference: { cost: 4, level: 8 },
-  swapSides: { cost: 2 },
+  sum: { descriptionLength: 3, level: 8 },
+  difference: { descriptionLength: 4, level: 8 },
+  swapSides: { descriptionLength: 2 },
 } as const;

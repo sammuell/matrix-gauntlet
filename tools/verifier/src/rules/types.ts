@@ -2,7 +2,7 @@
 
 import { lineValues, linesOf, type LineScope, type Matrix } from '../matrix.ts';
 import { levelFrom, type Level } from '../levels.ts';
-import { SCOPE_EXTRA_COST, SCOPE_MIN_LEVEL } from './costs.ts';
+import { SCOPE_EXTRA_DESCRIPTION_LENGTH, SCOPE_MIN_LEVEL } from './descriptionLength.ts';
 import { formatRuleId, type ParamValue, type RuleId, type RuleScope } from './id.ts';
 
 /** Whether field 3 is computed from fields 1 and 2, and whether that can be done backward. */
@@ -13,7 +13,7 @@ interface RuleBase {
   /** The formatted id, used as a key. */
   readonly key: string;
   /** Description length: the smaller, the more obvious the rule. */
-  readonly cost: number;
+  readonly descriptionLength: number;
   /** First level of the skill on which this rule appears. */
   readonly level: Level;
   readonly operation: OperationKind;
@@ -41,18 +41,18 @@ export type Rule = LineRule | MatrixRule;
 export interface RuleSpec {
   readonly family: string;
   readonly params?: Readonly<Record<string, ParamValue>>;
-  readonly cost: number;
+  readonly descriptionLength: number;
   readonly level: Level;
   readonly operation?: OperationKind;
 }
 
-function identify(spec: RuleSpec, scope: RuleScope): Pick<RuleBase, 'id' | 'key' | 'cost' | 'level' | 'operation'> {
+function identify(spec: RuleSpec, scope: RuleScope): Pick<RuleBase, 'id' | 'key' | 'descriptionLength' | 'level' | 'operation'> {
   const id: RuleId = { family: spec.family, params: spec.params ?? {}, scope };
   const level = Math.max(spec.level, SCOPE_MIN_LEVEL[scope]);
   return {
     id,
     key: formatRuleId(id),
-    cost: spec.cost + SCOPE_EXTRA_COST[scope],
+    descriptionLength: spec.descriptionLength + SCOPE_EXTRA_DESCRIPTION_LENGTH[scope],
     level: levelFrom(level),
     operation: spec.operation ?? 'none',
   };

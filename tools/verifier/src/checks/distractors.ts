@@ -13,7 +13,7 @@ import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
 
 /** Mistakes may be a little less obvious than the intended rule. */
-const MISTAKE_COST_SLACK = 2;
+const MISTAKE_DESCRIPTION_LENGTH_SLACK = 2;
 /** Rules whose parameter can be fitted to any value explain nothing unless a visible line suggests it. */
 const FITTED_FAMILIES = ['constantSum'];
 
@@ -33,8 +33,8 @@ function suggestedByVisibleLine(context: CheckContext, layer: Feature, rule: Lin
 function explainingRule(context: CheckContext, layer: Feature, value: number, budget: number): LineRule | undefined {
   const view = context.baseView(layer);
   const lineRules = rulesFor(layer.kind, layer.attribute)
-    .filter((rule): rule is LineRule => rule.form === 'line' && rule.cost <= budget)
-    .sort((a, b) => a.cost - b.cost);
+    .filter((rule): rule is LineRule => rule.form === 'line' && rule.descriptionLength <= budget)
+    .sort((a, b) => a.descriptionLength - b.descriptionLength);
   return lineRules.find((rule) => {
     const line = questionLine(context, rule);
     if (line === undefined || !suggestedByVisibleLine(context, layer, rule)) return false;
@@ -59,7 +59,7 @@ function explain(context: CheckContext, layer: Feature, value: number, budget: n
 function checkLayer(context: CheckContext, layer: Feature): readonly Finding[] {
   const intended = context.intendedRule(layer);
   if (intended === undefined) return [];
-  const budget = intended.cost + context.margin + MISTAKE_COST_SLACK;
+  const budget = intended.descriptionLength + context.margin + MISTAKE_DESCRIPTION_LENGTH_SLACK;
   const solution = valueAt(layer.values, context.puzzle.question);
   const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== solution);
   return wrong.map((value) => explain(context, layer, value, budget));

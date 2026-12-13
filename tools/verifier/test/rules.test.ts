@@ -49,8 +49,8 @@ describe('rule catalogue', () => {
   });
 
   it('makes diagonals more expensive than rows and columns', () => {
-    assert.ok(rule(COUNT, 'constant/diagonal').cost > rule(COUNT, 'constant/row').cost);
-    assert.equal(rule(COUNT, 'constant/row').cost, rule(COUNT, 'constant/column').cost);
+    assert.ok(rule(COUNT, 'constant/diagonal').descriptionLength > rule(COUNT, 'constant/row').descriptionLength);
+    assert.equal(rule(COUNT, 'constant/row').descriptionLength, rule(COUNT, 'constant/column').descriptionLength);
   });
 });
 
@@ -188,11 +188,11 @@ describe('set operations', () => {
   });
 
   it('ranks the obvious operations cheaper than the unusual ones', () => {
-    const cost = (op: string): number => rule(HALVES, `setOperation(op=${op})/row`).cost;
-    assert.ok(cost('or') < cost('xor'));
-    assert.ok(cost('xor') < cost('nor'));
-    assert.ok(cost('nor') < cost('firstImpliesSecond'));
-    assert.ok(cost('or') < rule(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row').cost);
+    const lengthOf = (op: string): number => rule(HALVES, `setOperation(op=${op})/row`).descriptionLength;
+    assert.ok(lengthOf('or') < lengthOf('xor'));
+    assert.ok(lengthOf('xor') < lengthOf('nor'));
+    assert.ok(lengthOf('nor') < lengthOf('firstImpliesSecond'));
+    assert.ok(lengthOf('or') < rule(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row').descriptionLength);
   });
 });
 

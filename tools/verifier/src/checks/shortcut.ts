@@ -29,7 +29,7 @@ function keptOptions(context: CheckContext, layer: Feature, view: View, candidat
 function isBetter(candidate: Candidate, known: Shortcut | undefined): boolean {
   if (known === undefined) return true;
   const current = known.candidate;
-  return candidate.rule.level < current.rule.level || (candidate.rule.level === current.rule.level && candidate.cost < current.cost);
+  return candidate.rule.level < current.rule.level || (candidate.rule.level === current.rule.level && candidate.descriptionLength < current.descriptionLength);
 }
 
 /** The lowest, then cheapest shortcut per view and set of remaining options. */
@@ -40,7 +40,7 @@ function shortcutsFor(context: CheckContext, layer: Feature): readonly Shortcut[
   for (const view of context.viewsOfFeature(layer)) {
     for (const candidate of context.candidatesOf(view)) {
       if (candidate.rule.level >= intended.level) continue;
-      if (view.extraCost === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
+      if (view.extraDescriptionLength === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
       const kept = keptOptions(context, layer, view, candidate);
       const key = `${view.name}:${kept.join()}`;
       if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view, candidate, kept });

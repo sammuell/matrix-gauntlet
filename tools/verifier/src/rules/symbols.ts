@@ -5,13 +5,13 @@
 
 import { layoutOf, type LayoutName } from '../layouts.ts';
 import { combineDigits, permuteDigits, SYMBOL_BASE } from '../symbols.ts';
-import { SYMBOL_RULES } from './costs.ts';
+import { SYMBOL_RULES } from './descriptionLength.ts';
 import { inEveryScope, type LineRule } from './types.ts';
 
 interface Operation {
   readonly params: Readonly<Record<string, string>>;
   readonly family: string;
-  readonly cost: number;
+  readonly descriptionLength: number;
   combine(a: number, b: number): number;
 }
 
@@ -23,9 +23,9 @@ interface Transform {
 const rest = (value: number): number => ((value % SYMBOL_BASE) + SYMBOL_BASE) % SYMBOL_BASE;
 
 const OPERATIONS: readonly Operation[] = [
-  { family: 'symbolSum', params: {}, cost: SYMBOL_RULES.sum.cost, combine: (a, b) => rest(a + b) },
-  { family: 'symbolDifference', params: { order: 'firstMinusSecond' }, cost: SYMBOL_RULES.difference.cost, combine: (a, b) => rest(a - b) },
-  { family: 'symbolDifference', params: { order: 'secondMinusFirst' }, cost: SYMBOL_RULES.difference.cost, combine: (a, b) => rest(b - a) },
+  { family: 'symbolSum', params: {}, descriptionLength: SYMBOL_RULES.sum.descriptionLength, combine: (a, b) => rest(a + b) },
+  { family: 'symbolDifference', params: { order: 'firstMinusSecond' }, descriptionLength: SYMBOL_RULES.difference.descriptionLength, combine: (a, b) => rest(a - b) },
+  { family: 'symbolDifference', params: { order: 'secondMinusFirst' }, descriptionLength: SYMBOL_RULES.difference.descriptionLength, combine: (a, b) => rest(b - a) },
 ];
 
 function transformsOf(layout: LayoutName): readonly Transform[] {
@@ -42,7 +42,7 @@ function symbolRule(operation: Operation, size: number, post: Transform | null):
   const spec = {
     family: operation.family,
     params: post === null ? operation.params : { ...operation.params, post: post.name },
-    cost: operation.cost + (post === null ? 0 : SYMBOL_RULES.postProcessing.cost),
+    descriptionLength: operation.descriptionLength + (post === null ? 0 : SYMBOL_RULES.postProcessing.descriptionLength),
     level: SYMBOL_RULES.sum.level,
     operation: 'invertible' as const,
   };

@@ -129,7 +129,7 @@ describe('uniqueSolution', () => {
     assert.ok(severities(findings).includes('warning'));
   });
 
-  it('ignores alternatives that cost more than the intended rule plus the margin', () => {
+  it('ignores alternatives longer than the intended rule plus the margin', () => {
     assert.deepEqual(errors(runCheck('uniqueSolution', orXor([[0, 1], [0], [1], [0, 2]]), 0)), []);
   });
 });

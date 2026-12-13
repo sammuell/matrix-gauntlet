@@ -2,7 +2,7 @@
 
 import type { FeatureKind } from '../features.ts';
 import { ALL_POSITIONS, INDICES, lineValues, linesOf, valueAt, type LineScope, type Matrix, type Position } from '../matrix.ts';
-import { MAX_STEP, PROGRESSION, progressionLevel } from './costs.ts';
+import { MAX_STEP, PROGRESSION, progressionLevel } from './descriptionLength.ts';
 import { signedSteps, wrapFor, type Wrap } from './scale.ts';
 import { inEveryScope, LINE_SCOPES, matrixRule, type Rule } from './types.ts';
 
@@ -23,7 +23,7 @@ export function progressionRules(kind: FeatureKind): readonly Rule[] {
   ];
 }
 
-function stepCost(step: number): number {
+function stepDescriptionLength(step: number): number {
   return Math.abs(step) - 1;
 }
 
@@ -31,7 +31,7 @@ function freeStart(step: number, wrap: Wrap): readonly Rule[] {
   const spec = {
     family: 'progression',
     params: { start: 'free', step },
-    cost: PROGRESSION.freeStart.cost + stepCost(step),
+    descriptionLength: PROGRESSION.freeStart.descriptionLength + stepDescriptionLength(step),
     level: progressionLevel(step, true),
   };
   return inEveryScope(spec, (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, (_a, b) => wrap(b + step));
@@ -42,7 +42,7 @@ function bothDirections(across: number, down: number, wrap: Wrap): Rule {
   const spec = {
     family: 'progression',
     params: { across, down },
-    cost: PROGRESSION.bothDirections.cost + Math.max(stepCost(across), stepCost(down)),
+    descriptionLength: PROGRESSION.bothDirections.descriptionLength + Math.max(stepDescriptionLength(across), stepDescriptionLength(down)),
     level: progressionLevel(Math.max(Math.abs(across), Math.abs(down)), false),
   };
   return matrixRule(spec, 'matrix', false, (matrix) => {
@@ -82,7 +82,7 @@ function orderOf(order: Order): readonly Position[] {
 
 /** One progression through all nine fields, in reading order or as a snake. */
 function sequence(order: Order, step: number, wrap: Wrap): Rule {
-  const spec = { family: 'sequence', params: { order, step }, cost: PROGRESSION.sequence.cost + stepCost(step), level: PROGRESSION.sequence.level };
+  const spec = { family: 'sequence', params: { order, step }, descriptionLength: PROGRESSION.sequence.descriptionLength + stepDescriptionLength(step), level: PROGRESSION.sequence.level };
   const path = orderOf(order);
   return matrixRule(spec, 'matrix', false, (matrix: Matrix<number>) =>
     path.every((position, index) => index === 0 || valueAt(matrix, position) === wrap(valueAt(matrix, path[0] ?? position) + index * step)),

@@ -9,7 +9,7 @@ import { candidates, type Candidate } from '../solve.ts';
 
 export interface CheckContext {
   readonly puzzle: Puzzle;
-  /** How much more an alternative rule may cost than the intended one and still count. */
+  /** How much longer an alternative rule's description may be than the intended one's and still count. */
   readonly margin: number;
   /** Features that are a dimension of the options. */
   readonly layers: readonly Feature[];
