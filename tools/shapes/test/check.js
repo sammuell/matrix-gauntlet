@@ -11,9 +11,9 @@ const fakeDocument = {
     appendChild(child) { this.children.push(child); },
   }),
 };
-const { drawShape, circumcenter, drawSpiral, spiralHole, spiralHoleRadius } = new Function(
+const { drawShape, circumcenter, drawSpiral, spiralHoleRadius } = new Function(
   'document',
-  `${compiled}\nreturn { drawShape, circumcenter, drawSpiral, spiralHole, spiralHoleRadius };`,
+  `${compiled}\nreturn { drawShape, circumcenter, drawSpiral, spiralHoleRadius };`,
 )(fakeDocument);
 const parent = { appendChild() {} };
 
@@ -114,10 +114,8 @@ for (const [corners, gapSize] of [3, 4, 5, 6].flatMap((c) => [[c, 6], [c, 8]])) 
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (i === 0 && Math.abs(length - 15) > 0.2) fail(`Spiral ${corners}: first stroke ${length.toFixed(1)} px`);
   }
-  const hole = spiralHole({ corners, center: [50, 50], from: 1, to: 2, gap: gapSize });
   const radius = spiralHoleRadius({ corners, center: [50, 50], from: 1, to: 2, gap: gapSize });
   if (!(radius > 3)) fail(`Spiral ${corners}, gap ${gapSize}: hole radius ${radius}`);
-  console.log(`spiral ${corners}, gap ${gapSize}: ${maxStrokes[corners]} strokes, hole center ${hole.map((v) => v.toFixed(1))}, hole radius ${radius.toFixed(1)} px`);
 }
 
 // Wavy and zigzag strokes carry whole waves: every corner of the solid spiral lies on the line.
