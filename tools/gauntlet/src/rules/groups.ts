@@ -1,10 +1,10 @@
 /** Which rule types (groups) belong to which level, derived from the rule specs. */
 
-import { toRoman, ruleLevelsNamedAt, type Level } from '../levels.ts';
-import { allRows } from '../rules/axes.ts';
+import { ruleLevelsNamedAt, type Level } from '../levels.ts';
+import { allRows } from './axes.ts';
 
 /** The first level on which a group is allowed; rows that are no rule type of their own are left out. */
-function groupLevels(): ReadonlyMap<string, Level> {
+export function groupLevels(): ReadonlyMap<string, Level> {
   const found = new Map<string, Level>();
   for (const { contribution } of allRows()) {
     const isPlainDirection = contribution.source === 'scope' && contribution.level === 1;
@@ -25,8 +25,4 @@ export function newGroups(level: Level): readonly string[] {
 export function earlierGroups(level: Level): readonly string[] {
   const before = Math.min(...ruleLevelsNamedAt(level));
   return [...groupLevels()].filter(([, first]) => first < before).map(([group]) => group);
-}
-
-export function levelLabel(level: Level): string {
-  return `Level ${toRoman(level)}`;
 }

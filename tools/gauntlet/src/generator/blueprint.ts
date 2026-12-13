@@ -1,0 +1,295 @@
+/**
+ * The blueprint of a puzzle: everything that is drawn before any value exists. Rules and carriers of the layers,
+ * how they are arranged, the "?", the hidden field, noise and anchor. Values, options and the scene follow from it.
+ *
+ * Draw order: novelty, arrangement, layers, "?", hidden field, noise, anchor. Every choice is uniform over what the
+ * level and the earlier choices allow; a combination that cannot be built is drawn again (up to MAX_ATTEMPTS).
+ */
+
+import type { LayoutName } from '../layouts.ts';
+import type { Level } from '../levels.ts';
+import { fieldClass, samePosition, type FieldClass, type Position } from '../matrix.ts';
+import { groupLevels, newGroups } from '../rules/groups.ts';
+import type { Rule } from '../rules/types.ts';
+import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts';
+import { candidatesInGroup, type Candidate } from './candidates.ts';
+import { fieldWeight, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
+import { DrawError } from './drawError.ts';
+import { checkPins } from './pins.ts';
+import { NOISE_KINDS } from './pools.ts';
+import type { Random } from './random.ts';
+import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
+
+export type Direction = 'row' | 'column' | 'diagonal' | 'antiDiagonal' | 'both';
+
+export interface LayerBlueprint {
+  /** The rule id with its scope, e.g. "progression(start=free,step=2)/row". */
+  readonly rule: string;
+  readonly family: string;
+  readonly carrier: string;
+  readonly layout: LayoutName | null;
+  readonly withEmpty: boolean;
+  readonly direction: Direction;
+  readonly level: Level;
+  readonly type: string;
+  readonly difficulty: number;
+}
+
+/** What makes the puzzle new on its level: a rule type or a structure. */
+export interface Novelty {
+  readonly kind: 'rule' | 'structure';
+  readonly name: string;
+}
+
+export interface Blueprint {
+  readonly seed: number;
+  readonly level: Level;
+  /** Null when the layers were pinned. */
+  readonly novelty: Novelty | null;
+  readonly arrangement: Arrangement;
+  readonly layers: readonly LayerBlueprint[];
+  readonly anchor: string;
+  readonly question: Position;
+  readonly fieldClass: FieldClass;
+  readonly hidden: Position | null;
+  readonly noise: string | null;
+  readonly lineStyles: readonly string[];
+}
+
+/** A layer fixed by the caller: a rule and the carrier it runs on. */
+export interface PinnedLayer {
+  readonly candidate: Candidate;
+}
+
+export interface Pins {
+  readonly layers: readonly PinnedLayer[];
+  readonly anchor?: string;
+  readonly question?: Position;
+  /** A position, or null for no hidden field. */
+  readonly hidden?: Position | null;
+}
+
+/** What the previous puzzle rules out for this one. */
+export interface Avoid {
+  readonly types?: ReadonlySet<string>;
+  readonly question?: Position;
+  readonly anchor?: string;
+}
+
+export interface DrawRequest {
+  readonly level: Level;
+  readonly seed: number;
+  readonly pins?: Pins;
+  readonly avoid?: Avoid;
+}
+
+const MAX_ATTEMPTS = 200;
+const MAX_LAYERS = 3;
+
+export function directionOf(rule: Rule): Direction {
+  return rule.id.scope === 'matrix' ? 'both' : rule.id.scope;
+}
+
+function layerOf(candidate: Candidate): LayerBlueprint {
+  const { rule } = candidate;
+  return {
+    rule: rule.key,
+    family: rule.id.family,
+    carrier: candidate.carrier.name,
+    layout: candidate.layout,
+    withEmpty: candidate.withEmpty,
+    direction: directionOf(rule),
+    level: rule.level,
+    type: rule.type,
+    difficulty: rule.difficulty,
+  };
+}
+
+/** The rule groups a level can draw as its novelty, and the structures it names. */
+export function noveltiesAt(level: Level, drawable: (group: string) => boolean): readonly Novelty[] {
+  return [
+    ...newGroups(level).filter(drawable).map((name): Novelty => ({ kind: 'rule', name })),
+    ...STRUCTURES.filter((structure) => structure.level === level).map((structure): Novelty => ({ kind: 'structure', name: structure.name })),
+  ];
+}
+
+interface Attempt {
+  readonly random: Random;
+  readonly level: Level;
+  readonly draw: LevelDraw;
+  readonly poolOf: (group: string) => readonly Candidate[];
+  readonly avoid: Avoid;
+}
+
+/** Whether a candidate fits next to the layers already chosen, given how the layers are arranged. */
+function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[], candidate: Candidate): boolean {
+  const { carrier } = candidate;
+  if (arrangement === 'bundle' || arrangement === 'nesting') {
+    if (!carrier.shapeFeature || chosen.some((other) => other.carrier.name === carrier.name)) return false;
+    // A counted feature stays solid, so it cannot share a figure with a line style rule.
+    const mixesCountAndStyle = chosen.some((other) => (other.carrier.counted && carrier.name === 'lineStyle') || (carrier.counted && other.carrier.name === 'lineStyle'));
+    return arrangement === 'nesting' || !mixesCountAndStyle;
+  }
+  if (arrangement === 'overlay') return !carrier.shapeFeature && chosen.every((other) => other.layout === candidate.layout);
+  return carrier.shapeFeature ? chosen.every((other) => other.carrier.name !== carrier.name) : true;
+}
+
+/** Layers of level III run in the same direction; the novelty "different directions" runs in different ones. */
+function fitsDirection(level: Level, novelty: Novelty | null, chosen: readonly Candidate[], candidate: Candidate): boolean {
+  const first = chosen[0];
+  if (first === undefined) return true;
+  if (level === 3) return first.rule.id.scope === candidate.rule.id.scope;
+  if (novelty?.name === 'differentDirections') return chosen.every((other) => other.rule.id.scope !== candidate.rule.id.scope);
+  return true;
+}
+
+function drawLayer(attempt: Attempt, group: string, arrangement: Arrangement, novelty: Novelty | null, chosen: readonly Candidate[]): Candidate | undefined {
+  const { random, avoid, level } = attempt;
+  const fits = attempt.poolOf(group).filter(
+    (candidate) =>
+      !avoid.types?.has(candidate.rule.type) &&
+      fitsArrangement(arrangement, chosen, candidate) &&
+      fitsDirection(level, novelty, chosen, candidate),
+  );
+  if (fits.length === 0) return undefined;
+  // Family first, then carrier, then the rule itself: a family with many variants does not crowd out the others.
+  const family = random.pick([...new Set(fits.map((candidate) => candidate.rule.id.family))]);
+  const ofFamily = fits.filter((candidate) => candidate.rule.id.family === family);
+  const carrier = random.pick([...new Set(ofFamily.map((candidate) => candidate.carrier.name))]);
+  return random.pick(ofFamily.filter((candidate) => candidate.carrier.name === carrier));
+}
+
+function pickArrangement(attempt: Attempt, novelty: Novelty | null): Arrangement {
+  const forced = novelty?.kind === 'structure' ? FORCED_ARRANGEMENT[novelty.name] : undefined;
+  if (forced !== undefined) return forced;
+  if (attempt.draw.layers === 1) return 'single';
+  const unlocked = (Object.keys(ARRANGEMENT_LEVELS) as (keyof typeof ARRANGEMENT_LEVELS)[]).filter((name) => ARRANGEMENT_LEVELS[name] <= attempt.level);
+  return attempt.random.pick(unlocked);
+}
+
+function layerCount(attempt: Attempt, arrangement: Arrangement): number {
+  const { random, level, draw } = attempt;
+  if (arrangement === 'bundle' && level >= THREE_FEATURE_BUNDLE_FROM_LEVEL && draw.layers < MAX_LAYERS) return random.pick([draw.layers, MAX_LAYERS]);
+  return draw.layers;
+}
+
+function hasCandidate(attempt: Attempt, group: string): boolean {
+  return attempt.poolOf(group).some((candidate) => !attempt.avoid.types?.has(candidate.rule.type));
+}
+
+/** The groups below this level that a layer without the novelty draws from, as far as any rule is left in them. */
+function earlierGroupsOf(attempt: Attempt): readonly string[] {
+  return [...groupLevels()]
+    .filter(([, first]) => first < attempt.level)
+    .map(([group]) => group)
+    .filter((group) => hasCandidate(attempt, group));
+}
+
+function drawLayers(attempt: Attempt, novelty: Novelty | null, arrangement: Arrangement, count: number): readonly Candidate[] | undefined {
+  const { random } = attempt;
+  const chosen: Candidate[] = [];
+  if (novelty?.kind === 'rule') {
+    const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
+    if (first === undefined) return undefined;
+    chosen.push(first);
+  }
+  const earlier = earlierGroupsOf(attempt);
+  while (chosen.length < count) {
+    const group = random.pick(earlier);
+    const next = drawLayer(attempt, group, arrangement, novelty, chosen);
+    if (next === undefined) return undefined;
+    chosen.push(next);
+  }
+  return chosen;
+}
+
+function drawQuestion(attempt: Attempt, rules: readonly Rule[], pinned: boolean): Position | undefined {
+  const { random, level, avoid } = attempt;
+  const allowed = questionPositions(rules, level);
+  const weighted = allowed.filter((position) => fieldWeight(level, fieldClass(position)) > 0);
+  const pool = weighted.length > 0 || !pinned ? weighted : allowed;
+  const fresh = pool.filter((position) => avoid.question === undefined || !samePosition(position, avoid.question));
+  const candidates = fresh.length > 0 ? fresh : pool;
+  if (candidates.length === 0) return undefined;
+  return random.pickWeighted(candidates, (position) => (pinned && weighted.length === 0 ? 1 : fieldWeight(level, fieldClass(position))));
+}
+
+function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string | null {
+  const used = new Set(candidates.map((candidate) => candidate.carrier.name));
+  const rotates = candidates.some((candidate) => candidate.rule.id.family === 'symmetryStep');
+  const kinds = NOISE_KINDS.filter((kind) => (kind.carrier === null || !used.has(kind.carrier)) && !(kind.rotation && rotates));
+  return kinds.length === 0 ? null : attempt.random.pick(kinds).name;
+}
+
+function drawAnchor(attempt: Attempt, rules: readonly Rule[]): string {
+  const anchors = anchorsFor(rules);
+  const fresh = anchors.filter((anchor) => anchor.name !== attempt.avoid.anchor);
+  return attempt.random.pick((fresh.length > 0 ? fresh : anchors).map((anchor) => anchor.name));
+}
+
+function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprint | undefined {
+  const { random, level, draw } = attempt;
+  const pinned = pins !== undefined && pins.layers.length > 0;
+  const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
+  const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
+  const arrangement = pinned ? (pins.layers.length > 1 ? 'separate' : 'single') : pickArrangement(attempt, novelty);
+  const count = pinned ? Math.max(pins.layers.length, draw.layers) : layerCount(attempt, arrangement);
+  const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
+  const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
+  if (drawn === undefined) return undefined;
+  const rules = drawn.map((candidate) => candidate.rule);
+  const question = pins?.question ?? drawQuestion(attempt, rules, pinned);
+  if (question === undefined) return undefined;
+  const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
+  const noise = drawNoiseIfAny(attempt, drawn, hidden !== null);
+  return {
+    seed,
+    level,
+    novelty,
+    arrangement,
+    layers: drawn.map(layerOf),
+    anchor: pins?.anchor ?? drawAnchor(attempt, rules),
+    question,
+    fieldClass: fieldClass(question),
+    hidden,
+    noise,
+    lineStyles: draw.lineStyles,
+  };
+}
+
+function drawRemaining(attempt: Attempt, fixed: readonly Candidate[], arrangement: Arrangement, count: number): readonly Candidate[] | undefined {
+  const chosen = [...fixed];
+  const earlier = earlierGroupsOf(attempt);
+  while (chosen.length < count) {
+    const next = drawLayer(attempt, attempt.random.pick(earlier), arrangement, null, chosen);
+    if (next === undefined) return undefined;
+    chosen.push(next);
+  }
+  return chosen;
+}
+
+function drawHidden(attempt: Attempt, rules: readonly Rule[], question: Position): Position | null {
+  const { random, draw } = attempt;
+  if (draw.hidden === 'never' || (draw.hidden === 'maybe' && !random.chance(OPTIONAL_FEATURE_CHANCE))) return null;
+  const positions = hiddenPositions(rules, question, draw.hiddenPlacement);
+  return positions.length === 0 ? null : random.pick(positions);
+}
+
+function drawNoiseIfAny(attempt: Attempt, candidates: readonly Candidate[], hasHidden: boolean): string | null {
+  const { draw, random } = attempt;
+  if (!draw.noise || (draw.noiseExcludesHidden && hasHidden) || !random.chance(OPTIONAL_FEATURE_CHANCE)) return null;
+  return drawNoise(attempt, candidates);
+}
+
+/** Draws a blueprint, or throws a DrawError saying why none could be built. */
+export function drawBlueprint(request: DrawRequest, random: Random): Blueprint {
+  const { level, seed, pins, avoid = {} } = request;
+  if (pins !== undefined) checkPins(pins, level);
+  const draw = levelDraw(level);
+  const attempt: Attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid };
+  for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
+    const blueprint = build(attempt, seed, pins);
+    if (blueprint !== undefined) return blueprint;
+  }
+  throw new DrawError(`No blueprint for level ${level} after ${MAX_ATTEMPTS} attempts${pins === undefined ? '' : '; check the pins against each other'}`);
+}

@@ -1276,7 +1276,7 @@ function explainCommand(argv, io) {
   return 0;
 }
 
-// src/inspect/groups.ts
+// src/rules/groups.ts
 function groupLevels() {
   const found = /* @__PURE__ */ new Map();
   for (const { contribution } of allRows()) {
@@ -1295,11 +1295,11 @@ function earlierGroups(level) {
   const before = Math.min(...ruleLevelsNamedAt(level));
   return [...groupLevels()].filter(([, first]) => first < before).map(([group]) => group);
 }
+
+// src/inspect/levelCommand.ts
 function levelLabel(level) {
   return `Level ${toRoman(level)}`;
 }
-
-// src/inspect/levelCommand.ts
 function parseLevel(text) {
   const value = Number(text);
   return isLevel(value) ? value : `Not a level: ${String(text)}; expected a number from 1 to 10`;

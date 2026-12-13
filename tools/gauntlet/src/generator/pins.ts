@@ -1,0 +1,106 @@
+/**
+ * Pins fix parts of a puzzle: `--layer "<rule id>@<carrier>"`, `--anchor`, `--question`, `--hidden`. A pin overrides the
+ * draw, level gates included; it is checked against the rule specs and against the other pins, and an impossible pin
+ * fails with a message that names it. The quality checks still run on the finished puzzle.
+ */
+
+import { findRule } from '../rules/index.ts';
+import { isLevel, lineStylesAt, type Level } from '../levels.ts';
+import { ALL_POSITIONS, samePosition, type Position } from '../matrix.ts';
+import type { Pins } from './blueprint.ts';
+import { DrawError } from './drawError.ts';
+import type { Candidate } from './candidates.ts';
+import { carrierNamed, CARRIERS, LAYOUT_CARRIERS } from './carriers.ts';
+import { allowsQuestionAt, anchorsFor } from './constraints.ts';
+import { ANCHORS, LAYOUTS } from './pools.ts';
+import { isLayoutName } from '../layouts.ts';
+import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
+
+export interface RawPins {
+  readonly layers: readonly string[];
+  readonly anchor?: string;
+  /** "row,column", counted from 0. */
+  readonly question?: string;
+  /** "row,column", or "none". */
+  readonly hidden?: string;
+}
+
+const MAX_LAYERS = 3;
+/** Pins ignore the level, so a line style rule may use every style. */
+const ALL_LINE_STYLES = lineStylesAt(10);
+
+function fail(message: string): never {
+  throw new DrawError(message);
+}
+
+function parsePosition(text: string, pin: string): Position {
+  const [row, column] = text.split(',').map(Number);
+  const found = ALL_POSITIONS.find((position) => position.row === row && position.column === column);
+  return found ?? fail(`${pin}: expected "row,column" with both from 0 to 2, got "${text}"`);
+}
+
+/** Resolves "<rule id>@<carrier>[:<layout>|:empty]" to a candidate. */
+function resolveLayer(text: string): Candidate {
+  const pin = `--layer "${text}"`;
+  const at = text.lastIndexOf('@');
+  if (at < 0) fail(`${pin}: expected "<rule id>@<carrier>"`);
+  const id = text.slice(0, at);
+  const [carrierName = '', option] = text.slice(at + 1).split(':');
+  const carrier = carrierNamed(carrierName) ?? fail(`${pin}: unknown carrier "${carrierName}"; carriers: ${CARRIERS.map((entry) => entry.name).join(', ')}`);
+  const withEmpty = option === EMPTY_VALUE;
+  if (withEmpty && !carrier.canBeEmpty) fail(`${pin}: carrier ${carrier.name} has no empty value`);
+  if (option !== undefined && !withEmpty && !(LAYOUT_CARRIERS.includes(carrier.name) && isLayoutName(option))) fail(`${pin}: unknown option "${option}" for carrier ${carrier.name}`);
+  const layouts = LAYOUT_CARRIERS.includes(carrier.name) ? (isLayoutName(option) ? [option] : LAYOUTS) : [null];
+  for (const layout of layouts) {
+    const kind = carrier.kindOf({ lineStyles: ALL_LINE_STYLES, layout, withEmpty });
+    let rule;
+    try {
+      rule = findRule(kind, id, carrier.attribute);
+    } catch (error) {
+      fail(`${pin}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (rule === undefined) continue;
+    if (!carrier.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier.name} cannot carry ${rule.id.family}`);
+    return { carrier, layout, withEmpty, rule };
+  }
+  return fail(`${pin}: no rule ${id} on carrier ${carrier.name}`);
+}
+
+export function parsePins(raw: RawPins): Pins {
+  if (raw.layers.length > MAX_LAYERS) fail(`At most ${MAX_LAYERS} --layer pins, got ${raw.layers.length}`);
+  if (raw.anchor !== undefined && !ANCHORS.some((anchor) => anchor.name === raw.anchor)) {
+    fail(`--anchor "${raw.anchor}": unknown; anchors: ${ANCHORS.map((anchor) => anchor.name).join(', ')}`);
+  }
+  const question = raw.question === undefined ? undefined : parsePosition(raw.question, `--question "${raw.question}"`);
+  const hidden = raw.hidden === undefined ? undefined : raw.hidden === 'none' ? null : parsePosition(raw.hidden, `--hidden "${raw.hidden}"`);
+  return {
+    layers: raw.layers.map((text) => ({ candidate: resolveLayer(text) })),
+    ...(raw.anchor === undefined ? {} : { anchor: raw.anchor }),
+    ...(question === undefined ? {} : { question }),
+    ...(hidden === undefined ? {} : { hidden }),
+  };
+}
+
+/** Without --level, the level is the largest rule level among the pins. */
+export function levelOfPins(pins: Pins): Level | undefined {
+  const levels = pins.layers.map((layer) => layer.candidate.rule.level);
+  const highest = Math.max(...levels);
+  return isLevel(highest) ? highest : undefined;
+}
+
+/** Checks the pins against each other; throws a DrawError that names the pin at fault. */
+export function checkPins(pins: Pins, level: Level): void {
+  const rules = pins.layers.map((layer) => layer.candidate.rule);
+  const carriers = pins.layers.filter((layer) => layer.candidate.carrier.shapeFeature).map((layer) => layer.candidate.carrier.name);
+  const repeated = carriers.find((name, index) => carriers.indexOf(name) !== index);
+  if (repeated !== undefined) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
+  const { question, hidden, anchor } = pins;
+  if (question !== undefined) {
+    const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level));
+    if (blocking !== undefined) fail(`--question ${question.row},${question.column}: ${blocking.key} cannot be solved for that field on level ${level}`);
+  }
+  if (question !== undefined && hidden !== undefined && hidden !== null && samePosition(question, hidden)) fail('--hidden is the same field as --question');
+  if (anchor !== undefined && !anchorsFor(rules).some((allowed) => allowed.name === anchor)) {
+    fail(`--anchor ${anchor}: a pinned rule needs an anchor that shows the places`);
+  }
+}

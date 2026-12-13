@@ -1,0 +1,233 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { drawBlueprint, noveltiesAt, type Blueprint } from '../src/generator/blueprint.ts';
+import { candidatesAt, inGroup } from '../src/generator/candidates.ts';
+import { levelDraw } from '../src/generator/levels.ts';
+import { ANCHORS, NOISE_KINDS } from '../src/generator/pools.ts';
+import { randomFrom } from '../src/generator/random.ts';
+import { DrawError } from '../src/generator/drawError.ts';
+import { levelOfPins, parsePins } from '../src/generator/pins.ts';
+import { levelFrom, lineStylesAt, type Level } from '../src/levels.ts';
+import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.ts';
+import { findRule } from '../src/rules/index.ts';
+import { carrierNamed } from '../src/generator/carriers.ts';
+import type { Rule } from '../src/rules/types.ts';
+
+const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(levelFrom);
+const SEEDS = 60;
+
+function draw(level: Level, seed: number, extra: Partial<Parameters<typeof drawBlueprint>[0]> = {}): Blueprint {
+  return drawBlueprint({ level, seed, ...extra }, randomFrom(seed));
+}
+
+function blueprints(level: Level, count = SEEDS): readonly Blueprint[] {
+  return Array.from({ length: count }, (_unused, seed) => draw(level, seed));
+}
+
+function rulesOf(blueprint: Blueprint): readonly Rule[] {
+  return blueprint.layers.map((layer) => {
+    const carrier = carrierNamed(layer.carrier);
+    assert.ok(carrier);
+    const kind = carrier.kindOf({ lineStyles: blueprint.lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
+    const rule = findRule(kind, layer.rule, carrier.attribute);
+    assert.ok(rule, layer.rule);
+    return rule;
+  });
+}
+
+const same = (a: Position, b: Position): boolean => a.row === b.row && a.column === b.column;
+
+describe('draw per level', () => {
+  for (const level of LEVELS) {
+    describe(`level ${level}`, () => {
+      const drawn = blueprints(level);
+      const parameters = levelDraw(level);
+
+      it('draws the layer count of the level; a feature bundle from VI may carry three features', () => {
+        for (const blueprint of drawn) {
+          const bundleOfThree = blueprint.arrangement === 'bundle' && level >= 6 && level < 10 && blueprint.layers.length === 3;
+          assert.ok(blueprint.layers.length === parameters.layers || bundleOfThree, `${blueprint.layers.length} layers`);
+        }
+      });
+
+      it('uses rules of the level or below, from the toolkit', () => {
+        for (const blueprint of drawn) for (const rule of rulesOf(blueprint)) assert.ok(rule.level <= Math.min(level, 9) && rule.toolkit, rule.key);
+      });
+
+      it('puts the "?" on a field class of the level, where every layer can be solved', () => {
+        for (const blueprint of drawn) {
+          assert.ok(parameters.fieldClasses.includes(blueprint.fieldClass), blueprint.fieldClass);
+          for (const rule of rulesOf(blueprint)) {
+            if (rule.form === 'matrix' || rule.operation === 'none') continue;
+            const atEnd = positionInLine(rule.scope, blueprint.question) === 2;
+            assert.ok(atEnd || (rule.operation === 'invertible' && level >= 7), `${rule.key} at ${blueprint.fieldClass}`);
+          }
+        }
+      });
+
+      it('draws the hidden field and noise as the level allows', () => {
+        for (const blueprint of drawn) {
+          const { hidden, noise, question } = blueprint;
+          if (parameters.hidden === 'never') assert.equal(hidden, null);
+          if (!parameters.noise) assert.equal(noise, null);
+          if (hidden !== null) {
+            assert.ok(!same(hidden, question));
+            const shares = hidden.row === question.row || hidden.column === question.column;
+            if (parameters.hiddenPlacement === 'sharesLine') assert.ok(shares, 'shares a line');
+            if (parameters.hiddenPlacement === 'offLine') assert.ok(!shares, 'off the lines');
+            for (const rule of rulesOf(blueprint)) {
+              if (rule.form === 'matrix' || rule.operation === 'none') continue;
+              const index = rule.scope === 'row' ? question.row : rule.scope === 'column' ? question.column : 0;
+              assert.ok(!isOnLine(lineAt(rule.scope, index), hidden), `${rule.key} keeps its line complete`);
+            }
+          }
+          if (parameters.noiseExcludesHidden) assert.ok(hidden === null || noise === null);
+          const noiseCarrier = NOISE_KINDS.find((kind) => kind.name === noise)?.carrier;
+          if (noiseCarrier !== undefined) for (const layer of blueprint.layers) assert.notEqual(layer.carrier, noiseCarrier);
+        }
+      });
+
+      it('shows a hidden field on level X every time, and on VI to IX in some puzzles but not in all', () => {
+        const withHidden = drawn.filter((blueprint) => blueprint.hidden !== null).length;
+        if (parameters.hidden === 'always') assert.equal(withHidden, drawn.length);
+        if (parameters.hidden === 'maybe') assert.ok(withHidden > 0 && withHidden < drawn.length, String(withHidden));
+        const withNoise = drawn.filter((blueprint) => blueprint.noise !== null).length;
+        if (parameters.noise) assert.ok(withNoise > 0, 'noise appears');
+      });
+
+      it('offers the line styles of the level', () => {
+        for (const blueprint of drawn) assert.deepEqual(blueprint.lineStyles, lineStylesAt(level));
+      });
+
+      it('names a novelty the level has, as a rule type or a structure', () => {
+        const names = noveltiesAt(level, (group) => candidatesAt(level, lineStylesAt(level)).some((candidate) => inGroup(candidate.rule, group)));
+        assert.ok(names.length > 0);
+        for (const blueprint of drawn) {
+          assert.ok(blueprint.novelty !== null && names.some((n) => n.name === blueprint.novelty?.name && n.kind === blueprint.novelty.kind), String(blueprint.novelty?.name));
+        }
+      });
+
+      it('gives anchors that show the places to the rules that need them', () => {
+        const visible = new Set(ANCHORS.filter((anchor) => anchor.placesVisible).map((anchor) => anchor.name));
+        for (const blueprint of drawn) {
+          const needs = rulesOf(blueprint).some((rule) => rule.id.family === 'setOperation' && (['nor', 'xnor'].includes(String(rule.id.params['op'])) || rule.id.params['post'] === 'complement'));
+          if (needs) assert.ok(visible.has(blueprint.anchor), blueprint.anchor);
+        }
+      });
+    });
+  }
+});
+
+describe('novelty', () => {
+  it('can be any of the novelties of the level, over many seeds', () => {
+    for (const level of [3, 4, 5, 6, 7].map(levelFrom)) {
+      const seen = new Set(blueprints(level, 300).map((blueprint) => `${blueprint.novelty?.kind}:${blueprint.novelty?.name}`));
+      const expected = noveltiesAt(level, (group) => candidatesAt(level, lineStylesAt(level)).some((candidate) => inGroup(candidate.rule, group)));
+      for (const novelty of expected) assert.ok(seen.has(`${novelty.kind}:${novelty.name}`), `level ${level} never drew ${novelty.name}`);
+    }
+  });
+
+  it('runs the two layers of level III in the same direction', () => {
+    for (const blueprint of blueprints(3, 200)) {
+      const [first, second] = rulesOf(blueprint);
+      assert.equal(first?.id.scope, second?.id.scope);
+    }
+  });
+
+  it('runs the layers in different directions when that is the novelty of level IV', () => {
+    const chosen = blueprints(4, 400).filter((blueprint) => blueprint.novelty?.name === 'differentDirections');
+    assert.ok(chosen.length > 0);
+    for (const blueprint of chosen) {
+      const [first, second] = blueprint.layers;
+      assert.notEqual(first?.direction, second?.direction);
+    }
+  });
+
+  it('puts a rule of the level into the novelty layer', () => {
+    for (const blueprint of blueprints(5, 200)) {
+      if (blueprint.novelty?.kind !== 'rule') continue;
+      const [first] = rulesOf(blueprint);
+      assert.ok(first && inGroup(first, blueprint.novelty.name));
+    }
+  });
+});
+
+describe('arrangement', () => {
+  it('draws only arrangements the level has unlocked, and a structure novelty forces its own', () => {
+    for (const blueprint of blueprints(4, 200)) {
+      assert.ok(['separate', 'bundle'].includes(blueprint.arrangement));
+      if (blueprint.novelty?.name === 'featureBundle') assert.equal(blueprint.arrangement, 'bundle');
+    }
+    for (const blueprint of blueprints(1)) assert.equal(blueprint.arrangement, 'single');
+    assert.ok(blueprints(7, 300).some((blueprint) => blueprint.arrangement === 'overlay'));
+  });
+
+  it('keeps the features of a bundle apart and gives a bundle of three from level VI', () => {
+    for (const blueprint of blueprints(6, 300)) {
+      if (blueprint.arrangement !== 'bundle') continue;
+      assert.equal(new Set(blueprint.layers.map((layer) => layer.carrier)).size, blueprint.layers.length);
+    }
+    assert.ok(blueprints(6, 300).some((blueprint) => blueprint.arrangement === 'bundle' && blueprint.layers.length === 3));
+  });
+});
+
+describe('what the previous puzzle rules out', () => {
+  it('leaves out a rule type, the field of the "?" and the anchor', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const first = draw(5, seed);
+      const avoid = { types: new Set(first.layers.map((layer) => layer.type)), question: first.question, anchor: first.anchor };
+      const next = draw(5, seed + 1000, { avoid });
+      for (const layer of next.layers) assert.ok(!avoid.types.has(layer.type), layer.type);
+      assert.ok(!same(next.question, first.question));
+      assert.notEqual(next.anchor, first.anchor);
+    }
+  });
+});
+
+describe('seed', () => {
+  it('draws the same blueprint twice', () => {
+    assert.deepEqual(draw(6, 123), draw(6, 123));
+    assert.notDeepEqual(draw(6, 123), draw(6, 124));
+  });
+
+  it('draws a blueprint of every level within a small fraction of the time limit', () => {
+    const start = Date.now();
+    for (const level of LEVELS) draw(level, 5);
+    assert.ok(Date.now() - start < 2000, `${Date.now() - start} ms`);
+  });
+});
+
+describe('pins', () => {
+  it('fix a rule on a carrier, and the level follows from the pins', () => {
+    const pins = parsePins({ layers: ['progression(start=free,step=2)/row@count'] });
+    assert.equal(levelOfPins(pins), 5);
+    const blueprint = draw(5, 1, { pins });
+    assert.equal(blueprint.layers[0]?.rule, 'progression(start=free,step=2)/row');
+    assert.equal(blueprint.layers[0]?.carrier, 'count');
+    assert.equal(blueprint.layers.length, 2);
+  });
+
+  it('override the gates of the level', () => {
+    const pins = parsePins({ layers: ['symbolSum/row@symbols:grid2x2'], question: '2,2', hidden: 'none', anchor: 'grid2x2' });
+    const blueprint = draw(2, 1, { pins });
+    assert.equal(blueprint.layers[0]?.family, 'symbolSum');
+    assert.equal(blueprint.layers[0]?.layout, 'grid2x2');
+    assert.deepEqual(blueprint.question, { row: 2, column: 2 });
+    assert.equal(blueprint.hidden, null);
+    assert.equal(blueprint.anchor, 'grid2x2');
+  });
+
+  it('name the pin that cannot work', () => {
+    assert.throws(() => parsePins({ layers: ['constant/row'] }), /--layer "constant\/row": expected "<rule id>@<carrier>"/);
+    assert.throws(() => parsePins({ layers: ['constant/row@banana'] }), /unknown carrier "banana"/);
+    assert.throws(() => parsePins({ layers: ['progression(start=free,step=2)/row@fill'] }), /no rule progression\(start=free,step=2\)\/row on carrier fill/);
+    assert.throws(() => parsePins({ layers: ['setOperation(op=or)/row@count'] }), /no rule setOperation\(op=or\)\/row on carrier count/);
+    assert.throws(() => parsePins({ layers: ['constant/row@size', 'latin(orientation=rising)/matrix@size'] , question: '9,9' }), /--question "9,9"/);
+    const operation = parsePins({ layers: ['setOperation(op=or)/row@places:corners4'], question: '0,0' });
+    assert.throws(() => draw(5, 1, { pins: operation }), (error) => error instanceof DrawError && /--question 0,0: setOperation\(op=or\)\/row cannot be solved/.test(error.message));
+    assert.throws(() => parsePins({ layers: ['constant/row@size', 'constant/column@size'] }).layers.length && draw(3, 1, { pins: parsePins({ layers: ['constant/row@size', 'constant/column@size'] }) }), /carrier size is pinned twice/);
+    assert.throws(() => parsePins({ layers: [], anchor: 'moon' }), /--anchor "moon": unknown/);
+    const nor = parsePins({ layers: ['setOperation(op=nor)/row@places:corners4'], anchor: 'frame' });
+    assert.throws(() => draw(7, 1, { pins: nor }), /--anchor frame: a pinned rule needs an anchor that shows the places/);
+  });
+});

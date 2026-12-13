@@ -10,10 +10,15 @@ import {
   minHiddenAt,
   MAX_NOISE_FEATURES,
   NOISE_FROM_LEVEL,
+  toRoman,
   type Level,
 } from '../levels.ts';
 import type { ExitCode } from '../report.ts';
-import { earlierGroups, levelLabel, newGroups } from './groups.ts';
+import { earlierGroups, newGroups } from '../rules/groups.ts';
+
+function levelLabel(level: Level): string {
+  return `Level ${toRoman(level)}`;
+}
 
 function parseLevel(text: string | undefined): Level | string {
   const value = Number(text);

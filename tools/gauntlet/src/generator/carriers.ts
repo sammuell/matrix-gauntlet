@@ -1,0 +1,93 @@
+/** The features that can carry a rule, with the families and step sizes each allows (references/rules.md). */
+
+import type { FeatureKind } from '../features.ts';
+import { LAYOUT_NAMES, type LayoutName } from '../layouts.ts';
+
+import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
+import { FILLS, SHAPE_TYPES, STROKE_WIDTHS } from './pools.ts';
+
+export interface Carrier {
+  readonly name: string;
+  /** The kind of feature, given the style list of the level and the layout of the places. */
+  kindOf(context: { readonly lineStyles: readonly string[]; readonly layout: LayoutName | null; readonly withEmpty: boolean }): FeatureKind;
+  /** Whether one of the three values may be an empty field (Latin and Distribute Three only, from level V). */
+  readonly canBeEmpty: boolean;
+  /** The attribute the verifier knows this carrier by. */
+  readonly attribute: string | null;
+  readonly families: readonly string[];
+  /** The largest step a progression on this carrier may take. */
+  readonly maxStep: number;
+  /** A feature of the shape itself, as opposed to the places, symbols or sides of a layer. */
+  readonly shapeFeature: boolean;
+  /** Counted features stay solid, so they cannot share a figure with a line style rule. */
+  readonly counted: boolean;
+  /** Needs this many line styles to carry a rule, so from level III. */
+  readonly minLineStyles: number;
+}
+
+const UNORDERED = ['constant', 'latin', 'distributeThree', 'allDifferent'];
+const PROGRESSION = ['progression', 'variableStep', 'stepByLine', 'sequence'];
+const ARITHMETIC = ['linear', 'absoluteDifference', 'constantSum'];
+const PLACE_FAMILIES = ['constant', 'setOperation', 'inversion', 'symmetryStep'];
+
+const NO_STYLE_LIMIT = 0;
+const MIN_STYLES_FOR_RULE = 3;
+
+type Optional = 'minLineStyles' | 'counted' | 'shapeFeature' | 'canBeEmpty';
+
+function carrier(fields: Omit<Carrier, Optional> & Partial<Pick<Carrier, Optional>>): Carrier {
+  return { minLineStyles: NO_STYLE_LIMIT, counted: false, shapeFeature: true, canBeEmpty: false, ...fields };
+}
+
+const ordinal = (min: number, max: number) => (): FeatureKind => ({ type: 'ordinal', min, max });
+const nominal = (values: readonly string[]) => ({ withEmpty }: { readonly withEmpty: boolean }): FeatureKind => ({
+  type: 'nominal',
+  values: withEmpty ? [...values.slice(0, 2), EMPTY_VALUE] : values,
+});
+
+/** The spiral has at most 12 strokes (references/drawing.md, "Spiral"). */
+export const CARRIERS: readonly Carrier[] = [
+  carrier({ name: 'type', kindOf: nominal(SHAPE_TYPES.slice(0, 4)), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
+  carrier({ name: 'fill', kindOf: nominal(FILLS), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
+  carrier({
+    name: 'lineStyle',
+    kindOf: ({ lineStyles }) => ({ type: 'nominal', values: lineStyles }),
+    attribute: null,
+    families: UNORDERED,
+    maxStep: 0,
+    minLineStyles: MIN_STYLES_FOR_RULE,
+  }),
+  carrier({ name: 'strokeWidth', kindOf: ordinal(1, STROKE_WIDTHS.length), attribute: null, families: ['constant', 'latin', 'distributeThree', 'progression'], maxStep: 1 }),
+  carrier({ name: 'size', kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 2 }),
+  carrier({ name: 'count', kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
+  carrier({ name: 'sectors', kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
+  carrier({ name: 'corners', kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),
+  carrier({ name: 'rotation', kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'rotation', families: ['constant', 'progression'], maxStep: 3 }),
+  carrier({ name: 'position', kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 3 }),
+  carrier({ name: 'spiral', kindOf: ordinal(1, 12), attribute: 'spiral', families: ['progression'], maxStep: 2, counted: true }),
+  carrier({
+    name: 'places',
+    kindOf: ({ layout }) => ({ type: 'placeset', layout: layout ?? LAYOUT_NAMES[0] }),
+    attribute: null,
+    families: PLACE_FAMILIES,
+    maxStep: 0,
+    shapeFeature: false,
+  }),
+  carrier({
+    name: 'symbols',
+    kindOf: ({ layout }) => ({ type: 'symbols', layout: layout ?? LAYOUT_NAMES[0] }),
+    attribute: null,
+    families: ['symbolSum', 'symbolDifference'],
+    maxStep: 0,
+    shapeFeature: false,
+  }),
+  carrier({ name: 'sides', kindOf: () => ({ type: 'sides', capacity: 2 }), attribute: null, families: ['sideSum', 'sideDifference'], maxStep: 0, shapeFeature: false }),
+];
+
+/** Carriers that use a layout of places. */
+export const LAYOUT_CARRIERS: readonly string[] = ['places', 'symbols'];
+
+export function carrierNamed(name: string): Carrier | undefined {
+  return CARRIERS.find((candidate) => candidate.name === name);
+}
+
