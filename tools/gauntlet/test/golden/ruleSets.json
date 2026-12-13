@@ -1,0 +1,106 @@
+{
+  "nominal": {
+    "count": 11,
+    "hash": "6dd39ebe78310801"
+  },
+  "nominal with empty": {
+    "count": 11,
+    "hash": "6c97f2b238f3a82e"
+  },
+  "nominal with unused empty": {
+    "count": 11,
+    "hash": "6dd39ebe78310801"
+  },
+  "ordinal": {
+    "count": 611,
+    "hash": "d58f25ba70d274bd"
+  },
+  "ordinal corners": {
+    "count": 611,
+    "hash": "2a42b56a7c4a50a5"
+  },
+  "ordinal rotation": {
+    "count": 611,
+    "hash": "2a42b56a7c4a50a5"
+  },
+  "ordinal movement": {
+    "count": 611,
+    "hash": "e152088da64ad628"
+  },
+  "ordinal spiral": {
+    "count": 611,
+    "hash": "2a42b56a7c4a50a5"
+  },
+  "cyclic": {
+    "count": 307,
+    "hash": "8401abad79d26278"
+  },
+  "cyclic corners": {
+    "count": 307,
+    "hash": "b35b1cfb8853e2d1"
+  },
+  "cyclic rotation": {
+    "count": 307,
+    "hash": "b35b1cfb8853e2d1"
+  },
+  "cyclic movement": {
+    "count": 307,
+    "hash": "be2215429e0ebc5c"
+  },
+  "cyclic spiral": {
+    "count": 307,
+    "hash": "b35b1cfb8853e2d1"
+  },
+  "placeset corners4": {
+    "count": 619,
+    "hash": "454f957bd631d6f1"
+  },
+  "placeset edges4": {
+    "count": 619,
+    "hash": "454f957bd631d6f1"
+  },
+  "placeset grid2x2": {
+    "count": 619,
+    "hash": "454f957bd631d6f1"
+  },
+  "placeset grid3x3": {
+    "count": 619,
+    "hash": "454f957bd631d6f1"
+  },
+  "placeset ring8": {
+    "count": 619,
+    "hash": "454f957bd631d6f1"
+  },
+  "placeset halves6": {
+    "count": 347,
+    "hash": "77a568a19f737433"
+  },
+  "symbols corners4": {
+    "count": 119,
+    "hash": "205077e20e16510f"
+  },
+  "symbols edges4": {
+    "count": 119,
+    "hash": "205077e20e16510f"
+  },
+  "symbols grid2x2": {
+    "count": 119,
+    "hash": "205077e20e16510f"
+  },
+  "symbols grid3x3": {
+    "count": 119,
+    "hash": "205077e20e16510f"
+  },
+  "symbols ring8": {
+    "count": 119,
+    "hash": "205077e20e16510f"
+  },
+  "symbols halves6": {
+    "count": 71,
+    "hash": "4b755e97dc4be352"
+  },
+  "sides": {
+    "count": 35,
+    "hash": "8c7224317b5ec237"
+  }
+}

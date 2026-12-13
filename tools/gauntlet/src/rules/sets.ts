@@ -1,8 +1,8 @@
 /** Rules on place sets: all sixteen boolean functions per place, symmetries and complements. */
 
 import { complement, fullMask, permute } from '../bits.ts';
-import { levelFrom, type Level } from '../levels.ts';
 import { layoutOf, type LayoutName, type Symmetry } from '../layouts.ts';
+import { axisContribution, FAMILIES, postContribution, SET_OPERATION } from './axes.ts';
 import { SET_RULES } from './descriptionLength.ts';
 import { inEveryScope, type LineRule, type OperationKind } from './types.ts';
 
@@ -11,23 +11,23 @@ import { inEveryScope, type LineRule, type OperationKind } from './types.ts';
  * occupied (1) or empty (0) in field 1 (x) and field 2 (y).
  */
 export const SET_OPERATIONS = [
-  { name: 'empty', table: 0b0000, descriptionLength: 6, level: 10 },
-  { name: 'nor', table: 0b0001, descriptionLength: 3, level: 7 },
-  { name: 'secondMinusFirst', table: 0b0010, descriptionLength: 3, level: 6 },
-  { name: 'notFirst', table: 0b0011, descriptionLength: 5, level: 10 },
-  { name: 'firstMinusSecond', table: 0b0100, descriptionLength: 2, level: 6 },
-  { name: 'notSecond', table: 0b0101, descriptionLength: 5, level: 10 },
-  { name: 'xor', table: 0b0110, descriptionLength: 2, level: 6 },
-  { name: 'nand', table: 0b0111, descriptionLength: 4, level: 10 },
-  { name: 'and', table: 0b1000, descriptionLength: 1, level: 5 },
-  { name: 'xnor', table: 0b1001, descriptionLength: 3, level: 8 },
-  { name: 'second', table: 0b1010, descriptionLength: 5, level: 10 },
-  { name: 'firstImpliesSecond', table: 0b1011, descriptionLength: 5, level: 10 },
-  { name: 'first', table: 0b1100, descriptionLength: 5, level: 10 },
-  { name: 'secondImpliesFirst', table: 0b1101, descriptionLength: 5, level: 10 },
-  { name: 'or', table: 0b1110, descriptionLength: 1, level: 5 },
-  { name: 'full', table: 0b1111, descriptionLength: 6, level: 10 },
-] as const satisfies readonly { name: string; table: number; descriptionLength: number; level: Level }[];
+  { name: 'empty', table: 0b0000, descriptionLength: 6 },
+  { name: 'nor', table: 0b0001, descriptionLength: 3 },
+  { name: 'secondMinusFirst', table: 0b0010, descriptionLength: 3 },
+  { name: 'notFirst', table: 0b0011, descriptionLength: 5 },
+  { name: 'firstMinusSecond', table: 0b0100, descriptionLength: 2 },
+  { name: 'notSecond', table: 0b0101, descriptionLength: 5 },
+  { name: 'xor', table: 0b0110, descriptionLength: 2 },
+  { name: 'nand', table: 0b0111, descriptionLength: 4 },
+  { name: 'and', table: 0b1000, descriptionLength: 1 },
+  { name: 'xnor', table: 0b1001, descriptionLength: 3 },
+  { name: 'second', table: 0b1010, descriptionLength: 5 },
+  { name: 'firstImpliesSecond', table: 0b1011, descriptionLength: 5 },
+  { name: 'first', table: 0b1100, descriptionLength: 5 },
+  { name: 'secondImpliesFirst', table: 0b1101, descriptionLength: 5 },
+  { name: 'or', table: 0b1110, descriptionLength: 1 },
+  { name: 'full', table: 0b1111, descriptionLength: 6 },
+] as const satisfies readonly { name: string; table: number; descriptionLength: number }[];
 
 export type SetOperationName = (typeof SET_OPERATIONS)[number]['name'];
 type SetOperation = (typeof SET_OPERATIONS)[number];
@@ -97,7 +97,7 @@ function setOperation(operation: SetOperation, size: number, post: Transform | n
     family: 'setOperation',
     params: post === null ? { op: operation.name } : { op: operation.name, post: post.name },
     descriptionLength: operation.descriptionLength + (post === null ? 0 : SET_RULES.postProcessing.descriptionLength),
-    level: post === null ? operation.level : levelFrom(Math.max(operation.level, SET_RULES.postProcessing.level)),
+    contributions: [FAMILIES.setOperation, axisContribution(SET_OPERATION, operation.name), postContribution(post?.name ?? null)],
     operation: operationKind(operation.table),
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
@@ -107,8 +107,8 @@ function setOperation(operation: SetOperation, size: number, post: Transform | n
 function transformStep(transform: Transform): readonly LineRule[] {
   const spec =
     transform.name === 'complement'
-      ? { family: 'inversion', ...SET_RULES.inversion }
-      : { family: 'symmetryStep', params: { by: transform.name }, ...SET_RULES.symmetryStep };
+      ? { family: 'inversion', ...SET_RULES.inversion, contributions: [FAMILIES.inversion] }
+      : { family: 'symmetryStep', params: { by: transform.name }, ...SET_RULES.symmetryStep, contributions: [FAMILIES.symmetryStep] };
   return inEveryScope(
     spec,
     (a, b, c) => transform.apply(a) === b && transform.apply(b) === c,

@@ -6,7 +6,7 @@
 import { lineValues, linesOf, scopeWord, type LineScope } from '../matrix.ts';
 import { formatValue } from '../features.ts';
 import { optionValue, type Feature } from '../model.ts';
-import { MAX_STEP } from '../rules/descriptionLength.ts';
+import { MAX_STEP } from '../rules/axes.ts';
 import { rulesFor } from '../rules/index.ts';
 import { wrapFor } from '../rules/scale.ts';
 import { LINE_SCOPES, ruleHolds } from '../rules/types.ts';

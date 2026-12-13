@@ -1,6 +1,7 @@
 /** Rules for every kind of feature: constant, Latin, Distribute Three, all different. */
 
 import { ALL_POSITIONS, lineValues, linesOf, toIndex, valueAt, type LineScope, type Matrix, type Position } from '../matrix.ts';
+import { FAMILIES } from './axes.ts';
 import { BASIC } from './descriptionLength.ts';
 import { inEveryScope, LINE_SCOPES, matrixRule, type Rule } from './types.ts';
 
@@ -10,14 +11,14 @@ type Orientation = (typeof ORIENTATIONS)[number];
 
 export function basicRules(): readonly Rule[] {
   return [
-    ...inEveryScope({ family: 'constant', ...BASIC.constant }, (a, b, c) => a === b && b === c, (_a, b) => b),
+    ...inEveryScope({ family: 'constant', ...BASIC.constant, contributions: [FAMILIES.constant] }, (a, b, c) => a === b && b === c, (_a, b) => b),
     ...ORIENTATIONS.map((orientation) =>
-      matrixRule({ family: 'latin', params: { orientation }, ...BASIC.latin }, 'matrix', true, (matrix) => isLatin(matrix, orientation)),
+      matrixRule({ family: 'latin', params: { orientation }, ...BASIC.latin, contributions: [FAMILIES.latin] }, 'matrix', true, (matrix) => isLatin(matrix, orientation)),
     ),
     ...LINE_SCOPES.map((scope) =>
-      matrixRule({ family: 'distributeThree', ...BASIC.distributeThree }, scope, true, (matrix) => isDistributed(matrix, scope)),
+      matrixRule({ family: 'distributeThree', ...BASIC.distributeThree, contributions: [FAMILIES.distributeThree] }, scope, true, (matrix) => isDistributed(matrix, scope)),
     ),
-    matrixRule({ family: 'allDifferent', ...BASIC.allDifferent }, 'matrix', true, (matrix) => new Set(matrix.flat()).size === 9),
+    matrixRule({ family: 'allDifferent', ...BASIC.allDifferent, contributions: [FAMILIES.allDifferent] }, 'matrix', true, (matrix) => new Set(matrix.flat()).size === 9),
   ];
 }
 

@@ -5,12 +5,13 @@
 
 import { layoutOf, type LayoutName } from '../layouts.ts';
 import { combineDigits, permuteDigits, SYMBOL_BASE } from '../symbols.ts';
+import { FAMILIES } from './axes.ts';
 import { SYMBOL_RULES } from './descriptionLength.ts';
 import { inEveryScope, type LineRule } from './types.ts';
 
 interface Operation {
   readonly params: Readonly<Record<string, string>>;
-  readonly family: string;
+  readonly family: 'symbolSum' | 'symbolDifference';
   readonly descriptionLength: number;
   combine(a: number, b: number): number;
 }
@@ -43,7 +44,7 @@ function symbolRule(operation: Operation, size: number, post: Transform | null):
     family: operation.family,
     params: post === null ? operation.params : { ...operation.params, post: post.name },
     descriptionLength: operation.descriptionLength + (post === null ? 0 : SYMBOL_RULES.postProcessing.descriptionLength),
-    level: SYMBOL_RULES.sum.level,
+    contributions: [FAMILIES[operation.family]],
     operation: 'invertible' as const,
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);

@@ -3,11 +3,12 @@
  * the sum or a difference of fields 1 and 2, and equal elements on different sides cancel.
  */
 
+import { FAMILIES } from './axes.ts';
 import { SIDE_RULES } from './descriptionLength.ts';
 import { inEveryScope, type LineRule } from './types.ts';
 
 interface Operation {
-  readonly family: string;
+  readonly family: 'sideSum' | 'sideDifference';
   readonly params: Readonly<Record<string, string>>;
   readonly descriptionLength: number;
   combine(a: number, b: number): number;
@@ -28,7 +29,7 @@ function sideRule(operation: Operation, swapSides: boolean): readonly LineRule[]
     family: operation.family,
     params: swapSides ? { ...operation.params, post: 'swap' } : operation.params,
     descriptionLength: operation.descriptionLength + (swapSides ? SIDE_RULES.swapSides.descriptionLength : 0),
-    level: SIDE_RULES.sum.level,
+    contributions: [FAMILIES[operation.family]],
     operation: 'invertible' as const,
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);

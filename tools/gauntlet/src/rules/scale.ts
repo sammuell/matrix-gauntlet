@@ -10,6 +10,7 @@ export function wrapFor(kind: FeatureKind): Wrap {
   return (value) => ((value % size) + size) % size;
 }
 
-export function signedSteps(max: number): readonly number[] {
-  return Array.from({ length: max }, (_unused, index) => index + 1).flatMap((step) => [step, -step]);
+/** Every size with both signs, in the order of the sizes: 1, -1, 2, -2, … */
+export function signedSteps(sizes: readonly number[]): readonly number[] {
+  return sizes.flatMap((size) => [size, -size]);
 }

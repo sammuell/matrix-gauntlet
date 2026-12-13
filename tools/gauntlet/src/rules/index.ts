@@ -1,15 +1,15 @@
-/** The rule catalogue: every candidate rule for a kind of feature. */
+/** Every candidate rule for a kind of feature, enumerated from the axes of the rule families. */
 
 import type { FeatureKind } from '../features.ts';
 import { arithmeticRules } from './arithmetic.ts';
 import { basicRules } from './basic.ts';
-import { levelOnAttribute, levelOnKind } from './descriptionLength.ts';
+import { carrierContributions } from './axes.ts';
 import { formatRuleId, parseRuleId, type RuleId } from './id.ts';
 import { progressionRules } from './progression.ts';
 import { setRules } from './sets.ts';
 import { sideRules } from './sides.ts';
 import { symbolRules } from './symbols.ts';
-import type { Rule } from './types.ts';
+import { onCarrier, type Rule } from './types.ts';
 
 const catalogue = new Map<string, readonly Rule[]>();
 
@@ -30,12 +30,9 @@ function buildRules(kind: FeatureKind): readonly Rule[] {
   }
 }
 
-/** Raises the level of the rules that appear later on this feature (see ATTRIBUTE_MIN_LEVEL and EMPTY_VALUE_MIN_LEVEL). */
+/** Adds what the carrier of the feature contributes: the rules that appear later on this feature get a higher level. */
 function onFeature(rules: readonly Rule[], kind: FeatureKind, attribute: string | null): readonly Rule[] {
-  return rules.map((rule) => {
-    const level = levelOnKind(rule.id.family, levelOnAttribute(rule.id, rule.level, attribute), kind);
-    return level === rule.level ? rule : { ...rule, level };
-  });
+  return rules.map((rule) => onCarrier(rule, carrierContributions(rule.id.family, kind, attribute)));
 }
 
 /** Every candidate rule for a kind of feature; the attribute (e.g. corners) and an empty value can raise their levels. */

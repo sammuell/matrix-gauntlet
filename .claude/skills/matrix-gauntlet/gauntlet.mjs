@@ -345,63 +345,26 @@ function layersAt(level) {
 
 // src/rules/descriptionLength.ts
 var SCOPE_EXTRA_DESCRIPTION_LENGTH = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
-var SCOPE_MIN_LEVEL = { row: 1, column: 1, diagonal: 9, antiDiagonal: 9, matrix: 1 };
 var DERIVED_VIEW_DESCRIPTION_LENGTH = 1;
-var MAX_STEP = 3;
 var MAX_OFFSET = 3;
 var BASIC = {
-  constant: { descriptionLength: 1, level: 1 },
-  latin: { descriptionLength: 2, level: 2 },
-  distributeThree: { descriptionLength: 3, level: 4 },
-  allDifferent: { descriptionLength: 4, level: 9 }
+  constant: { descriptionLength: 1 },
+  latin: { descriptionLength: 2 },
+  distributeThree: { descriptionLength: 3 },
+  allDifferent: { descriptionLength: 4 }
 };
 var PROGRESSION = {
   bothDirections: { descriptionLength: 1 },
   freeStart: { descriptionLength: 2 },
-  stepByLine: { descriptionLength: 4, level: 5 },
-  variableStep: { descriptionLength: 4, level: 7 },
-  sequence: { descriptionLength: 5, level: 9 }
+  stepByLine: { descriptionLength: 4 },
+  variableStep: { descriptionLength: 4 },
+  sequence: { descriptionLength: 5 }
 };
-var ATTRIBUTE_MIN_LEVEL = {
-  corners: { progression: 2 },
-  /** The angle of a single shape: rotation is level II (references/rules.md, card "Rotation and mirroring"). */
-  rotation: { progression: 2 },
-  /** The position of one of two moving elements: movement is level IV (card "Movement"). */
-  movement: { progression: 4 }
-};
-var SPIRAL = "spiral";
-var SPIRAL_LEVELS = { bothDirections: 2, freeStart: 4, stepTwo: 5 };
 var MAX_SPIRAL_STEP = 2;
-function spiralLevel(params, level) {
-  const steps = ["step", "across", "down"].map((key) => params[key]).filter((value) => typeof value === "number");
-  const size = Math.max(...steps.map(Math.abs));
-  if (size > MAX_SPIRAL_STEP) return level;
-  if (size === MAX_SPIRAL_STEP) return SPIRAL_LEVELS.stepTwo;
-  return params["start"] === "free" ? SPIRAL_LEVELS.freeStart : SPIRAL_LEVELS.bothDirections;
-}
 var EMPTY_VALUE = "empty";
-var EMPTY_VALUE_MIN_LEVEL = { latin: 5, distributeThree: 5 };
-function levelOnKind(family, level, kind) {
-  if (kind.type !== "nominal" || !kind.values.includes(EMPTY_VALUE) || kind.usesEmpty === false) return level;
-  const minimum = EMPTY_VALUE_MIN_LEVEL[family];
-  return minimum === void 0 || minimum <= level ? level : minimum;
-}
-function levelOnAttribute(id, level, attribute) {
-  const family = id.family;
-  if (attribute === SPIRAL && family === "progression") return spiralLevel(id.params, level);
-  const minimum = attribute === null ? void 0 : ATTRIBUTE_MIN_LEVEL[attribute]?.[family];
-  return minimum === void 0 || minimum <= level ? level : minimum;
-}
-function progressionLevel(step, freeStart2) {
-  const size = Math.abs(step);
-  if (size >= 3) return 6;
-  if (size === 2) return 5;
-  return freeStart2 ? 4 : 1;
-}
 var ARITHMETIC = {
-  absoluteDifference: { descriptionLength: 3, level: 5 },
-  constantSum: { descriptionLength: 3, level: 5 },
-  linearLevel: 5
+  absoluteDifference: { descriptionLength: 3 },
+  constantSum: { descriptionLength: 3 }
 };
 function linearDescriptionLength(a, b) {
   if (a === 1 && b === 1) return 2;
@@ -410,18 +373,18 @@ function linearDescriptionLength(a, b) {
   return 5;
 }
 var SET_RULES = {
-  symmetryStep: { descriptionLength: 2, level: 2 },
-  inversion: { descriptionLength: 2, level: 2 },
-  postProcessing: { descriptionLength: 2, level: 7 }
+  symmetryStep: { descriptionLength: 2 },
+  inversion: { descriptionLength: 2 },
+  postProcessing: { descriptionLength: 2 }
 };
 var SYMBOL_RULES = {
-  sum: { descriptionLength: 3, level: 9 },
-  difference: { descriptionLength: 4, level: 9 },
+  sum: { descriptionLength: 3 },
+  difference: { descriptionLength: 4 },
   postProcessing: { descriptionLength: 2 }
 };
 var SIDE_RULES = {
-  sum: { descriptionLength: 3, level: 8 },
-  difference: { descriptionLength: 4, level: 8 },
+  sum: { descriptionLength: 3 },
+  difference: { descriptionLength: 4 },
   swapSides: { descriptionLength: 2 }
 };
 
@@ -817,17 +780,153 @@ var bounds = {
   ]
 };
 
+// src/rules/axes.ts
+var SOURCE_ORDER = ["family", "axis", "carrier", "scope"];
+function axis(name, values) {
+  return { name, values };
+}
+function entryOf(axisOrTable, value, name) {
+  const entry = axisOrTable[String(value)];
+  if (entry === void 0) throw new RangeError(`No ${name} value ${String(value)}`);
+  return entry;
+}
+function axisContribution(from, value) {
+  return { source: "axis", name: from.name, value: String(value), ...entryOf(from.values, value, from.name) };
+}
+function familyContribution(family, level, group = family) {
+  return { source: "family", name: "family", value: family, level, group };
+}
+function numericValues(from) {
+  return Object.keys(from.values).map(Number);
+}
+var FAMILIES = {
+  constant: familyContribution("constant", 1),
+  latin: familyContribution("latin", 2),
+  distributeThree: familyContribution("distributeThree", 4),
+  allDifferent: familyContribution("allDifferent", 9, "wholeMatrix"),
+  progression: familyContribution("progression", 1),
+  variableStep: familyContribution("variableStep", 7),
+  stepByLine: familyContribution("stepByLine", 5),
+  sequence: familyContribution("sequence", 9),
+  linear: familyContribution("linear", 5, "arithmetic"),
+  absoluteDifference: familyContribution("absoluteDifference", 5, "arithmetic"),
+  constantSum: familyContribution("constantSum", 5, "arithmetic"),
+  symmetryStep: familyContribution("symmetryStep", 2, "symmetry"),
+  inversion: familyContribution("inversion", 2),
+  /** The operation and the post-processing set the level; the family alone is level I. */
+  setOperation: familyContribution("setOperation", 1),
+  symbolSum: familyContribution("symbolSum", 9, "symbolArithmetic"),
+  symbolDifference: familyContribution("symbolDifference", 9, "symbolArithmetic"),
+  sideSum: familyContribution("sideSum", 8, "sideAsSign"),
+  sideDifference: familyContribution("sideDifference", 8, "sideAsSign")
+};
+var PROGRESSION_START = axis("start", {
+  both: { level: 1, group: "progression" },
+  free: { level: 4, group: "freeStart" }
+});
+var PROGRESSION_STEP = axis("step", {
+  1: { level: 1, group: "progression" },
+  2: { level: 5, group: "stepTwo" },
+  3: { level: 6, group: "stepThree" }
+});
+var MAX_STEP = Math.max(...numericValues(PROGRESSION_STEP));
+var SET_GROUPS = {
+  simple: { level: 5, group: "simpleSet" },
+  xorDifference: { level: 6, group: "xorDifference" },
+  nor: { level: 7, group: "nor" },
+  xnor: { level: 8, group: "xnor" },
+  /** Operations that are never the intended rule: they only serve as counter-rules (level X). */
+  exotic: { level: 10, group: "exoticSet" }
+};
+var SET_OPERATION_ENTRIES = {
+  empty: SET_GROUPS.exotic,
+  nor: SET_GROUPS.nor,
+  secondMinusFirst: SET_GROUPS.xorDifference,
+  notFirst: SET_GROUPS.exotic,
+  firstMinusSecond: SET_GROUPS.xorDifference,
+  notSecond: SET_GROUPS.exotic,
+  xor: SET_GROUPS.xorDifference,
+  nand: SET_GROUPS.exotic,
+  and: SET_GROUPS.simple,
+  xnor: SET_GROUPS.xnor,
+  second: SET_GROUPS.exotic,
+  firstImpliesSecond: SET_GROUPS.exotic,
+  first: SET_GROUPS.exotic,
+  secondImpliesFirst: SET_GROUPS.exotic,
+  or: SET_GROUPS.simple,
+  full: SET_GROUPS.exotic
+};
+var SET_OPERATION = axis("op", SET_OPERATION_ENTRIES);
+var POST_PROCESSING = axis("post", {
+  none: { level: 1, group: "postProcessing" },
+  some: { level: 7, group: "postProcessing" }
+});
+function postContribution(post) {
+  return axisContribution(POST_PROCESSING, post === null ? "none" : "some");
+}
+var CARRIER_ENTRIES = {
+  corners: { progression: { level: 2, group: "corners" } },
+  /** The angle of a single shape: rotation is level II. */
+  rotation: { progression: { level: 2, group: "rotation" } },
+  /** The position of one of two moving elements: movement is level IV. */
+  movement: { progression: { level: 4, group: "movement" } },
+  /** Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. */
+  spiral: { progression: { level: 2, group: "spiral" } }
+};
+var EMPTY_VALUE_ENTRIES = {
+  latin: { level: 5, group: "emptyValue" },
+  distributeThree: { level: 5, group: "emptyValue" }
+};
+function carrierContribution(name, entry) {
+  return { source: "carrier", name: "carrier", value: name, ...entry };
+}
+function carrierContributions(family, kind, attribute) {
+  const found = [];
+  const entry = attribute === null ? void 0 : CARRIER_ENTRIES[attribute]?.[family];
+  if (attribute !== null && entry !== void 0) found.push(carrierContribution(attribute, entry));
+  const usesEmpty = kind.type === "nominal" && kind.values.includes(EMPTY_VALUE) && kind.usesEmpty !== false;
+  const emptyEntry = usesEmpty ? EMPTY_VALUE_ENTRIES[family] : void 0;
+  if (emptyEntry !== void 0) found.push(carrierContribution(EMPTY_VALUE, emptyEntry));
+  return found;
+}
+var SCOPE_ENTRIES = {
+  row: { level: 1, group: "row" },
+  column: { level: 1, group: "column" },
+  diagonal: { level: 9, group: "wholeMatrix" },
+  antiDiagonal: { level: 9, group: "wholeMatrix" },
+  matrix: { level: 1, group: "matrix" }
+};
+function scopeContribution(scope) {
+  return { source: "scope", name: "scope", value: scope, ...SCOPE_ENTRIES[scope] };
+}
+function inDeclaredOrder(contributions) {
+  return [...contributions].sort((a, b) => SOURCE_ORDER.indexOf(a.source) - SOURCE_ORDER.indexOf(b.source));
+}
+function winnerOf(contributions) {
+  return contributions.reduce((best, next) => best === void 0 || next.level > best.level ? next : best, void 0);
+}
+function deriveLevelAndType(contributions) {
+  const winner = winnerOf(contributions);
+  return { level: levelFrom(winner?.level ?? 1), type: winner?.group ?? "unknown" };
+}
+
 // src/rules/types.ts
 function identify(spec, scope) {
   const id = { family: spec.family, params: spec.params ?? {}, scope };
-  const level = Math.max(spec.level, SCOPE_MIN_LEVEL[scope]);
+  const contributions = inDeclaredOrder([...spec.contributions, scopeContribution(scope)]);
   return {
     id,
     key: formatRuleId(id),
     descriptionLength: spec.descriptionLength + SCOPE_EXTRA_DESCRIPTION_LENGTH[scope],
-    level: levelFrom(level),
+    contributions,
+    ...deriveLevelAndType(contributions),
     operation: spec.operation ?? "none"
   };
+}
+function onCarrier(rule, added) {
+  if (added.length === 0) return rule;
+  const contributions = inDeclaredOrder([...rule.contributions, ...added]);
+  return { ...rule, contributions, ...deriveLevelAndType(contributions) };
 }
 function lineRule(spec, scope, holds, third = null) {
   return { ...identify(spec, scope), form: "line", scope, holds, third };
@@ -862,7 +961,7 @@ function linear(a, b, offset) {
     family: "linear",
     params: { a, b, offset },
     descriptionLength: linearDescriptionLength(a, b) + Math.abs(offset),
-    level: ARITHMETIC.linearLevel,
+    contributions: [FAMILIES.linear],
     operation: a !== 0 && b !== 0 ? "invertible" : "forwardOnly"
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
@@ -873,13 +972,13 @@ function absoluteDifference(offset) {
     family: "absoluteDifference",
     params: { offset },
     descriptionLength: ARITHMETIC.absoluteDifference.descriptionLength + Math.abs(offset),
-    level: ARITHMETIC.absoluteDifference.level,
+    contributions: [FAMILIES.absoluteDifference],
     operation: "forwardOnly"
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
 }
 function constantSum(sum) {
-  const spec = { family: "constantSum", params: { sum }, ...ARITHMETIC.constantSum };
+  const spec = { family: "constantSum", params: { sum }, ...ARITHMETIC.constantSum, contributions: [FAMILIES.constantSum] };
   return inEveryScope(spec, (a, b, c) => a + b + c === sum, (a, b) => sum - a - b);
 }
 
@@ -887,14 +986,14 @@ function constantSum(sum) {
 var ORIENTATIONS = ["rising", "falling"];
 function basicRules() {
   return [
-    ...inEveryScope({ family: "constant", ...BASIC.constant }, (a, b, c) => a === b && b === c, (_a, b) => b),
+    ...inEveryScope({ family: "constant", ...BASIC.constant, contributions: [FAMILIES.constant] }, (a, b, c) => a === b && b === c, (_a, b) => b),
     ...ORIENTATIONS.map(
-      (orientation) => matrixRule({ family: "latin", params: { orientation }, ...BASIC.latin }, "matrix", true, (matrix) => isLatin(matrix, orientation))
+      (orientation) => matrixRule({ family: "latin", params: { orientation }, ...BASIC.latin, contributions: [FAMILIES.latin] }, "matrix", true, (matrix) => isLatin(matrix, orientation))
     ),
     ...LINE_SCOPES.map(
-      (scope) => matrixRule({ family: "distributeThree", ...BASIC.distributeThree }, scope, true, (matrix) => isDistributed(matrix, scope))
+      (scope) => matrixRule({ family: "distributeThree", ...BASIC.distributeThree, contributions: [FAMILIES.distributeThree] }, scope, true, (matrix) => isDistributed(matrix, scope))
     ),
-    matrixRule({ family: "allDifferent", ...BASIC.allDifferent }, "matrix", true, (matrix) => new Set(matrix.flat()).size === 9)
+    matrixRule({ family: "allDifferent", ...BASIC.allDifferent, contributions: [FAMILIES.allDifferent] }, "matrix", true, (matrix) => new Set(matrix.flat()).size === 9)
   ];
 }
 function stripeStart(position, orientation) {
@@ -920,8 +1019,8 @@ function wrapFor(kind) {
   const size = kind.size;
   return (value) => (value % size + size) % size;
 }
-function signedSteps(max) {
-  return Array.from({ length: max }, (_unused, index) => index + 1).flatMap((step) => [step, -step]);
+function signedSteps(sizes) {
+  return sizes.flatMap((size) => [size, -size]);
 }
 
 // src/rules/progression.ts
@@ -930,7 +1029,7 @@ var FIRST_STEPS = [-3, -2, -1, 0, 1, 2, 3];
 var ORDERS = ["reading", "snake"];
 function progressionRules(kind) {
   const wrap = wrapFor(kind);
-  const steps = signedSteps(MAX_STEP);
+  const steps = signedSteps(numericValues(PROGRESSION_STEP));
   return [
     ...steps.flatMap((step) => freeStart(step, wrap)),
     ...steps.flatMap((across) => steps.map((down) => bothDirections(across, down, wrap))),
@@ -947,7 +1046,7 @@ function freeStart(step, wrap) {
     family: "progression",
     params: { start: "free", step },
     descriptionLength: PROGRESSION.freeStart.descriptionLength + stepDescriptionLength(step),
-    level: progressionLevel(step, true)
+    contributions: [FAMILIES.progression, axisContribution(PROGRESSION_START, "free"), axisContribution(PROGRESSION_STEP, Math.abs(step))]
   };
   return inEveryScope(spec, (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, (_a, b) => wrap(b + step));
 }
@@ -956,7 +1055,7 @@ function bothDirections(across, down, wrap) {
     family: "progression",
     params: { across, down },
     descriptionLength: PROGRESSION.bothDirections.descriptionLength + Math.max(stepDescriptionLength(across), stepDescriptionLength(down)),
-    level: progressionLevel(Math.max(Math.abs(across), Math.abs(down)), false)
+    contributions: [FAMILIES.progression, axisContribution(PROGRESSION_START, "both"), axisContribution(PROGRESSION_STEP, Math.max(Math.abs(across), Math.abs(down)))]
   };
   return matrixRule(spec, "matrix", false, (matrix) => {
     const start = matrix[0][0];
@@ -964,7 +1063,7 @@ function bothDirections(across, down, wrap) {
   });
 }
 function variableStep(first, change, wrap) {
-  const spec = { family: "variableStep", params: { first, change }, ...PROGRESSION.variableStep };
+  const spec = { family: "variableStep", params: { first, change }, ...PROGRESSION.variableStep, contributions: [FAMILIES.variableStep] };
   return inEveryScope(
     spec,
     (a, b, c) => wrap(a + first) === b && wrap(b + first + change) === c,
@@ -972,7 +1071,7 @@ function variableStep(first, change, wrap) {
   );
 }
 function stepByLine(first, change, scope, wrap) {
-  const spec = { family: "stepByLine", params: { first, change }, ...PROGRESSION.stepByLine };
+  const spec = { family: "stepByLine", params: { first, change }, ...PROGRESSION.stepByLine, contributions: [FAMILIES.stepByLine] };
   return matrixRule(
     spec,
     scope,
@@ -991,7 +1090,7 @@ function orderOf(order) {
   });
 }
 function sequence(order, step, wrap) {
-  const spec = { family: "sequence", params: { order, step }, descriptionLength: PROGRESSION.sequence.descriptionLength + stepDescriptionLength(step), level: PROGRESSION.sequence.level };
+  const spec = { family: "sequence", params: { order, step }, descriptionLength: PROGRESSION.sequence.descriptionLength + stepDescriptionLength(step), contributions: [FAMILIES.sequence] };
   const path = orderOf(order);
   return matrixRule(
     spec,
@@ -1003,22 +1102,22 @@ function sequence(order, step, wrap) {
 
 // src/rules/sets.ts
 var SET_OPERATIONS = [
-  { name: "empty", table: 0, descriptionLength: 6, level: 10 },
-  { name: "nor", table: 1, descriptionLength: 3, level: 7 },
-  { name: "secondMinusFirst", table: 2, descriptionLength: 3, level: 6 },
-  { name: "notFirst", table: 3, descriptionLength: 5, level: 10 },
-  { name: "firstMinusSecond", table: 4, descriptionLength: 2, level: 6 },
-  { name: "notSecond", table: 5, descriptionLength: 5, level: 10 },
-  { name: "xor", table: 6, descriptionLength: 2, level: 6 },
-  { name: "nand", table: 7, descriptionLength: 4, level: 10 },
-  { name: "and", table: 8, descriptionLength: 1, level: 5 },
-  { name: "xnor", table: 9, descriptionLength: 3, level: 8 },
-  { name: "second", table: 10, descriptionLength: 5, level: 10 },
-  { name: "firstImpliesSecond", table: 11, descriptionLength: 5, level: 10 },
-  { name: "first", table: 12, descriptionLength: 5, level: 10 },
-  { name: "secondImpliesFirst", table: 13, descriptionLength: 5, level: 10 },
-  { name: "or", table: 14, descriptionLength: 1, level: 5 },
-  { name: "full", table: 15, descriptionLength: 6, level: 10 }
+  { name: "empty", table: 0, descriptionLength: 6 },
+  { name: "nor", table: 1, descriptionLength: 3 },
+  { name: "secondMinusFirst", table: 2, descriptionLength: 3 },
+  { name: "notFirst", table: 3, descriptionLength: 5 },
+  { name: "firstMinusSecond", table: 4, descriptionLength: 2 },
+  { name: "notSecond", table: 5, descriptionLength: 5 },
+  { name: "xor", table: 6, descriptionLength: 2 },
+  { name: "nand", table: 7, descriptionLength: 4 },
+  { name: "and", table: 8, descriptionLength: 1 },
+  { name: "xnor", table: 9, descriptionLength: 3 },
+  { name: "second", table: 10, descriptionLength: 5 },
+  { name: "firstImpliesSecond", table: 11, descriptionLength: 5 },
+  { name: "first", table: 12, descriptionLength: 5 },
+  { name: "secondImpliesFirst", table: 13, descriptionLength: 5 },
+  { name: "or", table: 14, descriptionLength: 1 },
+  { name: "full", table: 15, descriptionLength: 6 }
 ];
 function tableBit(table, first, second) {
   return (table >> (first ? 2 : 0) + (second ? 1 : 0) & 1) === 1;
@@ -1065,13 +1164,13 @@ function setOperation(operation, size, post) {
     family: "setOperation",
     params: post === null ? { op: operation.name } : { op: operation.name, post: post.name },
     descriptionLength: operation.descriptionLength + (post === null ? 0 : SET_RULES.postProcessing.descriptionLength),
-    level: post === null ? operation.level : levelFrom(Math.max(operation.level, SET_RULES.postProcessing.level)),
+    contributions: [FAMILIES.setOperation, axisContribution(SET_OPERATION, operation.name), postContribution(post?.name ?? null)],
     operation: operationKind(operation.table)
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
 }
 function transformStep(transform) {
-  const spec = transform.name === "complement" ? { family: "inversion", ...SET_RULES.inversion } : { family: "symmetryStep", params: { by: transform.name }, ...SET_RULES.symmetryStep };
+  const spec = transform.name === "complement" ? { family: "inversion", ...SET_RULES.inversion, contributions: [FAMILIES.inversion] } : { family: "symmetryStep", params: { by: transform.name }, ...SET_RULES.symmetryStep, contributions: [FAMILIES.symmetryStep] };
   return inEveryScope(
     spec,
     (a, b, c) => transform.apply(a) === b && transform.apply(b) === c,
@@ -1094,7 +1193,7 @@ function sideRule(operation, swapSides) {
     family: operation.family,
     params: swapSides ? { ...operation.params, post: "swap" } : operation.params,
     descriptionLength: operation.descriptionLength + (swapSides ? SIDE_RULES.swapSides.descriptionLength : 0),
-    level: SIDE_RULES.sum.level,
+    contributions: [FAMILIES[operation.family]],
     operation: "invertible"
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
@@ -1124,7 +1223,7 @@ function symbolRule(operation, size, post) {
     family: operation.family,
     params: post === null ? operation.params : { ...operation.params, post: post.name },
     descriptionLength: operation.descriptionLength + (post === null ? 0 : SYMBOL_RULES.postProcessing.descriptionLength),
-    level: SYMBOL_RULES.sum.level,
+    contributions: [FAMILIES[operation.family]],
     operation: "invertible"
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
@@ -1154,10 +1253,7 @@ function buildRules(kind) {
   }
 }
 function onFeature(rules, kind, attribute) {
-  return rules.map((rule) => {
-    const level = levelOnKind(rule.id.family, levelOnAttribute(rule.id, rule.level, attribute), kind);
-    return level === rule.level ? rule : { ...rule, level };
-  });
+  return rules.map((rule) => onCarrier(rule, carrierContributions(rule.id.family, kind, attribute)));
 }
 function rulesFor(kind, attribute = null) {
   const key = JSON.stringify({ kind, attribute });

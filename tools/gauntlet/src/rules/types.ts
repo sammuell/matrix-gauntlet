@@ -1,8 +1,9 @@
 /** What a rule is and how it is evaluated on a complete matrix. */
 
 import { lineValues, linesOf, type LineScope, type Matrix } from '../matrix.ts';
-import { levelFrom, type Level } from '../levels.ts';
-import { SCOPE_EXTRA_DESCRIPTION_LENGTH, SCOPE_MIN_LEVEL } from './descriptionLength.ts';
+import type { Level } from '../levels.ts';
+import { deriveLevelAndType, inDeclaredOrder, scopeContribution, type Contribution } from './axes.ts';
+import { SCOPE_EXTRA_DESCRIPTION_LENGTH } from './descriptionLength.ts';
 import { formatRuleId, type ParamValue, type RuleId, type RuleScope } from './id.ts';
 
 /** Whether field 3 is computed from fields 1 and 2, and whether that can be done backward. */
@@ -14,8 +15,12 @@ interface RuleBase {
   readonly key: string;
   /** Description length: the smaller, the more obvious the rule. */
   readonly descriptionLength: number;
-  /** First level of the skill on which this rule appears. */
+  /** What sets the level: family, axis values, carrier and scope, in declared order. */
+  readonly contributions: readonly Contribution[];
+  /** The largest level over the contributions: the first level on which this rule appears. */
   readonly level: Level;
+  /** The group of the contribution that wins the level: the kind of novelty this rule is. */
+  readonly type: string;
   readonly operation: OperationKind;
 }
 
@@ -42,20 +47,29 @@ export interface RuleSpec {
   readonly family: string;
   readonly params?: Readonly<Record<string, ParamValue>>;
   readonly descriptionLength: number;
-  readonly level: Level;
+  /** Family and axis contributions; the scope is added when the rule is built, the carrier by `onCarrier`. */
+  readonly contributions: readonly Contribution[];
   readonly operation?: OperationKind;
 }
 
-function identify(spec: RuleSpec, scope: RuleScope): Pick<RuleBase, 'id' | 'key' | 'descriptionLength' | 'level' | 'operation'> {
+function identify(spec: RuleSpec, scope: RuleScope): RuleBase {
   const id: RuleId = { family: spec.family, params: spec.params ?? {}, scope };
-  const level = Math.max(spec.level, SCOPE_MIN_LEVEL[scope]);
+  const contributions = inDeclaredOrder([...spec.contributions, scopeContribution(scope)]);
   return {
     id,
     key: formatRuleId(id),
     descriptionLength: spec.descriptionLength + SCOPE_EXTRA_DESCRIPTION_LENGTH[scope],
-    level: levelFrom(level),
+    contributions,
+    ...deriveLevelAndType(contributions),
     operation: spec.operation ?? 'none',
   };
+}
+
+/** The same rule on a carrier that adds contributions of its own, e.g. the number of corners. */
+export function onCarrier<R extends Rule>(rule: R, added: readonly Contribution[]): R {
+  if (added.length === 0) return rule;
+  const contributions = inDeclaredOrder([...rule.contributions, ...added]);
+  return { ...rule, contributions, ...deriveLevelAndType(contributions) };
 }
 
 export function lineRule(

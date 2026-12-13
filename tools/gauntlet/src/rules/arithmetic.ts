@@ -1,6 +1,7 @@
 /** Arithmetic between fields on ordinal scales (counts, filled sectors); never the intended rule on size. */
 
 import type { FeatureKind } from '../features.ts';
+import { FAMILIES } from './axes.ts';
 import { ARITHMETIC, linearDescriptionLength, MAX_OFFSET } from './descriptionLength.ts';
 import { inEveryScope, type LineRule } from './types.ts';
 
@@ -24,7 +25,7 @@ function linear(a: number, b: number, offset: number): readonly LineRule[] {
     family: 'linear',
     params: { a, b, offset },
     descriptionLength: linearDescriptionLength(a, b) + Math.abs(offset),
-    level: ARITHMETIC.linearLevel,
+    contributions: [FAMILIES.linear],
     operation: a !== 0 && b !== 0 ? ('invertible' as const) : ('forwardOnly' as const),
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
@@ -36,13 +37,13 @@ function absoluteDifference(offset: number): readonly LineRule[] {
     family: 'absoluteDifference',
     params: { offset },
     descriptionLength: ARITHMETIC.absoluteDifference.descriptionLength + Math.abs(offset),
-    level: ARITHMETIC.absoluteDifference.level,
+    contributions: [FAMILIES.absoluteDifference],
     operation: 'forwardOnly' as const,
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
 }
 
 function constantSum(sum: number): readonly LineRule[] {
-  const spec = { family: 'constantSum', params: { sum }, ...ARITHMETIC.constantSum };
+  const spec = { family: 'constantSum', params: { sum }, ...ARITHMETIC.constantSum, contributions: [FAMILIES.constantSum] };
   return inEveryScope(spec, (a, b, c) => a + b + c === sum, (a, b) => sum - a - b);
 }
