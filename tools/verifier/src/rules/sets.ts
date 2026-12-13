@@ -3,7 +3,7 @@
 import { complement, fullMask, permute } from '../bits.ts';
 import { levelFrom, type Level } from '../levels.ts';
 import { layoutOf, type LayoutName, type Symmetry } from '../layouts.ts';
-import { SET_RULES } from './costs.ts';
+import { SET_RULES } from './descriptionLength.ts';
 import { inEveryScope, type LineRule, type OperationKind } from './types.ts';
 
 /**
@@ -11,23 +11,23 @@ import { inEveryScope, type LineRule, type OperationKind } from './types.ts';
  * occupied (1) or empty (0) in field 1 (x) and field 2 (y).
  */
 export const SET_OPERATIONS = [
-  { name: 'empty', table: 0b0000, cost: 6, level: 10 },
-  { name: 'nor', table: 0b0001, cost: 3, level: 7 },
-  { name: 'secondMinusFirst', table: 0b0010, cost: 3, level: 6 },
-  { name: 'notFirst', table: 0b0011, cost: 5, level: 10 },
-  { name: 'firstMinusSecond', table: 0b0100, cost: 2, level: 6 },
-  { name: 'notSecond', table: 0b0101, cost: 5, level: 10 },
-  { name: 'xor', table: 0b0110, cost: 2, level: 6 },
-  { name: 'nand', table: 0b0111, cost: 4, level: 10 },
-  { name: 'and', table: 0b1000, cost: 1, level: 5 },
-  { name: 'xnor', table: 0b1001, cost: 3, level: 8 },
-  { name: 'second', table: 0b1010, cost: 5, level: 10 },
-  { name: 'firstImpliesSecond', table: 0b1011, cost: 5, level: 10 },
-  { name: 'first', table: 0b1100, cost: 5, level: 10 },
-  { name: 'secondImpliesFirst', table: 0b1101, cost: 5, level: 10 },
-  { name: 'or', table: 0b1110, cost: 1, level: 5 },
-  { name: 'full', table: 0b1111, cost: 6, level: 10 },
-] as const satisfies readonly { name: string; table: number; cost: number; level: Level }[];
+  { name: 'empty', table: 0b0000, descriptionLength: 6, level: 10 },
+  { name: 'nor', table: 0b0001, descriptionLength: 3, level: 7 },
+  { name: 'secondMinusFirst', table: 0b0010, descriptionLength: 3, level: 6 },
+  { name: 'notFirst', table: 0b0011, descriptionLength: 5, level: 10 },
+  { name: 'firstMinusSecond', table: 0b0100, descriptionLength: 2, level: 6 },
+  { name: 'notSecond', table: 0b0101, descriptionLength: 5, level: 10 },
+  { name: 'xor', table: 0b0110, descriptionLength: 2, level: 6 },
+  { name: 'nand', table: 0b0111, descriptionLength: 4, level: 10 },
+  { name: 'and', table: 0b1000, descriptionLength: 1, level: 5 },
+  { name: 'xnor', table: 0b1001, descriptionLength: 3, level: 8 },
+  { name: 'second', table: 0b1010, descriptionLength: 5, level: 10 },
+  { name: 'firstImpliesSecond', table: 0b1011, descriptionLength: 5, level: 10 },
+  { name: 'first', table: 0b1100, descriptionLength: 5, level: 10 },
+  { name: 'secondImpliesFirst', table: 0b1101, descriptionLength: 5, level: 10 },
+  { name: 'or', table: 0b1110, descriptionLength: 1, level: 5 },
+  { name: 'full', table: 0b1111, descriptionLength: 6, level: 10 },
+] as const satisfies readonly { name: string; table: number; descriptionLength: number; level: Level }[];
 
 export type SetOperationName = (typeof SET_OPERATIONS)[number]['name'];
 type SetOperation = (typeof SET_OPERATIONS)[number];
@@ -96,7 +96,7 @@ function setOperation(operation: SetOperation, size: number, post: Transform | n
   const spec = {
     family: 'setOperation',
     params: post === null ? { op: operation.name } : { op: operation.name, post: post.name },
-    cost: operation.cost + (post === null ? 0 : SET_RULES.postProcessing.cost),
+    descriptionLength: operation.descriptionLength + (post === null ? 0 : SET_RULES.postProcessing.descriptionLength),
     level: post === null ? operation.level : levelFrom(Math.max(operation.level, SET_RULES.postProcessing.level)),
     operation: operationKind(operation.table),
   };

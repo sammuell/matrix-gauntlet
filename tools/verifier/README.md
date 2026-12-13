@@ -9,7 +9,7 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 ```
 
 - Exit code 0: passed. 1: a check failed. 2: a rule is not supported; check that layer by hand.
-- `--margin n`: how much more than the intended rule an alternative may cost and still count (default 1).
+- `--margin n`: how much longer than the intended rule an alternative may be and still count (default 1).
 - `--widget-out`: the data for the widget, without the hidden field, the "?", the rules and the solution. Written only
   when no check fails.
 
@@ -21,7 +21,7 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 - Test-driven: every check, rule family and the solver have their own tests. A puzzle that fools the
   verifier becomes a fixture first.
 - Calibration corpus: `test/fixtures/valid` holds a valid puzzle for every level. If a change of
-  `src/rules/costs.ts` makes one of them fail, the cost table is wrong, not the puzzle.
+  `src/rules/descriptionLength.ts` makes one of them fail, the description-length table is wrong, not the puzzle.
 
 ## Puzzle format
 
@@ -59,8 +59,8 @@ A rule id is `family(key=value,…)/scope` with scope `row`, `column`, `diagonal
 | Family | Parameters | Kinds |
 |---|---|---|
 | `constant` | – | all |
-| `latin` | – | all |
-| `distributeThree` | `shift` 1, 2 | all |
+| `latin` | `orientation` rising (equal values on `/` stripes), falling (on `\` stripes) (`/matrix`); every row and every column holds the three values once | all |
+| `distributeThree` | –; every line of the scope holds the same three values once | all |
 | `allDifferent` | – (`/matrix`) | all |
 | `progression` | `start=free`, `step` ±1…±3; or `across`, `down` (`/matrix`) | ordinal, cyclic |
 | `variableStep` | `first`, `change` | ordinal, cyclic |

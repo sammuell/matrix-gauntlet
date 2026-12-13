@@ -2,7 +2,7 @@
   "level": 2,
   "anchor": "frame",
   "features": [
-    { "name": "shape", "kind": { "type": "nominal", "values": ["triangle", "square", "pentagon", "circle"] }, "role": "layer", "rule": "latin/row",
+    { "name": "shape", "kind": { "type": "nominal", "values": ["triangle", "square", "pentagon", "circle"] }, "role": "layer", "rule": "latin(orientation=rising)/matrix",
       "values": [["triangle", "square", "pentagon"], ["square", "pentagon", "triangle"], ["pentagon", "triangle", "square"]] }
   ],
   "hidden": [],

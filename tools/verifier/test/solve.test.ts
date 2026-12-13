@@ -29,9 +29,9 @@ function byKey(list: readonly Candidate[], key: string): Candidate | undefined {
 }
 
 describe('derived views', () => {
-  it('offers every feature itself at no extra cost', () => {
+  it('offers every feature itself at no extra description length', () => {
     const circles = view(orFlipPuzzle(), 'circles');
-    assert.equal(circles.extraCost, 0);
+    assert.equal(circles.extraDescriptionLength, 0);
     assert.equal(circles.values[0][0], p([0, 4]));
   });
 
@@ -39,7 +39,7 @@ describe('derived views', () => {
     const count = view(orFlipPuzzle(), 'circles.count');
     assert.deepEqual(count.values, [[2, 3, 4], [2, 2, 3], [2, 2, 3]]);
     assert.deepEqual(count.kind, { type: 'ordinal', min: 0, max: 6 });
-    assert.equal(count.extraCost, 1);
+    assert.equal(count.extraDescriptionLength, 1);
   });
 
   it('counts the places of every region of the layout', () => {
@@ -80,14 +80,14 @@ describe('solver', () => {
 
   it('reconstructs a hidden field when Latin leaves exactly one value', () => {
     const raw: RawPuzzle = {
-      ...singleLayer(nominal('fill', ['black', 'white', 'gray'], 'latin/row', [
+      ...singleLayer(nominal('fill', ['black', 'white', 'gray'], 'latin(orientation=rising)/matrix', [
         ['black', 'white', 'gray'],
         ['white', 'gray', 'black'],
         ['gray', 'black', 'white'],
       ]), ['white', 'black', 'gray'], 0, 6),
       hidden: [{ row: 0, column: 1 }],
     };
-    assert.deepEqual(solutionsOf(raw, 'fill', 'latin/row'), [1]);
+    assert.deepEqual(solutionsOf(raw, 'fill', 'latin(orientation=rising)/matrix'), [1]);
   });
 
   it('tells progressions of ±1 and ±2 apart', () => {
@@ -144,7 +144,7 @@ describe('solver', () => {
     const rule = findRule(target.kind, 'setOperation(op=or)/row');
     assert.ok(rule !== undefined);
     assert.equal(solveRule(puzzle, target, rule, { firstOnly: true })?.size, 1);
-    const latin = findRule(target.kind, 'latin/row');
+    const latin = findRule(target.kind, 'distributeThree/row');
     assert.ok(latin !== undefined);
     const onlyFirstRow = { unknown: ALL_POSITIONS.filter((position) => position.row > 0), firstOnly: true };
     assert.equal(solveRule(puzzle, target, latin, onlyFirstRow)?.size, 1);
@@ -154,7 +154,7 @@ describe('solver', () => {
     const table = solutionTable(candidates(build(orFlipPuzzle()), view(orFlipPuzzle(), 'circles.count')));
     const three = table.get(3) ?? [];
     assert.ok(three.length > 1);
-    assert.ok(three.every((candidate, index) => index === 0 || (three[index - 1]?.cost ?? 0) <= candidate.cost));
+    assert.ok(three.every((candidate, index) => index === 0 || (three[index - 1]?.descriptionLength ?? 0) <= candidate.descriptionLength));
   });
 });
 

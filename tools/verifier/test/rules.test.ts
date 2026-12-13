@@ -49,8 +49,8 @@ describe('rule catalogue', () => {
   });
 
   it('makes diagonals more expensive than rows and columns', () => {
-    assert.ok(rule(COUNT, 'constant/diagonal').cost > rule(COUNT, 'constant/row').cost);
-    assert.equal(rule(COUNT, 'constant/row').cost, rule(COUNT, 'constant/column').cost);
+    assert.ok(rule(COUNT, 'constant/diagonal').descriptionLength > rule(COUNT, 'constant/row').descriptionLength);
+    assert.equal(rule(COUNT, 'constant/row').descriptionLength, rule(COUNT, 'constant/column').descriptionLength);
   });
 });
 
@@ -60,16 +60,33 @@ describe('basic rules', () => {
     assert.equal(holds(FILL, 'constant/row', [[0, 0, 1], [2, 2, 2], [1, 1, 1]]), false);
   });
 
-  it('latin: every line holds the same three values once', () => {
-    assert.equal(holds(FILL, 'latin/row', [[0, 1, 2], [2, 0, 1], [0, 2, 1]]), true);
-    assert.equal(holds(FILL, 'latin/row', [[0, 1, 2], [2, 0, 0], [0, 2, 1]]), false);
-    assert.equal(holds(COUNT, 'latin/row', [[1, 2, 3], [2, 3, 4], [3, 1, 2]]), false);
+  it('Latin: every row and every column holds the three values once, on rising or falling stripes', () => {
+    const rising: Matrix<number> = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
+    const falling: Matrix<number> = [[0, 1, 2], [2, 0, 1], [1, 2, 0]];
+    const rowsOnly: Matrix<number> = [[0, 1, 2], [2, 0, 1], [0, 2, 1]];
+    assert.equal(holds(FILL, 'latin(orientation=rising)/matrix', rising), true);
+    assert.equal(holds(FILL, 'latin(orientation=rising)/matrix', falling), false);
+    assert.equal(holds(FILL, 'latin(orientation=falling)/matrix', falling), true);
+    assert.equal(holds(FILL, 'latin(orientation=falling)/matrix', rising), false);
+    assert.equal(holds(FILL, 'latin(orientation=rising)/matrix', rowsOnly), false);
+    assert.equal(holds(FILL, 'latin(orientation=falling)/matrix', rowsOnly), false);
+    assert.equal(holds(COUNT, 'latin(orientation=rising)/matrix', [[1, 2, 3], [2, 3, 1], [3, 1, 2]]), true);
+    assert.equal(holds(COUNT, 'latin(orientation=rising)/matrix', [[1, 1, 1], [1, 1, 1], [1, 1, 1]]), false);
   });
 
-  it('Distribute Three: every line is the previous one shifted by the same amount', () => {
-    assert.equal(holds(FILL, 'distributeThree(shift=1)/row', [[0, 1, 2], [2, 0, 1], [1, 2, 0]]), true);
-    assert.equal(holds(FILL, 'distributeThree(shift=1)/row', [[0, 1, 2], [1, 2, 0], [2, 0, 1]]), false);
-    assert.equal(holds(FILL, 'distributeThree(shift=2)/row', [[0, 1, 2], [1, 2, 0], [2, 0, 1]]), true);
+  it('Distribute Three: every line of its direction holds the same three values once', () => {
+    const rowsOnly: Matrix<number> = [[0, 1, 2], [2, 0, 1], [0, 2, 1]];
+    assert.equal(holds(FILL, 'distributeThree/row', rowsOnly), true);
+    assert.equal(holds(FILL, 'distributeThree/column', rowsOnly), false);
+    assert.equal(holds(FILL, 'distributeThree/row', [[0, 1, 2], [2, 0, 0], [0, 2, 1]]), false);
+    assert.equal(holds(COUNT, 'distributeThree/row', [[1, 2, 3], [2, 3, 4], [3, 1, 2]]), false);
+  });
+
+  it('rates a Latin square at level II and Distribute Three at level IV', () => {
+    assert.equal(rule(FILL, 'latin(orientation=rising)/matrix').level, 2);
+    assert.equal(rule(FILL, 'latin(orientation=falling)/matrix').level, 2);
+    assert.equal(rule(FILL, 'distributeThree/row').level, 4);
+    assert.equal(rule(FILL, 'distributeThree/column').level, 4);
   });
 
   it('all different: no value appears twice in the matrix', () => {
@@ -184,15 +201,15 @@ describe('set operations', () => {
     assert.equal(rule(HALVES, 'setOperation(op=or)/row').operation, 'forwardOnly');
     assert.equal(rule(COUNT, 'linear(a=1,b=1,offset=0)/row').operation, 'invertible');
     assert.equal(rule(COUNT, 'absoluteDifference(offset=0)/row').operation, 'forwardOnly');
-    assert.equal(rule(COUNT, 'latin/row').operation, 'none');
+    assert.equal(rule(COUNT, 'latin(orientation=rising)/matrix').operation, 'none');
   });
 
   it('ranks the obvious operations cheaper than the unusual ones', () => {
-    const cost = (op: string): number => rule(HALVES, `setOperation(op=${op})/row`).cost;
-    assert.ok(cost('or') < cost('xor'));
-    assert.ok(cost('xor') < cost('nor'));
-    assert.ok(cost('nor') < cost('firstImpliesSecond'));
-    assert.ok(cost('or') < rule(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row').cost);
+    const lengthOf = (op: string): number => rule(HALVES, `setOperation(op=${op})/row`).descriptionLength;
+    assert.ok(lengthOf('or') < lengthOf('xor'));
+    assert.ok(lengthOf('xor') < lengthOf('nor'));
+    assert.ok(lengthOf('nor') < lengthOf('firstImpliesSecond'));
+    assert.ok(lengthOf('or') < rule(HALVES, 'setOperation(op=or,post=mirrorTopBottom)/row').descriptionLength);
   });
 });
 
@@ -209,22 +226,22 @@ describe('levels on an attribute', () => {
     assert.equal(level('progression(start=free,step=1)/row', 'corners'), 4);
     assert.equal(level('progression(start=free,step=2)/row', 'corners'), 5);
     assert.equal(level('constant/row', 'corners'), 1);
-    assert.equal(level('latin/row', 'corners'), 2);
+    assert.equal(level('latin(orientation=rising)/matrix', 'corners'), 2);
   });
 
   it('makes Latin and Distribute Three with an empty value level V rules', () => {
     const withEmpty: FeatureKind = { type: 'nominal', values: ['black', 'white', 'empty'] };
     const of = (kind: FeatureKind, id: string): number | undefined => findRule(kind, id)?.level;
-    assert.equal(of(withEmpty, 'latin/row'), 5);
-    assert.equal(of(withEmpty, 'distributeThree(shift=1)/column'), 5);
+    assert.equal(of(withEmpty, 'latin(orientation=rising)/matrix'), 5);
+    assert.equal(of(withEmpty, 'distributeThree/column'), 5);
     assert.equal(of(withEmpty, 'constant/row'), 1);
-    assert.equal(of(FILL, 'latin/row'), 2);
-    assert.equal(of(FILL, 'distributeThree(shift=1)/column'), 4);
+    assert.equal(of(FILL, 'latin(orientation=rising)/matrix'), 2);
+    assert.equal(of(FILL, 'distributeThree/column'), 4);
   });
 
   it('rates a Latin square with an unused empty value as level II', () => {
     const unused: FeatureKind = { type: 'nominal', values: ['black', 'white', 'empty'], usesEmpty: false };
-    assert.equal(findRule(unused, 'latin/row')?.level, 2);
+    assert.equal(findRule(unused, 'latin(orientation=rising)/matrix')?.level, 2);
   });
 
   it('rates spirals, rotation and movement by their attribute', () => {
@@ -262,6 +279,6 @@ describe('equivalent rules', () => {
   it('tells different functions, directions and matrix rules apart', () => {
     assert.equal(sameFunction(kind, rule('setOperation(op=xor)/row'), rule('setOperation(op=xnor)/row')), false);
     assert.equal(sameFunction(kind, rule('setOperation(op=xnor)/column'), rule('setOperation(op=xnor)/row')), false);
-    assert.equal(sameFunction(kind, rule('latin/row'), rule('latin/row')), false);
+    assert.equal(sameFunction(kind, rule('latin(orientation=rising)/matrix'), rule('latin(orientation=rising)/matrix')), false);
   });
 });

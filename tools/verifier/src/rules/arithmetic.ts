@@ -1,7 +1,7 @@
 /** Arithmetic between fields on ordinal scales (counts, filled sectors); never the intended rule on size. */
 
 import type { FeatureKind } from '../features.ts';
-import { ARITHMETIC, linearCost, MAX_OFFSET } from './costs.ts';
+import { ARITHMETIC, linearDescriptionLength, MAX_OFFSET } from './descriptionLength.ts';
 import { inEveryScope, type LineRule } from './types.ts';
 
 const COEFFICIENTS = [-1, 0, 1] as const;
@@ -23,7 +23,7 @@ function linear(a: number, b: number, offset: number): readonly LineRule[] {
   const spec = {
     family: 'linear',
     params: { a, b, offset },
-    cost: linearCost(a, b) + Math.abs(offset),
+    descriptionLength: linearDescriptionLength(a, b) + Math.abs(offset),
     level: ARITHMETIC.linearLevel,
     operation: a !== 0 && b !== 0 ? ('invertible' as const) : ('forwardOnly' as const),
   };
@@ -35,7 +35,7 @@ function absoluteDifference(offset: number): readonly LineRule[] {
   const spec = {
     family: 'absoluteDifference',
     params: { offset },
-    cost: ARITHMETIC.absoluteDifference.cost + Math.abs(offset),
+    descriptionLength: ARITHMETIC.absoluteDifference.descriptionLength + Math.abs(offset),
     level: ARITHMETIC.absoluteDifference.level,
     operation: 'forwardOnly' as const,
   };

@@ -21,7 +21,7 @@ export function orFlipPuzzle(options: RawPuzzle['options'] = OR_FLIP_OPTIONS): R
         [[2, 3], [0, 3], [0, 3, 5]],
         [[1, 5], [0, 1], [2, 3, 4]],
       ]),
-      nominal('color', COLORS, 'latin/row', [
+      nominal('color', COLORS, 'latin(orientation=rising)/matrix', [
         ['outline', 'gray', 'white'],
         ['gray', 'white', 'outline'],
         ['white', 'outline', 'gray'],
@@ -65,7 +65,7 @@ export function validLevel4(): RawPuzzle {
         [5, 6, 7],
         [1, 2, 3],
       ]),
-      nominal('fill', ['black', 'white', 'gray'], 'latin/column', [
+      nominal('fill', ['black', 'white', 'gray'], 'latin(orientation=rising)/matrix', [
         ['black', 'white', 'gray'],
         ['white', 'gray', 'black'],
         ['gray', 'black', 'white'],

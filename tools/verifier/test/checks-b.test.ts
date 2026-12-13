@@ -133,7 +133,12 @@ describe('noise', () => {
 
   it('reports noise that forms a Latin square', () => {
     const findings = runCheck('noise', withNoise([[1, 4, 6], [4, 6, 1], [6, 1, 4]]));
-    assert.match(messages(errors(findings)), /size: noise forms latin\/row/);
+    assert.match(messages(errors(findings)), /size: noise forms latin\(orientation=rising\)\/matrix/);
+  });
+
+  it('reports noise that holds the same three values in every row', () => {
+    const findings = runCheck('noise', withNoise([[1, 4, 6], [6, 1, 4], [1, 6, 4]]));
+    assert.match(messages(errors(findings)), /size: noise forms distributeThree\/row/);
   });
 
   it('reports a solution with the only largest noise value', () => {
@@ -175,14 +180,29 @@ describe('levelConformance', () => {
 
   it('counts two layers in different directions as the novelty of level IV', () => {
     const shapes = ['circle', 'square', 'triangle'];
-    const latin: RawMatrix = [['circle', 'square', 'triangle'], ['square', 'triangle', 'circle'], ['triangle', 'circle', 'square']];
-    const puzzle = (second: string): RawPuzzle => ({
+    const byRow: RawMatrix = [['circle', 'circle', 'circle'], ['square', 'square', 'square'], ['triangle', 'triangle', 'triangle']];
+    const byColumn: RawMatrix = [['circle', 'square', 'triangle'], ['circle', 'square', 'triangle'], ['circle', 'square', 'triangle']];
+    const puzzle = (second: string, values: RawMatrix): RawPuzzle => ({
       ...validLevel4(),
-      features: [nominal('shape', shapes, 'latin/row', latin), nominal('frame', shapes, second, latin)],
+      features: [nominal('shape', shapes, 'constant/row', byRow), nominal('frame', shapes, second, values)],
       options: shapes.flatMap((shape) => shapes.map((frame) => ({ shape, frame }))),
     });
-    assert.doesNotMatch(messages(runCheck('levelConformance', puzzle('latin/column'))), /no layer uses a rule of level IV/);
-    assert.match(messages(errors(runCheck('levelConformance', puzzle('latin/row')))), /no layer uses a rule of level IV/);
+    assert.doesNotMatch(messages(runCheck('levelConformance', puzzle('constant/column', byColumn))), /no layer uses a rule of level IV/);
+    assert.match(messages(errors(runCheck('levelConformance', puzzle('constant/row', byRow)))), /no layer uses a rule of level IV/);
+  });
+
+  it('counts a Latin layer, which holds in every row and column, as a different direction from a layer by row', () => {
+    const shapes = ['circle', 'square', 'triangle'];
+    const byRow: RawMatrix = [['circle', 'circle', 'circle'], ['square', 'square', 'square'], ['triangle', 'triangle', 'triangle']];
+    const square: RawMatrix = [['circle', 'square', 'triangle'], ['square', 'triangle', 'circle'], ['triangle', 'circle', 'square']];
+    const latin = 'latin(orientation=rising)/matrix';
+    const puzzle = (first: RawFeature): RawPuzzle => ({
+      ...validLevel4(),
+      features: [first, nominal('frame', shapes, latin, square)],
+      options: shapes.flatMap((shape) => shapes.map((frame) => ({ shape, frame }))),
+    });
+    assert.doesNotMatch(messages(runCheck('levelConformance', puzzle(nominal('shape', shapes, 'constant/row', byRow)))), /no layer uses a rule of level IV/);
+    assert.match(messages(errors(runCheck('levelConformance', puzzle(nominal('shape', shapes, latin, square))))), /no layer uses a rule of level IV/);
   });
 
   it('allows at most three layers', () => {
@@ -249,7 +269,7 @@ describe('levelConformance', () => {
 });
 
 describe('history', () => {
-  const previous = { question: { row: 0, column: 0 }, rules: ['latin/row'], anchor: 'cross' };
+  const previous = { question: { row: 0, column: 0 }, rules: ['latin(orientation=rising)/matrix'], anchor: 'cross' };
 
   it('has nothing to say without a previous puzzle', () => {
     assert.deepEqual(runCheck('history', validLevel4()), []);
@@ -262,7 +282,7 @@ describe('history', () => {
   it('reports the same field, the same rules and the same anchor', () => {
     const raw = {
       ...validLevel4(),
-      history: { question: { row: 2, column: 2 }, rules: ['latin/column', 'progression(step=1,start=free)/row'], anchor: 'frame' },
+      history: { question: { row: 2, column: 2 }, rules: ['latin(orientation=rising)/matrix', 'progression(step=1,start=free)/row'], anchor: 'frame' },
     };
     const text = messages(errors(runCheck('history', raw)));
     assert.match(text, /the "\?" is on the same field as in the previous puzzle/);
@@ -291,7 +311,7 @@ describe('distractors', () => {
     const valid = validLevel4();
     const [count] = valid.features;
     if (count === undefined) throw new Error('fixture changed');
-    const fill = nominal('fill', ['black', 'white', 'gray', 'red'], 'latin/column', [
+    const fill = nominal('fill', ['black', 'white', 'gray', 'red'], 'latin(orientation=rising)/matrix', [
       ['black', 'white', 'gray'],
       ['white', 'gray', 'black'],
       ['gray', 'black', 'white'],
@@ -302,6 +322,23 @@ describe('distractors', () => {
 });
 
 describe('shortcut', () => {
+  it('reports Distribute Three on a Latin square as solvable with the level II Latin rule', () => {
+    const raw: RawPuzzle = {
+      ...validLevel4(),
+      features: [
+        ordinal('count', 1, 9, 'progression(across=1,down=1)/matrix', [[1, 2, 3], [2, 3, 4], [3, 4, 5]]),
+        nominal('fill', ['black', 'white', 'gray'], 'distributeThree/column', [
+          ['black', 'white', 'gray'],
+          ['white', 'gray', 'black'],
+          ['gray', 'black', 'white'],
+        ]),
+      ],
+      options: ['white', 'gray'].flatMap((fill) => [5, 4, 6, 3].map((count) => ({ count, fill }))),
+      answer: 0,
+    };
+    assert.match(messages(errors(runCheck('shortcut', raw))), /fill: latin\(orientation=rising\)\/matrix \(level II\) alone leads to option A/);
+  });
+
   it('finds the counting rule c = a + b - 1 and the option A that blocks it', () => {
     const findings = runCheck('shortcut', orFlipPuzzle());
     assert.match(messages(findings), /info: circles\.count: \S+ \(level V\) leaves options A, E; A blocks the shortcut/);

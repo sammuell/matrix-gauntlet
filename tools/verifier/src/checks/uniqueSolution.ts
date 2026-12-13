@@ -1,5 +1,5 @@
 /**
- * #3 No alternative rule as obvious as the intended one (cost up to the intended cost plus the margin)
+ * #3 No alternative rule as obvious as the intended one (description length up to the intended one plus the margin)
  * gives a different solution, neither on the feature itself nor on a view derived from it.
  */
 
@@ -22,12 +22,12 @@ function alternativesFor(context: CheckContext, feature: Feature, intendedKey: s
   for (const view of context.viewsOfFeature(feature)) {
     const truth = context.truthOf(view);
     for (const candidate of context.candidatesOf(view)) {
-      const isIntended = view.extraCost === 0 && candidate.rule.key === intendedKey;
-      if (isIntended || candidate.cost > budget) continue;
+      const isIntended = view.extraDescriptionLength === 0 && candidate.rule.key === intendedKey;
+      if (isIntended || candidate.descriptionLength > budget) continue;
       for (const value of candidate.solutions) {
         const key = `${view.name}=${value}`;
         const known = found.get(key);
-        if (value !== truth && (known === undefined || candidate.cost < known.candidate.cost)) found.set(key, { view, value, candidate });
+        if (value !== truth && (known === undefined || candidate.descriptionLength < known.candidate.descriptionLength)) found.set(key, { view, value, candidate });
       }
     }
   }
@@ -47,15 +47,15 @@ function report(context: CheckContext, alternative: Alternative, budget: number)
   const { view, value, candidate } = alternative;
   const reached = optionsReached(context, alternative);
   const gives = `${candidate.rule.key} gives ${formatValue(view.kind, value)} instead of ${formatValue(view.kind, context.truthOf(view))}`;
-  const cost = `cost ${candidate.cost}, budget ${budget}`;
-  if (reached.length === 0) return finding('uniqueSolution', 'warning', view.name, `${gives} (${cost}); no option shows it`);
-  return finding('uniqueSolution', 'error', view.name, `${gives} (${cost}) and leads to option ${reached.map(optionLetter).join(', ')}`);
+  const length = `description length ${candidate.descriptionLength}, budget ${budget}`;
+  if (reached.length === 0) return finding('uniqueSolution', 'warning', view.name, `${gives} (${length}); no option shows it`);
+  return finding('uniqueSolution', 'error', view.name, `${gives} (${length}) and leads to option ${reached.map(optionLetter).join(', ')}`);
 }
 
 function checkFeature(context: CheckContext, feature: Feature): readonly Finding[] {
   const intended = context.intendedRule(feature);
   if (intended === undefined) return [];
-  const budget = intended.cost + context.margin;
+  const budget = intended.descriptionLength + context.margin;
   return alternativesFor(context, feature, intended.key, budget).map((alternative) => report(context, alternative, budget));
 }
 

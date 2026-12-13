@@ -9,7 +9,7 @@ import type { FeatureKind } from './features.ts';
 import { mapMatrix, matrixFrom, valueAt, type Matrix } from './matrix.ts';
 import { layoutOf } from './layouts.ts';
 import { optionValue, type Feature, type Option, type Puzzle } from './model.ts';
-import { DERIVED_VIEW_COST } from './rules/costs.ts';
+import { DERIVED_VIEW_DESCRIPTION_LENGTH } from './rules/descriptionLength.ts';
 import { placesWith, SYMBOL_BASE, toDigits } from './symbols.ts';
 
 export interface View {
@@ -19,8 +19,8 @@ export interface View {
   readonly kind: FeatureKind;
   /** The attribute of the feature itself; null for views derived from it (counts, sums). */
   readonly attribute: string | null;
-  /** Added to the cost of every rule on this view. */
-  readonly extraCost: number;
+  /** Added to the description length of every rule on this view. */
+  readonly extraDescriptionLength: number;
   readonly values: Matrix<number>;
   valueOfOption(option: Option): number;
 }
@@ -50,7 +50,7 @@ export function featureView(feature: Feature): View {
     sources: [feature.name],
     kind: feature.kind,
     attribute: feature.attribute,
-    extraCost: 0,
+    extraDescriptionLength: 0,
     values: feature.values,
     valueOfOption: (option) => optionValue(option, feature.name),
   };
@@ -70,7 +70,7 @@ function viewWithKind(feature: Feature, suffix: string, kind: FeatureKind, map: 
     sources: [feature.name],
     kind,
     attribute: null,
-    extraCost: DERIVED_VIEW_COST,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
     values: mapMatrix(feature.values, map),
     valueOfOption: (option) => map(optionValue(option, feature.name)),
   };
@@ -97,7 +97,7 @@ function totalView(features: readonly Feature[]): View {
     sources: features.map((feature) => feature.name),
     kind: { type: 'ordinal', min: 0, max: features.reduce((sum, feature) => sum + placeCount(feature), 0) },
     attribute: null,
-    extraCost: DERIVED_VIEW_COST,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
     values,
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name)),
   };
@@ -155,7 +155,7 @@ function combinedView(features: readonly Feature[], suffix: string, kind: Featur
     sources: features.map((feature) => feature.name),
     kind,
     attribute: null,
-    extraCost: DERIVED_VIEW_COST,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
     values: matrixFrom((position) => total((feature) => valueAt(feature.values, position))),
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name)),
   };

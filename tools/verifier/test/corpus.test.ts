@@ -39,6 +39,11 @@ describe('calibration corpus', () => {
     it(`hands ${name} over to be checked by hand`, () => assert.equal(exitCodeOf(findingsOf('unsupported', name)), 2));
   }
 
+  it('rates Distribute Three by rows only as a level IV rule', () => {
+    const messages = findingsOf('invalid', 'distribute-three-level-02.json').map((item) => item.message);
+    assert.ok(messages.some((message) => /distributeThree\/row belongs to level IV, above level II/.test(message)));
+  });
+
   it('finds the counting shortcut in the puzzle of 9 December 2026', () => {
     const messages = findingsOf('invalid', 'or-flip-count-shortcut.json').map((item) => item.message);
     assert.ok(messages.some((message) => /circles\.bottom: linear\(a=1,b=0,offset=1\)\/row \(level V\) alone leads to option E/.test(message)));
@@ -56,7 +61,7 @@ describe('running time', () => {
           [[1, 2, 3], [3, 5], [1, 2, 5]],
           [[6, 7], [2, 7], [2, 6]],
         ]),
-        nominal('fill', ['black', 'white', 'gray'], 'latin/row', [
+        nominal('fill', ['black', 'white', 'gray'], 'latin(orientation=rising)/matrix', [
           ['black', 'white', 'gray'],
           ['white', 'gray', 'black'],
           ['gray', 'black', 'white'],

@@ -3,7 +3,7 @@
 import type { FeatureKind } from '../features.ts';
 import { arithmeticRules } from './arithmetic.ts';
 import { basicRules } from './basic.ts';
-import { levelOnAttribute, levelOnKind } from './costs.ts';
+import { levelOnAttribute, levelOnKind } from './descriptionLength.ts';
 import { formatRuleId, parseRuleId, type RuleId } from './id.ts';
 import { progressionRules } from './progression.ts';
 import { setRules } from './sets.ts';

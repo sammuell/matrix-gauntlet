@@ -343,24 +343,24 @@ function layersAt(level) {
   return 3;
 }
 
-// src/rules/costs.ts
-var SCOPE_EXTRA_COST = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
+// src/rules/descriptionLength.ts
+var SCOPE_EXTRA_DESCRIPTION_LENGTH = { row: 0, column: 0, diagonal: 2, antiDiagonal: 2, matrix: 0 };
 var SCOPE_MIN_LEVEL = { row: 1, column: 1, diagonal: 9, antiDiagonal: 9, matrix: 1 };
-var DERIVED_VIEW_COST = 1;
+var DERIVED_VIEW_DESCRIPTION_LENGTH = 1;
 var MAX_STEP = 3;
 var MAX_OFFSET = 3;
 var BASIC = {
-  constant: { cost: 1, level: 1 },
-  latin: { cost: 2, level: 2 },
-  distributeThree: { cost: 3, level: 4 },
-  allDifferent: { cost: 4, level: 9 }
+  constant: { descriptionLength: 1, level: 1 },
+  latin: { descriptionLength: 2, level: 2 },
+  distributeThree: { descriptionLength: 3, level: 4 },
+  allDifferent: { descriptionLength: 4, level: 9 }
 };
 var PROGRESSION = {
-  bothDirections: { cost: 1 },
-  freeStart: { cost: 2 },
-  stepByLine: { cost: 4, level: 5 },
-  variableStep: { cost: 4, level: 7 },
-  sequence: { cost: 5, level: 9 }
+  bothDirections: { descriptionLength: 1 },
+  freeStart: { descriptionLength: 2 },
+  stepByLine: { descriptionLength: 4, level: 5 },
+  variableStep: { descriptionLength: 4, level: 7 },
+  sequence: { descriptionLength: 5, level: 9 }
 };
 var ATTRIBUTE_MIN_LEVEL = {
   corners: { progression: 2 },
@@ -399,30 +399,30 @@ function progressionLevel(step, freeStart2) {
   return freeStart2 ? 4 : 1;
 }
 var ARITHMETIC = {
-  absoluteDifference: { cost: 3, level: 5 },
-  constantSum: { cost: 3, level: 5 },
+  absoluteDifference: { descriptionLength: 3, level: 5 },
+  constantSum: { descriptionLength: 3, level: 5 },
   linearLevel: 5
 };
-function linearCost(a, b) {
+function linearDescriptionLength(a, b) {
   if (a === 1 && b === 1) return 2;
   if (a + b === 0) return 3;
   if (a === 0 || b === 0) return a + b > 0 ? 3 : 5;
   return 5;
 }
 var SET_RULES = {
-  symmetryStep: { cost: 2, level: 2 },
-  inversion: { cost: 2, level: 2 },
-  postProcessing: { cost: 2, level: 7 }
+  symmetryStep: { descriptionLength: 2, level: 2 },
+  inversion: { descriptionLength: 2, level: 2 },
+  postProcessing: { descriptionLength: 2, level: 7 }
 };
 var SYMBOL_RULES = {
-  sum: { cost: 3, level: 9 },
-  difference: { cost: 4, level: 9 },
-  postProcessing: { cost: 2 }
+  sum: { descriptionLength: 3, level: 9 },
+  difference: { descriptionLength: 4, level: 9 },
+  postProcessing: { descriptionLength: 2 }
 };
 var SIDE_RULES = {
-  sum: { cost: 3, level: 8 },
-  difference: { cost: 4, level: 8 },
-  swapSides: { cost: 2 }
+  sum: { descriptionLength: 3, level: 8 },
+  difference: { descriptionLength: 4, level: 8 },
+  swapSides: { descriptionLength: 2 }
 };
 
 // src/rules/id.ts
@@ -824,7 +824,7 @@ function identify(spec, scope) {
   return {
     id,
     key: formatRuleId(id),
-    cost: spec.cost + SCOPE_EXTRA_COST[scope],
+    descriptionLength: spec.descriptionLength + SCOPE_EXTRA_DESCRIPTION_LENGTH[scope],
     level: levelFrom(level),
     operation: spec.operation ?? "none"
   };
@@ -861,7 +861,7 @@ function linear(a, b, offset) {
   const spec = {
     family: "linear",
     params: { a, b, offset },
-    cost: linearCost(a, b) + Math.abs(offset),
+    descriptionLength: linearDescriptionLength(a, b) + Math.abs(offset),
     level: ARITHMETIC.linearLevel,
     operation: a !== 0 && b !== 0 ? "invertible" : "forwardOnly"
   };
@@ -872,7 +872,7 @@ function absoluteDifference(offset) {
   const spec = {
     family: "absoluteDifference",
     params: { offset },
-    cost: ARITHMETIC.absoluteDifference.cost + Math.abs(offset),
+    descriptionLength: ARITHMETIC.absoluteDifference.descriptionLength + Math.abs(offset),
     level: ARITHMETIC.absoluteDifference.level,
     operation: "forwardOnly"
   };
@@ -884,45 +884,34 @@ function constantSum(sum) {
 }
 
 // src/rules/basic.ts
-var SHIFTS = [1, 2];
+var ORIENTATIONS = ["rising", "falling"];
 function basicRules() {
   return [
     ...inEveryScope({ family: "constant", ...BASIC.constant }, (a, b, c) => a === b && b === c, (_a, b) => b),
-    ...LINE_SCOPES.map((scope) => matrixRule({ family: "latin", ...BASIC.latin }, scope, true, (matrix) => isLatin(matrix, scope))),
-    ...LINE_SCOPES.flatMap(
-      (scope) => SHIFTS.map(
-        (shift) => matrixRule(
-          { family: "distributeThree", params: { shift }, ...BASIC.distributeThree },
-          scope,
-          true,
-          (matrix) => isDistributed(matrix, scope, shift)
-        )
-      )
+    ...ORIENTATIONS.map(
+      (orientation) => matrixRule({ family: "latin", params: { orientation }, ...BASIC.latin }, "matrix", true, (matrix) => isLatin(matrix, orientation))
+    ),
+    ...LINE_SCOPES.map(
+      (scope) => matrixRule({ family: "distributeThree", ...BASIC.distributeThree }, scope, true, (matrix) => isDistributed(matrix, scope))
     ),
     matrixRule({ family: "allDifferent", ...BASIC.allDifferent }, "matrix", true, (matrix) => new Set(matrix.flat()).size === 9)
   ];
 }
-function valuesOfLines(matrix, scope) {
-  return linesOf(scope).map((line) => lineValues(matrix, line));
+function stripeStart(position, orientation) {
+  const { row, column } = position;
+  return { row: 0, column: toIndex(orientation === "rising" ? column + row : column - row) };
+}
+function isLatin(matrix, orientation) {
+  if (new Set(matrix[0]).size !== 3) return false;
+  return ALL_POSITIONS.every((position) => valueAt(matrix, position) === valueAt(matrix, stripeStart(position, orientation)));
 }
 function sameSet(a, b) {
   return [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
 }
-function isLatin(matrix, scope) {
-  const [first, ...rest2] = valuesOfLines(matrix, scope);
+function isDistributed(matrix, scope) {
+  const [first, ...rest2] = linesOf(scope).map((line) => lineValues(matrix, line));
   if (first === void 0 || new Set(first).size !== 3) return false;
   return rest2.every((line) => sameSet(line, first));
-}
-function shifted(line, shift) {
-  return [0, 1, 2].map((index) => line[(index - shift + 3) % 3] ?? Number.NaN);
-}
-function isDistributed(matrix, scope, shift) {
-  if (!isLatin(matrix, scope)) return false;
-  const lines = valuesOfLines(matrix, scope);
-  return lines.slice(1).every((line, index) => {
-    const previous = lines[index];
-    return previous !== void 0 && shifted(previous, shift).join() === line.join();
-  });
 }
 
 // src/rules/scale.ts
@@ -950,14 +939,14 @@ function progressionRules(kind) {
     ...ORDERS.flatMap((order) => steps.map((step) => sequence(order, step, wrap)))
   ];
 }
-function stepCost(step) {
+function stepDescriptionLength(step) {
   return Math.abs(step) - 1;
 }
 function freeStart(step, wrap) {
   const spec = {
     family: "progression",
     params: { start: "free", step },
-    cost: PROGRESSION.freeStart.cost + stepCost(step),
+    descriptionLength: PROGRESSION.freeStart.descriptionLength + stepDescriptionLength(step),
     level: progressionLevel(step, true)
   };
   return inEveryScope(spec, (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, (_a, b) => wrap(b + step));
@@ -966,7 +955,7 @@ function bothDirections(across, down, wrap) {
   const spec = {
     family: "progression",
     params: { across, down },
-    cost: PROGRESSION.bothDirections.cost + Math.max(stepCost(across), stepCost(down)),
+    descriptionLength: PROGRESSION.bothDirections.descriptionLength + Math.max(stepDescriptionLength(across), stepDescriptionLength(down)),
     level: progressionLevel(Math.max(Math.abs(across), Math.abs(down)), false)
   };
   return matrixRule(spec, "matrix", false, (matrix) => {
@@ -1002,7 +991,7 @@ function orderOf(order) {
   });
 }
 function sequence(order, step, wrap) {
-  const spec = { family: "sequence", params: { order, step }, cost: PROGRESSION.sequence.cost + stepCost(step), level: PROGRESSION.sequence.level };
+  const spec = { family: "sequence", params: { order, step }, descriptionLength: PROGRESSION.sequence.descriptionLength + stepDescriptionLength(step), level: PROGRESSION.sequence.level };
   const path = orderOf(order);
   return matrixRule(
     spec,
@@ -1014,22 +1003,22 @@ function sequence(order, step, wrap) {
 
 // src/rules/sets.ts
 var SET_OPERATIONS = [
-  { name: "empty", table: 0, cost: 6, level: 10 },
-  { name: "nor", table: 1, cost: 3, level: 7 },
-  { name: "secondMinusFirst", table: 2, cost: 3, level: 6 },
-  { name: "notFirst", table: 3, cost: 5, level: 10 },
-  { name: "firstMinusSecond", table: 4, cost: 2, level: 6 },
-  { name: "notSecond", table: 5, cost: 5, level: 10 },
-  { name: "xor", table: 6, cost: 2, level: 6 },
-  { name: "nand", table: 7, cost: 4, level: 10 },
-  { name: "and", table: 8, cost: 1, level: 5 },
-  { name: "xnor", table: 9, cost: 3, level: 8 },
-  { name: "second", table: 10, cost: 5, level: 10 },
-  { name: "firstImpliesSecond", table: 11, cost: 5, level: 10 },
-  { name: "first", table: 12, cost: 5, level: 10 },
-  { name: "secondImpliesFirst", table: 13, cost: 5, level: 10 },
-  { name: "or", table: 14, cost: 1, level: 5 },
-  { name: "full", table: 15, cost: 6, level: 10 }
+  { name: "empty", table: 0, descriptionLength: 6, level: 10 },
+  { name: "nor", table: 1, descriptionLength: 3, level: 7 },
+  { name: "secondMinusFirst", table: 2, descriptionLength: 3, level: 6 },
+  { name: "notFirst", table: 3, descriptionLength: 5, level: 10 },
+  { name: "firstMinusSecond", table: 4, descriptionLength: 2, level: 6 },
+  { name: "notSecond", table: 5, descriptionLength: 5, level: 10 },
+  { name: "xor", table: 6, descriptionLength: 2, level: 6 },
+  { name: "nand", table: 7, descriptionLength: 4, level: 10 },
+  { name: "and", table: 8, descriptionLength: 1, level: 5 },
+  { name: "xnor", table: 9, descriptionLength: 3, level: 8 },
+  { name: "second", table: 10, descriptionLength: 5, level: 10 },
+  { name: "firstImpliesSecond", table: 11, descriptionLength: 5, level: 10 },
+  { name: "first", table: 12, descriptionLength: 5, level: 10 },
+  { name: "secondImpliesFirst", table: 13, descriptionLength: 5, level: 10 },
+  { name: "or", table: 14, descriptionLength: 1, level: 5 },
+  { name: "full", table: 15, descriptionLength: 6, level: 10 }
 ];
 function tableBit(table, first, second) {
   return (table >> (first ? 2 : 0) + (second ? 1 : 0) & 1) === 1;
@@ -1075,7 +1064,7 @@ function setOperation(operation, size, post) {
   const spec = {
     family: "setOperation",
     params: post === null ? { op: operation.name } : { op: operation.name, post: post.name },
-    cost: operation.cost + (post === null ? 0 : SET_RULES.postProcessing.cost),
+    descriptionLength: operation.descriptionLength + (post === null ? 0 : SET_RULES.postProcessing.descriptionLength),
     level: post === null ? operation.level : levelFrom(Math.max(operation.level, SET_RULES.postProcessing.level)),
     operation: operationKind(operation.table)
   };
@@ -1092,9 +1081,9 @@ function transformStep(transform) {
 
 // src/rules/sides.ts
 var OPERATIONS = [
-  { family: "sideSum", params: {}, cost: SIDE_RULES.sum.cost, combine: (a, b) => a + b },
-  { family: "sideDifference", params: { order: "firstMinusSecond" }, cost: SIDE_RULES.difference.cost, combine: (a, b) => a - b },
-  { family: "sideDifference", params: { order: "secondMinusFirst" }, cost: SIDE_RULES.difference.cost, combine: (a, b) => b - a }
+  { family: "sideSum", params: {}, descriptionLength: SIDE_RULES.sum.descriptionLength, combine: (a, b) => a + b },
+  { family: "sideDifference", params: { order: "firstMinusSecond" }, descriptionLength: SIDE_RULES.difference.descriptionLength, combine: (a, b) => a - b },
+  { family: "sideDifference", params: { order: "secondMinusFirst" }, descriptionLength: SIDE_RULES.difference.descriptionLength, combine: (a, b) => b - a }
 ];
 function sideRule(operation, swapSides) {
   const compute = (first, second) => {
@@ -1104,7 +1093,7 @@ function sideRule(operation, swapSides) {
   const spec = {
     family: operation.family,
     params: swapSides ? { ...operation.params, post: "swap" } : operation.params,
-    cost: operation.cost + (swapSides ? SIDE_RULES.swapSides.cost : 0),
+    descriptionLength: operation.descriptionLength + (swapSides ? SIDE_RULES.swapSides.descriptionLength : 0),
     level: SIDE_RULES.sum.level,
     operation: "invertible"
   };
@@ -1117,9 +1106,9 @@ function sideRules() {
 // src/rules/symbols.ts
 var rest = (value) => (value % SYMBOL_BASE + SYMBOL_BASE) % SYMBOL_BASE;
 var OPERATIONS2 = [
-  { family: "symbolSum", params: {}, cost: SYMBOL_RULES.sum.cost, combine: (a, b) => rest(a + b) },
-  { family: "symbolDifference", params: { order: "firstMinusSecond" }, cost: SYMBOL_RULES.difference.cost, combine: (a, b) => rest(a - b) },
-  { family: "symbolDifference", params: { order: "secondMinusFirst" }, cost: SYMBOL_RULES.difference.cost, combine: (a, b) => rest(b - a) }
+  { family: "symbolSum", params: {}, descriptionLength: SYMBOL_RULES.sum.descriptionLength, combine: (a, b) => rest(a + b) },
+  { family: "symbolDifference", params: { order: "firstMinusSecond" }, descriptionLength: SYMBOL_RULES.difference.descriptionLength, combine: (a, b) => rest(a - b) },
+  { family: "symbolDifference", params: { order: "secondMinusFirst" }, descriptionLength: SYMBOL_RULES.difference.descriptionLength, combine: (a, b) => rest(b - a) }
 ];
 function transformsOf2(layout) {
   const { size, symmetries } = layoutOf(layout);
@@ -1134,7 +1123,7 @@ function symbolRule(operation, size, post) {
   const spec = {
     family: operation.family,
     params: post === null ? operation.params : { ...operation.params, post: post.name },
-    cost: operation.cost + (post === null ? 0 : SYMBOL_RULES.postProcessing.cost),
+    descriptionLength: operation.descriptionLength + (post === null ? 0 : SYMBOL_RULES.postProcessing.descriptionLength),
     level: SYMBOL_RULES.sum.level,
     operation: "invertible"
   };
@@ -1200,7 +1189,7 @@ function unknownPositions(puzzle, options2 = {}) {
 function candidates(puzzle, view, options2 = {}) {
   return rulesFor(view.kind, view.attribute).flatMap((rule) => {
     const solutions = solveRule(puzzle, view, rule, options2);
-    return solutions === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, solutions }];
+    return solutions === null ? [] : [{ rule, view, descriptionLength: rule.descriptionLength + view.extraDescriptionLength, solutions }];
   });
 }
 function solveRule(puzzle, view, rule, options2 = {}) {
@@ -1282,7 +1271,7 @@ function fill(values, unknown, assignment) {
 }
 
 // src/checks/distractors.ts
-var MISTAKE_COST_SLACK = 2;
+var MISTAKE_DESCRIPTION_LENGTH_SLACK = 2;
 var FITTED_FAMILIES = ["constantSum"];
 function questionLine(context, rule) {
   return linesOf(rule.scope).find((line) => isOnLine(line, context.puzzle.question));
@@ -1296,7 +1285,7 @@ function suggestedByVisibleLine(context, layer, rule) {
 }
 function explainingRule(context, layer, value, budget) {
   const view = context.baseView(layer);
-  const lineRules = rulesFor(layer.kind, layer.attribute).filter((rule) => rule.form === "line" && rule.cost <= budget).sort((a, b) => a.cost - b.cost);
+  const lineRules = rulesFor(layer.kind, layer.attribute).filter((rule) => rule.form === "line" && rule.descriptionLength <= budget).sort((a, b) => a.descriptionLength - b.descriptionLength);
   return lineRules.find((rule) => {
     const line = questionLine(context, rule);
     if (line === void 0 || !suggestedByVisibleLine(context, layer, rule)) return false;
@@ -1319,7 +1308,7 @@ function explain(context, layer, value, budget) {
 function checkLayer(context, layer) {
   const intended = context.intendedRule(layer);
   if (intended === void 0) return [];
-  const budget = intended.cost + context.margin + MISTAKE_COST_SLACK;
+  const budget = intended.descriptionLength + context.margin + MISTAKE_DESCRIPTION_LENGTH_SLACK;
   const solution = valueAt(layer.values, context.puzzle.question);
   const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== solution);
   return wrong.map((value) => explain(context, layer, value, budget));
@@ -1501,10 +1490,16 @@ function ruleLevels(context) {
   const current = allKnown && context.layers.length > 0 && !hasOpposedDirections(context) && !levels.some((ruleLevel) => ruleLevel !== void 0 && named.includes(ruleLevel)) ? [finding("levelConformance", "error", null, `no layer uses a rule of level ${toRoman(level)}`)] : [];
   return [...above, ...current];
 }
+var BOTH_DIRECTIONS_FAMILIES = ["latin"];
+function directionOf(rule) {
+  if (rule === null) return null;
+  if (BOTH_DIRECTIONS_FAMILIES.includes(rule.family)) return "both";
+  return rule.scope === "row" || rule.scope === "column" ? rule.scope : null;
+}
 function hasOpposedDirections(context) {
   if (context.puzzle.level !== DIRECTIONS_LEVEL) return false;
-  const scopes = new Set(context.layers.map((layer) => layer.rule?.scope));
-  return scopes.has("row") && scopes.has("column");
+  const directions = new Set(context.layers.map((layer) => directionOf(layer.rule)).filter((direction) => direction !== null));
+  return directions.size > 1;
 }
 function noiseRules(context) {
   const { level, hidden } = context.puzzle;
@@ -1771,10 +1766,10 @@ function excludedByPartlyHiddenLine(context, layer) {
   const intended = context.intendedRule(layer);
   if (intended === void 0) return true;
   const view = context.baseView(layer);
-  const budget = intended.cost + context.margin;
+  const budget = intended.descriptionLength + context.margin;
   const consistent = new Set(context.candidatesOf(view).map((candidate) => candidate.rule.key));
   return rulesFor(layer.kind, layer.attribute).some((rule) => {
-    if (rule.key === intended.key || rule.cost > budget || consistent.has(rule.key) || !judgesSingleLines(rule)) return false;
+    if (rule.key === intended.key || rule.descriptionLength > budget || consistent.has(rule.key) || !judgesSingleLines(rule)) return false;
     const scope = VISIBLE_LINE_SCOPES.find((candidate) => candidate === rule.id.scope) ?? "row";
     return fullyVisibleLines(context, scope).some((line) => {
       const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
@@ -1819,7 +1814,7 @@ function keptOptions(context, layer, view, candidate) {
 function isBetter(candidate, known) {
   if (known === void 0) return true;
   const current = known.candidate;
-  return candidate.rule.level < current.rule.level || candidate.rule.level === current.rule.level && candidate.cost < current.cost;
+  return candidate.rule.level < current.rule.level || candidate.rule.level === current.rule.level && candidate.descriptionLength < current.descriptionLength;
 }
 function shortcutsFor(context, layer) {
   const intended = context.intendedRule(layer);
@@ -1828,7 +1823,7 @@ function shortcutsFor(context, layer) {
   for (const view of context.viewsOfFeature(layer)) {
     for (const candidate of context.candidatesOf(view)) {
       if (candidate.rule.level >= intended.level) continue;
-      if (view.extraCost === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
+      if (view.extraDescriptionLength === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
       const kept = keptOptions(context, layer, view, candidate);
       const key = `${view.name}:${kept.join()}`;
       if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view, candidate, kept });
@@ -2000,7 +1995,7 @@ function featureView(feature) {
     sources: [feature.name],
     kind: feature.kind,
     attribute: feature.attribute,
-    extraCost: 0,
+    extraDescriptionLength: 0,
     values: feature.values,
     valueOfOption: (option) => optionValue(option, feature.name)
   };
@@ -2017,7 +2012,7 @@ function viewWithKind(feature, suffix, kind, map) {
     sources: [feature.name],
     kind,
     attribute: null,
-    extraCost: DERIVED_VIEW_COST,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
     values: mapMatrix(feature.values, map),
     valueOfOption: (option) => map(optionValue(option, feature.name))
   };
@@ -2041,7 +2036,7 @@ function totalView(features) {
     sources: features.map((feature) => feature.name),
     kind: { type: "ordinal", min: 0, max: features.reduce((sum, feature) => sum + placeCount(feature), 0) },
     attribute: null,
-    extraCost: DERIVED_VIEW_COST,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
     values,
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
   };
@@ -2090,7 +2085,7 @@ function combinedView(features, suffix, kind, map) {
     sources: features.map((feature) => feature.name),
     kind,
     attribute: null,
-    extraCost: DERIVED_VIEW_COST,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
     values: matrixFrom((position) => total((feature) => valueAt(feature.values, position))),
     valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
   };
@@ -2129,12 +2124,12 @@ function alternativesFor(context, feature, intendedKey, budget) {
   for (const view of context.viewsOfFeature(feature)) {
     const truth = context.truthOf(view);
     for (const candidate of context.candidatesOf(view)) {
-      const isIntended = view.extraCost === 0 && candidate.rule.key === intendedKey;
-      if (isIntended || candidate.cost > budget) continue;
+      const isIntended = view.extraDescriptionLength === 0 && candidate.rule.key === intendedKey;
+      if (isIntended || candidate.descriptionLength > budget) continue;
       for (const value of candidate.solutions) {
         const key = `${view.name}=${value}`;
         const known = found.get(key);
-        if (value !== truth && (known === void 0 || candidate.cost < known.candidate.cost)) found.set(key, { view, value, candidate });
+        if (value !== truth && (known === void 0 || candidate.descriptionLength < known.candidate.descriptionLength)) found.set(key, { view, value, candidate });
       }
     }
   }
@@ -2151,14 +2146,14 @@ function report2(context, alternative, budget) {
   const { view, value, candidate } = alternative;
   const reached = optionsReached(context, alternative);
   const gives = `${candidate.rule.key} gives ${formatValue(view.kind, value)} instead of ${formatValue(view.kind, context.truthOf(view))}`;
-  const cost = `cost ${candidate.cost}, budget ${budget}`;
-  if (reached.length === 0) return finding("uniqueSolution", "warning", view.name, `${gives} (${cost}); no option shows it`);
-  return finding("uniqueSolution", "error", view.name, `${gives} (${cost}) and leads to option ${reached.map(optionLetter).join(", ")}`);
+  const length = `description length ${candidate.descriptionLength}, budget ${budget}`;
+  if (reached.length === 0) return finding("uniqueSolution", "warning", view.name, `${gives} (${length}); no option shows it`);
+  return finding("uniqueSolution", "error", view.name, `${gives} (${length}) and leads to option ${reached.map(optionLetter).join(", ")}`);
 }
 function checkFeature3(context, feature) {
   const intended = context.intendedRule(feature);
   if (intended === void 0) return [];
-  const budget = intended.cost + context.margin;
+  const budget = intended.descriptionLength + context.margin;
   return alternativesFor(context, feature, intended.key, budget).map((alternative) => report2(context, alternative, budget));
 }
 var uniqueSolution = {
@@ -2283,7 +2278,7 @@ var DEFAULT_MARGIN = 1;
 var FAILURE = 1;
 var USAGE = [
   "Usage: node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
-  "  --margin n         how much more an alternative rule may cost and still count (default 1)",
+  "  --margin n         how much longer an alternative rule may be and still count (default 1)",
   "  --json             print the findings as JSON",
   "  --widget-out file  write the data for the widget, without the hidden field and the solution, if no check fails",
   "Exit code: 0 passed, 1 a check failed, 2 a rule is not supported and must be checked by hand."

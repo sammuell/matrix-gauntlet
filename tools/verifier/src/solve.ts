@@ -13,8 +13,8 @@ import type { LineRule, MatrixRule, Rule } from './rules/types.ts';
 export interface Candidate {
   readonly rule: Rule;
   readonly view: View;
-  /** Rule cost plus the cost of the view. */
-  readonly cost: number;
+  /** Description length of the rule plus that of the view. */
+  readonly descriptionLength: number;
   /** Values the rule allows for the "?". */
   readonly solutions: ReadonlySet<number>;
 }
@@ -49,7 +49,7 @@ export function unknownPositions(puzzle: Puzzle, options: SolveOptions = {}): re
 export function candidates(puzzle: Puzzle, view: View, options: SolveOptions = {}): readonly Candidate[] {
   return rulesFor(view.kind, view.attribute).flatMap((rule) => {
     const solutions = solveRule(puzzle, view, rule, options);
-    return solutions === null ? [] : [{ rule, view, cost: rule.cost + view.extraCost, solutions }];
+    return solutions === null ? [] : [{ rule, view, descriptionLength: rule.descriptionLength + view.extraDescriptionLength, solutions }];
   });
 }
 
@@ -70,7 +70,7 @@ export function solutionTable(list: readonly Candidate[]): ReadonlyMap<number, r
   for (const candidate of list) {
     for (const solution of candidate.solutions) table.set(solution, [...(table.get(solution) ?? []), candidate]);
   }
-  for (const [solution, group] of table) table.set(solution, [...group].sort((a, b) => a.cost - b.cost));
+  for (const [solution, group] of table) table.set(solution, [...group].sort((a, b) => a.descriptionLength - b.descriptionLength));
   return table;
 }
 
