@@ -370,13 +370,14 @@ var ATTRIBUTE_MIN_LEVEL = {
   movement: { progression: 4 }
 };
 var SPIRAL = "spiral";
-var SPIRAL_LEVELS = { bothDirections: 3, freeStartOrTwo: 4 };
+var SPIRAL_LEVELS = { bothDirections: 2, freeStart: 4, stepTwo: 5 };
 var MAX_SPIRAL_STEP = 2;
 function spiralLevel(params, level) {
   const steps = ["step", "across", "down"].map((key) => params[key]).filter((value) => typeof value === "number");
   const size = Math.max(...steps.map(Math.abs));
   if (size > MAX_SPIRAL_STEP) return level;
-  return size === MAX_SPIRAL_STEP || params["start"] === "free" ? SPIRAL_LEVELS.freeStartOrTwo : SPIRAL_LEVELS.bothDirections;
+  if (size === MAX_SPIRAL_STEP) return SPIRAL_LEVELS.stepTwo;
+  return params["start"] === "free" ? SPIRAL_LEVELS.freeStart : SPIRAL_LEVELS.bothDirections;
 }
 var EMPTY_VALUE = "empty";
 var EMPTY_VALUE_MIN_LEVEL = { latin: 5, distributeThree: 5 };

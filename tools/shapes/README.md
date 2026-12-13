@@ -1,7 +1,7 @@
 # Outlines for matrix-gauntlet
 
 Source of the module the skill uses to draw shapes: circle, teardrop, lens and polygons
-in every line style and stroke width.
+in every line style and stroke width, and polygon spirals (`drawSpiral`, `spiralHole`, `spiralHoleRadius`).
 
 - `src/shapes.ts`: readable source, edit only here
 - `pnpm build`: type check, compile to `.claude/skills/matrix-gauntlet/shapes.js`, test, preview

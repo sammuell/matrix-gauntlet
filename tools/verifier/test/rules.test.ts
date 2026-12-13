@@ -230,10 +230,10 @@ describe('levels on an attribute', () => {
   it('rates spirals, rotation and movement by their attribute', () => {
     const strokes: FeatureKind = { type: 'ordinal', min: 0, max: 12 };
     const of = (kind: FeatureKind, id: string, attribute: string): number | undefined => findRule(kind, id, attribute)?.level;
-    assert.equal(of(strokes, 'progression(across=1,down=1)/matrix', 'spiral'), 3);
+    assert.equal(of(strokes, 'progression(across=1,down=1)/matrix', 'spiral'), 2);
     assert.equal(of(strokes, 'progression(start=free,step=1)/row', 'spiral'), 4);
-    assert.equal(of(strokes, 'progression(start=free,step=-2)/row', 'spiral'), 4);
-    assert.equal(of(strokes, 'progression(across=2,down=1)/matrix', 'spiral'), 4);
+    assert.equal(of(strokes, 'progression(start=free,step=-2)/row', 'spiral'), 5);
+    assert.equal(of(strokes, 'progression(across=2,down=1)/matrix', 'spiral'), 5);
     assert.equal(of(strokes, 'progression(start=free,step=3)/row', 'spiral'), 6);
     assert.equal(of({ type: 'cyclic', size: 4 }, 'progression(across=1,down=1)/matrix', 'rotation'), 2);
     assert.equal(of({ type: 'cyclic', size: 8 }, 'progression(across=1,down=1)/matrix', 'movement'), 4);

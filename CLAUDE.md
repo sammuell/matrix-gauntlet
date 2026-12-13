@@ -58,7 +58,9 @@ Use these terms consistently in the skill, code, comments and tests.
 | grid | a 2×2 or 3×3 arrangement of places inside one field, never the matrix |
 | across / band | places inside a field are counted "across" ("places across"); dot rows are "bands of dots"; "row" is only for the matrix |
 | layout | the set of places a layer uses: `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6` |
-| nesting | a large outer shape with a small shape inside |
+| nesting | a large outer figure with a small inner figure inside |
+| outer figure / inner figure | the larger figure and the smaller one inside it, e.g. in a nesting or in the hole of a spiral; a spiral can be the outer figure |
+| hole | the empty middle of a spiral |
 
 **Layers and features**
 
@@ -69,12 +71,14 @@ Use these terms consistently in the skill, code, comments and tests.
 | coincidence | equal elements of overlaid layers landing on the same place and looking like one |
 | overlap | shapes lying partly on top of each other |
 | feature | a property such as type, size, fill or line style |
+| carrier | the feature a rule runs on, e.g. count, type, fill, line style or stroke width |
 | feature bundle | one layer carrying several features, each with its own rule |
 | ordered scale | a feature whose values have an order, e.g. size, count |
 | grade | one value of an ordered scale, e.g. "size has 6 grades"; never called a level |
 | wrap-around | positions that continue from the last place to the first |
 | cycle | one full pass around the places of a wrap-around, e.g. "half a cycle"; never "lap" or "turn" |
 | turn | one winding of a spiral |
+| end | the inner end or the outer end of a spiral, each with its own progression |
 | teardrop | the closed shape with one tip, 1 on the corner scale; never "drop" |
 | noise | random features that carry no rule |
 | hidden features | counted, not drawn: intersections, total corners, enclosed areas, free line ends |
@@ -123,6 +127,7 @@ Use these terms consistently in the skill, code, comments and tests.
 - *solution* (the correct option) vs. *answer* (the user's pick) vs. *explanation* (what follows the answer).
 - *correct* (the solution, a value that fits the rule) vs. *right* (only the side, as in "right-hand field").
 - *level* (the puzzle level I–X) vs. *grade* (a value of an ordered scale) vs. *step* (the change per field in a progression).
+- *inner figure* (a figure inside another figure) vs. *inner end* (the end of a spiral nearest the center).
 - *cycle* (one full pass around the places of a wrap-around) vs. *turn* (one winding of a spiral).
 - *coincidence* (equal elements of overlaid layers on the same place) vs. *overlap* (shapes lying on top of each other) vs. *occlusion* (the level IX rule: an element disappears under another).
 - *row* and *column* (only of the matrix) vs. *places across* and *bands of dots* (inside a field).

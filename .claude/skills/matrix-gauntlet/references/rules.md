@@ -4,6 +4,30 @@ Every rule has a card: what it does, a table of its variants with their rule lev
 
 Where a rule may put the "?" is in [question.md](question.md). Place model, ordered scales and sizes are in [drawing.md](drawing.md).
 
+## Which feature carries a rule
+
+A rule runs on one feature of the layer (see "Features of a shape" in [drawing.md](drawing.md)): its carrier. This holds for every figure, the closed shapes and the spiral alike. The rule decides which features can carry it:
+
+| Rule | Possible carriers | Never |
+|---|---|---|
+| Constant | any feature: type, size, fill, line style, stroke width, count, rotation | – |
+| Latin, Distribute Three | type, fill, line style, stroke width, size (three grades), count (three values), position | – |
+| Progression, build-up and break-down | count, size, number of corners, filled sectors, position with wrap-around, rotation angle, strokes of a spiral; stroke width, step ±1 only | fill, line style: unordered |
+| Progression with changing step | the same, best position with wrap-around | fill, line style |
+| Arithmetic with counts | count, filled sectors | size, type, number of corners |
+| Rotation, mirroring | angle, orientation | – |
+| Inversion | fill (black ↔ white) or places | – |
+| Set operations and the rules of the higher levels | places | – |
+
+- **Draw:** after the rules, draw the carrier of every layer uniformly from the possible carriers (draw: see "Random choices" in [SKILL.md](../SKILL.md)), after removing:
+  - a feature that another layer already carries (one rule per feature),
+  - the noise feature,
+  - a feature the level or the place model does not offer: line style needs at least three styles, so from level III (the styles per level are in "Parameters per level" in [SKILL.md](../SKILL.md)); count and position need several places; stroke width is offered on every level.
+- **Why a draw:** without it the carrier is whatever comes to mind first (count, type, fill) and line style and stroke width stay constant. Both are as good a carrier as any other feature, so they get the same chance.
+- **Counted features stay solid:** a layer that counts something (corners, strokes) keeps a solid line; the line style can then only be carried by another layer or by another element in the field (see "Line style and counting" in [drawing.md](drawing.md)). A spiral is the exception: it may be dashed, wavy or zigzag and thin, medium or thick when that feature carries a rule, see "Spiral" in [drawing.md](drawing.md).
+- **Feature bundle:** a second carrier in the same layer is drawn the same way from the features that are left. The bundle is a structure of level IV.
+- **Sizes:** the carrier's values set the least size of the shape; for dashed, dotted, wavy, zigzag and thick lines see "Minimum radius" in [drawing.md](drawing.md).
+
 ## Basic rules
 
 ### Constant
@@ -156,17 +180,21 @@ Occlusion: an element disappears when it lands on another one
 
 Step-by-step build-up or break-down: a figure appears or disappears stroke by stroke in a fixed order; the ordered scale is the number of strokes.
 - Within one figure: at most up to the number of corners (for the triangle up to 3 strokes), step ±1. As with progression: in both directions from level I (on levels I–III the only form), with free start value from level IV.
-- Spiral with one end: the strokes continue past the number of corners as a spiral in the shape of the polygon; one end grows or shrinks. Same forms as within one figure: on level III in both directions, with free start value from level IV. In the verifier JSON, mark the number of strokes with the attribute `spiral`.
-- Spiral with two ends: the spiral is a fixed sequence of strokes, and every field shows a connected piece of it. Inner and outer end each carry their own progression and count as two features for the options.
+- Spiral with one end: the strokes continue past the number of corners as a spiral in the shape of the polygon; one end grows or shrinks, the other stays fixed. Same forms as within one figure: on level II in both directions, with free start value from level IV, with step ±2 from level V. In the verifier JSON, mark the number of strokes with the attribute `spiral`.
+- Spiral with two ends: the spiral is a fixed sequence of strokes, and every field shows a connected piece of it. Inner end and outer end each carry their own progression and count as two features (layers) for the options. Step ±1 and the same direction on level IV; step ±2 or different directions (one end by row, the other by column) from level V.
 - Polygons only: within one figure triangle to octagon, as a spiral triangle to hexagon. Not circle, teardrop or lens, because curved edges cannot be divided into countable strokes.
-- Recognizability: every stroke and every turn must be clearly recognizable and countable (for minimum sizes, see "Dimensions" in [drawing.md](drawing.md)). At most 2 turns, step at most ±2 per end, always in thin stroke width. Position and rotation of the spiral stay the same in all fields.
+- Recognizability: every stroke and every turn must be clearly recognizable and countable (for minimum sizes, see "Dimensions" in [drawing.md](drawing.md)). At most 2.5 turns, as a maximum number of strokes per polygon, step at most ±2 per end; all values must fit in that range. Position and rotation of the spiral stay the same in all fields. Sizes, line styles and stroke widths: "Spiral" in [drawing.md](drawing.md).
+- Other features: the stroke count and the line style or stroke width of the spiral can form a feature bundle (level IV, see "Structures" and "Which feature carries a rule"); without a rule on them, the spiral is solid and thin.
+- Nesting: a spiral can be the outer figure; its hole then holds the inner figure (level VI, see "Structures").
 
 | Variant | Rule level |
 |---|---|
 | Within one figure, step ±1 | I |
-| Spiral with one end, step ±1 | III |
-| Spiral with one end, step ±2 | IV |
-| Spiral with two ends | V |
+| Spiral with one end, step ±1 | II |
+| Spiral with one end, free start value | IV |
+| Spiral with two ends, step ±1, same direction | IV |
+| Spiral with one end, step ±2 | V |
+| Spiral with two ends, step ±2 or different directions | V |
 
 ### Foreground and background
 

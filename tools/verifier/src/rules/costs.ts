@@ -47,16 +47,20 @@ export const ATTRIBUTE_MIN_LEVEL: Readonly<Record<string, Readonly<Record<string
   movement: { progression: 4 },
 };
 
-/** Strokes of a spiral with one end: step ±1 level III, free start or step ±2 level IV (card "Build-up and break-down"). */
+/** Strokes of a spiral end: step ±1 level II, free start level IV, step ±2 level V (card "Build-up and break-down"). */
+// TODO: a spiral with two ends is not recognized. Each end is a feature of its own with the attribute
+// `spiral`, rated alone, so two ends with step ±1 count as level II, though the card puts them on level IV
+// (same direction) or V (different directions). Needs a way to tie the two ends of one spiral together.
 const SPIRAL = 'spiral';
-const SPIRAL_LEVELS = { bothDirections: 3, freeStartOrTwo: 4 } as const;
+const SPIRAL_LEVELS = { bothDirections: 2, freeStart: 4, stepTwo: 5 } as const;
 export const MAX_SPIRAL_STEP = 2;
 
 function spiralLevel(params: Readonly<Record<string, ParamValue>>, level: Level): Level {
   const steps = ['step', 'across', 'down'].map((key) => params[key]).filter((value): value is number => typeof value === 'number');
   const size = Math.max(...steps.map(Math.abs));
   if (size > MAX_SPIRAL_STEP) return level;
-  return size === MAX_SPIRAL_STEP || params['start'] === 'free' ? SPIRAL_LEVELS.freeStartOrTwo : SPIRAL_LEVELS.bothDirections;
+  if (size === MAX_SPIRAL_STEP) return SPIRAL_LEVELS.stepTwo;
+  return params['start'] === 'free' ? SPIRAL_LEVELS.freeStart : SPIRAL_LEVELS.bothDirections;
 }
 
 /**

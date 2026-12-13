@@ -39,7 +39,7 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 Attributes name the drawn property where a check depends on it: `corners` (number of corners of a shape:
 progressions are at least level II, no arithmetic), `size` (no ±3, no arithmetic), `lineStyle` (line styles per level),
 `rotation` (angle of a shape: as a layer a progression is a rotation, level II; as noise it is checked against turning
-rules), `spiral` (strokes of a spiral with one end: step ±1 level III, free start or ±2 level IV, at most ±2),
+rules), `spiral` (strokes of a spiral with one end: step ±1 level II, free start level IV, ±2 level V, at most ±2),
 `movement` (position of one of two moving elements: level IV). Without an attribute a feature is only its kind.
 
 An optional `variants` on a layer gives its number of plausible values, solution included, when it is below 4. The
