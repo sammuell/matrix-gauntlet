@@ -1,6 +1,6 @@
-// Generated from tools/verifier/src by pnpm build. Do not edit by hand.
+// Generated from tools/gauntlet/src by pnpm build. Do not edit by hand.
 
-// src/verify.ts
+// src/main.ts
 import { readFileSync, writeFileSync } from "node:fs";
 
 // src/bits.ts
@@ -2273,11 +2273,11 @@ function widgetData(puzzle) {
   };
 }
 
-// src/cli.ts
+// src/verifyCommand.ts
 var DEFAULT_MARGIN = 1;
 var FAILURE = 1;
 var USAGE = [
-  "Usage: node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
+  "Usage: node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
   "  --margin n         how much longer an alternative rule may be and still count (default 1)",
   "  --json             print the findings as JSON",
   "  --widget-out file  write the data for the widget, without the hidden field and the solution, if no check fails",
@@ -2310,7 +2310,7 @@ function load(io, file) {
     return `Cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`;
   }
 }
-function main(argv, io) {
+function verifyCommand(argv, io) {
   const parsed = parseArguments(argv);
   if (typeof parsed === "string") {
     io.print(`${parsed}
@@ -2331,8 +2331,27 @@ ${USAGE}`);
   return exitCode;
 }
 
-// src/verify.ts
-process.exitCode = main(process.argv.slice(2), {
+// src/gauntlet.ts
+var COMMANDS = {
+  verify: { summary: "verify <puzzle.json>   check a puzzle for a unique solution, counter-rules and design rules", run: verifyCommand }
+};
+var USAGE2 = [
+  "Usage: node gauntlet.mjs <command> [arguments]",
+  "Commands:",
+  ...Object.values(COMMANDS).map((command) => `  ${command.summary}`)
+].join("\n");
+function run2(argv, io) {
+  const [name, ...rest2] = argv;
+  const command = name === void 0 ? void 0 : COMMANDS[name];
+  if (command === void 0) {
+    io.print(USAGE2);
+    return 1;
+  }
+  return command.run(rest2, io);
+}
+
+// src/main.ts
+process.exitCode = run2(process.argv.slice(2), {
   readFile: (path) => readFileSync(path, "utf8"),
   writeFile: (path, content) => writeFileSync(path, content, "utf8"),
   print: (text) => process.stdout.write(`${text}

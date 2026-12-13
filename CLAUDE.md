@@ -115,7 +115,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | answer | what the user picks; in the verifier JSON, the index of the correct option |
 | option combinations | the 2×4 or 2×2×2 combination of correct and wrong values across the options; not called a matrix |
 | reasoning error | the mistake a distractor represents |
-| verifier | `verify.mjs`, built from `tools/verifier` |
+| verifier | the checks in `tools/gauntlet`, run by `gauntlet.mjs verify` |
 | counter-rule | an alternative rule the verifier found that leads to another option |
 | shortcut | a lower-level rule that alone leads to the solution |
 

@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { main, type Io } from '../src/cli.ts';
+import { run } from '../src/gauntlet.ts';
+import type { Io } from '../src/io.ts';
 import { runChecks } from '../src/checks/index.ts';
 import { exitCodeOf, formatJson, formatText } from '../src/report.ts';
 import { widgetData } from '../src/widget.ts';
@@ -74,40 +75,48 @@ describe('widget data', () => {
 });
 
 describe('command line', () => {
+  it('lists the subcommands for no or an unknown subcommand and exits with 1', () => {
+    const io = fakeIo({});
+    assert.equal(run([], io), 1);
+    assert.match(io.output, /Usage: node gauntlet\.mjs <command>/);
+    assert.match(io.output, /verify <puzzle\.json>/);
+    assert.equal(run(['dance'], fakeIo({})), 1);
+  });
+
   it('prints the report and exits with 0 for a valid puzzle', () => {
     const io = fakeIo({ 'p.json': file(validLevel4()) });
-    assert.equal(main(['p.json'], io), 0);
+    assert.equal(run(['verify', 'p.json'], io), 0);
     assert.match(io.output, /Puzzle passed all checks/);
   });
 
   it('exits with 1 and names the problems of an invalid file', () => {
     const io = fakeIo({ 'p.json': '{"level": 0}' });
-    assert.equal(main(['p.json'], io), 1);
+    assert.equal(run(['verify', 'p.json'], io), 1);
     assert.match(io.output, /level: expected a level from 1 to 10/);
-    assert.equal(main(['p.json'], fakeIo({ 'p.json': 'not json' })), 1);
+    assert.equal(run(['verify', 'p.json'], fakeIo({ 'p.json': 'not json' })), 1);
   });
 
   it('writes the widget data only when no check fails', () => {
     const passing = fakeIo({ 'p.json': file(validLevel4()) });
-    main(['p.json', '--widget-out', 'w.json'], passing);
+    run(['verify', 'p.json', '--widget-out', 'w.json'], passing);
     assert.equal(passing.written.has('w.json'), true);
     const failing = fakeIo({ 'p.json': file({ ...validLevel4(), answer: 0 }) });
-    assert.equal(main(['p.json', '--widget-out', 'w.json'], failing), 1);
+    assert.equal(run(['verify', 'p.json', '--widget-out', 'w.json'], failing), 1);
     assert.equal(failing.written.has('w.json'), false);
   });
 
   it('prints JSON with --json and accepts a margin', () => {
     const io = fakeIo({ 'p.json': file(validLevel4()) });
-    assert.equal(main(['p.json', '--json', '--margin', '0'], io), 0);
+    assert.equal(run(['verify', 'p.json', '--json', '--margin', '0'], io), 0);
     const parsed: unknown = JSON.parse(io.output);
     assert.ok(typeof parsed === 'object' && parsed !== null && 'findings' in parsed);
   });
 
   it('explains its usage for missing or unknown arguments', () => {
     const io = fakeIo({});
-    assert.equal(main([], io), 1);
-    assert.match(io.output, /Usage: node verify\.mjs <puzzle\.json>/);
-    assert.equal(main(['p.json', '--color'], fakeIo({ 'p.json': '{}' })), 1);
-    assert.equal(main(['p.json', '--margin', 'x'], fakeIo({ 'p.json': '{}' })), 1);
+    assert.equal(run(['verify'], io), 1);
+    assert.match(io.output, /Usage: node gauntlet\.mjs verify <puzzle\.json>/);
+    assert.equal(run(['verify', 'p.json', '--color'], fakeIo({ 'p.json': '{}' })), 1);
+    assert.equal(run(['verify', 'p.json', '--margin', 'x'], fakeIo({ 'p.json': '{}' })), 1);
   });
 });

@@ -1,15 +1,10 @@
-/** Command line: node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]. */
+/** The verify command: node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file>]. */
 
+import type { Io } from './io.ts';
 import { runChecks } from './checks/index.ts';
 import { loadPuzzle, PuzzleFormatError } from './model.ts';
 import { exitCodeOf, formatJson, formatText, type ExitCode } from './report.ts';
 import { widgetData } from './widget.ts';
-
-export interface Io {
-  readFile(path: string): string;
-  writeFile(path: string, content: string): void;
-  print(text: string): void;
-}
 
 interface Arguments {
   readonly file: string;
@@ -22,7 +17,7 @@ const DEFAULT_MARGIN = 1;
 const FAILURE: ExitCode = 1;
 
 const USAGE = [
-  'Usage: node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]',
+  'Usage: node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file>]',
   '  --margin n         how much longer an alternative rule may be and still count (default 1)',
   '  --json             print the findings as JSON',
   '  --widget-out file  write the data for the widget, without the hidden field and the solution, if no check fails',
@@ -59,7 +54,7 @@ function load(io: Io, file: string): ReturnType<typeof loadPuzzle> | string {
   }
 }
 
-export function main(argv: readonly string[], io: Io): ExitCode {
+export function verifyCommand(argv: readonly string[], io: Io): ExitCode {
   const parsed = parseArguments(argv);
   if (typeof parsed === 'string') {
     io.print(`${parsed}\n\n${USAGE}`);

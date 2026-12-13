@@ -1,6 +1,6 @@
 # Verification (mandatory before every puzzle)
 
-Every puzzle goes through the verifier [verify.mjs](../verify.mjs) (source: `tools/verifier`) before the graphic. For every layer it tries all rules of the toolkit, including non-obvious ones: all 16 Boolean functions with symmetries and complement, all steps and directions up to the diagonals, arithmetic rules on derived counts (total count and per region). It fills the hidden field and the "?" by brute force.
+Every puzzle goes through the verifier [gauntlet.mjs](../gauntlet.mjs) (source: `tools/gauntlet`) before the graphic. For every layer it tries all rules of the toolkit, including non-obvious ones: all 16 Boolean functions with symmetries and complement, all steps and directions up to the diagonals, arithmetic rules on derived counts (total count and per region). It fills the hidden field and the "?" by brute force.
 
 1. Write the puzzle as JSON to the scratchpad:
    - `level` (1–10), `anchor`, `question` (`{ "row", "column" }`, 0-based), `hidden` (list of positions), `answer` (index of the solution among the options)
@@ -9,8 +9,8 @@ Every puzzle goes through the verifier [verify.mjs](../verify.mjs) (source: `too
    - `kind` is `{ "type": "nominal", "values": [...] }` (values as names), `{ "type": "ordinal", "min", "max" }`, `{ "type": "cyclic", "size" }`, `{ "type": "placeset", "layout" }` (values as lists of occupied places; layouts `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`) or `{ "type": "symbols", "layout" }` for arithmetic with symbol values (values as a list with one digit per place: 0 empty, 1 and 2 the two symbols; rules `symbolSum` and `symbolDifference(order=firstMinusSecond|secondMinusFirst)`, optionally with `post`) or `{ "type": "sides", "capacity" }` for side as sign (one layer per color; the value is the net count: elements on the plus side minus elements on the minus side, at most `capacity` per side; rules `sideSum` and `sideDifference(order=…)`, optionally `post=swap`; the position of the dividing line does not matter to the verifier)
    - `options`: per option the values of **all** features, including the noise features
    - optional `history` with `question`, `rules` and `anchor` of the previous puzzle
-   - Rule ids have the form `family(parameters)/direction` with the direction `row`, `column`, `diagonal`, `antiDiagonal` or `matrix`, e.g. `latin(orientation=rising)/matrix`, `distributeThree/row`, `progression(start=free,step=2)/row`, `setOperation(op=xor,post=mirrorTopBottom)/column`. The full list is in `tools/verifier/README.md`.
-2. Run `node .claude/skills/matrix-gauntlet/verify.mjs <puzzle.json> --widget-out <widget.json>`.
+   - Rule ids have the form `family(parameters)/direction` with the direction `row`, `column`, `diagonal`, `antiDiagonal` or `matrix`, e.g. `latin(orientation=rising)/matrix`, `distributeThree/row`, `progression(start=free,step=2)/row`, `setOperation(op=xor,post=mirrorTopBottom)/column`. The full list is in `tools/gauntlet/README.md`.
+2. Run `node .claude/skills/matrix-gauntlet/gauntlet.mjs verify <puzzle.json> --widget-out <widget.json>`.
    - **Exit 0:** the puzzle is valid. Read the warnings; they concern alternatives no option points to, or distractors without an explainable reasoning error.
    - **Exit 1:** a check fails. The message names the counter-rule and the option it leads to. Change the data and check again; never ignore the message.
    - **Exit 2:** a rule family is not supported (e.g. overlaid layers, coupling, inventory, occlusion, spirals with two ends). The other checks have run; check the reported layer yourself against the list below, with a script of your own.

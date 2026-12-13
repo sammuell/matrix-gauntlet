@@ -1,11 +1,11 @@
-# Verifier for matrix-gauntlet
+# Gauntlet tools for matrix-gauntlet
 
 Checks a puzzle before it is drawn: exactly one solution, no equally simple alternative rule, no
 shortcut below its level, and the design rules of the skill (options, distractors, the hidden field,
-noise, level). The skill runs the compiled `.claude/skills/matrix-gauntlet/verify.mjs`.
+noise, level). The skill runs the compiled `.claude/skills/matrix-gauntlet/gauntlet.mjs` (subcommand `verify`).
 
 ```
-node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
+node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 ```
 
 - Exit code 0: passed. 1: a check failed. 2: a rule is not supported; check that layer by hand.
@@ -15,7 +15,7 @@ node verify.mjs <puzzle.json> [--margin n] [--json] [--widget-out <file>]
 
 ## Development
 
-- `pnpm build`: strict type check, tests, compile to `verify.mjs`, smoke run of the compiled file on every
+- `pnpm build`: strict type check, tests, compile to `gauntlet.mjs`, smoke run of the compiled file on every
   fixture (`test/fixtures/valid` exits 0, `invalid` 1, `unsupported` 2)
 - `pnpm test`: `node --test` runs the TypeScript directly (Node 24 strips the types itself)
 - Test-driven: every check, rule family and the solver have their own tests. A puzzle that fools the
