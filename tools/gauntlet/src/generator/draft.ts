@@ -1,0 +1,198 @@
+/** From blueprint to puzzle: field values, options and the model the checks read. */
+
+import { domainOf, type FeatureKind } from '../features.ts';
+import { createContext, type CheckContext } from '../checks/context.ts';
+import { easierCandidates } from '../checks/shortcut.ts';
+import { alternativesFor } from '../checks/uniqueSolution.ts';
+import { plausibleWrongValues } from '../checks/distractors.ts';
+import { linePatterns, matrixPatterns, singlesOutSolution } from '../checks/noise.ts';
+import { markEmptyUse, type Feature, type History, type Option, type Puzzle } from '../model.ts';
+import { matrixFrom, valueAt, type Matrix } from '../matrix.ts';
+import { parseRuleId } from '../rules/id.ts';
+import type { Rule } from '../rules/types.ts';
+import { findRule } from '../rules/index.ts';
+import type { Blueprint, LayerBlueprint } from './blueprint.ts';
+import { carrierNamed, type Carrier } from './carriers.ts';
+import { NOISE_KINDS } from './pools.ts';
+import type { Random } from './random.ts';
+import { drawLayerValues, drawValue } from './values.ts';
+
+export const NOISE_FEATURE = 'noise';
+const NOISE_TRIES = 100;
+const MAX_WRONG_VALUES = 3;
+const MAX_VARIANTS_BEFORE_NULL = 4;
+
+/** The name of a layer's feature: its carrier, numbered when two layers share one. */
+export function featureNames(layers: readonly LayerBlueprint[]): readonly string[] {
+  return layers.map((layer, index) => {
+    const before = layers.slice(0, index).filter((other) => other.carrier === layer.carrier).length;
+    return before === 0 ? layer.carrier : `${layer.carrier}${before + 1}`;
+  });
+}
+
+export function kindOfLayer(blueprint: Blueprint, layer: LayerBlueprint): FeatureKind {
+  const carrier = carrierOf(layer);
+  return carrier.kindOf({ lineStyles: blueprint.lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
+}
+
+export function carrierOf(layer: LayerBlueprint): Carrier {
+  const carrier = carrierNamed(layer.carrier);
+  if (carrier === undefined) throw new RangeError(`Unknown carrier ${layer.carrier}`);
+  return carrier;
+}
+
+/** Layers and noise with their values in the matrix; undefined when a layer finds no values. */
+export function drawFeatures(random: Random, blueprint: Blueprint): readonly Feature[] | undefined {
+  const names = featureNames(blueprint.layers);
+  const layers: Feature[] = [];
+  for (const [index, layer] of blueprint.layers.entries()) {
+    const kind = kindOfLayer(blueprint, layer);
+    const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
+    if (rule === undefined) return undefined;
+    const values = drawLayerValues(random, kind, rule);
+    if (values === undefined) return undefined;
+    const variants = domainOf(kind).length < MAX_VARIANTS_BEFORE_NULL ? domainOf(kind).length : null;
+    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: 'layer', rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values });
+  }
+  const noise = drawNoiseFeature(random, blueprint);
+  return noise === undefined ? layers : [...layers, noise];
+}
+
+function drawNoiseFeature(random: Random, blueprint: Blueprint): Feature | undefined {
+  const kind = NOISE_KINDS.find((candidate) => candidate.name === blueprint.noise);
+  if (kind === undefined) return undefined;
+  for (let attempt = 0; attempt < NOISE_TRIES; attempt++) {
+    const values: Matrix<number> = matrixFrom(() => drawValue(random, kind.kind));
+    const feature: Feature = { name: NOISE_FEATURE, kind: kind.kind, role: 'noise', rule: null, attribute: kind.attribute, variants: null, values };
+    if (linePatterns(feature).length === 0 && matrixPatterns(feature).length === 0) return feature;
+  }
+  return undefined;
+}
+
+export function historyOf(previous: { readonly question: { readonly row: 0 | 1 | 2; readonly column: 0 | 1 | 2 }; readonly rules: readonly string[]; readonly anchor: string } | null): History | null {
+  return previous === null ? null : { question: previous.question, rules: previous.rules, anchor: previous.anchor };
+}
+
+function noiseValues(random: Random, feature: Feature, count: number, answer: number): readonly number[] | undefined {
+  for (let attempt = 0; attempt < NOISE_TRIES; attempt++) {
+    const values = Array.from({ length: count }, () => random.pick(domainOf(feature.kind)));
+    if (singlesOutSolution(feature.kind, values, answer) === null) return values;
+  }
+  return undefined;
+}
+
+function shuffledIndices(random: Random, count: number): readonly number[] {
+  const rest = [...Array(count).keys()];
+  const out: number[] = [];
+  while (rest.length > 0) out.push(...rest.splice(random.int(rest.length), 1));
+  return out;
+}
+
+/** Layers whose domain is small enough to try every value as a blocker. */
+const MAX_DOMAIN_TO_SCAN = 600;
+
+/** What the checks hold against a wrong value of one layer, and what it can do for the shortcut check. */
+interface Judgement {
+  /** An alternative rule of the unique-solution budget would lead to this value's option. */
+  readonly forbidden: boolean;
+  /** Which easier rules this value's option keeps open, so that they cannot lead to the solution alone. */
+  readonly blocks: readonly number[];
+}
+
+function judge(context: CheckContext, layer: Feature, intended: Rule): { readonly easier: number; readonly of: (value: number) => Judgement } {
+  const alternatives = alternativesFor(context, layer, intended.key, intended.descriptionLength + context.margin);
+  const easier = easierCandidates(context, layer);
+  return {
+    easier: easier.length,
+    of(value) {
+      const option: Option = new Map([[layer.name, value]]);
+      return {
+        forbidden: alternatives.some((alternative) => alternative.view.valueOfOption(option) === alternative.value),
+        blocks: easier.flatMap(({ view, candidate }, index) => (candidate.solutions.has(view.valueOfOption(option)) ? [index] : [])),
+      };
+    },
+  };
+}
+
+/** Wrong values that avoid the alternatives and cover as many easier rules as possible; undefined when too few exist. */
+function pickWrong(random: Random, context: CheckContext, layer: Feature, intended: Rule, count: number): readonly number[] | undefined {
+  const judging = judge(context, layer, intended);
+  const typical = plausibleWrongValues(context, layer, intended);
+  const domain = domainOf(layer.kind);
+  const truth = valueAt(layer.values, context.puzzle.question);
+  const extra = domain.length <= MAX_DOMAIN_TO_SCAN && judging.easier > 0 ? domain.filter((value) => value !== truth && !typical.includes(value)) : [];
+  const pool = [...typical, ...extra].map((value) => ({ value, ...judging.of(value) })).filter((entry) => !entry.forbidden);
+  const typicalValues = new Set(typical);
+  const uncovered = new Set(Array.from({ length: judging.easier }, (_unused, index) => index));
+  const picked: number[] = [];
+  while (picked.length < count) {
+    const left = pool.filter((entry) => !picked.includes(entry.value) && (typicalValues.has(entry.value) || entry.blocks.some((index) => uncovered.has(index))));
+    if (left.length === 0) return undefined;
+    const gain = (entry: (typeof left)[number]): number => entry.blocks.filter((index) => uncovered.has(index)).length;
+    const best = Math.max(...left.map(gain));
+    const chosen = random.pick(left.filter((entry) => gain(entry) === best));
+    picked.push(chosen.value);
+    chosen.blocks.forEach((index) => uncovered.delete(index));
+  }
+  return picked;
+}
+
+/** How many wrong values each layer gets: 3 for one layer; 3 and 1 for two; 1 each for three. */
+function wrongCounts(random: Random, context: CheckContext, pools: readonly (readonly number[])[]): readonly number[] | undefined {
+  const { layers } = context;
+  if (layers.length === 1) return [MAX_WRONG_VALUES];
+  if (layers.length === 2) {
+    const [first, second] = layers.map((layer) => context.intendedRule(layer)?.difficulty ?? 0);
+    const firstWide = (first ?? 0) > (second ?? 0) || ((first ?? 0) === (second ?? 0) && random.chance(0.5));
+    const wideFits = (index: number): boolean => (pools[index]?.length ?? 0) >= MAX_WRONG_VALUES;
+    const order = firstWide ? [0, 1] : [1, 0];
+    const wide = wideFits(order[0] ?? 0) ? order[0] : wideFits(order[1] ?? 1) ? order[1] : undefined;
+    return wide === undefined ? undefined : [wide === 0 ? MAX_WRONG_VALUES : 1, wide === 1 ? MAX_WRONG_VALUES : 1];
+  }
+  return layers.map(() => 1);
+}
+
+/** Options as the full combinations of each layer's correct and wrong values; the solution sits at a random place. */
+export function drawOptions(random: Random, puzzle: Puzzle): { readonly options: readonly Option[]; readonly answer: number } | undefined {
+  const context = createContext(puzzle, 1);
+  const pools = context.layers.map((layer) => {
+    const intended = context.intendedRule(layer);
+    return intended === undefined ? [] : plausibleWrongValues(context, layer, intended);
+  });
+  const counts = wrongCounts(random, context, pools);
+  if (counts === undefined) return undefined;
+  const sets: (readonly number[])[] = [];
+  for (const [index, layer] of context.layers.entries()) {
+    const intended = context.intendedRule(layer);
+    const wrong = intended === undefined ? undefined : pickWrong(random, context, layer, intended, counts[index] ?? 1);
+    if (wrong === undefined) return undefined;
+    sets.push([valueAt(layer.values, puzzle.question), ...wrong]);
+  }
+  const combinations = sets.reduce<readonly (readonly number[])[]>((all, set) => all.flatMap((prefix) => set.map((value) => [...prefix, value])), [[]]);
+  const shuffled = shuffledIndices(random, combinations.length);
+  const answer = shuffled.findIndex((index) => (combinations[index] ?? []).every((value, layer) => value === sets[layer]?.[0]));
+  const noise = puzzle.features.find((feature) => feature.role === 'noise');
+  const noiseOfOptions = noise === undefined ? undefined : noiseValues(random, noise, shuffled.length, answer);
+  if (noise !== undefined && noiseOfOptions === undefined) return undefined;
+  const options = shuffled.map((index, position): Option => {
+    const entries = context.layers.map((layer, layerIndex): [string, number] => [layer.name, combinations[index]?.[layerIndex] ?? 0]);
+    return new Map(noise === undefined ? entries : [...entries, [noise.name, noiseOfOptions?.[position] ?? 0]]);
+  });
+  return { options, answer };
+}
+
+/** A puzzle with only the solution as option: enough for the solver to read the layers and the "?". */
+export function withSolutionOnly(blueprint: Blueprint, features: readonly Feature[], previous: History | null): Puzzle {
+  const solution: Option = new Map(features.map((feature): [string, number] => [feature.name, feature.role === 'noise' ? 0 : valueAt(feature.values, blueprint.question)]));
+  return {
+    level: blueprint.level,
+    anchor: blueprint.anchor,
+    features,
+    hidden: blueprint.hidden === null ? [] : [blueprint.hidden],
+    question: blueprint.question,
+    options: [solution],
+    answer: 0,
+    history: previous,
+  };
+}
+

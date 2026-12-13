@@ -1,5 +1,6 @@
 /** The fixed lists the generator draws from: styles, widths, fills, shapes, layouts, anchors and noise. */
 
+import type { FeatureKind } from '../features.ts';
 import { LAYOUT_NAMES } from '../layouts.ts';
 
 export const STROKE_WIDTHS = ['thin', 'medium', 'thick'] as const;
@@ -32,12 +33,15 @@ export interface NoiseKind {
   readonly carrier: string | null;
   /** Rotation shows only on shapes that have an orientation, and conflicts with mirroring rules. */
   readonly rotation: boolean;
+  /** The feature the noise values belong to, for the verifier's noise check. */
+  readonly kind: FeatureKind;
+  readonly attribute: string | null;
 }
 
 export const NOISE_KINDS: readonly NoiseKind[] = [
-  { name: 'rotationPerShape', carrier: 'rotation', rotation: true },
-  { name: 'rotationPerField', carrier: 'rotation', rotation: true },
-  { name: 'size', carrier: 'size', rotation: false },
-  { name: 'type', carrier: 'type', rotation: false },
-  { name: 'sectorPosition', carrier: 'sectors', rotation: false },
+  { name: 'rotationPerShape', carrier: 'rotation', rotation: true, kind: { type: 'cyclic', size: 8 }, attribute: 'rotation' },
+  { name: 'rotationPerField', carrier: 'rotation', rotation: true, kind: { type: 'cyclic', size: 8 }, attribute: 'rotation' },
+  { name: 'size', carrier: 'size', rotation: false, kind: { type: 'ordinal', min: 1, max: 6 }, attribute: null },
+  { name: 'type', carrier: 'type', rotation: false, kind: { type: 'nominal', values: SHAPE_TYPES.slice(0, 4) }, attribute: null },
+  { name: 'sectorPosition', carrier: 'sectors', rotation: false, kind: { type: 'cyclic', size: 8 }, attribute: null },
 ];

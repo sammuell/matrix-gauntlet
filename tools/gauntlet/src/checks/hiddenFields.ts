@@ -1,43 +1,13 @@
-/** #9 Presence of the hidden field per level, and enough visible lines for operations. */
+/** #9 At most one hidden field, and enough visible lines for operations. */
 
 import { isOnLine, linesOf, scopeWord, type Line } from '../matrix.ts';
-import { maxHiddenAt, minHiddenAt, toRoman } from '../levels.ts';
 import type { Feature } from '../model.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
 
 function countProblems(context: CheckContext): readonly Finding[] {
-  const { level, hidden } = context.puzzle;
-  if (hidden.length > 1) {
-    return [finding('hiddenFields', 'error', null, `a puzzle has at most one hidden field, found ${hidden.length}`)];
-  }
-  if (hidden.length > maxHiddenAt(level)) {
-    return [finding('hiddenFields', 'error', null, `level ${toRoman(level)} allows no hidden field, found ${hidden.length}`)];
-  }
-  if (hidden.length < minHiddenAt(level)) {
-    return [finding('hiddenFields', 'error', null, `level ${toRoman(level)} needs a hidden field`)];
-  }
-  return [];
-}
-
-/**
- * Where the hidden field sits relative to the "?": on levels VI–VII it shares its row or column (one extra
- * incomplete line), on level X never (two extra), on levels VIII–IX anywhere. Levels V–VI have no hidden field
- * before VI (see countProblems).
- */
-function positionProblems(context: CheckContext): readonly Finding[] {
-  const { level, hidden, question } = context.puzzle;
-  if (hidden.length === 0) return [];
-  const [position] = hidden;
-  if (position === undefined) return [];
-  const sharesLine = position.row === question.row || position.column === question.column;
-  if ((level === 6 || level === 7) && !sharesLine) {
-    return [finding('hiddenFields', 'error', null, `level ${toRoman(level)} puts the hidden field in the row or column of the "?"`)];
-  }
-  if (level === 10 && sharesLine) {
-    return [finding('hiddenFields', 'error', null, 'level X puts the hidden field neither in the row nor in the column of the "?"')];
-  }
-  return [];
+  const { hidden } = context.puzzle;
+  return hidden.length > 1 ? [finding('hiddenFields', 'error', null, `a puzzle has at most one hidden field, found ${hidden.length}`)] : [];
 }
 
 function hasHidden(context: CheckContext, line: Line): boolean {
@@ -61,7 +31,6 @@ export const hiddenFields: Check = {
   name: 'hiddenFields',
   run: (context) => [
     ...countProblems(context),
-    ...positionProblems(context),
     ...context.layers.flatMap((layer) => operationProblems(context, layer)),
   ],
 };

@@ -3,11 +3,11 @@
  * apply to the line of the "?", or a value one step off. The explanations feed the solution text.
  */
 
-import { distance, formatValue } from '../features.ts';
+import { distance, domainOf, formatValue } from '../features.ts';
 import { ALL_POSITIONS, isOnLine, lineValues, linesOf, valueAt, type Line } from '../matrix.ts';
 import { optionValue, type Feature } from '../model.ts';
 import { rulesFor } from '../rules/index.ts';
-import type { LineRule } from '../rules/types.ts';
+import type { LineRule, Rule } from '../rules/types.ts';
 import { solveRule } from '../solve.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
@@ -30,22 +30,39 @@ function suggestedByVisibleLine(context: CheckContext, layer: Feature, rule: Lin
   );
 }
 
-function explainingRule(context: CheckContext, layer: Feature, value: number, budget: number): LineRule | undefined {
+/** The values a confused solver could get on the line of the "?", each with the cheapest rule that explains it. */
+export function explanations(context: CheckContext, layer: Feature, budget: number): ReadonlyMap<number, LineRule> {
   const view = context.baseView(layer);
   const lineRules = rulesFor(layer.kind, layer.attribute)
     .filter((rule): rule is LineRule => rule.form === 'line' && rule.descriptionLength <= budget)
     .sort((a, b) => a.descriptionLength - b.descriptionLength);
-  return lineRules.find((rule) => {
+  const found = new Map<number, LineRule>();
+  for (const rule of lineRules) {
     const line = questionLine(context, rule);
-    if (line === undefined || !suggestedByVisibleLine(context, layer, rule)) return false;
+    if (line === undefined || !suggestedByVisibleLine(context, layer, rule)) continue;
     const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
-    return solveRule(context.puzzle, view, rule, { unknown })?.has(value) ?? false;
-  });
+    for (const value of solveRule(context.puzzle, view, rule, { unknown }) ?? []) if (!found.has(value)) found.set(value, rule);
+  }
+  return found;
 }
 
-function explain(context: CheckContext, layer: Feature, value: number, budget: number): Finding {
+/** How far a wrong value may be from the intended rule's description length and still count as a mistake. */
+export function mistakeBudget(context: CheckContext, intended: Rule): number {
+  return intended.descriptionLength + context.margin + MISTAKE_DESCRIPTION_LENGTH_SLACK;
+}
+
+/** Every wrong value that passes for a typical mistake: explained by a rule, another value of the matrix, or one step off. */
+export function plausibleWrongValues(context: CheckContext, layer: Feature, intended: Rule): readonly number[] {
+  const solution = context.solutionValue(layer);
+  const explained = [...explanations(context, layer, mistakeBudget(context, intended)).keys()];
+  const domain = domainOf(layer.kind);
+  const others = layer.kind.type === 'nominal' ? layer.values.flat() : domain.filter((value) => distance(layer.kind, value, solution) === 1);
+  return [...new Set([...explained, ...others])].filter((value) => value !== solution && domain.includes(value));
+}
+
+function explain(context: CheckContext, layer: Feature, value: number, found: ReadonlyMap<number, LineRule>): Finding {
   const shown = formatValue(layer.kind, value);
-  const rule = explainingRule(context, layer, value, budget);
+  const rule = found.get(value);
   if (rule !== undefined) return finding('distractors', 'info', layer.name, `${shown} comes from ${rule.key}`);
   if (layer.kind.type === 'nominal' && layer.values.flat().includes(value)) {
     return finding('distractors', 'info', layer.name, `${shown} is another value of the matrix`);
@@ -59,10 +76,10 @@ function explain(context: CheckContext, layer: Feature, value: number, budget: n
 function checkLayer(context: CheckContext, layer: Feature): readonly Finding[] {
   const intended = context.intendedRule(layer);
   if (intended === undefined) return [];
-  const budget = intended.descriptionLength + context.margin + MISTAKE_DESCRIPTION_LENGTH_SLACK;
+  const found = explanations(context, layer, mistakeBudget(context, intended));
   const solution = valueAt(layer.values, context.puzzle.question);
   const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== solution);
-  return wrong.map((value) => explain(context, layer, value, budget));
+  return wrong.map((value) => explain(context, layer, value, found));
 }
 
 export const distractors: Check = {

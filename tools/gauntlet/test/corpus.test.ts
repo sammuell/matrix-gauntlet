@@ -39,10 +39,6 @@ describe('calibration corpus', () => {
     it(`hands ${name} over to be checked by hand`, () => assert.equal(exitCodeOf(findingsOf('unsupported', name)), 2));
   }
 
-  it('rates Distribute Three by rows only as a level IV rule', () => {
-    const messages = findingsOf('invalid', 'distribute-three-level-02.json').map((item) => item.message);
-    assert.ok(messages.some((message) => /distributeThree\/row belongs to level IV, above level II/.test(message)));
-  });
 
   it('finds the counting shortcut in the puzzle of 9 December 2026', () => {
     const messages = findingsOf('invalid', 'or-flip-count-shortcut.json').map((item) => item.message);

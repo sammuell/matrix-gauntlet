@@ -6,7 +6,6 @@ import { everyRuleNeeded } from './everyRuleNeeded.ts';
 import { hiddenFields } from './hiddenFields.ts';
 import { history } from './history.ts';
 import { intendedRule } from './intendedRule.ts';
-import { levelConformance } from './levelConformance.ts';
 import { noCenter } from './noCenter.ts';
 import { noMajority } from './noMajority.ts';
 import { noise } from './noise.ts';
@@ -35,7 +34,6 @@ export const CHECKS: readonly Check[] = [
   hiddenFields,
   realWork,
   noise,
-  levelConformance,
   history,
   distractors,
   shortcut,

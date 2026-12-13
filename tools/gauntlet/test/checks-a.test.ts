@@ -246,13 +246,7 @@ describe('questionPosition', () => {
     assert.deepEqual(runCheck('questionPosition', xorAt({ row: 2, column: 2 }, 6)), []);
   });
 
-  it('accepts an inverse problem with an invertible operation from level VII', () => {
-    assert.deepEqual(runCheck('questionPosition', xorAt({ row: 2, column: 0 }, 7)), []);
-  });
 
-  it('reports an inverse problem before level VII', () => {
-    assert.match(messages(errors(runCheck('questionPosition', xorAt({ row: 2, column: 0 }, 6)))), /inverse problems start at level VII/);
-  });
 
   it('reports an inverse problem with an operation that cannot be computed backward', () => {
     const raw: RawPuzzle = {
@@ -266,13 +260,5 @@ describe('questionPosition', () => {
     assert.match(messages(errors(runCheck('questionPosition', raw))), /cannot be computed backward/);
   });
 
-  it('keeps the "?" at the bottom right on levels I to III', () => {
-    const valid = validLevel4();
-    assert.match(messages(errors(runCheck('questionPosition', { ...valid, level: 3, question: { row: 1, column: 2 } }))), /class B is not used on level III/);
-  });
 
-  it('puts the "?" on a hard field on level X', () => {
-    const valid = validLevel4();
-    assert.match(messages(errors(runCheck('questionPosition', { ...valid, level: 10 }))), /class A is not used on level X/);
-  });
 });

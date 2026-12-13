@@ -36,23 +36,13 @@ function orWithHidden(hidden: RawPuzzle['hidden'], level = 6): RawPuzzle {
 }
 
 describe('hiddenFields', () => {
-  it('accepts a puzzle without a hidden field below level VI', () => {
-    assert.deepEqual(runCheck('hiddenFields', validLevel4()), []);
-  });
 
-  it('allows no hidden field before level VI', () => {
-    const findings = runCheck('hiddenFields', { ...validLevel4(), level: 5, hidden: [{ row: 0, column: 0 }] });
-    assert.match(messages(errors(findings)), /level V allows no hidden field, found 1/);
-  });
 
   it('allows at most one hidden field on level VIII', () => {
     const hidden = [{ row: 0, column: 0 }, { row: 1, column: 0 }];
     assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 8, hidden }))), /a puzzle has at most one hidden field, found 2/);
   });
 
-  it('requires a hidden field on level X', () => {
-    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 10 }))), /level X needs a hidden field/);
-  });
 
   it('keeps the line of the "?" free of the hidden field for operations', () => {
     const findings = runCheck('hiddenFields', orWithHidden([{ row: 2, column: 0 }]));
@@ -68,27 +58,9 @@ describe('hiddenFields', () => {
     assert.deepEqual(runCheck('hiddenFields', orWithHidden([{ row: 0, column: 2 }])), []);
   });
 
-  it('places the hidden field on level VI in the row or column of the "?"', () => {
-    const findings = runCheck('hiddenFields', orWithHidden([{ row: 0, column: 0 }]));
-    assert.match(messages(errors(findings)), /level VI puts the hidden field in the row or column of the "\?"/);
-  });
 
-  it('places no hidden field on level X in the row or column of the "?"', () => {
-    const hidden = [{ row: 2, column: 0 }];
-    assert.match(messages(errors(runCheck('hiddenFields', { ...validLevel4(), level: 10, hidden }))), /level X puts the hidden field neither in the row nor in the column/);
-    assert.deepEqual(runCheck('hiddenFields', { ...validLevel4(), level: 10, hidden: [{ row: 0, column: 1 }] }), []);
-  });
 
-  it('places the hidden field in the row or column of the "?" on level VII', () => {
-    const findings = runCheck('hiddenFields', { ...validLevel4(), level: 7, hidden: [{ row: 0, column: 0 }] });
-    assert.match(messages(errors(findings)), /level VII puts the hidden field in the row or column of the "\?"/);
-    assert.deepEqual(runCheck('hiddenFields', { ...validLevel4(), level: 7, hidden: [{ row: 0, column: 2 }] }), []);
-  });
 
-  it('places the hidden field anywhere on levels VIII and IX', () => {
-    assert.deepEqual(runCheck('hiddenFields', { ...validLevel4(), level: 8, hidden: [{ row: 0, column: 0 }] }), []);
-    assert.deepEqual(runCheck('hiddenFields', { ...validLevel4(), level: 9, hidden: [{ row: 0, column: 0 }] }), []);
-  });
 });
 
 describe('realWork', () => {
@@ -173,101 +145,6 @@ describe('noise', () => {
   });
 });
 
-describe('levelConformance', () => {
-  it('accepts the valid puzzle', () => {
-    assert.deepEqual(runCheck('levelConformance', validLevel4()), []);
-  });
-
-  it('counts two layers in different directions as the novelty of level IV', () => {
-    const shapes = ['circle', 'square', 'triangle'];
-    const byRow: RawMatrix = [['circle', 'circle', 'circle'], ['square', 'square', 'square'], ['triangle', 'triangle', 'triangle']];
-    const byColumn: RawMatrix = [['circle', 'square', 'triangle'], ['circle', 'square', 'triangle'], ['circle', 'square', 'triangle']];
-    const puzzle = (second: string, values: RawMatrix): RawPuzzle => ({
-      ...validLevel4(),
-      features: [nominal('shape', shapes, 'constant/row', byRow), nominal('frame', shapes, second, values)],
-      options: shapes.flatMap((shape) => shapes.map((frame) => ({ shape, frame }))),
-    });
-    assert.doesNotMatch(messages(runCheck('levelConformance', puzzle('constant/column', byColumn))), /no layer uses a rule of level IV/);
-    assert.match(messages(errors(runCheck('levelConformance', puzzle('constant/row', byRow)))), /no layer uses a rule of level IV/);
-  });
-
-  it('counts a Latin layer, which holds in every row and column, as a different direction from a layer by row', () => {
-    const shapes = ['circle', 'square', 'triangle'];
-    const byRow: RawMatrix = [['circle', 'circle', 'circle'], ['square', 'square', 'square'], ['triangle', 'triangle', 'triangle']];
-    const square: RawMatrix = [['circle', 'square', 'triangle'], ['square', 'triangle', 'circle'], ['triangle', 'circle', 'square']];
-    const latin = 'latin(orientation=rising)/matrix';
-    const puzzle = (first: RawFeature): RawPuzzle => ({
-      ...validLevel4(),
-      features: [first, nominal('frame', shapes, latin, square)],
-      options: shapes.flatMap((shape) => shapes.map((frame) => ({ shape, frame }))),
-    });
-    assert.doesNotMatch(messages(runCheck('levelConformance', puzzle(nominal('shape', shapes, 'constant/row', byRow)))), /no layer uses a rule of level IV/);
-    assert.match(messages(errors(runCheck('levelConformance', puzzle(nominal('shape', shapes, latin, square))))), /no layer uses a rule of level IV/);
-  });
-
-  it('allows at most three layers', () => {
-    const valid = validLevel4();
-    const extra = (name: string): RawFeature => cyclic(name, 4, 'constant/row', [[0, 0, 0], [1, 1, 1], [2, 2, 2]]);
-    const raw = { ...valid, features: [...valid.features, extra('a'), extra('b')], options: valid.options.map((option) => ({ ...option, a: 2, b: 2 })) };
-    assert.match(messages(errors(runCheck('levelConformance', raw))), /at most 3 layers, found 4/);
-  });
-
-  it('reports a rule above the level of the puzzle', () => {
-    const findings = runCheck('levelConformance', { ...validLevel4(), level: 3 });
-    assert.match(messages(errors(findings)), /count: progression\(start=free,step=1\)\/row belongs to level IV, above level III/);
-  });
-
-  it('counts the basic rules of levels I and II as the rules of level III', () => {
-    assert.doesNotMatch(messages(runCheck('levelConformance', { ...validLevel4(), level: 3 })), /no layer uses a rule of level III/);
-  });
-
-  it('uses one layer on levels I and II and three on level X', () => {
-    assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 2 }))), /level II uses 1 layer, found 2/);
-    const [count] = validLevel4().features;
-    if (count === undefined) throw new Error('fixture changed');
-    const oneLayer = { ...validLevel4(), level: 8, features: [count] };
-    assert.match(messages(errors(runCheck('levelConformance', oneLayer))), /level VIII uses 2 layers, found 1/);
-    assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 10 }))), /level X uses 3 layers, found 2/);
-  });
-
-  it('requires a layer with a rule of the current level', () => {
-    assert.match(messages(errors(runCheck('levelConformance', { ...validLevel4(), level: 5 }))), /no layer uses a rule of level V/);
-  });
-
-  it('starts noise at level VI, with one noise feature at most', () => {
-    assert.match(messages(errors(runCheck('levelConformance', withNoise(PATTERNLESS, NOISE_OPTION_VALUES, 5)))), /noise starts at level VI/);
-    const twice = withNoise(PATTERNLESS);
-    const second: RawFeature = { name: 'tilt', kind: { type: 'cyclic', size: 4 }, role: 'noise', values: [[0, 1, 3], [2, 0, 1], [3, 3, 0]] };
-    const raw = { ...twice, features: [...twice.features, second], options: twice.options.map((option) => ({ ...option, tilt: 1 })) };
-    assert.match(messages(errors(runCheck('levelConformance', raw))), /at most 1 noise feature, found 2/);
-  });
-
-  it('uses noise or a hidden field on levels VI and VII, not both', () => {
-    const raw = { ...withNoise(PATTERNLESS), hidden: [{ row: 0, column: 0 }] };
-    assert.match(messages(errors(runCheck('levelConformance', raw))), /levels VI and VII use noise or a hidden field, not both/);
-  });
-
-  it('uses only the line styles of the level', () => {
-    const valid = validLevel4();
-    const line: RawFeature = {
-      ...nominal('line', ['solid', 'dotted', 'wavy'], 'constant/row', [['wavy', 'wavy', 'wavy'], ['wavy', 'wavy', 'wavy'], ['wavy', 'wavy', 'wavy']]),
-      role: 'constant',
-      attribute: 'lineStyle',
-    };
-    const raw = { ...valid, features: [...valid.features, line], options: valid.options.map((option) => ({ ...option, line: 'wavy' })) };
-    assert.match(messages(errors(runCheck('levelConformance', raw))), /line style wavy is not used before level VII/);
-  });
-
-  it('needs visible places for operations that fill empty places', () => {
-    const raw = singleLayer(placeset('dots', 'halves6', 'setOperation(op=nor)/row', [
-      [[0, 1], [2, 3], [4, 5]],
-      [[0], [1], [2, 3, 4, 5]],
-      [[0, 1, 2], [3], [4, 5]],
-    ]), [[4, 5], [5], [4], [3, 4, 5]], 0, 7);
-    assert.match(messages(errors(runCheck('levelConformance', raw))), /dots: nor needs visible places \(a grid anchor\)/);
-  });
-});
-
 describe('history', () => {
   const previous = { question: { row: 0, column: 0 }, rules: ['latin(orientation=rising)/matrix'], anchor: 'cross' };
 
@@ -279,24 +156,16 @@ describe('history', () => {
     assert.deepEqual(runCheck('history', { ...validLevel4(), history: previous }), []);
   });
 
-  it('reports the same field, the same rules and the same anchor', () => {
+  it('reports the same rules and the same anchor', () => {
     const raw = {
       ...validLevel4(),
       history: { question: { row: 2, column: 2 }, rules: ['latin(orientation=rising)/matrix', 'progression(step=1,start=free)/row'], anchor: 'frame' },
     };
     const text = messages(errors(runCheck('history', raw)));
-    assert.match(text, /the "\?" is on the same field as in the previous puzzle/);
     assert.match(text, /same rule combination as the previous puzzle/);
     assert.match(text, /same anchor as the previous puzzle/);
   });
 
-  it('allows the same field on levels I to III, where only the bottom right field has a weight', () => {
-    const sameField = { ...previous, question: { row: 2, column: 2 } };
-    for (const level of [1, 2, 3]) {
-      assert.deepEqual(runCheck('history', { ...validLevel4(), level, history: sameField }), []);
-    }
-    assert.match(messages(errors(runCheck('history', { ...validLevel4(), history: sameField }))), /same field/);
-  });
 });
 
 describe('distractors', () => {

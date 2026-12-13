@@ -14,7 +14,6 @@ export const CHECK_NAMES = [
   'hiddenFields',
   'realWork',
   'noise',
-  'levelConformance',
   'history',
   'distractors',
   'shortcut',

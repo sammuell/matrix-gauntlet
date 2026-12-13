@@ -10,14 +10,14 @@ import type { Candidate } from '../solve.ts';
 import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';
 
-interface Alternative {
+export interface Alternative {
   readonly view: View;
   readonly value: number;
   readonly candidate: Candidate;
 }
 
 /** Cheapest alternative per view and wrong value. */
-function alternativesFor(context: CheckContext, feature: Feature, intendedKey: string, budget: number): readonly Alternative[] {
+export function alternativesFor(context: CheckContext, feature: Feature, intendedKey: string, budget: number): readonly Alternative[] {
   const found = new Map<string, Alternative>();
   for (const view of context.viewsOfFeature(feature)) {
     const truth = context.truthOf(view);

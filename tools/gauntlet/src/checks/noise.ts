@@ -4,7 +4,7 @@
  */
 
 import { lineValues, linesOf, scopeWord, type LineScope } from '../matrix.ts';
-import { formatValue } from '../features.ts';
+import { formatValue, type FeatureKind } from '../features.ts';
 import { optionValue, type Feature } from '../model.ts';
 import { MAX_STEP } from '../rules/axes.ts';
 import { rulesFor } from '../rules/index.ts';
@@ -27,7 +27,7 @@ function linePattern(feature: Feature, values: readonly [number, number, number]
   return null;
 }
 
-function linePatterns(feature: Feature): readonly Finding[] {
+export function linePatterns(feature: Feature): readonly Finding[] {
   return LINE_SCOPES.flatMap((scope: LineScope) =>
     linesOf(scope).flatMap((line, index) => {
       const pattern = linePattern(feature, lineValues(feature.values, line));
@@ -36,23 +36,29 @@ function linePatterns(feature: Feature): readonly Finding[] {
   );
 }
 
-function matrixPatterns(feature: Feature): readonly Finding[] {
+export function matrixPatterns(feature: Feature): readonly Finding[] {
   return rulesFor(feature.kind, feature.attribute)
     .filter((rule) => MATRIX_PATTERNS.includes(rule.id.family) && ruleHolds(rule, feature.values))
     .map((rule) => finding('noise', 'error', feature.name, `noise forms ${rule.key}`));
 }
 
+/** What singles out the solution's noise value among the options, or null when nothing does. */
+export function singlesOutSolution(kind: FeatureKind, values: readonly number[], answer: number): string | null {
+  const solution = values[answer];
+  if (solution === undefined) return null;
+  const others = values.filter((_value, index) => index !== answer);
+  if (kind.type === 'ordinal' || kind.type === 'cyclic') {
+    if (others.every((value) => value < solution)) return 'the solution has the only largest value';
+    if (others.every((value) => value > solution)) return 'the solution has the only smallest value';
+    return null;
+  }
+  return others.includes(solution) ? null : `the solution alone has ${formatValue(kind, solution)}`;
+}
+
 function extremeSolution(context: CheckContext, feature: Feature): readonly Finding[] {
   const values = context.puzzle.options.map((option) => optionValue(option, feature.name));
-  const solution = values[context.puzzle.answer];
-  if (solution === undefined) return [];
-  const others = values.filter((_value, index) => index !== context.puzzle.answer);
-  if (feature.kind.type === 'ordinal' || feature.kind.type === 'cyclic') {
-    if (others.every((value) => value < solution)) return [finding('noise', 'error', feature.name, 'the solution has the only largest value')];
-    if (others.every((value) => value > solution)) return [finding('noise', 'error', feature.name, 'the solution has the only smallest value')];
-    return [];
-  }
-  return others.includes(solution) ? [] : [finding('noise', 'error', feature.name, `the solution alone has ${formatValue(feature.kind, solution)}`)];
+  const message = singlesOutSolution(feature.kind, values, context.puzzle.answer);
+  return message === null ? [] : [finding('noise', 'error', feature.name, message)];
 }
 
 function hidesTurning(context: CheckContext, feature: Feature): readonly Finding[] {

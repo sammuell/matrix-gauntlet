@@ -32,19 +32,25 @@ function isBetter(candidate: Candidate, known: Shortcut | undefined): boolean {
   return candidate.rule.difficulty < current.rule.difficulty || (candidate.rule.difficulty === current.rule.difficulty && candidate.descriptionLength < current.descriptionLength);
 }
 
-/** The easiest, then shortest shortcut per view and set of remaining options. */
-function shortcutsFor(context: CheckContext, layer: Feature): readonly Shortcut[] {
+/** The rules of the toolkit that are easier than the intended one and fit the visible fields. */
+export function easierCandidates(context: CheckContext, layer: Feature): readonly { readonly view: View; readonly candidate: Candidate }[] {
   const intended = context.intendedRule(layer);
   if (intended === undefined) return [];
+  return context.viewsOfFeature(layer).flatMap((view) =>
+    context.candidatesOf(view)
+      .filter((candidate) => candidate.rule.toolkit && candidate.rule.difficulty < intended.difficulty)
+      .filter((candidate) => !(view.extraDescriptionLength === 0 && sameFunction(layer.kind, candidate.rule, intended)))
+      .map((candidate) => ({ view, candidate })),
+  );
+}
+
+/** The easiest, then shortest shortcut per view and set of remaining options. */
+function shortcutsFor(context: CheckContext, layer: Feature): readonly Shortcut[] {
   const found = new Map<string, Shortcut>();
-  for (const view of context.viewsOfFeature(layer)) {
-    for (const candidate of context.candidatesOf(view)) {
-      if (!candidate.rule.toolkit || candidate.rule.difficulty >= intended.difficulty) continue;
-      if (view.extraDescriptionLength === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
-      const kept = keptOptions(context, layer, view, candidate);
-      const key = `${view.name}:${kept.join()}`;
-      if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view, candidate, kept });
-    }
+  for (const { view, candidate } of easierCandidates(context, layer)) {
+    const kept = keptOptions(context, layer, view, candidate);
+    const key = `${view.name}:${kept.join()}`;
+    if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view, candidate, kept });
   }
   return [...found.values()];
 }

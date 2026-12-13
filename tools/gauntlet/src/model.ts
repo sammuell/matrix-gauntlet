@@ -147,7 +147,7 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
 }
 
 /** Records whether a nominal feature with the value `empty` shows it in the matrix (references/rules.md, card "Latin and Distribute Three"). */
-function markEmptyUse(kind: FeatureKind, values: Matrix<number>): FeatureKind {
+export function markEmptyUse(kind: FeatureKind, values: Matrix<number>): FeatureKind {
   if (kind.type !== 'nominal') return kind;
   const index = kind.values.indexOf(EMPTY_VALUE);
   if (index < 0) return kind;

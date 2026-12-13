@@ -74,7 +74,7 @@ function stepByLine(first: number, change: number, scope: LineScope, wrap: Wrap)
   );
 }
 
-function orderOf(order: Order): readonly Position[] {
+export function orderOf(order: Order): readonly Position[] {
   return INDICES.flatMap((row) => {
     const columns = order === 'snake' && row === 1 ? [...INDICES].reverse() : INDICES;
     return columns.map((column) => ({ row, column }));
