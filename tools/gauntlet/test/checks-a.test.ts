@@ -146,8 +146,8 @@ describe('options', () => {
     const easyCount = { ...count, rule: 'progression(across=1,down=1)/matrix' };
     const hardFill = { ...fill, kind: { type: 'nominal' as const, values: ['black', 'white', 'gray', 'striped', 'dotted'] }, rule: 'distributeThree/column' };
     const raw = (variants?: number): RawPuzzle => ({ ...valid, features: [easyCount, variants === undefined ? hardFill : { ...hardFill, variants }] });
-    assert.match(messages(errors(runCheck('options', raw()))), /fill has the higher rule level/);
-    assert.doesNotMatch(messages(runCheck('options', raw(2))), /higher rule level/);
+    assert.match(messages(errors(runCheck('options', raw()))), /fill has the higher rule difficulty/);
+    assert.doesNotMatch(messages(runCheck('options', raw(2))), /higher rule difficulty/);
   });
 
   it('reports duplicate options', () => {
@@ -167,7 +167,7 @@ describe('options', () => {
     assert.match(messages(errors(runCheck('options', { ...valid, options }))), /not every combination/);
   });
 
-  it('gives the four values to the layer with the higher rule level', () => {
+  it('gives the four values to the layer with the higher rule difficulty', () => {
     const valid = validLevel4();
     const [count] = valid.features;
     if (count === undefined) throw new Error('fixture changed');
@@ -181,7 +181,7 @@ describe('options', () => {
       options: ['white', 'gray', 'black', 'red'].flatMap((fill) => [3, 2].map((count) => ({ count, fill }))),
       answer: 0,
     };
-    assert.match(messages(errors(runCheck('options', fourFills))), /count has the higher rule level and should get the 4 values/);
+    assert.match(messages(errors(runCheck('options', fourFills))), /count has the higher rule difficulty and should get the 4 values/);
   });
 });
 

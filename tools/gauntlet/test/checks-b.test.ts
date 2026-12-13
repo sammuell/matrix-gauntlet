@@ -322,7 +322,7 @@ describe('distractors', () => {
 });
 
 describe('shortcut', () => {
-  it('reports Distribute Three on a Latin square as solvable with the level II Latin rule', () => {
+  it('reports Distribute Three on a Latin square as solvable with the easier Latin rule', () => {
     const raw: RawPuzzle = {
       ...validLevel4(),
       features: [
@@ -336,22 +336,22 @@ describe('shortcut', () => {
       options: ['white', 'gray'].flatMap((fill) => [5, 4, 6, 3].map((count) => ({ count, fill }))),
       answer: 0,
     };
-    assert.match(messages(errors(runCheck('shortcut', raw))), /fill: latin\(orientation=rising\)\/matrix \(level II\) alone leads to option A/);
+    assert.match(messages(errors(runCheck('shortcut', raw))), /fill: latin\(orientation=rising\)\/matrix \(difficulty 2\) alone leads to option A/);
   });
 
   it('finds the counting rule c = a + b - 1 and the option A that blocks it', () => {
     const findings = runCheck('shortcut', orFlipPuzzle());
-    assert.match(messages(findings), /info: circles\.count: \S+ \(level V\) leaves options A, E; A blocks the shortcut/);
+    assert.match(messages(findings), /info: circles\.count: \S+ \(difficulty 5\) leaves options A, E; A blocks the shortcut/);
   });
 
   it('finds the second shortcut of the puzzle: one circle more below the line than in field 1', () => {
     const findings = runCheck('shortcut', orFlipPuzzle());
-    assert.match(messages(errors(findings)), /circles\.bottom: linear\(a=1,b=0,offset=1\)\/row \(level V\) alone leads to option E/);
+    assert.match(messages(errors(findings)), /circles\.bottom: linear\(a=1,b=0,offset=1\)\/row \(difficulty 5\) alone leads to option E/);
   });
 
   it('reports the counting rule as a shortcut once no option blocks it', () => {
     const findings = runCheck('shortcut', orFlipPuzzle(OR_FLIP_OPTIONS_WITHOUT_BLOCKER));
-    assert.match(messages(errors(findings)), /circles\.count: \S+ \(level V\) alone leads to option E/);
+    assert.match(messages(errors(findings)), /circles\.count: \S+ \(difficulty 5\) alone leads to option E/);
   });
 
   it('finds no shortcut in the valid puzzle', () => {

@@ -791,60 +791,65 @@ function entryOf(axisOrTable, value, name) {
   return entry;
 }
 function axisContribution(from, value) {
-  return { source: "axis", name: from.name, value: String(value), ...entryOf(from.values, value, from.name) };
+  return { source: "axis", name: from.name, value: String(value), ...withToolkit(entryOf(from.values, value, from.name)) };
 }
-function familyContribution(family, level, group = family) {
-  return { source: "family", name: "family", value: family, level, group };
+function withToolkit(entry) {
+  return { level: entry.level, group: entry.group, difficulty: entry.difficulty, toolkit: entry.toolkit !== false };
+}
+function familyContribution(family, level, difficulty, group = family) {
+  return { source: "family", name: "family", value: family, level, group, difficulty, toolkit: true };
 }
 function numericValues(from) {
   return Object.keys(from.values).map(Number);
 }
 var FAMILIES = {
-  constant: familyContribution("constant", 1),
-  latin: familyContribution("latin", 2),
-  distributeThree: familyContribution("distributeThree", 4),
-  allDifferent: familyContribution("allDifferent", 9, "wholeMatrix"),
-  progression: familyContribution("progression", 1),
-  variableStep: familyContribution("variableStep", 7),
-  stepByLine: familyContribution("stepByLine", 5),
-  sequence: familyContribution("sequence", 9),
-  linear: familyContribution("linear", 5, "arithmetic"),
-  absoluteDifference: familyContribution("absoluteDifference", 5, "arithmetic"),
-  constantSum: familyContribution("constantSum", 5, "arithmetic"),
-  symmetryStep: familyContribution("symmetryStep", 2, "symmetry"),
-  inversion: familyContribution("inversion", 2),
+  constant: familyContribution("constant", 1, 1),
+  latin: familyContribution("latin", 2, 2),
+  distributeThree: familyContribution("distributeThree", 4, 4),
+  allDifferent: familyContribution("allDifferent", 9, 9, "wholeMatrix"),
+  progression: familyContribution("progression", 1, 1),
+  variableStep: familyContribution("variableStep", 7, 7),
+  stepByLine: familyContribution("stepByLine", 5, 5),
+  sequence: familyContribution("sequence", 9, 9),
+  linear: familyContribution("linear", 5, 5, "arithmetic"),
+  absoluteDifference: familyContribution("absoluteDifference", 5, 5, "arithmetic"),
+  constantSum: familyContribution("constantSum", 5, 5, "arithmetic"),
+  symmetryStep: familyContribution("symmetryStep", 2, 2, "symmetry"),
+  inversion: familyContribution("inversion", 2, 2),
   /** The operation and the post-processing set the level; the family alone is level I. */
-  setOperation: familyContribution("setOperation", 1),
-  symbolSum: familyContribution("symbolSum", 9, "symbolArithmetic"),
-  symbolDifference: familyContribution("symbolDifference", 9, "symbolArithmetic"),
-  sideSum: familyContribution("sideSum", 8, "sideAsSign"),
-  sideDifference: familyContribution("sideDifference", 8, "sideAsSign")
+  setOperation: familyContribution("setOperation", 1, 1),
+  symbolSum: familyContribution("symbolSum", 9, 8, "symbolArithmetic"),
+  symbolDifference: familyContribution("symbolDifference", 9, 9, "symbolArithmetic"),
+  sideSum: familyContribution("sideSum", 8, 7, "sideAsSign"),
+  sideDifference: familyContribution("sideDifference", 8, 8, "sideAsSign")
 };
 var PROGRESSION_START = axis("start", {
-  both: { level: 1, group: "progression" },
-  free: { level: 4, group: "freeStart" }
+  both: { level: 1, group: "progression", difficulty: 0 },
+  free: { level: 4, group: "freeStart", difficulty: 3 }
 });
 var PROGRESSION_STEP = axis("step", {
-  1: { level: 1, group: "progression" },
-  2: { level: 5, group: "stepTwo" },
-  3: { level: 6, group: "stepThree" }
+  1: { level: 1, group: "progression", difficulty: 0 },
+  2: { level: 5, group: "stepTwo", difficulty: 3 },
+  3: { level: 6, group: "stepThree", difficulty: 5 }
 });
 var MAX_STEP = Math.max(...numericValues(PROGRESSION_STEP));
 var SET_GROUPS = {
-  simple: { level: 5, group: "simpleSet" },
-  xorDifference: { level: 6, group: "xorDifference" },
-  nor: { level: 7, group: "nor" },
-  xnor: { level: 8, group: "xnor" },
-  /** Operations that are never the intended rule: they only serve as counter-rules (level X). */
-  exotic: { level: 10, group: "exoticSet" }
+  simple: { level: 5, group: "simpleSet", difficulty: 3 },
+  xorDifference: { level: 6, group: "xorDifference", difficulty: 5 },
+  nor: { level: 7, group: "nor", difficulty: 6 },
+  xnor: { level: 8, group: "xnor", difficulty: 7 },
+  /** NOT of one field: part of the toolkit, but only ever a counter-rule in practice. */
+  notOperand: { level: 10, group: "notOperand", difficulty: 9 },
+  /** Operations that are never the intended rule: they only serve as counter-rules. */
+  exotic: { level: 10, group: "exoticSet", difficulty: 12, toolkit: false }
 };
 var SET_OPERATION_ENTRIES = {
   empty: SET_GROUPS.exotic,
   nor: SET_GROUPS.nor,
   secondMinusFirst: SET_GROUPS.xorDifference,
-  notFirst: SET_GROUPS.exotic,
+  notFirst: SET_GROUPS.notOperand,
   firstMinusSecond: SET_GROUPS.xorDifference,
-  notSecond: SET_GROUPS.exotic,
+  notSecond: SET_GROUPS.notOperand,
   xor: SET_GROUPS.xorDifference,
   nand: SET_GROUPS.exotic,
   and: SET_GROUPS.simple,
@@ -858,27 +863,27 @@ var SET_OPERATION_ENTRIES = {
 };
 var SET_OPERATION = axis("op", SET_OPERATION_ENTRIES);
 var POST_PROCESSING = axis("post", {
-  none: { level: 1, group: "postProcessing" },
-  some: { level: 7, group: "postProcessing" }
+  none: { level: 1, group: "postProcessing", difficulty: 0 },
+  some: { level: 7, group: "postProcessing", difficulty: 3 }
 });
 function postContribution(post) {
   return axisContribution(POST_PROCESSING, post === null ? "none" : "some");
 }
 var CARRIER_ENTRIES = {
-  corners: { progression: { level: 2, group: "corners" } },
+  corners: { progression: { level: 2, group: "corners", difficulty: 1 } },
   /** The angle of a single shape: rotation is level II. */
-  rotation: { progression: { level: 2, group: "rotation" } },
+  rotation: { progression: { level: 2, group: "rotation", difficulty: 1 } },
   /** The position of one of two moving elements: movement is level IV. */
-  movement: { progression: { level: 4, group: "movement" } },
+  movement: { progression: { level: 4, group: "movement", difficulty: 3 } },
   /** Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. */
-  spiral: { progression: { level: 2, group: "spiral" } }
+  spiral: { progression: { level: 2, group: "spiral", difficulty: 1 } }
 };
 var EMPTY_VALUE_ENTRIES = {
-  latin: { level: 5, group: "emptyValue" },
-  distributeThree: { level: 5, group: "emptyValue" }
+  latin: { level: 5, group: "emptyValue", difficulty: 3 },
+  distributeThree: { level: 5, group: "emptyValue", difficulty: 3 }
 };
 function carrierContribution(name, entry) {
-  return { source: "carrier", name: "carrier", value: name, ...entry };
+  return { source: "carrier", name: "carrier", value: name, ...withToolkit(entry) };
 }
 function carrierContributions(family, kind, attribute) {
   const found = [];
@@ -890,14 +895,14 @@ function carrierContributions(family, kind, attribute) {
   return found;
 }
 var SCOPE_ENTRIES = {
-  row: { level: 1, group: "row" },
-  column: { level: 1, group: "column" },
-  diagonal: { level: 9, group: "wholeMatrix" },
-  antiDiagonal: { level: 9, group: "wholeMatrix" },
-  matrix: { level: 1, group: "matrix" }
+  row: { level: 1, group: "row", difficulty: 0 },
+  column: { level: 1, group: "column", difficulty: 0 },
+  diagonal: { level: 9, group: "wholeMatrix", difficulty: 6 },
+  antiDiagonal: { level: 9, group: "wholeMatrix", difficulty: 6 },
+  matrix: { level: 1, group: "matrix", difficulty: 0 }
 };
 function scopeContribution(scope) {
-  return { source: "scope", name: "scope", value: scope, ...SCOPE_ENTRIES[scope] };
+  return { source: "scope", name: "scope", value: scope, ...withToolkit(SCOPE_ENTRIES[scope]) };
 }
 function inDeclaredOrder(contributions) {
   return [...contributions].sort((a, b) => SOURCE_ORDER.indexOf(a.source) - SOURCE_ORDER.indexOf(b.source));
@@ -905,9 +910,14 @@ function inDeclaredOrder(contributions) {
 function winnerOf(contributions) {
   return contributions.reduce((best, next) => best === void 0 || next.level > best.level ? next : best, void 0);
 }
-function deriveLevelAndType(contributions) {
+function summarize(contributions) {
   const winner = winnerOf(contributions);
-  return { level: levelFrom(winner?.level ?? 1), type: winner?.group ?? "unknown" };
+  return {
+    level: levelFrom(winner?.level ?? 1),
+    type: winner?.group ?? "unknown",
+    difficulty: contributions.reduce((sum, entry) => sum + entry.difficulty, 0),
+    toolkit: contributions.every((entry) => entry.toolkit)
+  };
 }
 
 // src/rules/types.ts
@@ -919,14 +929,14 @@ function identify(spec, scope) {
     key: formatRuleId(id),
     descriptionLength: spec.descriptionLength + SCOPE_EXTRA_DESCRIPTION_LENGTH[scope],
     contributions,
-    ...deriveLevelAndType(contributions),
+    ...summarize(contributions),
     operation: spec.operation ?? "none"
   };
 }
 function onCarrier(rule, added) {
   if (added.length === 0) return rule;
   const contributions = inDeclaredOrder([...rule.contributions, ...added]);
-  return { ...rule, contributions, ...deriveLevelAndType(contributions) };
+  return { ...rule, contributions, ...summarize(contributions) };
 }
 function lineRule(spec, scope, holds, third = null) {
   return { ...identify(spec, scope), form: "line", scope, holds, third };
@@ -1802,11 +1812,11 @@ function wideLayer(context) {
   const [first, second] = context.layers;
   if (context.layers.length !== 2 || first === void 0 || second === void 0) return [];
   const [wide, narrow] = valuesOf(context, first).size >= valuesOf(context, second).size ? [first, second] : [second, first];
-  const wideLevel = context.intendedRule(wide)?.level;
-  const narrowLevel = context.intendedRule(narrow)?.level;
-  if (wideLevel === void 0 || narrowLevel === void 0 || narrowLevel <= wideLevel) return [];
+  const wideDifficulty = context.intendedRule(wide)?.difficulty;
+  const narrowDifficulty = context.intendedRule(narrow)?.difficulty;
+  if (wideDifficulty === void 0 || narrowDifficulty === void 0 || narrowDifficulty <= wideDifficulty) return [];
   if ((narrow.variants ?? domainOf(narrow.kind).length) < WIDE_LAYER_VALUES) return [];
-  return [finding("options", "error", null, `${narrow.name} has the higher rule level and should get the ${WIDE_LAYER_VALUES} values`)];
+  return [finding("options", "error", null, `${narrow.name} has the higher rule difficulty and should get the ${WIDE_LAYER_VALUES} values`)];
 }
 function constants(context) {
   return context.puzzle.features.filter((feature) => feature.role === "constant").filter((feature) => valuesOf(context, feature).size > 1).map((feature) => finding("options", "error", feature.name, "a constant feature has the same value in every option"));
@@ -1910,7 +1920,7 @@ function keptOptions(context, layer, view, candidate) {
 function isBetter(candidate, known) {
   if (known === void 0) return true;
   const current = known.candidate;
-  return candidate.rule.level < current.rule.level || candidate.rule.level === current.rule.level && candidate.descriptionLength < current.descriptionLength;
+  return candidate.rule.difficulty < current.rule.difficulty || candidate.rule.difficulty === current.rule.difficulty && candidate.descriptionLength < current.descriptionLength;
 }
 function shortcutsFor(context, layer) {
   const intended = context.intendedRule(layer);
@@ -1918,7 +1928,7 @@ function shortcutsFor(context, layer) {
   const found = /* @__PURE__ */ new Map();
   for (const view of context.viewsOfFeature(layer)) {
     for (const candidate of context.candidatesOf(view)) {
-      if (candidate.rule.level >= intended.level) continue;
+      if (!candidate.rule.toolkit || candidate.rule.difficulty >= intended.difficulty) continue;
       if (view.extraDescriptionLength === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
       const kept = keptOptions(context, layer, view, candidate);
       const key = `${view.name}:${kept.join()}`;
@@ -1927,18 +1937,19 @@ function shortcutsFor(context, layer) {
   }
   return [...found.values()];
 }
-function carriesLevel(context, layer) {
-  const intended = context.intendedRule(layer);
-  return intended !== void 0 && ruleLevelsNamedAt(context.puzzle.level).includes(intended.level);
+function hardestLayers(context) {
+  const difficulties = context.layers.map((layer) => ({ layer, difficulty: context.intendedRule(layer)?.difficulty }));
+  const hardest = Math.max(...difficulties.map(({ difficulty }) => difficulty ?? -Infinity));
+  return difficulties.filter(({ difficulty }) => difficulty === hardest).map(({ layer }) => layer);
 }
 function report(context, shortcut2, stillNeeded) {
   const { view, candidate, kept } = shortcut2;
-  const rule = `${candidate.rule.key} (level ${toRoman(candidate.rule.level)})`;
+  const rule = `${candidate.rule.key} (difficulty ${candidate.rule.difficulty})`;
   if (kept.length === 1) {
     const leads = `${rule} alone leads to option ${optionLetter(context.puzzle.answer)}`;
     if (stillNeeded.length === 0) return finding("shortcut", "error", view.name, leads);
     const names = stillNeeded.map((layer) => layer.name).join(" and ");
-    return finding("shortcut", "warning", view.name, `${leads}; ${names} still needs level ${toRoman(context.puzzle.level)}`);
+    return finding("shortcut", "warning", view.name, `${leads}; ${names} still needs the hardest rule`);
   }
   const blockers = kept.filter((index) => index !== context.puzzle.answer).map(optionLetter);
   const verb = blockers.length === 1 ? "blocks" : "block";
@@ -1947,7 +1958,7 @@ function report(context, shortcut2, stillNeeded) {
 function run(context) {
   const found = context.layers.map((layer) => ({ layer, shortcuts: shortcutsFor(context, layer) }));
   const solvedBelow = new Set(found.filter(({ shortcuts }) => shortcuts.some(({ kept }) => kept.length === 1)).map(({ layer }) => layer));
-  const stillNeeded = context.layers.filter((layer) => carriesLevel(context, layer) && !solvedBelow.has(layer));
+  const stillNeeded = hardestLayers(context).filter((layer) => !solvedBelow.has(layer));
   return found.flatMap(({ shortcuts }) => shortcuts.map((shortcut2) => report(context, shortcut2, stillNeeded)));
 }
 var shortcut = {

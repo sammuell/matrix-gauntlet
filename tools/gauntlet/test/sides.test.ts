@@ -109,11 +109,11 @@ describe('views of sides', () => {
 });
 
 describe('shortcut with several layers on the level', () => {
-  it('only warns when one layer is easier but another still needs the level', () => {
+  it('only warns when one layer is easier but another still needs the hardest rule', () => {
     const findings = runCheck('shortcut', sidesPuzzle()).filter((item) => item.subject?.startsWith('white') === true);
     assert.ok(findings.length > 0);
     assert.deepEqual(severities(findings).filter((severity) => severity !== 'info'), findings.filter((item) => item.severity !== 'info').map(() => 'warning'));
-    assert.match(messages(findings), /black still needs level VIII/);
+    assert.match(messages(findings), /black still needs the hardest rule/);
     assert.deepEqual(errors(runCheck('shortcut', sidesPuzzle())), []);
   });
 });

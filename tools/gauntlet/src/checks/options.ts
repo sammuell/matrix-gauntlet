@@ -54,16 +54,16 @@ function completeness(context: CheckContext): readonly Finding[] {
   return [finding('options', 'error', null, 'not every combination of the layer values appears exactly once')];
 }
 
-/** With two layers, the one with the higher rule level gets 4 values, unless it has fewer than 4. */
+/** With two layers, the one with the higher rule difficulty gets 4 values, unless it has fewer than 4. */
 function wideLayer(context: CheckContext): readonly Finding[] {
   const [first, second] = context.layers;
   if (context.layers.length !== 2 || first === undefined || second === undefined) return [];
   const [wide, narrow] = valuesOf(context, first).size >= valuesOf(context, second).size ? [first, second] : [second, first];
-  const wideLevel = context.intendedRule(wide)?.level;
-  const narrowLevel = context.intendedRule(narrow)?.level;
-  if (wideLevel === undefined || narrowLevel === undefined || narrowLevel <= wideLevel) return [];
+  const wideDifficulty = context.intendedRule(wide)?.difficulty;
+  const narrowDifficulty = context.intendedRule(narrow)?.difficulty;
+  if (wideDifficulty === undefined || narrowDifficulty === undefined || narrowDifficulty <= wideDifficulty) return [];
   if ((narrow.variants ?? domainOf(narrow.kind).length) < WIDE_LAYER_VALUES) return [];
-  return [finding('options', 'error', null, `${narrow.name} has the higher rule level and should get the ${WIDE_LAYER_VALUES} values`)];
+  return [finding('options', 'error', null, `${narrow.name} has the higher rule difficulty and should get the ${WIDE_LAYER_VALUES} values`)];
 }
 
 function constants(context: CheckContext): readonly Finding[] {

@@ -1,0 +1,48 @@
+/**
+ * The difficulty of a puzzle: a plain sum of parts, each from a hand-tuned weight. The parts are the layers
+ * (rule difficulty, see rules/axes.ts) and the puzzle-level parts below. The weights are educated guesses; they are
+ * not derived from the levels and are meant to be tuned by play.
+ */
+
+import { fieldClass, type FieldClass } from './matrix.ts';
+import type { Puzzle } from './model.ts';
+import { findRule } from './rules/index.ts';
+
+/** Where the "?" sits: A (bottom right, the easiest) to E (the first field, an inverse problem). */
+export const FIELD_CLASS_DIFFICULTY: Readonly<Record<FieldClass, number>> = { A: 0, B: 1, C: 2, D: 3, E: 4 };
+
+/** A hidden field removes information the player would otherwise use. */
+export const HIDDEN_FIELD_DIFFICULTY = 3;
+
+/** Every noise feature is one more thing that changes without a rule. */
+export const NOISE_FEATURE_DIFFICULTY = 1;
+
+export interface DifficultyPart {
+  readonly name: string;
+  readonly value: number;
+}
+
+export interface PuzzleDifficulty {
+  readonly parts: readonly DifficultyPart[];
+  readonly total: number;
+}
+
+function layerParts(puzzle: Puzzle): readonly DifficultyPart[] {
+  return puzzle.features
+    .filter((feature) => feature.role === 'layer' && feature.rule !== null)
+    .flatMap((feature) => {
+      const rule = findRule(feature.kind, feature.rule ?? '', feature.attribute);
+      return rule === undefined ? [] : [{ name: `layer ${feature.name}`, value: rule.difficulty }];
+    });
+}
+
+export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
+  const noise = puzzle.features.filter((feature) => feature.role === 'noise').length;
+  const parts: DifficultyPart[] = [
+    ...layerParts(puzzle),
+    { name: 'field class', value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
+    { name: 'hidden field', value: puzzle.hidden.length > 0 ? HIDDEN_FIELD_DIFFICULTY : 0 },
+    { name: 'noise', value: noise * NOISE_FEATURE_DIFFICULTY },
+  ];
+  return { parts, total: parts.reduce((sum, part) => sum + part.value, 0) };
+}

@@ -1,12 +1,12 @@
 /**
- * #15 No rule of a lower level than the intended one, on the feature or on a view derived from it,
- * is enough, together with the other layers, to pick the solution. Otherwise the puzzle is solvable
- * below its level, even though the solution is correct.
+ * #15 No easier rule than the intended one, on the feature or on a view derived from it, is enough, together
+ * with the other layers, to pick the solution. Easier means a lower difficulty; rules outside the toolkit
+ * (NAND, implications, first, second, empty, full) never count. Otherwise the puzzle is solvable by easier
+ * rules, even though the solution is correct.
  */
 
 import type { View } from '../derived.ts';
 import { eliminate } from '../eliminate.ts';
-import { ruleLevelsNamedAt, toRoman } from '../levels.ts';
 import type { Feature } from '../model.ts';
 import { sameFunction } from '../rules/equivalence.ts';
 import type { Candidate } from '../solve.ts';
@@ -29,17 +29,17 @@ function keptOptions(context: CheckContext, layer: Feature, view: View, candidat
 function isBetter(candidate: Candidate, known: Shortcut | undefined): boolean {
   if (known === undefined) return true;
   const current = known.candidate;
-  return candidate.rule.level < current.rule.level || (candidate.rule.level === current.rule.level && candidate.descriptionLength < current.descriptionLength);
+  return candidate.rule.difficulty < current.rule.difficulty || (candidate.rule.difficulty === current.rule.difficulty && candidate.descriptionLength < current.descriptionLength);
 }
 
-/** The lowest, then cheapest shortcut per view and set of remaining options. */
+/** The easiest, then shortest shortcut per view and set of remaining options. */
 function shortcutsFor(context: CheckContext, layer: Feature): readonly Shortcut[] {
   const intended = context.intendedRule(layer);
   if (intended === undefined) return [];
   const found = new Map<string, Shortcut>();
   for (const view of context.viewsOfFeature(layer)) {
     for (const candidate of context.candidatesOf(view)) {
-      if (candidate.rule.level >= intended.level) continue;
+      if (!candidate.rule.toolkit || candidate.rule.difficulty >= intended.difficulty) continue;
       if (view.extraDescriptionLength === 0 && sameFunction(layer.kind, candidate.rule, intended)) continue;
       const kept = keptOptions(context, layer, view, candidate);
       const key = `${view.name}:${kept.join()}`;
@@ -49,20 +49,21 @@ function shortcutsFor(context: CheckContext, layer: Feature): readonly Shortcut[
   return [...found.values()];
 }
 
-/** Layers whose intended rule is one of the rules named on the puzzle's level. */
-function carriesLevel(context: CheckContext, layer: Feature): boolean {
-  const intended = context.intendedRule(layer);
-  return intended !== undefined && ruleLevelsNamedAt(context.puzzle.level).includes(intended.level);
+/** The layers whose intended rule is as hard as the hardest one of the puzzle. */
+function hardestLayers(context: CheckContext): readonly Feature[] {
+  const difficulties = context.layers.map((layer) => ({ layer, difficulty: context.intendedRule(layer)?.difficulty }));
+  const hardest = Math.max(...difficulties.map(({ difficulty }) => difficulty ?? -Infinity));
+  return difficulties.filter(({ difficulty }) => difficulty === hardest).map(({ layer }) => layer);
 }
 
 function report(context: CheckContext, shortcut: Shortcut, stillNeeded: readonly Feature[]): Finding {
   const { view, candidate, kept } = shortcut;
-  const rule = `${candidate.rule.key} (level ${toRoman(candidate.rule.level)})`;
+  const rule = `${candidate.rule.key} (difficulty ${candidate.rule.difficulty})`;
   if (kept.length === 1) {
     const leads = `${rule} alone leads to option ${optionLetter(context.puzzle.answer)}`;
     if (stillNeeded.length === 0) return finding('shortcut', 'error', view.name, leads);
     const names = stillNeeded.map((layer) => layer.name).join(' and ');
-    return finding('shortcut', 'warning', view.name, `${leads}; ${names} still needs level ${toRoman(context.puzzle.level)}`);
+    return finding('shortcut', 'warning', view.name, `${leads}; ${names} still needs the hardest rule`);
   }
   const blockers = kept.filter((index) => index !== context.puzzle.answer).map(optionLetter);
   const verb = blockers.length === 1 ? 'blocks' : 'block';
@@ -70,13 +71,13 @@ function report(context: CheckContext, shortcut: Shortcut, stillNeeded: readonly
 }
 
 /**
- * A layer solvable below its level is an error only when no layer that carries the puzzle's level is
- * left: one easier layer is allowed as long as another still needs the level.
+ * An easier shortcut is an error only when every hardest layer has one that alone leads to the solution:
+ * one easy layer is allowed as long as a hardest layer still needs its own rule.
  */
 function run(context: CheckContext): readonly Finding[] {
   const found = context.layers.map((layer) => ({ layer, shortcuts: shortcutsFor(context, layer) }));
   const solvedBelow = new Set(found.filter(({ shortcuts }) => shortcuts.some(({ kept }) => kept.length === 1)).map(({ layer }) => layer));
-  const stillNeeded = context.layers.filter((layer) => carriesLevel(context, layer) && !solvedBelow.has(layer));
+  const stillNeeded = hardestLayers(context).filter((layer) => !solvedBelow.has(layer));
   return found.flatMap(({ shortcuts }) => shortcuts.map((shortcut) => report(context, shortcut, stillNeeded)));
 }
 

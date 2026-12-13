@@ -1,9 +1,13 @@
 /**
  * What makes a rule easy or hard to meet, as data: every family, axis value, carrier and scope has a level
- * (the first level on which it may appear) and a group (the named kind of novelty it belongs to).
+ * (the first level on which it may appear), a group (the named kind of novelty it belongs to) and a difficulty.
  *
  * The rule level is the largest level over all contributions of a rule; the rule type is the group of the
- * contribution that wins it. Both are derived in `deriveLevelAndType`; there are no combination overrides.
+ * contribution that wins it; the rule difficulty is the sum of the difficulties. All three are derived in
+ * `summarize`; there are no combination overrides.
+ *
+ * Levels are only an indication of approximate difficulty. The difficulties are hand-tuned guesses, not derived
+ * from the levels, and are meant to replace the levels later.
  */
 
 import { levelFrom, type Level } from '../levels.ts';
@@ -21,11 +25,16 @@ export interface Contribution {
   readonly value: string;
   readonly level: Level;
   readonly group: string;
+  readonly difficulty: number;
+  /** False for a rule that is never the intended one: it only serves as a counter-rule, never as a shortcut. */
+  readonly toolkit: boolean;
 }
 
 interface Entry {
   readonly level: Level;
   readonly group: string;
+  readonly difficulty: number;
+  readonly toolkit?: false;
 }
 
 export interface Axis {
@@ -44,12 +53,16 @@ function entryOf(axisOrTable: Readonly<Record<string, Entry>>, value: ParamValue
 }
 
 export function axisContribution(from: Axis, value: ParamValue): Contribution {
-  return { source: 'axis', name: from.name, value: String(value), ...entryOf(from.values, value, from.name) };
+  return { source: 'axis', name: from.name, value: String(value), ...withToolkit(entryOf(from.values, value, from.name)) };
 }
 
-/** The family itself: its own level and the base group the type falls back to. */
-export function familyContribution(family: string, level: Level, group: string = family): Contribution {
-  return { source: 'family', name: 'family', value: family, level, group };
+function withToolkit(entry: Entry): Omit<Contribution, 'source' | 'name' | 'value'> {
+  return { level: entry.level, group: entry.group, difficulty: entry.difficulty, toolkit: entry.toolkit !== false };
+}
+
+/** The family itself: its own level, difficulty and the base group the type falls back to. */
+export function familyContribution(family: string, level: Level, difficulty: number, group: string = family): Contribution {
+  return { source: 'family', name: 'family', value: family, level, group, difficulty, toolkit: true };
 }
 
 /** Numeric values of an axis, e.g. the step sizes a family allows. */
@@ -61,40 +74,40 @@ export function numericValues(from: Axis): readonly number[] {
 
 /** Each family's own level and base group; the type falls back to the group when no axis or carrier is above it. */
 export const FAMILIES = {
-  constant: familyContribution('constant', 1),
-  latin: familyContribution('latin', 2),
-  distributeThree: familyContribution('distributeThree', 4),
-  allDifferent: familyContribution('allDifferent', 9, 'wholeMatrix'),
-  progression: familyContribution('progression', 1),
-  variableStep: familyContribution('variableStep', 7),
-  stepByLine: familyContribution('stepByLine', 5),
-  sequence: familyContribution('sequence', 9),
-  linear: familyContribution('linear', 5, 'arithmetic'),
-  absoluteDifference: familyContribution('absoluteDifference', 5, 'arithmetic'),
-  constantSum: familyContribution('constantSum', 5, 'arithmetic'),
-  symmetryStep: familyContribution('symmetryStep', 2, 'symmetry'),
-  inversion: familyContribution('inversion', 2),
+  constant: familyContribution('constant', 1, 1),
+  latin: familyContribution('latin', 2, 2),
+  distributeThree: familyContribution('distributeThree', 4, 4),
+  allDifferent: familyContribution('allDifferent', 9, 9, 'wholeMatrix'),
+  progression: familyContribution('progression', 1, 1),
+  variableStep: familyContribution('variableStep', 7, 7),
+  stepByLine: familyContribution('stepByLine', 5, 5),
+  sequence: familyContribution('sequence', 9, 9),
+  linear: familyContribution('linear', 5, 5, 'arithmetic'),
+  absoluteDifference: familyContribution('absoluteDifference', 5, 5, 'arithmetic'),
+  constantSum: familyContribution('constantSum', 5, 5, 'arithmetic'),
+  symmetryStep: familyContribution('symmetryStep', 2, 2, 'symmetry'),
+  inversion: familyContribution('inversion', 2, 2),
   /** The operation and the post-processing set the level; the family alone is level I. */
-  setOperation: familyContribution('setOperation', 1),
-  symbolSum: familyContribution('symbolSum', 9, 'symbolArithmetic'),
-  symbolDifference: familyContribution('symbolDifference', 9, 'symbolArithmetic'),
-  sideSum: familyContribution('sideSum', 8, 'sideAsSign'),
-  sideDifference: familyContribution('sideDifference', 8, 'sideAsSign'),
+  setOperation: familyContribution('setOperation', 1, 1),
+  symbolSum: familyContribution('symbolSum', 9, 8, 'symbolArithmetic'),
+  symbolDifference: familyContribution('symbolDifference', 9, 9, 'symbolArithmetic'),
+  sideSum: familyContribution('sideSum', 8, 7, 'sideAsSign'),
+  sideDifference: familyContribution('sideDifference', 8, 8, 'sideAsSign'),
 } as const;
 
 // ——— Progression ———
 
 /** Both directions (start follows from row and column) is level I; a free start per line is level IV. */
 export const PROGRESSION_START = axis('start', {
-  both: { level: 1, group: 'progression' },
-  free: { level: 4, group: 'freeStart' },
+  both: { level: 1, group: 'progression', difficulty: 0 },
+  free: { level: 4, group: 'freeStart', difficulty: 3 },
 });
 
 /** Size of the step; the sign does not matter for the level. */
 export const PROGRESSION_STEP = axis('step', {
-  1: { level: 1, group: 'progression' },
-  2: { level: 5, group: 'stepTwo' },
-  3: { level: 6, group: 'stepThree' },
+  1: { level: 1, group: 'progression', difficulty: 0 },
+  2: { level: 5, group: 'stepTwo', difficulty: 3 },
+  3: { level: 6, group: 'stepThree', difficulty: 5 },
 });
 
 export const MAX_STEP = Math.max(...numericValues(PROGRESSION_STEP));
@@ -102,21 +115,23 @@ export const MAX_STEP = Math.max(...numericValues(PROGRESSION_STEP));
 // ——— Set operations ———
 
 const SET_GROUPS = {
-  simple: { level: 5, group: 'simpleSet' },
-  xorDifference: { level: 6, group: 'xorDifference' },
-  nor: { level: 7, group: 'nor' },
-  xnor: { level: 8, group: 'xnor' },
-  /** Operations that are never the intended rule: they only serve as counter-rules (level X). */
-  exotic: { level: 10, group: 'exoticSet' },
-} as const;
+  simple: { level: 5, group: 'simpleSet', difficulty: 3 },
+  xorDifference: { level: 6, group: 'xorDifference', difficulty: 5 },
+  nor: { level: 7, group: 'nor', difficulty: 6 },
+  xnor: { level: 8, group: 'xnor', difficulty: 7 },
+  /** NOT of one field: part of the toolkit, but only ever a counter-rule in practice. */
+  notOperand: { level: 10, group: 'notOperand', difficulty: 9 },
+  /** Operations that are never the intended rule: they only serve as counter-rules. */
+  exotic: { level: 10, group: 'exoticSet', difficulty: 12, toolkit: false },
+} as const satisfies Record<string, Entry>;
 
 export const SET_OPERATION_ENTRIES: Readonly<Record<string, Entry>> = {
   empty: SET_GROUPS.exotic,
   nor: SET_GROUPS.nor,
   secondMinusFirst: SET_GROUPS.xorDifference,
-  notFirst: SET_GROUPS.exotic,
+  notFirst: SET_GROUPS.notOperand,
   firstMinusSecond: SET_GROUPS.xorDifference,
-  notSecond: SET_GROUPS.exotic,
+  notSecond: SET_GROUPS.notOperand,
   xor: SET_GROUPS.xorDifference,
   nand: SET_GROUPS.exotic,
   and: SET_GROUPS.simple,
@@ -133,8 +148,8 @@ export const SET_OPERATION = axis('op', SET_OPERATION_ENTRIES);
 
 /** Applying a step after the operation, e.g. mirroring; any transform counts alike. */
 export const POST_PROCESSING = axis('post', {
-  none: { level: 1, group: 'postProcessing' },
-  some: { level: 7, group: 'postProcessing' },
+  none: { level: 1, group: 'postProcessing', difficulty: 0 },
+  some: { level: 7, group: 'postProcessing', difficulty: 3 },
 });
 
 export function postContribution(post: string | null): Contribution {
@@ -148,23 +163,23 @@ export function postContribution(post: string | null): Contribution {
  * level I, but on the number of corners of a shape it is level II.
  */
 const CARRIER_ENTRIES: Readonly<Record<string, Readonly<Record<string, Entry>>>> = {
-  corners: { progression: { level: 2, group: 'corners' } },
+  corners: { progression: { level: 2, group: 'corners', difficulty: 1 } },
   /** The angle of a single shape: rotation is level II. */
-  rotation: { progression: { level: 2, group: 'rotation' } },
+  rotation: { progression: { level: 2, group: 'rotation', difficulty: 1 } },
   /** The position of one of two moving elements: movement is level IV. */
-  movement: { progression: { level: 4, group: 'movement' } },
+  movement: { progression: { level: 4, group: 'movement', difficulty: 3 } },
   /** Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. */
-  spiral: { progression: { level: 2, group: 'spiral' } },
+  spiral: { progression: { level: 2, group: 'spiral', difficulty: 1 } },
 };
 
 /** A nominal feature with `empty` as one of its three values: Latin and Distribute Three are level V. */
 const EMPTY_VALUE_ENTRIES: Readonly<Record<string, Entry>> = {
-  latin: { level: 5, group: 'emptyValue' },
-  distributeThree: { level: 5, group: 'emptyValue' },
+  latin: { level: 5, group: 'emptyValue', difficulty: 3 },
+  distributeThree: { level: 5, group: 'emptyValue', difficulty: 3 },
 };
 
 function carrierContribution(name: string, entry: Entry): Contribution {
-  return { source: 'carrier', name: 'carrier', value: name, ...entry };
+  return { source: 'carrier', name: 'carrier', value: name, ...withToolkit(entry) };
 }
 
 /** What the carrier of a feature adds to the rule of this family on it; nothing for most. */
@@ -182,18 +197,18 @@ export function carrierContributions(family: string, kind: FeatureKind, attribut
 
 /** Rules along diagonals are "rules over the whole matrix" (level IX). */
 const SCOPE_ENTRIES: Readonly<Record<RuleScope, Entry>> = {
-  row: { level: 1, group: 'row' },
-  column: { level: 1, group: 'column' },
-  diagonal: { level: 9, group: 'wholeMatrix' },
-  antiDiagonal: { level: 9, group: 'wholeMatrix' },
-  matrix: { level: 1, group: 'matrix' },
+  row: { level: 1, group: 'row', difficulty: 0 },
+  column: { level: 1, group: 'column', difficulty: 0 },
+  diagonal: { level: 9, group: 'wholeMatrix', difficulty: 6 },
+  antiDiagonal: { level: 9, group: 'wholeMatrix', difficulty: 6 },
+  matrix: { level: 1, group: 'matrix', difficulty: 0 },
 };
 
 export function scopeContribution(scope: RuleScope): Contribution {
-  return { source: 'scope', name: 'scope', value: scope, ...SCOPE_ENTRIES[scope] };
+  return { source: 'scope', name: 'scope', value: scope, ...withToolkit(SCOPE_ENTRIES[scope]) };
 }
 
-// ——— Deriving level and type ———
+// ——— Deriving level, type and difficulty ———
 
 /** Contributions in declared order: family, axes, carrier, scope. */
 export function inDeclaredOrder(contributions: readonly Contribution[]): readonly Contribution[] {
@@ -205,7 +220,19 @@ export function winnerOf(contributions: readonly Contribution[]): Contribution |
   return contributions.reduce<Contribution | undefined>((best, next) => (best === undefined || next.level > best.level ? next : best), undefined);
 }
 
-export function deriveLevelAndType(contributions: readonly Contribution[]): { readonly level: Level; readonly type: string } {
+export interface Summary {
+  readonly level: Level;
+  readonly type: string;
+  readonly difficulty: number;
+  readonly toolkit: boolean;
+}
+
+export function summarize(contributions: readonly Contribution[]): Summary {
   const winner = winnerOf(contributions);
-  return { level: levelFrom(winner?.level ?? 1), type: winner?.group ?? 'unknown' };
+  return {
+    level: levelFrom(winner?.level ?? 1),
+    type: winner?.group ?? 'unknown',
+    difficulty: contributions.reduce((sum, entry) => sum + entry.difficulty, 0),
+    toolkit: contributions.every((entry) => entry.toolkit),
+  };
 }

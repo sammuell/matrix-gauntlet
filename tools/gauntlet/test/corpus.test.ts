@@ -46,7 +46,7 @@ describe('calibration corpus', () => {
 
   it('finds the counting shortcut in the puzzle of 9 December 2026', () => {
     const messages = findingsOf('invalid', 'or-flip-count-shortcut.json').map((item) => item.message);
-    assert.ok(messages.some((message) => /circles\.bottom: linear\(a=1,b=0,offset=1\)\/row \(level V\) alone leads to option E/.test(message)));
+    assert.ok(messages.some((message) => /circles\.bottom: linear\(a=1,b=0,offset=1\)\/row \(difficulty 5\) alone leads to option E/.test(message)));
   });
 });
 

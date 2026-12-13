@@ -2,7 +2,7 @@
 
 import { lineValues, linesOf, type LineScope, type Matrix } from '../matrix.ts';
 import type { Level } from '../levels.ts';
-import { deriveLevelAndType, inDeclaredOrder, scopeContribution, type Contribution } from './axes.ts';
+import { inDeclaredOrder, summarize, scopeContribution, type Contribution } from './axes.ts';
 import { SCOPE_EXTRA_DESCRIPTION_LENGTH } from './descriptionLength.ts';
 import { formatRuleId, type ParamValue, type RuleId, type RuleScope } from './id.ts';
 
@@ -21,6 +21,10 @@ interface RuleBase {
   readonly level: Level;
   /** The group of the contribution that wins the level: the kind of novelty this rule is. */
   readonly type: string;
+  /** The sum of the difficulties of the contributions: hand-tuned, separate from the description length. */
+  readonly difficulty: number;
+  /** False for a rule that is never the intended one: it counts as a counter-rule, never as a shortcut. */
+  readonly toolkit: boolean;
   readonly operation: OperationKind;
 }
 
@@ -60,7 +64,7 @@ function identify(spec: RuleSpec, scope: RuleScope): RuleBase {
     key: formatRuleId(id),
     descriptionLength: spec.descriptionLength + SCOPE_EXTRA_DESCRIPTION_LENGTH[scope],
     contributions,
-    ...deriveLevelAndType(contributions),
+    ...summarize(contributions),
     operation: spec.operation ?? 'none',
   };
 }
@@ -69,7 +73,7 @@ function identify(spec: RuleSpec, scope: RuleScope): RuleBase {
 export function onCarrier<R extends Rule>(rule: R, added: readonly Contribution[]): R {
   if (added.length === 0) return rule;
   const contributions = inDeclaredOrder([...rule.contributions, ...added]);
-  return { ...rule, contributions, ...deriveLevelAndType(contributions) };
+  return { ...rule, contributions, ...summarize(contributions) };
 }
 
 export function lineRule(
