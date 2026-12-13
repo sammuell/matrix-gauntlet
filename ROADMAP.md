@@ -2,7 +2,7 @@
 
 ## Families the generator does not draw yet
 
-The catalog lists every family with its level and difficulty, but the generator only draws families the verifier implements (`implemented: true`). Each item below is one follow-up: solver support and tests in `tools/gauntlet`, then the flag flips in the catalog and the family joins the draw.
+The generator only draws families that `tools/gauntlet` implements (rule specs in `src/rules/` and a solver). Each item below is one follow-up: solver support and tests, then a rule spec with its axes, and the family joins the draw.
 
 | Family | Level | Needs |
 |---|---|---|

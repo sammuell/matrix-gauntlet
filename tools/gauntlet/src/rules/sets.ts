@@ -2,7 +2,7 @@
 
 import { complement, fullMask, permute } from '../bits.ts';
 import { layoutOf, type LayoutName, type Symmetry } from '../layouts.ts';
-import { axisContribution, FAMILIES, postContribution, SET_OPERATION } from './axes.ts';
+import { axisContribution, FAMILIES, postContributions, SET_OPERATION } from './axes.ts';
 import { SET_RULES } from './descriptionLength.ts';
 import { inEveryScope, type LineRule, type OperationKind } from './types.ts';
 
@@ -97,7 +97,7 @@ function setOperation(operation: SetOperation, size: number, post: Transform | n
     family: 'setOperation',
     params: post === null ? { op: operation.name } : { op: operation.name, post: post.name },
     descriptionLength: operation.descriptionLength + (post === null ? 0 : SET_RULES.postProcessing.descriptionLength),
-    contributions: [FAMILIES.setOperation, axisContribution(SET_OPERATION, operation.name), postContribution(post?.name ?? null)],
+    contributions: [axisContribution(SET_OPERATION, operation.name), ...postContributions(post?.name ?? null)],
     operation: operationKind(operation.table),
   };
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);

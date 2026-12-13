@@ -1,33 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { run } from '../src/gauntlet.ts';
-import type { Io } from '../src/io.ts';
+import { fakeIo } from './io.ts';
 import { runChecks } from '../src/checks/index.ts';
 import { exitCodeOf, formatJson, formatText } from '../src/report.ts';
 import { widgetData } from '../src/widget.ts';
 import { finding } from '../src/checks/types.ts';
 import { build, type RawPuzzle } from './helpers.ts';
 import { orFlipPuzzle, validLevel4 } from './puzzles.ts';
-
-function fakeIo(files: Readonly<Record<string, string>>): Io & { readonly written: Map<string, string>; output: string } {
-  const written = new Map<string, string>();
-  const io = {
-    written,
-    output: '',
-    readFile(path: string): string {
-      const content = files[path];
-      if (content === undefined) throw new Error(`ENOENT: ${path}`);
-      return content;
-    },
-    writeFile(path: string, content: string): void {
-      written.set(path, content);
-    },
-    print(text: string): void {
-      io.output += `${text}\n`;
-    },
-  };
-  return io;
-}
 
 function file(raw: RawPuzzle): string {
   return JSON.stringify(raw);

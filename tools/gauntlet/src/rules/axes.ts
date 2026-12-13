@@ -87,8 +87,6 @@ export const FAMILIES = {
   constantSum: familyContribution('constantSum', 5, 5, 'arithmetic'),
   symmetryStep: familyContribution('symmetryStep', 2, 2, 'symmetry'),
   inversion: familyContribution('inversion', 2, 2),
-  /** The operation and the post-processing set the level; the family alone is level I. */
-  setOperation: familyContribution('setOperation', 1, 1),
   symbolSum: familyContribution('symbolSum', 9, 8, 'symbolArithmetic'),
   symbolDifference: familyContribution('symbolDifference', 9, 9, 'symbolArithmetic'),
   sideSum: familyContribution('sideSum', 8, 7, 'sideAsSign'),
@@ -115,14 +113,14 @@ export const MAX_STEP = Math.max(...numericValues(PROGRESSION_STEP));
 // ——— Set operations ———
 
 const SET_GROUPS = {
-  simple: { level: 5, group: 'simpleSet', difficulty: 3 },
-  xorDifference: { level: 6, group: 'xorDifference', difficulty: 5 },
-  nor: { level: 7, group: 'nor', difficulty: 6 },
-  xnor: { level: 8, group: 'xnor', difficulty: 7 },
+  simple: { level: 5, group: 'simpleSet', difficulty: 4 },
+  xorDifference: { level: 6, group: 'xorDifference', difficulty: 6 },
+  nor: { level: 7, group: 'nor', difficulty: 7 },
+  xnor: { level: 8, group: 'xnor', difficulty: 8 },
   /** NOT of one field: part of the toolkit, but only ever a counter-rule in practice. */
-  notOperand: { level: 10, group: 'notOperand', difficulty: 9 },
+  notOperand: { level: 10, group: 'notOperand', difficulty: 10 },
   /** Operations that are never the intended rule: they only serve as counter-rules. */
-  exotic: { level: 10, group: 'exoticSet', difficulty: 12, toolkit: false },
+  exotic: { level: 10, group: 'exoticSet', difficulty: 13, toolkit: false },
 } as const satisfies Record<string, Entry>;
 
 export const SET_OPERATION_ENTRIES: Readonly<Record<string, Entry>> = {
@@ -148,12 +146,12 @@ export const SET_OPERATION = axis('op', SET_OPERATION_ENTRIES);
 
 /** Applying a step after the operation, e.g. mirroring; any transform counts alike. */
 export const POST_PROCESSING = axis('post', {
-  none: { level: 1, group: 'postProcessing', difficulty: 0 },
-  some: { level: 7, group: 'postProcessing', difficulty: 3 },
+  any: { level: 7, group: 'postProcessing', difficulty: 3 },
 });
 
-export function postContribution(post: string | null): Contribution {
-  return axisContribution(POST_PROCESSING, post === null ? 'none' : 'some');
+/** No contribution without a post-processing step; with one, its name is the value. */
+export function postContributions(post: string | null): readonly Contribution[] {
+  return post === null ? [] : [{ ...axisContribution(POST_PROCESSING, 'any'), value: post }];
 }
 
 // ——— Carriers ———
@@ -177,6 +175,8 @@ const EMPTY_VALUE_ENTRIES: Readonly<Record<string, Entry>> = {
   latin: { level: 5, group: 'emptyValue', difficulty: 3 },
   distributeThree: { level: 5, group: 'emptyValue', difficulty: 3 },
 };
+
+
 
 function carrierContribution(name: string, entry: Entry): Contribution {
   return { source: 'carrier', name: 'carrier', value: name, ...withToolkit(entry) };
@@ -235,4 +235,31 @@ export function summarize(contributions: readonly Contribution[]): Summary {
     difficulty: contributions.reduce((sum, entry) => sum + entry.difficulty, 0),
     toolkit: contributions.every((entry) => entry.toolkit),
   };
+}
+
+// ——— Listing ———
+
+/** One row of the table of weights: a contribution and what it applies to. */
+export interface Row {
+  readonly contribution: Contribution;
+  /** The family a carrier applies to; null for everything else. */
+  readonly appliesTo: string | null;
+}
+
+/** Every contribution the specs know, in declared order: families, axes, carriers, scopes. */
+export function allRows(): readonly Row[] {
+  const plain = (contribution: Contribution): Row => ({ contribution, appliesTo: null });
+  const axes = [PROGRESSION_START, PROGRESSION_STEP, SET_OPERATION, POST_PROCESSING];
+  const carriers = [
+    ...Object.entries(CARRIER_ENTRIES).flatMap(([attribute, byFamily]) =>
+      Object.entries(byFamily).map(([family, entry]) => ({ contribution: carrierContribution(attribute, entry), appliesTo: family })),
+    ),
+    ...Object.entries(EMPTY_VALUE_ENTRIES).map(([family, entry]) => ({ contribution: carrierContribution(EMPTY_VALUE, entry), appliesTo: family })),
+  ];
+  return [
+    ...Object.values(FAMILIES).map(plain),
+    ...axes.flatMap((from) => Object.keys(from.values).map((value) => plain(axisContribution(from, value)))),
+    ...carriers,
+    ...(Object.keys(SCOPE_ENTRIES) as RuleScope[]).map((scope) => plain(scopeContribution(scope))),
+  ];
 }

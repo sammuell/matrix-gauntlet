@@ -13,6 +13,94 @@ node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file
 - `--widget-out`: the data for the widget, without the hidden field, the "?", the rules and the solution. Written only
   when no check fails.
 
+## Commands
+
+All commands: `node gauntlet.mjs <command>`.
+
+| Command | What it does |
+|---|---|
+| `verify <puzzle.json>` | checks a puzzle (see above) |
+| `level <N>` | layers, field classes, line styles, hidden field and noise of level N, and the rule types it names as new |
+| `diff <A> <B>` | what changes from level A to level B |
+| `explain <rule id> [--carrier x]` | every contribution to the level, type and difficulty of a rule, and the winner; carriers: `corners`, `rotation`, `movement`, `spiral`, `empty` |
+| `matrix` | the table of weights below |
+| `difficulty <puzzle.json>` | the parts and the sum of a puzzle's difficulty |
+
+## Level, rule type and difficulty
+
+Every rule family, axis value (step, start, operation, post-processing), carrier and scope is one contribution with a
+level, a group and a difficulty (`src/rules/axes.ts`). For a rule:
+
+- **rule level** = the largest level over its contributions; no combination overrides
+- **rule type** = the group of the contribution that wins the level; a tie goes to the first in the order
+  family, axes, carrier, scope; with nothing above level I, the family's base group
+- **difficulty** = the sum of the difficulties; hand-tuned guesses, not derived from the levels, separate from the
+  description length. The `shortcut` check calls a rule easier when its difficulty is lower.
+
+A puzzle's difficulty adds the layers (rule difficulty) to the puzzle parts: field class of the "?", hidden field,
+noise. Levels are only an indication of approximate difficulty. Output of `node gauntlet.mjs matrix` (a test keeps
+this table in step with the code; change a weight, run `node scripts/printMatrix.ts` and paste it):
+
+| source | value | level | group | difficulty | toolkit |
+| --- | --- | --- | --- | --- | --- |
+| family | family = constant | I | constant | 1 | yes |
+| family | family = latin | II | latin | 2 | yes |
+| family | family = distributeThree | IV | distributeThree | 4 | yes |
+| family | family = allDifferent | IX | wholeMatrix | 9 | yes |
+| family | family = progression | I | progression | 1 | yes |
+| family | family = variableStep | VII | variableStep | 7 | yes |
+| family | family = stepByLine | V | stepByLine | 5 | yes |
+| family | family = sequence | IX | sequence | 9 | yes |
+| family | family = linear | V | arithmetic | 5 | yes |
+| family | family = absoluteDifference | V | arithmetic | 5 | yes |
+| family | family = constantSum | V | arithmetic | 5 | yes |
+| family | family = symmetryStep | II | symmetry | 2 | yes |
+| family | family = inversion | II | inversion | 2 | yes |
+| family | family = symbolSum | IX | symbolArithmetic | 8 | yes |
+| family | family = symbolDifference | IX | symbolArithmetic | 9 | yes |
+| family | family = sideSum | VIII | sideAsSign | 7 | yes |
+| family | family = sideDifference | VIII | sideAsSign | 8 | yes |
+| axis | start = both | I | progression | 0 | yes |
+| axis | start = free | IV | freeStart | 3 | yes |
+| axis | step = 1 | I | progression | 0 | yes |
+| axis | step = 2 | V | stepTwo | 3 | yes |
+| axis | step = 3 | VI | stepThree | 5 | yes |
+| axis | op = empty | X | exoticSet | 13 | no |
+| axis | op = nor | VII | nor | 7 | yes |
+| axis | op = secondMinusFirst | VI | xorDifference | 6 | yes |
+| axis | op = notFirst | X | notOperand | 10 | yes |
+| axis | op = firstMinusSecond | VI | xorDifference | 6 | yes |
+| axis | op = notSecond | X | notOperand | 10 | yes |
+| axis | op = xor | VI | xorDifference | 6 | yes |
+| axis | op = nand | X | exoticSet | 13 | no |
+| axis | op = and | V | simpleSet | 4 | yes |
+| axis | op = xnor | VIII | xnor | 8 | yes |
+| axis | op = second | X | exoticSet | 13 | no |
+| axis | op = firstImpliesSecond | X | exoticSet | 13 | no |
+| axis | op = first | X | exoticSet | 13 | no |
+| axis | op = secondImpliesFirst | X | exoticSet | 13 | no |
+| axis | op = or | V | simpleSet | 4 | yes |
+| axis | op = full | X | exoticSet | 13 | no |
+| axis | post = any | VII | postProcessing | 3 | yes |
+| carrier | carrier = corners (progression) | II | corners | 1 | yes |
+| carrier | carrier = rotation (progression) | II | rotation | 1 | yes |
+| carrier | carrier = movement (progression) | IV | movement | 3 | yes |
+| carrier | carrier = spiral (progression) | II | spiral | 1 | yes |
+| carrier | carrier = empty (latin) | V | emptyValue | 3 | yes |
+| carrier | carrier = empty (distributeThree) | V | emptyValue | 3 | yes |
+| scope | scope = row | I | row | 0 | yes |
+| scope | scope = column | I | column | 0 | yes |
+| scope | scope = diagonal | IX | wholeMatrix | 6 | yes |
+| scope | scope = antiDiagonal | IX | wholeMatrix | 6 | yes |
+| scope | scope = matrix | I | matrix | 0 | yes |
+| puzzle | field class A |  |  | 0 |  |
+| puzzle | field class B |  |  | 1 |  |
+| puzzle | field class C |  |  | 2 |  |
+| puzzle | field class D |  |  | 3 |  |
+| puzzle | field class E |  |  | 4 |  |
+| puzzle | hidden field |  |  | 3 |  |
+| puzzle | noise feature |  |  | 1 |  |
+
 ## Development
 
 - `pnpm build`: strict type check, tests, compile to `gauntlet.mjs`, smoke run of the compiled file on every

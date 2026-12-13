@@ -2,12 +2,21 @@
 
 import type { Io } from './io.ts';
 import type { ExitCode } from './report.ts';
+import { difficultyCommand } from './inspect/difficultyCommand.ts';
+import { explainCommand } from './inspect/explainCommand.ts';
+import { diffCommand, levelCommand } from './inspect/levelCommand.ts';
+import { matrixCommand } from './inspect/matrixCommand.ts';
 import { verifyCommand } from './verifyCommand.ts';
 
 type Command = (argv: readonly string[], io: Io) => ExitCode;
 
 const COMMANDS: Readonly<Record<string, { readonly summary: string; readonly run: Command }>> = {
-  verify: { summary: 'verify <puzzle.json>   check a puzzle for a unique solution, counter-rules and design rules', run: verifyCommand },
+  verify: { summary: 'verify <puzzle.json>              check a puzzle for a unique solution, counter-rules and design rules', run: verifyCommand },
+  level: { summary: 'level <N>                        what level N allows and names as new', run: levelCommand },
+  diff: { summary: 'diff <A> <B>                     what changes from level A to level B', run: diffCommand },
+  explain: { summary: 'explain <rule id> [--carrier x]  contributions, level, type and difficulty of a rule', run: explainCommand },
+  matrix: { summary: 'matrix                           every weight of the rule specs and of the puzzle', run: matrixCommand },
+  difficulty: { summary: 'difficulty <puzzle.json>         the parts and the sum of a puzzle\'s difficulty', run: difficultyCommand },
 };
 
 const USAGE = [
