@@ -80,14 +80,14 @@ describe('solver', () => {
 
   it('reconstructs a hidden field when Latin leaves exactly one value', () => {
     const raw: RawPuzzle = {
-      ...singleLayer(nominal('fill', ['black', 'white', 'gray'], 'latin/row', [
+      ...singleLayer(nominal('fill', ['black', 'white', 'gray'], 'latin(orientation=rising)/matrix', [
         ['black', 'white', 'gray'],
         ['white', 'gray', 'black'],
         ['gray', 'black', 'white'],
       ]), ['white', 'black', 'gray'], 0, 6),
       hidden: [{ row: 0, column: 1 }],
     };
-    assert.deepEqual(solutionsOf(raw, 'fill', 'latin/row'), [1]);
+    assert.deepEqual(solutionsOf(raw, 'fill', 'latin(orientation=rising)/matrix'), [1]);
   });
 
   it('tells progressions of ±1 and ±2 apart', () => {
@@ -144,7 +144,7 @@ describe('solver', () => {
     const rule = findRule(target.kind, 'setOperation(op=or)/row');
     assert.ok(rule !== undefined);
     assert.equal(solveRule(puzzle, target, rule, { firstOnly: true })?.size, 1);
-    const latin = findRule(target.kind, 'latin/row');
+    const latin = findRule(target.kind, 'distributeThree/row');
     assert.ok(latin !== undefined);
     const onlyFirstRow = { unknown: ALL_POSITIONS.filter((position) => position.row > 0), firstOnly: true };
     assert.equal(solveRule(puzzle, target, latin, onlyFirstRow)?.size, 1);

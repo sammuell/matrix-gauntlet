@@ -109,7 +109,7 @@ describe('rule ids', () => {
   });
 
   it('parses what it formats', () => {
-    for (const text of ['progression(start=free,step=-2)/row', 'latin/matrix', 'setOperation(post=mirrorTopBottom,table=14)/row']) {
+    for (const text of ['progression(start=free,step=-2)/row', 'latin(orientation=rising)/matrix', 'setOperation(post=mirrorTopBottom,table=14)/row']) {
       assert.equal(formatRuleId(parseRuleId(text)), text);
     }
   });

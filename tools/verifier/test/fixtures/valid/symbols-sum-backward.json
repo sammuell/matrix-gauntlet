@@ -4,7 +4,7 @@
   "features": [
     { "name": "symbols", "kind": {"type": "symbols", "layout": "grid2x2"}, "role": "layer", "rule": "symbolSum/row",
       "values": [[[2, 0, 0, 2], [1, 1, 1, 2], [0, 1, 1, 1]], [[1, 1, 2, 0], [1, 2, 1, 2], [2, 0, 0, 2]], [[2, 0, 2, 1], [2, 0, 1, 2], [1, 0, 0, 0]]] },
-    { "name": "shape", "kind": {"type": "nominal", "values": ["circle", "square", "hexagon"]}, "role": "layer", "rule": "latin/column",
+    { "name": "shape", "kind": {"type": "nominal", "values": ["circle", "square", "hexagon"]}, "role": "layer", "rule": "latin(orientation=rising)/matrix",
       "values": [["circle", "square", "hexagon"], ["square", "hexagon", "circle"], ["hexagon", "circle", "square"]] }
   ],
   "hidden": [],

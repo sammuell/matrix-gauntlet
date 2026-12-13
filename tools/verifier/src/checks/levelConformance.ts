@@ -15,6 +15,7 @@ import {
   type Level,
 } from '../levels.ts';
 import { optionValue, type Feature } from '../model.ts';
+import type { RuleId } from '../rules/id.ts';
 import { fillsEmptyPlaces } from '../rules/sets.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
@@ -52,11 +53,22 @@ function ruleLevels(context: CheckContext): readonly Finding[] {
   return [...above, ...current];
 }
 
+type Direction = 'row' | 'column' | 'both';
+
+/** Latin holds in every row and every column at once, so it runs in another direction than any layer by row or by column. */
+const BOTH_DIRECTIONS_FAMILIES: readonly string[] = ['latin'];
+
+function directionOf(rule: RuleId | null): Direction | null {
+  if (rule === null) return null;
+  if (BOTH_DIRECTIONS_FAMILIES.includes(rule.family)) return 'both';
+  return rule.scope === 'row' || rule.scope === 'column' ? rule.scope : null;
+}
+
 /** On level IV, two layers in different directions are the novelty of the level (SKILL.md, "Earlier rules stay allowed"). */
 function hasOpposedDirections(context: CheckContext): boolean {
   if (context.puzzle.level !== DIRECTIONS_LEVEL) return false;
-  const scopes = new Set(context.layers.map((layer) => layer.rule?.scope));
-  return scopes.has('row') && scopes.has('column');
+  const directions = new Set(context.layers.map((layer) => directionOf(layer.rule)).filter((direction) => direction !== null));
+  return directions.size > 1;
 }
 
 function noiseRules(context: CheckContext): readonly Finding[] {

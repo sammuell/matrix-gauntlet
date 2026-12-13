@@ -115,9 +115,9 @@ describe('model', () => {
   it('reads the optional history of the previous puzzle and ignores an old answer letter', () => {
     const puzzle = build({
       ...VALID,
-      history: { question: { row: 1, column: 2 }, rules: ['latin/row'], anchor: 'cross', answer: 'B' },
+      history: { question: { row: 1, column: 2 }, rules: ['latin(orientation=rising)/matrix'], anchor: 'cross', answer: 'B' },
     });
-    assert.deepEqual(puzzle.history, { question: { row: 1, column: 2 }, rules: ['latin/row'], anchor: 'cross' });
+    assert.deepEqual(puzzle.history, { question: { row: 1, column: 2 }, rules: ['latin(orientation=rising)/matrix'], anchor: 'cross' });
     assert.equal(build(VALID).history, null);
   });
 });

@@ -4,7 +4,7 @@
   "features": [
     { "name": "position", "kind": {"type": "cyclic", "size": 8}, "role": "layer", "rule": "sequence(order=snake,step=1)/matrix",
       "values": [[4, 5, 6], [1, 0, 7], [2, 3, 4]] },
-    { "name": "fill", "kind": {"type": "nominal", "values": ["black", "white", "gray"]}, "role": "layer", "rule": "latin/column",
+    { "name": "fill", "kind": {"type": "nominal", "values": ["black", "white", "gray"]}, "role": "layer", "rule": "latin(orientation=rising)/matrix",
       "values": [["black", "white", "gray"], ["white", "gray", "black"], ["gray", "black", "white"]] }
   ],
   "hidden": [],

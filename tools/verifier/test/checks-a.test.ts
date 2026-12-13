@@ -144,7 +144,7 @@ describe('options', () => {
     const [count, fill] = valid.features;
     if (count === undefined || fill === undefined) throw new Error('fixture changed');
     const easyCount = { ...count, rule: 'progression(across=1,down=1)/matrix' };
-    const hardFill = { ...fill, kind: { type: 'nominal' as const, values: ['black', 'white', 'gray', 'striped', 'dotted'] }, rule: 'distributeThree(shift=1)/column' };
+    const hardFill = { ...fill, kind: { type: 'nominal' as const, values: ['black', 'white', 'gray', 'striped', 'dotted'] }, rule: 'distributeThree/column' };
     const raw = (variants?: number): RawPuzzle => ({ ...valid, features: [easyCount, variants === undefined ? hardFill : { ...hardFill, variants }] });
     assert.match(messages(errors(runCheck('options', raw()))), /fill has the higher rule level/);
     assert.doesNotMatch(messages(runCheck('options', raw(2))), /higher rule level/);
@@ -173,7 +173,7 @@ describe('options', () => {
     if (count === undefined) throw new Error('fixture changed');
     const fourFills: RawPuzzle = {
       ...valid,
-      features: [count, nominal('fill', ['black', 'white', 'gray', 'red'], 'latin/column', [
+      features: [count, nominal('fill', ['black', 'white', 'gray', 'red'], 'latin(orientation=rising)/matrix', [
         ['black', 'white', 'gray'],
         ['white', 'gray', 'black'],
         ['gray', 'black', 'white'],
@@ -208,7 +208,7 @@ describe('noMajority', () => {
   });
 
   it('reports a solution value that appears more often than any wrong value', () => {
-    const raw = singleLayer(nominal('fill', ['black', 'white', 'gray'], 'latin/row', [
+    const raw = singleLayer(nominal('fill', ['black', 'white', 'gray'], 'latin(orientation=rising)/matrix', [
       ['black', 'white', 'gray'],
       ['white', 'gray', 'black'],
       ['gray', 'black', 'white'],

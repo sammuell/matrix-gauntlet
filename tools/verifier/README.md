@@ -59,8 +59,8 @@ A rule id is `family(key=value,…)/scope` with scope `row`, `column`, `diagonal
 | Family | Parameters | Kinds |
 |---|---|---|
 | `constant` | – | all |
-| `latin` | – | all |
-| `distributeThree` | `shift` 1, 2 | all |
+| `latin` | `orientation` rising (equal values on `/` stripes), falling (on `\` stripes) (`/matrix`); every row and every column holds the three values once | all |
+| `distributeThree` | –; every line of the scope holds the same three values once | all |
 | `allDifferent` | – (`/matrix`) | all |
 | `progression` | `start=free`, `step` ±1…±3; or `across`, `down` (`/matrix`) | ordinal, cyclic |
 | `variableStep` | `first`, `change` | ordinal, cyclic |

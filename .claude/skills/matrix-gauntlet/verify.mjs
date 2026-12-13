@@ -884,45 +884,34 @@ function constantSum(sum) {
 }
 
 // src/rules/basic.ts
-var SHIFTS = [1, 2];
+var ORIENTATIONS = ["rising", "falling"];
 function basicRules() {
   return [
     ...inEveryScope({ family: "constant", ...BASIC.constant }, (a, b, c) => a === b && b === c, (_a, b) => b),
-    ...LINE_SCOPES.map((scope) => matrixRule({ family: "latin", ...BASIC.latin }, scope, true, (matrix) => isLatin(matrix, scope))),
-    ...LINE_SCOPES.flatMap(
-      (scope) => SHIFTS.map(
-        (shift) => matrixRule(
-          { family: "distributeThree", params: { shift }, ...BASIC.distributeThree },
-          scope,
-          true,
-          (matrix) => isDistributed(matrix, scope, shift)
-        )
-      )
+    ...ORIENTATIONS.map(
+      (orientation) => matrixRule({ family: "latin", params: { orientation }, ...BASIC.latin }, "matrix", true, (matrix) => isLatin(matrix, orientation))
+    ),
+    ...LINE_SCOPES.map(
+      (scope) => matrixRule({ family: "distributeThree", ...BASIC.distributeThree }, scope, true, (matrix) => isDistributed(matrix, scope))
     ),
     matrixRule({ family: "allDifferent", ...BASIC.allDifferent }, "matrix", true, (matrix) => new Set(matrix.flat()).size === 9)
   ];
 }
-function valuesOfLines(matrix, scope) {
-  return linesOf(scope).map((line) => lineValues(matrix, line));
+function stripeStart(position, orientation) {
+  const { row, column } = position;
+  return { row: 0, column: toIndex(orientation === "rising" ? column + row : column - row) };
+}
+function isLatin(matrix, orientation) {
+  if (new Set(matrix[0]).size !== 3) return false;
+  return ALL_POSITIONS.every((position) => valueAt(matrix, position) === valueAt(matrix, stripeStart(position, orientation)));
 }
 function sameSet(a, b) {
   return [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
 }
-function isLatin(matrix, scope) {
-  const [first, ...rest2] = valuesOfLines(matrix, scope);
+function isDistributed(matrix, scope) {
+  const [first, ...rest2] = linesOf(scope).map((line) => lineValues(matrix, line));
   if (first === void 0 || new Set(first).size !== 3) return false;
   return rest2.every((line) => sameSet(line, first));
-}
-function shifted(line, shift) {
-  return [0, 1, 2].map((index) => line[(index - shift + 3) % 3] ?? Number.NaN);
-}
-function isDistributed(matrix, scope, shift) {
-  if (!isLatin(matrix, scope)) return false;
-  const lines = valuesOfLines(matrix, scope);
-  return lines.slice(1).every((line, index) => {
-    const previous = lines[index];
-    return previous !== void 0 && shifted(previous, shift).join() === line.join();
-  });
 }
 
 // src/rules/scale.ts
@@ -1501,10 +1490,16 @@ function ruleLevels(context) {
   const current = allKnown && context.layers.length > 0 && !hasOpposedDirections(context) && !levels.some((ruleLevel) => ruleLevel !== void 0 && named.includes(ruleLevel)) ? [finding("levelConformance", "error", null, `no layer uses a rule of level ${toRoman(level)}`)] : [];
   return [...above, ...current];
 }
+var BOTH_DIRECTIONS_FAMILIES = ["latin"];
+function directionOf(rule) {
+  if (rule === null) return null;
+  if (BOTH_DIRECTIONS_FAMILIES.includes(rule.family)) return "both";
+  return rule.scope === "row" || rule.scope === "column" ? rule.scope : null;
+}
 function hasOpposedDirections(context) {
   if (context.puzzle.level !== DIRECTIONS_LEVEL) return false;
-  const scopes = new Set(context.layers.map((layer) => layer.rule?.scope));
-  return scopes.has("row") && scopes.has("column");
+  const directions = new Set(context.layers.map((layer) => directionOf(layer.rule)).filter((direction) => direction !== null));
+  return directions.size > 1;
 }
 function noiseRules(context) {
   const { level, hidden } = context.puzzle;

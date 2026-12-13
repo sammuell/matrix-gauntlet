@@ -4,7 +4,7 @@
   "features": [
     { "name": "dots", "kind": {"type": "placeset", "layout": "grid2x2"}, "role": "layer", "rule": "setOperation(op=xnor)/row",
       "values": [[[3], [2], [0, 1]], [[0], [0], [0, 1, 2, 3]], [[1, 2], [0], [3]]] },
-    { "name": "fill", "kind": {"type": "nominal", "values": ["black", "white", "gray"]}, "role": "layer", "rule": "latin/row",
+    { "name": "fill", "kind": {"type": "nominal", "values": ["black", "white", "gray"]}, "role": "layer", "rule": "latin(orientation=rising)/matrix",
       "values": [["black", "white", "gray"], ["white", "gray", "black"], ["gray", "black", "white"]] }
   ],
   "hidden": [{"row": 1, "column": 0}],

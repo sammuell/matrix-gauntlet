@@ -1,0 +1,17 @@
+{
+  "level": 4,
+  "anchor": "frame",
+  "features": [
+    { "name": "count", "kind": { "type": "ordinal", "min": 1, "max": 9 }, "role": "layer", "rule": "progression(across=1,down=1)/matrix",
+      "values": [[1, 2, 3], [2, 3, 4], [3, 4, 5]] },
+    { "name": "fill", "kind": { "type": "nominal", "values": ["black", "white", "gray"] }, "role": "layer", "rule": "distributeThree/row",
+      "values": [["black", "white", "gray"], ["gray", "black", "white"], ["black", "gray", "white"]] }
+  ],
+  "hidden": [],
+  "question": { "row": 2, "column": 2 },
+  "options": [
+    { "count": 5, "fill": "black" }, { "count": 4, "fill": "black" }, { "count": 6, "fill": "black" }, { "count": 3, "fill": "black" },
+    { "count": 5, "fill": "white" }, { "count": 4, "fill": "white" }, { "count": 6, "fill": "white" }, { "count": 3, "fill": "white" }
+  ],
+  "answer": 4
+}

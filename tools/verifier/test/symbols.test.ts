@@ -37,7 +37,7 @@ describe('symbol values', () => {
   });
 
   it('loads symbol features and rejects digits outside 0–2 or lists of the wrong length', () => {
-    const raw = singleLayer(symbols('marks', 'grid2x2', 'latin/row', SYMBOL_ROWS), [[1, 0, 0, 0], [1, 0, 0, 2], [1, 2, 2, 0], [1, 0, 0, 1]], 0);
+    const raw = singleLayer(symbols('marks', 'grid2x2', 'distributeThree/row', SYMBOL_ROWS), [[1, 0, 0, 0], [1, 0, 0, 2], [1, 2, 2, 0], [1, 0, 0, 1]], 0);
     assert.equal(build(raw).features[0]?.values[2]?.[1], fromDigits([2, 0, 1, 2]));
     const wrongDigit = { ...raw, options: [{ marks: [3, 0, 0, 2] }, ...raw.options.slice(1)] };
     assert.throws(() => loadPuzzle(wrongDigit), (error: unknown) => error instanceof PuzzleFormatError && /0, 1 or 2/.test(error.message));
@@ -114,7 +114,7 @@ describe('everyCase', () => {
     return {
       level: 9,
       anchor: 'grid2x2',
-      features: [symbols('marks', 'grid2x2', 'symbolSum/row', SYMBOL_ROWS), nominal('shape', ['circle', 'square', 'hexagon'], 'latin/column', SHAPES)],
+      features: [symbols('marks', 'grid2x2', 'symbolSum/row', SYMBOL_ROWS), nominal('shape', ['circle', 'square', 'hexagon'], 'latin(orientation=rising)/matrix', SHAPES)],
       hidden: [],
       question: { row: 0, column: 0 },
       options,
