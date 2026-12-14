@@ -254,6 +254,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === undefined) return undefined;
   const rules = drawn.map((candidate) => candidate.rule);
+  if (pins?.anchor !== undefined && !anchorsFor(rules).some((anchor) => anchor.name === pins.anchor)) return undefined;
   const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
   if (question === undefined) return undefined;
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);

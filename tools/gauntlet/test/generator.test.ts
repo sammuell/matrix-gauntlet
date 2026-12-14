@@ -12,6 +12,7 @@ import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.t
 import { findRule } from '../src/rules/index.ts';
 import { carrierNamed } from '../src/generator/carriers.ts';
 import { earlierGroups } from '../src/generator/groups.ts';
+import { needsVisiblePlaces } from '../src/generator/constraints.ts';
 import type { Rule } from '../src/rules/types.ts';
 
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(levelFrom);
@@ -263,6 +264,15 @@ describe('pins', () => {
     assert.throws(() => parsePins({ layers: [], anchor: 'moon' }), /--anchor "moon": unknown/);
     const nor = parsePins({ layers: ['setOperation(op=nor)/row@places:corners4'], anchor: 'frame' });
     assert.throws(() => draw(7, 1, { pins: nor }), /--anchor frame: a pinned rule needs an anchor that shows the places/);
+  });
+
+  it('draw no layer that needs visible places next to a pinned anchor that hides them', () => {
+    const frame = parsePins({ layers: [], anchor: 'frame' });
+    for (let seed = 0; seed < 200; seed++) {
+      const blueprint = draw(8, seed, { pins: frame });
+      assert.equal(blueprint.anchor, 'frame');
+      for (const rule of rulesOf(blueprint)) assert.ok(!needsVisiblePlaces(rule), `${rule.key} next to anchor frame, seed ${seed}`);
+    }
   });
 
   it('keep the "?" off a pinned hidden field', () => {
