@@ -4,7 +4,7 @@
  */
 
 import type { FeatureKind } from '../features.ts';
-import { isLevel, type Level } from '../levels.ts';
+import { isLevel, type Level } from '../level.ts';
 import type { Matrix, Position } from '../matrix.ts';
 import type { Feature, History, Option, Puzzle, Role } from '../model.ts';
 import { formatRuleId, parseRuleId } from '../rules/id.ts';

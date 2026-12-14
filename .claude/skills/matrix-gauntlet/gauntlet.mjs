@@ -83,12 +83,11 @@ function isOnLine(line, position) {
   return line.some((other) => samePosition(other, position));
 }
 
-// src/levels.ts
-var NOISE_FROM_LEVEL = 6;
-var MAX_NOISE_FEATURES = 1;
+// src/level.ts
+var MAX_LEVEL = 10;
 var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 function isLevel(value) {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10;
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_LEVEL;
 }
 function levelFrom(value) {
   if (isLevel(value)) return value;
@@ -96,35 +95,6 @@ function levelFrom(value) {
 }
 function toRoman(level) {
   return ROMAN[level - 1] ?? String(level);
-}
-function maxHiddenAt(level) {
-  if (level >= 6) return 1;
-  return 0;
-}
-function minHiddenAt(level) {
-  return level === 10 ? 1 : 0;
-}
-function lineStylesAt(level) {
-  if (level >= 7) return ["solid", "longDash", "dotted", "shortDash", "dashDot", "wavy", "zigzag"];
-  if (level >= 5) return ["solid", "longDash", "dotted", "shortDash", "dashDot"];
-  if (level >= 3) return ["solid", "longDash", "dotted"];
-  return ["solid"];
-}
-function fieldClassesAt(level) {
-  if (level <= 3) return ["A"];
-  if (level === 4) return ["A", "B", "C"];
-  if (level === 10) return ["D", "E"];
-  return ["A", "B", "C", "D", "E"];
-}
-function ruleLevelsNamedAt(level) {
-  if (level === 3) return [1, 2, 3];
-  if (level === 10) return [7, 8, 9, 10];
-  return [level];
-}
-function layersAt(level) {
-  if (level <= 2) return 1;
-  if (level <= 9) return 2;
-  return 3;
 }
 
 // src/rules/descriptionLength.ts
@@ -865,12 +835,12 @@ function layerParts(puzzle) {
   });
 }
 function puzzleDifficulty(puzzle) {
-  const noise3 = puzzle.features.filter((feature) => feature.role === "noise").length;
+  const noise2 = puzzle.features.filter((feature) => feature.role === "noise").length;
   const parts = [
     ...layerParts(puzzle),
     { name: "field class", value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
     { name: "hidden field", value: puzzle.hidden.length > 0 ? HIDDEN_FIELD_DIFFICULTY : 0 },
-    { name: "noise", value: noise3 * NOISE_FEATURE_DIFFICULTY }
+    { name: "noise", value: noise2 * NOISE_FEATURE_DIFFICULTY }
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0) };
 }
@@ -1292,7 +1262,50 @@ function explainCommand(argv, io) {
   return 0;
 }
 
-// src/rules/groups.ts
+// src/generator/levels.ts
+var FIELD_CLASSES = ["A", "B", "C", "D", "E"];
+var FIELD_WEIGHTS = [
+  { upTo: 3, weights: { A: 1, B: 0, C: 0, D: 0, E: 0 } },
+  { upTo: 4, weights: { A: 4, B: 3, C: 2, D: 0, E: 0 } },
+  { upTo: 5, weights: { A: 3, B: 3, C: 2, D: 1, E: 1 } },
+  { upTo: 7, weights: { A: 2, B: 2, C: 2, D: 2, E: 2 } },
+  { upTo: 9, weights: { A: 1, B: 1, C: 2, D: 3, E: 3 } },
+  { upTo: 10, weights: { A: 0, B: 0, C: 0, D: 1, E: 1 } }
+];
+function lineStylesAt(level) {
+  if (level >= 7) return ["solid", "longDash", "dotted", "shortDash", "dashDot", "wavy", "zigzag"];
+  if (level >= 5) return ["solid", "longDash", "dotted", "shortDash", "dashDot"];
+  if (level >= 3) return ["solid", "longDash", "dotted"];
+  return ["solid"];
+}
+function layersAt(level) {
+  if (level <= 2) return 1;
+  if (level <= 9) return 2;
+  return 3;
+}
+function ruleLevelsNamedAt(level) {
+  if (level === 3) return [1, 2, 3];
+  if (level === 10) return [7, 8, 9, 10];
+  return [level];
+}
+var OPTIONAL_FEATURE_CHANCE = 0.4;
+function fieldWeight(level, fieldClass2) {
+  const row = FIELD_WEIGHTS.find((candidate) => level <= candidate.upTo);
+  return row?.weights[fieldClass2] ?? 0;
+}
+function levelDraw(level) {
+  return {
+    layers: layersAt(level),
+    fieldClasses: FIELD_CLASSES.filter((fieldClass2) => fieldWeight(level, fieldClass2) > 0),
+    lineStyles: lineStylesAt(level),
+    hidden: level === 10 ? "always" : level >= 6 ? "maybe" : "never",
+    hiddenPlacement: level === 10 ? "offLine" : level >= 8 ? "anywhere" : "sharesLine",
+    noise: level >= 6,
+    noiseExcludesHidden: level === 6 || level === 7
+  };
+}
+
+// src/generator/groups.ts
 function groupLevels() {
   const found = /* @__PURE__ */ new Map();
   for (const { contribution } of allRows()) {
@@ -1320,20 +1333,15 @@ function parseLevel(text) {
   const value = Number(text);
   return isLevel(value) ? value : `Not a level: ${String(text)}; expected a number from 1 to 10`;
 }
-function hiddenField(level) {
-  if (minHiddenAt(level) > 0) return "always";
-  return maxHiddenAt(level) > 0 ? "at most 1" : "none";
-}
-function noise(level) {
-  return level >= NOISE_FROM_LEVEL ? `up to ${MAX_NOISE_FEATURES}` : "none";
-}
+var HIDDEN_FIELD_TEXT = { never: "none", maybe: "at most 1", always: "always" };
 function parameters(level) {
+  const draw = levelDraw(level);
   return [
-    ["Layers", String(layersAt(level))],
-    ["Field classes", fieldClassesAt(level).join(", ")],
-    ["Line styles", lineStylesAt(level).join(", ")],
-    ["Hidden field", hiddenField(level)],
-    ["Noise", noise(level)]
+    ["Layers", String(draw.layers)],
+    ["Field classes", draw.fieldClasses.join(", ")],
+    ["Line styles", draw.lineStyles.join(", ")],
+    ["Hidden field", HIDDEN_FIELD_TEXT[draw.hidden]],
+    ["Noise", draw.noise ? "up to 1" : "none"]
   ];
 }
 function levelCommand(argv, io) {
@@ -2063,7 +2071,7 @@ function hidesTurning(context, feature) {
   });
   return turning ? [finding("noise", "error", feature.name, "rotation noise next to a turning or mirroring rule")] : [];
 }
-var noise2 = {
+var noise = {
   name: "noise",
   run: (context) => context.puzzle.features.filter((feature) => feature.role === "noise").flatMap((feature) => [
     ...linePatterns(feature),
@@ -2437,7 +2445,7 @@ var CHECKS = [
   questionPosition,
   hiddenFields,
   realWork,
-  noise2,
+  noise,
   history,
   distractors,
   shortcut,
@@ -2628,35 +2636,9 @@ function candidatesAt(level, lineStyles) {
   return found;
 }
 
-// src/generator/levels.ts
-var FIELD_WEIGHTS = [
-  { upTo: 3, weights: { A: 1, B: 0, C: 0, D: 0, E: 0 } },
-  { upTo: 4, weights: { A: 4, B: 3, C: 2, D: 0, E: 0 } },
-  { upTo: 5, weights: { A: 3, B: 3, C: 2, D: 1, E: 1 } },
-  { upTo: 7, weights: { A: 2, B: 2, C: 2, D: 2, E: 2 } },
-  { upTo: 9, weights: { A: 1, B: 1, C: 2, D: 3, E: 3 } },
-  { upTo: 10, weights: { A: 0, B: 0, C: 0, D: 1, E: 1 } }
-];
-var OPTIONAL_FEATURE_CHANCE = 0.4;
-function fieldWeight(level, fieldClass2) {
-  const row = FIELD_WEIGHTS.find((candidate) => level <= candidate.upTo);
-  return row?.weights[fieldClass2] ?? 0;
-}
-function levelDraw(level) {
-  return {
-    layers: layersAt(level),
-    fieldClasses: fieldClassesAt(level),
-    lineStyles: lineStylesAt(level),
-    hidden: level === 10 ? "always" : level >= 6 ? "maybe" : "never",
-    hiddenPlacement: level === 10 ? "offLine" : level >= 8 ? "anywhere" : "sharesLine",
-    noise: level >= 6,
-    noiseExcludesHidden: level === 6 || level === 7
-  };
-}
-
 // src/generator/pins.ts
 var MAX_LAYERS = 3;
-var ALL_LINE_STYLES = lineStylesAt(10);
+var ALL_LINE_STYLES = lineStylesAt(MAX_LEVEL);
 function fail(message) {
   throw new DrawError(message);
 }
@@ -2868,7 +2850,7 @@ function build(attempt, seed, pins) {
   if (question === void 0) return void 0;
   const hidden = pins?.hidden !== void 0 ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === void 0 && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return void 0;
-  const noise3 = drawNoiseIfAny(attempt, drawn, hidden !== null);
+  const noise2 = drawNoiseIfAny(attempt, drawn, hidden !== null);
   return {
     seed,
     level,
@@ -2879,7 +2861,7 @@ function build(attempt, seed, pins) {
     question,
     fieldClass: fieldClass(question),
     hidden,
-    noise: noise3,
+    noise: noise2,
     lineStyles: draw.lineStyles
   };
 }
@@ -3084,8 +3066,8 @@ function drawFeatures(random, blueprint) {
     const variants = domainOf(kind).length < MAX_VARIANTS_BEFORE_NULL ? domainOf(kind).length : null;
     layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: "layer", rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values });
   }
-  const noise3 = drawNoiseFeature(random, blueprint);
-  return noise3 === void 0 ? layers : [...layers, noise3];
+  const noise2 = drawNoiseFeature(random, blueprint);
+  return noise2 === void 0 ? layers : [...layers, noise2];
 }
 function drawNoiseFeature(random, blueprint) {
   const kind = NOISE_KINDS.find((candidate) => candidate.name === blueprint.noise);
@@ -3184,12 +3166,12 @@ function drawOptions(random, context) {
   const combinations = sets.reduce((all, set) => all.flatMap((prefix) => set.map((value) => [...prefix, value])), [[]]);
   const shuffled2 = shuffledIndices(random, combinations.length);
   const answer = shuffled2.findIndex((index) => (combinations[index] ?? []).every((value, layer) => value === sets[layer]?.[0]));
-  const noise3 = puzzle.features.find((feature) => feature.role === "noise");
-  const noiseOfOptions = noise3 === void 0 ? void 0 : noiseValues(random, noise3, shuffled2.length, answer);
-  if (noise3 !== void 0 && noiseOfOptions === void 0) return void 0;
+  const noise2 = puzzle.features.find((feature) => feature.role === "noise");
+  const noiseOfOptions = noise2 === void 0 ? void 0 : noiseValues(random, noise2, shuffled2.length, answer);
+  if (noise2 !== void 0 && noiseOfOptions === void 0) return void 0;
   const options2 = shuffled2.map((index, position) => {
     const entries = context.layers.map((layer, layerIndex) => [layer.name, combinations[index]?.[layerIndex] ?? 0]);
-    return new Map(noise3 === void 0 ? entries : [...entries, [noise3.name, noiseOfOptions?.[position] ?? 0]]);
+    return new Map(noise2 === void 0 ? entries : [...entries, [noise2.name, noiseOfOptions?.[position] ?? 0]]);
   });
   return { options: options2, answer };
 }
@@ -3393,13 +3375,13 @@ function applyValue(figure, carrier2, kind, value) {
   }
   if (kind.type === "nominal" && formatValue(kind, value) === EMPTY_VALUE) figure.empty = true;
 }
-function applyNoise(figures, noise3, kind, value) {
-  if (noise3 === null || kind === void 0) return;
+function applyNoise(figures, noise2, kind, value) {
+  if (noise2 === null || kind === void 0) return;
   for (const figure of figures) {
-    if (noise3 === "rotationPerShape" || noise3 === "rotationPerField") figure.rotation = value * DEGREES_PER_STEP;
-    else if (noise3 === "size") figure.size = value;
-    else if (noise3 === "type") figure.type = formatValue(kind, value);
-    else if (noise3 === "sectorPosition") figure.sectorStart = value;
+    if (noise2 === "rotationPerShape" || noise2 === "rotationPerField") figure.rotation = value * DEGREES_PER_STEP;
+    else if (noise2 === "size") figure.size = value;
+    else if (noise2 === "type") figure.type = formatValue(kind, value);
+    else if (noise2 === "sectorPosition") figure.sectorStart = value;
   }
 }
 function elementsOf(figure) {
@@ -3430,8 +3412,8 @@ function pictureOf(puzzle, blueprint, constants2, valueOf) {
     const figure = figures[slot];
     if (figure !== void 0) applyValue(figure, carrier2, feature.kind, valueOf(feature.name));
   }
-  const noise3 = puzzle.features.find((feature) => feature.role === "noise");
-  applyNoise(figures, blueprint.noise, noise3?.kind, noise3 === void 0 ? 0 : valueOf(noise3.name));
+  const noise2 = puzzle.features.find((feature) => feature.role === "noise");
+  applyNoise(figures, blueprint.noise, noise2?.kind, noise2 === void 0 ? 0 : valueOf(noise2.name));
   return figures.flatMap(elementsOf);
 }
 function drawConstants(random, blueprint) {

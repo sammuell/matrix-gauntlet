@@ -7,7 +7,7 @@ import { createContext, type CheckContext } from '../checks/context.ts';
 import { SearchTooLargeError } from '../solve.ts';
 import { runChecksIn } from '../checks/index.ts';
 import type { Finding } from '../checks/types.ts';
-import type { Level } from '../levels.ts';
+import type { Level } from '../level.ts';
 import type { History, Puzzle } from '../model.ts';
 import { drawBlueprint, type Avoid, type Blueprint, type Pins } from './blueprint.ts';
 import { drawFeatures, drawOptions, withSolutionOnly } from './draft.ts';

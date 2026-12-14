@@ -10,7 +10,7 @@
  * from the levels, and are meant to replace the levels later.
  */
 
-import { levelFrom, type Level } from '../levels.ts';
+import { levelFrom, type Level } from '../level.ts';
 import type { FeatureKind } from '../features.ts';
 import type { ParamValue, RuleScope } from './id.ts';
 import { EMPTY_VALUE } from './descriptionLength.ts';

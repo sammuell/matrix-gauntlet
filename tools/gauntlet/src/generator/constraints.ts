@@ -2,7 +2,7 @@
 
 import { fillsEmptyPlaces } from '../rules/sets.ts';
 import { ALL_POSITIONS, isOnLine, lineAt, positionInLine, samePosition, type Index, type Line, type LineScope, type Position } from '../matrix.ts';
-import type { Level } from '../levels.ts';
+import type { Level } from '../level.ts';
 import type { Rule } from '../rules/types.ts';
 import type { HiddenPlacement } from './levels.ts';
 import { ANCHORS, type Anchor } from './pools.ts';

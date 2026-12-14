@@ -1,6 +1,6 @@
 /** Structures arrange the layers instead of giving them a rule (references/rules.md, "Structures"). */
 
-import type { Level } from '../levels.ts';
+import type { Level } from '../level.ts';
 
 /** How the layers of a puzzle sit in a field. */
 export type Arrangement = 'single' | 'separate' | 'bundle' | 'nesting' | 'overlay';

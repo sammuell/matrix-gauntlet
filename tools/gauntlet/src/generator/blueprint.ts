@@ -8,9 +8,9 @@
 
 import { domainOf } from '../features.ts';
 import type { LayoutName } from '../layouts.ts';
-import type { Level } from '../levels.ts';
+import type { Level } from '../level.ts';
 import { fieldClass, samePosition, type FieldClass, type Position } from '../matrix.ts';
-import { groupLevels, newGroups } from '../rules/groups.ts';
+import { groupLevels, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';

@@ -2,12 +2,12 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawBlueprint, noveltiesAt, type Blueprint } from '../src/generator/blueprint.ts';
 import { candidatesAt, inGroup } from '../src/generator/candidates.ts';
-import { levelDraw } from '../src/generator/levels.ts';
+import { fieldWeight, levelDraw, lineStylesAt } from '../src/generator/levels.ts';
 import { ANCHORS, NOISE_KINDS } from '../src/generator/pools.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { DrawError } from '../src/generator/drawError.ts';
 import { levelOfPins, parsePins } from '../src/generator/pins.ts';
-import { levelFrom, lineStylesAt, type Level } from '../src/levels.ts';
+import { levelFrom, type Level } from '../src/level.ts';
 import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.ts';
 import { findRule } from '../src/rules/index.ts';
 import { carrierNamed } from '../src/generator/carriers.ts';
@@ -229,5 +229,23 @@ describe('pins', () => {
     assert.throws(() => parsePins({ layers: [], anchor: 'moon' }), /--anchor "moon": unknown/);
     const nor = parsePins({ layers: ['setOperation(op=nor)/row@places:corners4'], anchor: 'frame' });
     assert.throws(() => draw(7, 1, { pins: nor }), /--anchor frame: a pinned rule needs an anchor that shows the places/);
+  });
+});
+
+describe('level draw', () => {
+  it('allows a hidden field from level VI and requires one at level X', () => {
+    assert.equal(levelDraw(5).hidden, 'never');
+    assert.equal(levelDraw(6).hidden, 'maybe');
+    assert.equal(levelDraw(9).hidden, 'maybe');
+    assert.equal(levelDraw(10).hidden, 'always');
+  });
+
+  it('draws the "?" only on field classes with a weight', () => {
+    for (const level of LEVELS) {
+      const draw = levelDraw(level);
+      for (const fieldClass of ['A', 'B', 'C', 'D', 'E'] as const) assert.equal(draw.fieldClasses.includes(fieldClass), fieldWeight(level, fieldClass) > 0);
+    }
+    assert.deepEqual(levelDraw(3).fieldClasses, ['A']);
+    assert.deepEqual(levelDraw(10).fieldClasses, ['D', 'E']);
   });
 });

@@ -6,7 +6,7 @@ import { drawScene } from '../src/generator/scene.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { solutionBlock } from '../src/generator/solution.ts';
 import { run } from '../src/gauntlet.ts';
-import type { Level } from '../src/levels.ts';
+import type { Level } from '../src/level.ts';
 import { fakeIo } from './io.ts';
 
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

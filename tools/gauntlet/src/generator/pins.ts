@@ -5,7 +5,8 @@
  */
 
 import { findRule } from '../rules/index.ts';
-import { isLevel, lineStylesAt, type Level } from '../levels.ts';
+import { isLevel, MAX_LEVEL, type Level } from '../level.ts';
+import { lineStylesAt } from './levels.ts';
 import { ALL_POSITIONS, samePosition, type Position } from '../matrix.ts';
 import type { Pins } from './blueprint.ts';
 import { DrawError } from './drawError.ts';
@@ -27,7 +28,7 @@ export interface RawPins {
 
 const MAX_LAYERS = 3;
 /** Pins ignore the level, so a line style rule may use every style. */
-const ALL_LINE_STYLES = lineStylesAt(10);
+const ALL_LINE_STYLES = lineStylesAt(MAX_LEVEL);
 
 function fail(message: string): never {
   throw new DrawError(message);

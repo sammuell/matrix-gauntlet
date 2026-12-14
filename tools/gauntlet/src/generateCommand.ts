@@ -1,7 +1,7 @@
 /** `gauntlet generate`: one complete puzzle as JSON, drawn by the generator and checked by the verifier. */
 
 import { leafJson } from './inspect/format.ts';
-import { isLevel, type Level } from './levels.ts';
+import { isLevel, type Level } from './level.ts';
 import type { Io } from './io.ts';
 import type { ExitCode } from './report.ts';
 import { DrawError } from './generator/drawError.ts';

@@ -1,7 +1,7 @@
 /** `gauntlet matrix`: every weight of the rule specs and of the puzzle, for review. */
 
 import type { Io } from '../io.ts';
-import { toRoman } from '../levels.ts';
+import { toRoman } from '../level.ts';
 import { FIELD_CLASS_DIFFICULTY, HIDDEN_FIELD_DIFFICULTY, NOISE_FEATURE_DIFFICULTY } from '../difficulty.ts';
 import { allRows } from '../rules/axes.ts';
 import type { ExitCode } from '../report.ts';

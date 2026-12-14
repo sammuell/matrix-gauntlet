@@ -3,8 +3,10 @@
  * indication of approximate difficulty; this table is the one place the generator reads them from.
  */
 
-import { fieldClassesAt, layersAt, lineStylesAt, type Level } from '../levels.ts';
+import type { Level } from '../level.ts';
 import type { FieldClass } from '../matrix.ts';
+
+const FIELD_CLASSES: readonly FieldClass[] = ['A', 'B', 'C', 'D', 'E'];
 
 /** Weight of each field of a class, per level (references/question.md, "Weights per field"). */
 const FIELD_WEIGHTS: readonly { readonly upTo: Level; readonly weights: Readonly<Record<FieldClass, number>> }[] = [
@@ -15,6 +17,31 @@ const FIELD_WEIGHTS: readonly { readonly upTo: Level; readonly weights: Readonly
   { upTo: 9, weights: { A: 1, B: 1, C: 2, D: 3, E: 3 } },
   { upTo: 10, weights: { A: 0, B: 0, C: 0, D: 1, E: 1 } },
 ];
+
+/** Line styles in the order they become available (SKILL.md, table "Parameters per level"). */
+export function lineStylesAt(level: Level): readonly string[] {
+  if (level >= 7) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot', 'wavy', 'zigzag'];
+  if (level >= 5) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot'];
+  if (level >= 3) return ['solid', 'longDash', 'dotted'];
+  return ['solid'];
+}
+
+/** Number of layers a level draws; a three-feature bundle may add one from level VI. */
+function layersAt(level: Level): number {
+  if (level <= 2) return 1;
+  if (level <= 9) return 2;
+  return 3;
+}
+
+/**
+ * Rule levels whose rules count as new on this level. Level III adds no rule, only a second layer of basic rules;
+ * level X asks for a packed rule of levels VII to IX.
+ */
+export function ruleLevelsNamedAt(level: Level): readonly Level[] {
+  if (level === 3) return [1, 2, 3];
+  if (level === 10) return [7, 8, 9, 10];
+  return [level];
+}
 
 /** The chance of noise and of a hidden field where they are possible: "in about 40% of puzzles". */
 export const OPTIONAL_FEATURE_CHANCE = 0.4;
@@ -42,7 +69,7 @@ export function fieldWeight(level: Level, fieldClass: FieldClass): number {
 export function levelDraw(level: Level): LevelDraw {
   return {
     layers: layersAt(level),
-    fieldClasses: fieldClassesAt(level),
+    fieldClasses: FIELD_CLASSES.filter((fieldClass) => fieldWeight(level, fieldClass) > 0),
     lineStyles: lineStylesAt(level),
     hidden: level === 10 ? 'always' : level >= 6 ? 'maybe' : 'never',
     hiddenPlacement: level === 10 ? 'offLine' : level >= 8 ? 'anywhere' : 'sharesLine',

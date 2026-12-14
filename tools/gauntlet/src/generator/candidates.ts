@@ -1,7 +1,7 @@
 /** Every rule the generator may draw on a level, with the carrier it runs on. */
 
 import type { LayoutName } from '../layouts.ts';
-import type { Level } from '../levels.ts';
+import type { Level } from '../level.ts';
 import { PROGRESSION_STEP, numericValues } from '../rules/axes.ts';
 import { rulesFor } from '../rules/index.ts';
 import type { Rule } from '../rules/types.ts';

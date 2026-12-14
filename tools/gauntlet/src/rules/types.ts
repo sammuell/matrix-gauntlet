@@ -1,7 +1,7 @@
 /** What a rule is and how it is evaluated on a complete matrix. */
 
 import { lineValues, linesOf, type LineScope, type Matrix } from '../matrix.ts';
-import type { Level } from '../levels.ts';
+import type { Level } from '../level.ts';
 import { inDeclaredOrder, summarize, scopeContribution, type Contribution } from './axes.ts';
 import { SCOPE_EXTRA_DESCRIPTION_LENGTH } from './descriptionLength.ts';
 import { formatRuleId, type ParamValue, type RuleId, type RuleScope } from './id.ts';

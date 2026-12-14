@@ -1,7 +1,8 @@
 /** Which rule types (groups) belong to which level, derived from the rule specs. */
 
-import { ruleLevelsNamedAt, type Level } from '../levels.ts';
-import { allRows } from './axes.ts';
+import type { Level } from '../level.ts';
+import { allRows } from '../rules/axes.ts';
+import { ruleLevelsNamedAt } from './levels.ts';
 
 /** The first level on which a group is allowed; rows that are no rule type of their own are left out. */
 export function groupLevels(): ReadonlyMap<string, Level> {

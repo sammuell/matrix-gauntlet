@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { generate, GenerateFailure } from '../src/generator/generate.ts';
-import type { Level } from '../src/levels.ts';
+import type { Level } from '../src/level.ts';
 
 const TIME_LIMIT_MS = 5000;
 const SEEDS_ALWAYS = 50;

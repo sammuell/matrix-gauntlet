@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { complement, fromPlaces, permute, popcount, toPlaces } from '../src/bits.ts';
 import { LAYOUT_NAMES, layoutOf, symmetryOf } from '../src/layouts.ts';
 import { distance, domainOf } from '../src/features.ts';
-import { isLevel, maxHiddenAt, minHiddenAt, toRoman } from '../src/levels.ts';
+import { isLevel, toRoman } from '../src/level.ts';
 import { formatRuleId, parseRuleId } from '../src/rules/id.ts';
 
 describe('bits', () => {
@@ -85,15 +85,6 @@ describe('levels', () => {
     assert.equal(isLevel(10), true);
     assert.equal(isLevel(0), false);
     assert.equal(isLevel(3.5), false);
-  });
-
-  it('allows a hidden field from level VI and requires one at level X', () => {
-    assert.equal(maxHiddenAt(5), 0);
-    assert.equal(maxHiddenAt(6), 1);
-    assert.equal(maxHiddenAt(8), 1);
-    assert.equal(maxHiddenAt(10), 1);
-    assert.equal(minHiddenAt(9), 0);
-    assert.equal(minHiddenAt(10), 1);
   });
 
   it('writes levels as roman numerals', () => {

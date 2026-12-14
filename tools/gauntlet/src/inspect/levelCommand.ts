@@ -1,20 +1,10 @@
 /** `gauntlet level N` and `gauntlet diff A B`: what a level allows, from the specs and the level parameters. */
 
 import type { Io } from '../io.ts';
-import {
-  fieldClassesAt,
-  isLevel,
-  layersAt,
-  lineStylesAt,
-  maxHiddenAt,
-  minHiddenAt,
-  MAX_NOISE_FEATURES,
-  NOISE_FROM_LEVEL,
-  toRoman,
-  type Level,
-} from '../levels.ts';
+import { isLevel, toRoman, type Level } from '../level.ts';
+import { levelDraw } from '../generator/levels.ts';
 import type { ExitCode } from '../report.ts';
-import { earlierGroups, newGroups } from '../rules/groups.ts';
+import { earlierGroups, newGroups } from '../generator/groups.ts';
 
 function levelLabel(level: Level): string {
   return `Level ${toRoman(level)}`;
@@ -25,23 +15,17 @@ function parseLevel(text: string | undefined): Level | string {
   return isLevel(value) ? value : `Not a level: ${String(text)}; expected a number from 1 to 10`;
 }
 
-function hiddenField(level: Level): string {
-  if (minHiddenAt(level) > 0) return 'always';
-  return maxHiddenAt(level) > 0 ? 'at most 1' : 'none';
-}
-
-function noise(level: Level): string {
-  return level >= NOISE_FROM_LEVEL ? `up to ${MAX_NOISE_FEATURES}` : 'none';
-}
+const HIDDEN_FIELD_TEXT = { never: 'none', maybe: 'at most 1', always: 'always' } as const;
 
 /** The parameters of a level as labeled values, in the order they are printed. */
 function parameters(level: Level): readonly (readonly [string, string])[] {
+  const draw = levelDraw(level);
   return [
-    ['Layers', String(layersAt(level))],
-    ['Field classes', fieldClassesAt(level).join(', ')],
-    ['Line styles', lineStylesAt(level).join(', ')],
-    ['Hidden field', hiddenField(level)],
-    ['Noise', noise(level)],
+    ['Layers', String(draw.layers)],
+    ['Field classes', draw.fieldClasses.join(', ')],
+    ['Line styles', draw.lineStyles.join(', ')],
+    ['Hidden field', HIDDEN_FIELD_TEXT[draw.hidden]],
+    ['Noise', draw.noise ? 'up to 1' : 'none'],
   ];
 }
 

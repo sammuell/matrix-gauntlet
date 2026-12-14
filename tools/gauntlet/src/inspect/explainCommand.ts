@@ -3,7 +3,7 @@
 import { winnerOf } from '../rules/axes.ts';
 import type { FeatureKind } from '../features.ts';
 import type { Io } from '../io.ts';
-import { toRoman } from '../levels.ts';
+import { toRoman } from '../level.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { findRule } from '../rules/index.ts';
 import type { Rule } from '../rules/types.ts';

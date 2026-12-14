@@ -4,7 +4,7 @@ import { isInDomain } from '../src/features.ts';
 import { candidatesAt } from '../src/generator/candidates.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { drawLayerValues } from '../src/generator/values.ts';
-import { lineStylesAt } from '../src/levels.ts';
+import { lineStylesAt } from '../src/generator/levels.ts';
 import { ALL_POSITIONS, valueAt } from '../src/matrix.ts';
 import { ruleHolds } from '../src/rules/types.ts';
 
