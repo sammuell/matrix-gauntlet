@@ -43,7 +43,7 @@ function positionOnLine(scope: LineScope, question: Position): Index {
   return 0;
 }
 
-/** The fields where a hidden field may sit (references/rules.md, "Incomplete information"). */
+/** The fields where a hidden field may sit (docs/rules.md, "Incomplete information"). */
 export function hiddenPositions(rules: readonly Rule[], question: Position, placement: HiddenPlacement): readonly Position[] {
   const blocked = operationLines(rules, question);
   return ALL_POSITIONS.filter((position) => {

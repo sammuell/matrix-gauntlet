@@ -21,4 +21,9 @@ Nesting and the feature bundle are structures: they need the model and the drawi
 
 ## Renderer
 
-The generator outputs a resolved scene: every element of every field and option with place, shape type, size grade, fill, line style, stroke width and rotation. Today the LLM turns that scene into widget code with `shapes.js`. A renderer in `tools/gauntlet` would build the SVG and the click widget from the scene directly (place coordinates, sizes, hatching of the hidden field, option row), with visual tests, so the LLM only shows the result.
+The generator outputs a resolved scene: every element of every field and option with center and radius in px, shape type, fill, line style, stroke width and rotation. Today the LLM turns that scene into widget code with `shapes.js`. A renderer in `tools/gauntlet` would build the SVG and the click widget from the scene directly (place coordinates, sizes, hatching of the hidden field, option row), with visual tests, so the LLM only shows the result.
+
+## Generator
+
+- Raise the gate of levels VII–X (`tools/gauntlet/test/gate.test.ts`) towards 50 of 50 seeds within 5 s. Causes today: the solver needs seconds on layers with many values (3×3 places, symbols) when two fields of one line are unknown; options cannot always block every easier shortcut; side and symbol values rarely show every case; one step can overrun the deadline.
+- The scene does not yet enforce the minimum radius per line style and stroke width (`tools/gauntlet/docs/drawing.md`, "Minimum radius"), and shows side as sign by its net count only, so canceling is not visible.

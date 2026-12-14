@@ -9,7 +9,7 @@ export const FILLS = ['black', 'white', 'gray'] as const;
 export const SHAPE_TYPES = ['circle', 'teardrop', 'lens', 'triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'] as const;
 export const LAYOUTS = LAYOUT_NAMES;
 
-/** An unchanging element of every field (references/drawing.md, "Place model"). */
+/** An unchanging element of every field (docs/drawing.md, "Place model"). */
 export interface Anchor {
   readonly name: string;
   /** Whether the places of a layer show without an element on them, as NOR, XNOR and complement need. */

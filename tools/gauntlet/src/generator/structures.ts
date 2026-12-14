@@ -1,4 +1,4 @@
-/** Structures arrange the layers instead of giving them a rule (references/rules.md, "Structures"). */
+/** Structures arrange the layers instead of giving them a rule (docs/rules.md, "Structures"). */
 
 import type { Level } from '../level.ts';
 

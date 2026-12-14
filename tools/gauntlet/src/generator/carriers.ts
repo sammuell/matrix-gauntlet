@@ -1,4 +1,4 @@
-/** The features that can carry a rule, with the families and step sizes each allows (references/rules.md). */
+/** The features that can carry a rule, with the families and step sizes each allows (docs/rules.md). */
 
 import type { FeatureKind } from '../features.ts';
 import { LAYOUT_NAMES, type LayoutName } from '../layouts.ts';
@@ -45,7 +45,7 @@ const nominal = (values: readonly string[]) => ({ withEmpty }: { readonly withEm
   values: withEmpty ? [...values.slice(0, 2), EMPTY_VALUE] : values,
 });
 
-/** The spiral has at most 12 strokes (references/drawing.md, "Spiral"). */
+/** The spiral has at most 12 strokes (docs/drawing.md, "Spiral"). */
 export const CARRIERS: readonly Carrier[] = [
   carrier({ name: 'type', kindOf: nominal(SHAPE_TYPES.slice(0, 4)), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
   carrier({ name: 'fill', kindOf: nominal(FILLS), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),

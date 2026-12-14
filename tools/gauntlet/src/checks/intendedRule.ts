@@ -12,7 +12,7 @@ const STEP_PARAMS = ['step', 'across', 'down'] as const;
 /** A progression with step ±n over three fields needs 2n + 1 levels. */
 const LEVELS_PER_STEP = 2;
 const MAX_SIZE_STEP = 2;
-/** Sizes are seen as areas, so the skill puts no arithmetic on size (references/rules.md, card "Arithmetic"). */
+/** Sizes are seen as areas, so the skill puts no arithmetic on size (docs/rules.md, card "Arithmetic"). */
 const ARITHMETIC_FAMILIES: readonly string[] = ['linear', 'absoluteDifference', 'constantSum'];
 /** Attributes that carry no arithmetic: size, and the number of corners of a single shape. */
 const NO_ARITHMETIC: readonly string[] = ['size', 'corners'];

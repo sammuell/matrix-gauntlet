@@ -6,7 +6,7 @@
 import { toPlaces } from '../bits.ts';
 import { formatValue, type FeatureKind } from '../features.ts';
 import { toDigits } from '../symbols.ts';
-import { layoutOf } from '../layouts.ts';
+import { layoutOf, type LayoutName } from '../layouts.ts';
 import { ALL_POSITIONS, samePosition, valueAt, type Position } from '../matrix.ts';
 import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
@@ -21,6 +21,10 @@ export type Region = 'whole' | 'top' | 'middle' | 'bottom' | 'outer' | 'inner';
 export interface Element {
   readonly region: Region;
   readonly place: string | null;
+  /** Center of the shape in px of its 100 × 100 field, the same in the matrix and in the options. */
+  readonly center: readonly [number, number];
+  /** Radius of the circumcircle in px. */
+  readonly radius: number;
   readonly type: string;
   /** Grade 1–6 on the size scale. */
   readonly size: number;
@@ -35,8 +39,6 @@ export interface Element {
   readonly sectorStart?: number;
   /** Strokes of a spiral. */
   readonly strokes?: number;
-  /** A symbol or side sign, as the feature formats it. */
-  readonly mark?: string;
 }
 
 export type Picture = readonly Element[];
@@ -61,11 +63,65 @@ interface Figure {
   strokes: number;
   empty: boolean;
   /** Places of a layout where the figure sits; null for the middle. */
-  places: { readonly layout: string; readonly indexes: readonly number[] } | null;
-  mark: string | null;
+  places: { readonly layout: LayoutName; readonly indexes: readonly number[] } | null;
+  /** Per place of the layout: 0 empty, 1 and 2 the two symbols. */
+  symbols: readonly number[] | null;
 }
 
 const DEGREES_PER_STEP = 45;
+const SPIRAL_TYPES: readonly string[] = ['triangle', 'square', 'pentagon', 'hexagon'];
+const SYMBOL_FILLS: readonly string[] = ['black', 'white'];
+const SIDES_LAYOUT: LayoutName = 'halves6';
+const PLACES_PER_SIDE = 3;
+/** The field is 100 px with a 5 px margin, so 90 px are usable (docs/drawing.md, "Dimensions"). */
+const MARGIN = 5;
+const USABLE = 90;
+/** Size grades run in equal steps from 0.4 to 0.9 of the place size (RAVEN). */
+const SMALLEST_GRADE_SHARE = 0.4;
+const GRADE_STEP_SHARE = 0.1;
+/** The inner figure of a nesting is at most 0.45 of the outer radius, so it stays clear of the outline. */
+const INNER_SHARE = 0.45;
+
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const WHOLE: Box = { x: MARGIN, y: MARGIN, width: USABLE, height: USABLE };
+
+function boxOf(region: Region, regions: number): Box {
+  const bands = { top: 0, middle: 1, bottom: regions - 1 } as const;
+  if (region === 'top' || region === 'middle' || region === 'bottom') {
+    const height = USABLE / regions;
+    return { x: MARGIN, y: MARGIN + bands[region] * height, width: USABLE, height };
+  }
+  return WHOLE;
+}
+
+/** Pixels to a tenth: finer is invisible, and the scene stays short. */
+function px(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/** A figure of `grade` on a place of size `place`. */
+function radiusOf(grade: number, place: number): number {
+  return px(((SMALLEST_GRADE_SHARE + GRADE_STEP_SHARE * (grade - 1)) * place) / 2);
+}
+
+/** Centers and place size of `count` places in a box: the points of a layout, or one band across. */
+function placesIn(box: Box, points: readonly (readonly [number, number])[]): { readonly centers: readonly (readonly [number, number])[]; readonly size: number } {
+  const across = Math.max(new Set(points.map(([x]) => x)).size, new Set(points.map(([, y]) => y)).size);
+  const size = Math.min(box.width, box.height) / across;
+  const half = (Math.min(box.width, box.height) - size) / 2;
+  const middle = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  return { centers: points.map(([x, y]) => [px(middle[0] + x * half), px(middle[1] + y * half)] as const), size };
+}
+
+function bandOf(count: number): readonly (readonly [number, number])[] {
+  return Array.from({ length: count }, (_unused, index) => [count === 1 ? 0 : -1 + (2 * index) / (count - 1), 0] as const);
+}
 const RING_PLACES = 'ring8';
 const MIDDLE_GRADE = 4;
 
@@ -122,16 +178,22 @@ function applyValue(figure: Figure, carrier: string, kind: FeatureKind, value: n
       break;
     case 'spiral':
       figure.strokes = value;
+      // Only polygons can be wound into countable strokes (docs/drawing.md, "Spiral").
+      if (!SPIRAL_TYPES.includes(figure.type)) figure.type = SPIRAL_TYPES[1] ?? figure.type;
       break;
     case 'places':
       figure.places = kind.type === 'placeset' ? { layout: kind.layout, indexes: toPlaces(value) } : null;
       break;
     case 'symbols':
-      figure.mark = formatValue(kind, value);
-      if (kind.type === 'symbols') figure.places = { layout: kind.layout, indexes: toDigits(value, layoutOf(kind.layout).size).flatMap((digit, place) => (digit === 0 ? [] : [place])) };
+      if (kind.type === 'symbols') {
+        const digits = toDigits(value, layoutOf(kind.layout).size);
+        figure.places = { layout: kind.layout, indexes: digits.flatMap((digit, place) => (digit === 0 ? [] : [place])) };
+        figure.symbols = digits;
+      }
       break;
     case 'sides':
-      figure.mark = formatValue(kind, value);
+      // The net count: elements on the plus side (top) when positive, on the minus side (bottom) when negative.
+      figure.places = { layout: SIDES_LAYOUT, indexes: Array.from({ length: Math.abs(value) }, (_unused, index) => (value > 0 ? index : PLACES_PER_SIDE + index)) };
       break;
   }
   if (kind.type === 'nominal' && formatValue(kind, value) === EMPTY_VALUE) figure.empty = true;
@@ -147,7 +209,13 @@ function applyNoise(figures: readonly Figure[], noise: string | null, kind: Feat
   }
 }
 
-function elementsOf(figure: Figure): Picture {
+/** The two symbols are the same shape in black (1) and white (2). */
+function symbolFill(figure: Figure, index: number): { readonly fill?: string } {
+  const digit = figure.symbols?.[index];
+  return digit === undefined ? {} : { fill: SYMBOL_FILLS[digit - 1] ?? figure.fill };
+}
+
+function elementsOf(figure: Figure, box: Box): Picture {
   if (figure.empty) return [];
   const base = {
     region: figure.region,
@@ -159,10 +227,22 @@ function elementsOf(figure: Figure): Picture {
     rotation: figure.rotation,
     ...(figure.sectors > 0 ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {}),
     ...(figure.strokes > 0 ? { strokes: figure.strokes } : {}),
-    ...(figure.mark === null ? {} : { mark: figure.mark }),
   };
-  if (figure.places !== null) return figure.places.indexes.map((index) => ({ ...base, place: `${figure.places?.layout ?? ''}:${index}` }));
-  return Array.from({ length: figure.count }, (_unused, index) => ({ ...base, place: figure.count === 1 ? null : `across:${index}` }));
+  if (figure.places !== null) {
+    const { layout, indexes } = figure.places;
+    const { centers, size } = placesIn(box, layoutOf(layout).points);
+    return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers[index] ?? [0, 0], radius: radiusOf(figure.size, size) }));
+  }
+  const { centers, size } = placesIn(box, bandOf(figure.count));
+  return centers.map((center, index) => ({ ...base, place: figure.count === 1 ? null : `across:${index}`, center, radius: radiusOf(figure.size, size) }));
+}
+
+/** The inner figure sits in the middle of the outer one, inside its free area. */
+function innerBox(outer: Picture): Box {
+  const shape = outer[0];
+  if (shape === undefined) return WHOLE;
+  const side = 2 * shape.radius * INNER_SHARE;
+  return { x: shape.center[0] - side / 2, y: shape.center[1] - side / 2, width: side, height: side };
 }
 
 function pictureOf(puzzle: Puzzle, blueprint: Blueprint, constants: Figure, valueOf: (feature: string) => number): Picture {
@@ -178,7 +258,13 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, constants: Figure, valu
   }
   const noise = puzzle.features.find((feature) => feature.role === 'noise');
   applyNoise(figures, blueprint.noise, noise?.kind, noise === undefined ? 0 : valueOf(noise.name));
-  return figures.flatMap(elementsOf);
+  const count = regions.filter((region) => region === 'top' || region === 'middle' || region === 'bottom').length;
+  const drawn: Element[] = [];
+  for (const figure of figures) {
+    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer')) : boxOf(figure.region, count);
+    drawn.push(...elementsOf(figure, box));
+  }
+  return drawn;
 }
 
 function drawConstants(random: Random, blueprint: Blueprint): Figure {
@@ -196,7 +282,7 @@ function drawConstants(random: Random, blueprint: Blueprint): Figure {
     strokes: 0,
     empty: false,
     places: null,
-    mark: null,
+    symbols: null,
   };
 }
 

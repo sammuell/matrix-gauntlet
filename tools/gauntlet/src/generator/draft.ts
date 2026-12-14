@@ -134,7 +134,7 @@ function pickWrong(random: Random, context: CheckContext, layer: Feature, intend
   return picked;
 }
 
-/** The layer with the higher difficulty gets the 4 values, unless it has fewer than 4 to give (references/options.md). */
+/** The layer with the higher difficulty gets the 4 values, unless it has fewer than 4 to give (docs/options.md). */
 function wideLayerOf(random: Random, context: CheckContext, pools: readonly (readonly number[])[]): number | undefined {
   const [first = 0, second = 0] = context.layers.map((layer) => context.intendedRule(layer)?.difficulty ?? 0);
   const preferred = first === second ? (random.chance(0.5) ? 0 : 1) : first > second ? 0 : 1;

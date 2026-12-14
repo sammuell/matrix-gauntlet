@@ -1,8 +1,45 @@
 # Gauntlet tools for matrix-gauntlet
 
-Checks a puzzle before it is drawn: exactly one solution, no equally simple alternative rule, no
-shortcut below its level, and the design rules of the skill (options, distractors, the hidden field,
-noise, level). The skill runs the compiled `.claude/skills/matrix-gauntlet/gauntlet.mjs` (subcommand `verify`).
+Generates the puzzles of the skill and checks them. `generate` draws a puzzle (blueprint, field values, options),
+runs every check on it in-process, draws again from the cheapest stage until it passes, and prints the scene the skill
+renders, the solution block it explains from, and the difficulty. `verify` runs the same checks on a puzzle written by
+hand. The skill runs the compiled `.claude/skills/matrix-gauntlet/gauntlet.mjs`.
+
+Design notes, the reasons behind the rules and checks: [docs/rules.md](docs/rules.md), [docs/drawing.md](docs/drawing.md),
+[docs/question.md](docs/question.md), [docs/options.md](docs/options.md), [docs/verification.md](docs/verification.md).
+They name no level; what a level draws is in `src/generator/levels.ts` and the rule specs, and a test keeps it so.
+
+## Generate
+
+```
+node gauntlet.mjs generate --level N [--after wrong]
+```
+
+- Exit 0: JSON with `seed`, `level`, `novelty`, `anchor`, `question`, `answer`, `scene`, `solution`, `warnings`, `notes`.
+  - `scene`: per field (`null` on the "?" and the hidden field) and per option the elements with `center` and
+    `radius` in px of a 100 × 100 field, `type`, `fill`, `lineStyle`, `strokeWidth`, `rotation`, and `sectors`,
+    `sectorStart` or `strokes` where they apply.
+  - `solution`: per layer rule id, rule type, direction, carrier, description and the values of the line with the "?";
+    the noise feature; the hidden field with its content and the visible lines that still show each rule; per option
+    the layers it gets correct and the reasoning error of every value it misses; the difficulty.
+  - `warnings` never block a puzzle; `notes` say when `--after wrong` had to drop its exclusion.
+- Exit 1: no puzzle within 10 s; prints the seed, the blueprint and the most frequent failing check.
+- The previous puzzle is kept in `os.tmpdir()/matrix-gauntlet/last.json`. The next puzzle avoids its anchor, its "?"
+  field and its rule combination; with `--after wrong` also the rule type it introduced. A missing or unreadable file
+  means no history.
+- For tests and replays only: `--seed N`, `--state <file>`, and pins: `--layer "<rule id>@<carrier>"` (repeatable,
+  `@places:grid2x2` or `@type:empty` for layout and empty value), `--anchor`, `--question row,column`,
+  `--hidden row,column|none`. Without `--level` the level is the highest rule level of the pins.
+
+```
+node gauntlet.mjs try "<rule id>@<feature>"
+```
+
+Checks an idea of the player against the previous puzzle: whether the rule holds on the visible lines (and the first
+line that breaks it), the value it gives for the "?", the options left with the other layers correct, and whether it
+is a known counter-rule. A rule outside the toolkit is reported as not verifiable.
+
+## Verify
 
 ```
 node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file>]
@@ -19,6 +56,8 @@ All commands: `node gauntlet.mjs <command>`.
 
 | Command | What it does |
 |---|---|
+| `generate --level N [--after wrong]` | a complete, checked puzzle (see above) |
+| `try <rule id>@<feature>` | checks an idea against the previous puzzle |
 | `verify <puzzle.json>` | checks a puzzle (see above) |
 | `level <N>` | layers, field classes, line styles, hidden field and noise of level N, and the rule types it names as new |
 | `diff <A> <B>` | what changes from level A to level B |
@@ -124,16 +163,16 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | `answer` | index of the correct option |
 | `history` | optional: `question`, `rules`, `anchor` of the previous puzzle |
 
-Attributes name the drawn property where a check depends on it: `corners` (number of corners of a shape:
-progressions are at least level II, no arithmetic), `size` (no ±3, no arithmetic), `lineStyle` (line styles per level),
-`rotation` (angle of a shape: as a layer a progression is a rotation, level II; as noise it is checked against turning
-rules), `spiral` (strokes of a spiral with one end: step ±1 level II, free start level IV, ±2 level V, at most ±2),
-`movement` (position of one of two moving elements: level IV). Without an attribute a feature is only its kind.
+Attributes name the drawn property where a check or a rule level depends on it: `corners` (number of corners of a
+shape: no arithmetic), `size` (no ±3, no arithmetic), `rotation` (angle of a shape: as a layer a progression is a
+rotation; as noise it is checked against turning rules), `spiral` (strokes of a spiral with one end, at most ±2),
+`movement` (position of one of two moving elements). `gauntlet.mjs explain <rule id> --carrier <attribute>` shows what
+each adds to level and difficulty. Without an attribute a feature is only its kind.
 
 An optional `variants` on a layer gives its number of plausible values, solution included, when it is below 4. The
 check that the harder layer gets the 4 option values then skips that layer.
 
-Kinds: `nominal { values }` (values as names; a value `empty` marks an empty field as one of the values, which makes Latin and Distribute Three level V when the matrix shows it), `ordinal { min, max }`, `cyclic { size }`,
+Kinds: `nominal { values }` (values as names; a value `empty` marks an empty field as one of the values), `ordinal { min, max }`, `cyclic { size }`,
 `placeset { layout }` (values as lists of occupied places), `symbols { layout }` (arithmetic with symbol
 values: one digit per place, 0 empty, 1 and 2 the two symbols), `sides { capacity }` (side as sign, one
 feature per color: the net count, elements on the plus side minus those on the minus side; the

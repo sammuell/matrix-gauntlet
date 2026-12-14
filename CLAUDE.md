@@ -89,6 +89,7 @@ Use these terms consistently in the skill, code, comments and tests.
 |---|---|
 | rule toolkit | the set of allowed rules |
 | rule level | the first level on which a layer's rule appears |
+| rule type | the novelty group that wins a rule's level; after a wrong answer the next puzzle avoids it |
 | by row / by column | the direction of a layer's rule |
 | step | the change per field in a progression |
 | set operation | XOR, AND, OR, NOR, XNOR, difference on places |
@@ -99,7 +100,6 @@ Use these terms consistently in the skill, code, comments and tests.
 | structure | a novelty that arranges the layers instead of giving them a rule: second layer, different directions, feature bundle, nesting, third layer |
 | arithmetic with symbol values | per place, empty counts 0 and the two symbols 1 and 2, modulo 3; never "computing with symbol values" |
 | side as sign | the two sides of a line count as plus and minus |
-| inventory | every row, column and position holds the same symbols |
 | occlusion | an element disappears when it lands on another one |
 | coupling | one feature determines another |
 | build-up and break-down | a figure grows or shrinks stroke by stroke |
@@ -115,11 +115,21 @@ Use these terms consistently in the skill, code, comments and tests.
 | answer | what the user picks; in the verifier JSON, the index of the correct option |
 | option combinations | the 2×4 or 2×2×2 combination of correct and wrong values across the options; not called a matrix |
 | reasoning error | the mistake a distractor represents |
-| verifier | the checks in `tools/gauntlet`, run by `gauntlet.mjs verify` |
+| verifier | the checks in `tools/gauntlet`, run by the generator on every draft and by `gauntlet.mjs verify` |
+| generator | `gauntlet.mjs generate`: draws a blueprint, field values and options, runs the verifier, draws again until it passes |
+| blueprint | what the generator draws before any value: novelty, arrangement, layers with rule and carrier, "?", hidden field, noise, anchor |
+| pin | a part of the blueprint fixed from the command line, e.g. `--layer`, for tests and replays |
+| scene | the resolved picture `generate` prints: every element of every field and option, with center and radius in px |
+| solution block | the structured facts `generate` prints for the explanation; never shown before the answer |
+| axis | one dimension of a rule family's variants, e.g. the step of a progression; each value has a level, a difficulty and a novelty group |
+| novelty group | the kind of novelty a contribution brings, e.g. a rule family or a structure; the rule type is the group that wins the rule level |
+| puzzle feature | a part of the puzzle outside its rules that adds difficulty: field class of the "?", hidden field, noise |
+| difficulty | hand-tuned sum of weights of rules (family, axes, carrier, scope) and puzzle features; "easier" means lower difficulty |
 | counter-rule | an alternative rule the verifier found that leads to another option |
 | shortcut | a lower-level rule that alone leads to the solution |
 
 **Easily confused**
+- *difficulty* (hand-tuned weight sum, what "easier" means) vs. *description length* (how obvious a rule is, for counter-rules) vs. *level* (where a run is, only an indication of difficulty).
 - *matrix* (the whole puzzle, 3×3 fields) vs. *grid* (2×2 or 3×3 places inside one field).
 - *field* (a position in the matrix) vs. *place* (a position inside a field).
 - *hidden field* (the covered field) vs. *hidden features* (counted properties).

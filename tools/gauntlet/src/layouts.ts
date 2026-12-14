@@ -25,6 +25,8 @@ export interface Symmetry {
 export interface Layout {
   readonly name: LayoutName;
   readonly size: number;
+  /** Where each place sits: x to the right, y downward, from −1 to 1 around the middle of the field. */
+  readonly points: readonly Point[];
   /** Places are visible in every field (a grid anchor), so complements can be seen. */
   readonly placesVisible: boolean;
   /** Named groups of places, for derived counts such as "circles above the line". */
@@ -97,6 +99,7 @@ function buildLayout(name: LayoutName): Layout {
     name,
     size: spec.points.length,
     placesVisible: spec.placesVisible,
+    points: spec.points,
     regions: spec.regions,
     symmetries: symmetriesOf(spec.points),
   };

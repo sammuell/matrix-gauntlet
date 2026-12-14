@@ -8,7 +8,7 @@ import type { FieldClass } from '../matrix.ts';
 
 const FIELD_CLASSES: readonly FieldClass[] = ['A', 'B', 'C', 'D', 'E'];
 
-/** Weight of each field of a class, per level (references/question.md, "Weights per field"). */
+/** Weight of each field of a class, per level (docs/question.md, "Weights per field"). */
 const FIELD_WEIGHTS: readonly { readonly upTo: Level; readonly weights: Readonly<Record<FieldClass, number>> }[] = [
   { upTo: 3, weights: { A: 1, B: 0, C: 0, D: 0, E: 0 } },
   { upTo: 4, weights: { A: 4, B: 3, C: 2, D: 0, E: 0 } },
@@ -18,7 +18,7 @@ const FIELD_WEIGHTS: readonly { readonly upTo: Level; readonly weights: Readonly
   { upTo: 10, weights: { A: 0, B: 0, C: 0, D: 1, E: 1 } },
 ];
 
-/** Line styles in the order they become available (SKILL.md, table "Parameters per level"). */
+/** Line styles in the order they become available (docs/drawing.md, "Ordered scales"). */
 export function lineStylesAt(level: Level): readonly string[] {
   if (level >= 7) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot', 'wavy', 'zigzag'];
   if (level >= 5) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot'];
@@ -46,7 +46,7 @@ export function ruleLevelsNamedAt(level: Level): readonly Level[] {
 /** The chance of noise and of a hidden field where they are possible: "in about 40% of puzzles". */
 export const OPTIONAL_FEATURE_CHANCE = 0.4;
 
-/** How the hidden field may sit relative to the "?" (references/rules.md, "Incomplete information"). */
+/** How the hidden field may sit relative to the "?" (docs/rules.md, "Incomplete information"). */
 export type HiddenPlacement = 'sharesLine' | 'anywhere' | 'offLine';
 
 export interface LevelDraw {

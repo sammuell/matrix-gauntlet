@@ -611,6 +611,7 @@ function buildLayout(name) {
     name,
     size: spec.points.length,
     placesVisible: spec.placesVisible,
+    points: spec.points,
     regions: spec.regions,
     symmetries: symmetriesOf(spec.points)
   };
@@ -1159,7 +1160,8 @@ function markdownTable(header, rows) {
   return [line(header), line(header.map(() => "---")), ...rows.map(line)].join("\n");
 }
 function leafJson(value, indent = "") {
-  const isLeaf = (item) => item === null || typeof item !== "object" || Object.values(item).every((child) => child === null || typeof child !== "object");
+  const isPrimitive = (item) => item === null || typeof item !== "object";
+  const isLeaf = (item) => isPrimitive(item) || !Array.isArray(item) && Object.values(item).every((child) => isPrimitive(child) || Array.isArray(child) && child.every(isPrimitive));
   if (isLeaf(value)) return JSON.stringify(value);
   const inner = `${indent}  `;
   if (Array.isArray(value)) return `[
@@ -3311,6 +3313,40 @@ function generate(request) {
 
 // src/generator/scene.ts
 var DEGREES_PER_STEP = 45;
+var SPIRAL_TYPES = ["triangle", "square", "pentagon", "hexagon"];
+var SYMBOL_FILLS = ["black", "white"];
+var SIDES_LAYOUT = "halves6";
+var PLACES_PER_SIDE = 3;
+var MARGIN2 = 5;
+var USABLE = 90;
+var SMALLEST_GRADE_SHARE = 0.4;
+var GRADE_STEP_SHARE = 0.1;
+var INNER_SHARE = 0.45;
+var WHOLE = { x: MARGIN2, y: MARGIN2, width: USABLE, height: USABLE };
+function boxOf(region, regions) {
+  const bands = { top: 0, middle: 1, bottom: regions - 1 };
+  if (region === "top" || region === "middle" || region === "bottom") {
+    const height = USABLE / regions;
+    return { x: MARGIN2, y: MARGIN2 + bands[region] * height, width: USABLE, height };
+  }
+  return WHOLE;
+}
+function px(value) {
+  return Math.round(value * 10) / 10;
+}
+function radiusOf(grade, place) {
+  return px((SMALLEST_GRADE_SHARE + GRADE_STEP_SHARE * (grade - 1)) * place / 2);
+}
+function placesIn(box, points) {
+  const across = Math.max(new Set(points.map(([x]) => x)).size, new Set(points.map(([, y]) => y)).size);
+  const size = Math.min(box.width, box.height) / across;
+  const half = (Math.min(box.width, box.height) - size) / 2;
+  const middle = [box.x + box.width / 2, box.y + box.height / 2];
+  return { centers: points.map(([x, y]) => [px(middle[0] + x * half), px(middle[1] + y * half)]), size };
+}
+function bandOf(count) {
+  return Array.from({ length: count }, (_unused, index) => [count === 1 ? 0 : -1 + 2 * index / (count - 1), 0]);
+}
 var RING_PLACES = "ring8";
 var MIDDLE_GRADE = 4;
 function regionsOf(arrangement, count) {
@@ -3361,16 +3397,20 @@ function applyValue(figure, carrier2, kind, value) {
       break;
     case "spiral":
       figure.strokes = value;
+      if (!SPIRAL_TYPES.includes(figure.type)) figure.type = SPIRAL_TYPES[1] ?? figure.type;
       break;
     case "places":
       figure.places = kind.type === "placeset" ? { layout: kind.layout, indexes: toPlaces(value) } : null;
       break;
     case "symbols":
-      figure.mark = formatValue(kind, value);
-      if (kind.type === "symbols") figure.places = { layout: kind.layout, indexes: toDigits(value, layoutOf(kind.layout).size).flatMap((digit, place) => digit === 0 ? [] : [place]) };
+      if (kind.type === "symbols") {
+        const digits = toDigits(value, layoutOf(kind.layout).size);
+        figure.places = { layout: kind.layout, indexes: digits.flatMap((digit, place) => digit === 0 ? [] : [place]) };
+        figure.symbols = digits;
+      }
       break;
     case "sides":
-      figure.mark = formatValue(kind, value);
+      figure.places = { layout: SIDES_LAYOUT, indexes: Array.from({ length: Math.abs(value) }, (_unused, index) => value > 0 ? index : PLACES_PER_SIDE + index) };
       break;
   }
   if (kind.type === "nominal" && formatValue(kind, value) === EMPTY_VALUE) figure.empty = true;
@@ -3384,7 +3424,11 @@ function applyNoise(figures, noise2, kind, value) {
     else if (noise2 === "sectorPosition") figure.sectorStart = value;
   }
 }
-function elementsOf(figure) {
+function symbolFill(figure, index) {
+  const digit = figure.symbols?.[index];
+  return digit === void 0 ? {} : { fill: SYMBOL_FILLS[digit - 1] ?? figure.fill };
+}
+function elementsOf(figure, box) {
   if (figure.empty) return [];
   const base = {
     region: figure.region,
@@ -3395,11 +3439,21 @@ function elementsOf(figure) {
     strokeWidth: figure.strokeWidth,
     rotation: figure.rotation,
     ...figure.sectors > 0 ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {},
-    ...figure.strokes > 0 ? { strokes: figure.strokes } : {},
-    ...figure.mark === null ? {} : { mark: figure.mark }
+    ...figure.strokes > 0 ? { strokes: figure.strokes } : {}
   };
-  if (figure.places !== null) return figure.places.indexes.map((index) => ({ ...base, place: `${figure.places?.layout ?? ""}:${index}` }));
-  return Array.from({ length: figure.count }, (_unused, index) => ({ ...base, place: figure.count === 1 ? null : `across:${index}` }));
+  if (figure.places !== null) {
+    const { layout, indexes } = figure.places;
+    const { centers: centers2, size: size2 } = placesIn(box, layoutOf(layout).points);
+    return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers2[index] ?? [0, 0], radius: radiusOf(figure.size, size2) }));
+  }
+  const { centers, size } = placesIn(box, bandOf(figure.count));
+  return centers.map((center, index) => ({ ...base, place: figure.count === 1 ? null : `across:${index}`, center, radius: radiusOf(figure.size, size) }));
+}
+function innerBox(outer) {
+  const shape = outer[0];
+  if (shape === void 0) return WHOLE;
+  const side = 2 * shape.radius * INNER_SHARE;
+  return { x: shape.center[0] - side / 2, y: shape.center[1] - side / 2, width: side, height: side };
 }
 function pictureOf(puzzle, blueprint, constants2, valueOf) {
   const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== void 0);
@@ -3414,7 +3468,13 @@ function pictureOf(puzzle, blueprint, constants2, valueOf) {
   }
   const noise2 = puzzle.features.find((feature) => feature.role === "noise");
   applyNoise(figures, blueprint.noise, noise2?.kind, noise2 === void 0 ? 0 : valueOf(noise2.name));
-  return figures.flatMap(elementsOf);
+  const count = regions.filter((region) => region === "top" || region === "middle" || region === "bottom").length;
+  const drawn = [];
+  for (const figure of figures) {
+    const box = figure.region === "inner" ? innerBox(drawn.filter((element) => element.region === "outer")) : boxOf(figure.region, count);
+    drawn.push(...elementsOf(figure, box));
+  }
+  return drawn;
 }
 function drawConstants(random, blueprint) {
   return {
@@ -3431,7 +3491,7 @@ function drawConstants(random, blueprint) {
     strokes: 0,
     empty: false,
     places: null,
-    mark: null
+    symbols: null
   };
 }
 function drawScene(random, blueprint, puzzle) {
@@ -3663,7 +3723,7 @@ ${USAGE}`);
 
 // src/tryCommand.ts
 var USAGE2 = "Usage: node gauntlet.mjs try <rule id>@<feature> [--state <file>]";
-var MARGIN2 = 1;
+var MARGIN3 = 1;
 function tryCommand(argv, io) {
   const [idea, flag, stateArgument] = argv;
   if (idea === void 0 || flag !== void 0 && flag !== "--state") {
@@ -3683,7 +3743,7 @@ function tryCommand(argv, io) {
     return 1;
   }
   const at = idea.lastIndexOf("@");
-  const context = createContext(last.puzzle, MARGIN2);
+  const context = createContext(last.puzzle, MARGIN3);
   const feature = at < 0 ? void 0 : context.puzzle.features.find((candidate) => candidate.name === idea.slice(at + 1));
   if (feature === void 0) {
     io.print(`${USAGE2}
@@ -3723,7 +3783,7 @@ features of the previous puzzle: ${context.puzzle.features.map((candidate) => ca
     const intended = context.intendedRule(feature);
     const truth = context.solutionValue(feature);
     if (intended !== void 0 && rule.key !== intended.key && !solutions.has(truth)) {
-      const known = alternativesFor(context, feature, intended.key, intended.descriptionLength + MARGIN2).some((alternative) => alternative.candidate.rule.key === rule.key);
+      const known = alternativesFor(context, feature, intended.key, intended.descriptionLength + MARGIN3).some((alternative) => alternative.candidate.rule.key === rule.key);
       lines.push(known ? "counter-rule: yes, a known one" : "counter-rule: it leads away from the solution, but is less obvious than the budget");
     } else lines.push("counter-rule: no");
   }

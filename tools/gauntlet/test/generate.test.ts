@@ -9,6 +9,7 @@ import { run } from '../src/gauntlet.ts';
 import type { Level } from '../src/level.ts';
 import { fakeIo } from './io.ts';
 
+const FIELD_SIZE = 100;
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 describe('generate', () => {
@@ -33,6 +34,20 @@ describe('generate', () => {
     const hidden = puzzle.hidden[0];
     if (hidden !== undefined) assert.equal(scene.fields[hidden.row]?.[hidden.column], null);
     assert.equal(scene.options.length, puzzle.options.length);
+  });
+
+  it('places every element inside the usable area of its field, with a radius from its size grade', () => {
+    for (const level of LEVELS) {
+      const { blueprint, puzzle } = generate({ level, seed: 3 });
+      const scene = drawScene(randomFrom(1), blueprint, puzzle);
+      const elements = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()];
+      for (const element of elements) {
+        const [x, y] = element.center;
+        assert.ok(element.radius > 0, `radius ${element.radius}`);
+        assert.ok(x - element.radius >= 0 && x + element.radius <= FIELD_SIZE, `x ${x} r ${element.radius} on level ${level}`);
+        assert.ok(y - element.radius >= 0 && y + element.radius <= FIELD_SIZE, `y ${y} r ${element.radius} on level ${level}`);
+      }
+    }
   });
 
   it('names for every option the layers it gets correct and the layers it misses', () => {
