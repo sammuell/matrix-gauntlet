@@ -34,7 +34,7 @@ function parseArguments(argv: readonly string[]): { readonly id: string; readonl
     const argument = argv[index];
     if (argument === '--carrier') {
       carrier = argv[++index] ?? null;
-      if (carrier === null) return '--carrier needs a name';
+      if (carrier === null || carrier.startsWith('--')) return '--carrier needs a name';
     } else if (argument !== undefined && !argument.startsWith('--') && id === null) id = argument;
     else return `Unknown argument ${String(argument)}`;
   }
