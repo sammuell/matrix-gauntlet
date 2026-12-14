@@ -10,7 +10,7 @@ import { domainOf } from '../features.ts';
 import type { LayoutName } from '../layouts.ts';
 import type { Level } from '../level.ts';
 import { fieldClass, samePosition, type FieldClass, type Position } from '../matrix.ts';
-import { groupLevels, newGroups } from './groups.ts';
+import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
@@ -189,10 +189,7 @@ function hasCandidate(attempt: Attempt, group: string): boolean {
 
 /** The groups below this level that a layer without the novelty draws from, as far as any rule is left in them. */
 function earlierGroupsOf(attempt: Attempt): readonly string[] {
-  return [...groupLevels()]
-    .filter(([, first]) => first < attempt.level)
-    .map(([group]) => group)
-    .filter((group) => hasCandidate(attempt, group));
+  return earlierGroups(attempt.level).filter((group) => hasCandidate(attempt, group));
 }
 
 function drawLayers(attempt: Attempt, novelty: Novelty | null, arrangement: Arrangement, count: number): readonly Candidate[] | undefined {
@@ -234,7 +231,7 @@ function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string |
       (kind.carrier === null || !used.has(kind.carrier)) &&
       (kind.needs === null || used.has(kind.needs)) &&
       !(kind.rotation && (rotates || shapeChanges)) &&
-      !(kind.name === 'type' && used.has(ROTATION)),
+      !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges)),
   );
   return kinds.length === 0 ? null : attempt.random.pick(kinds).name;
 }
@@ -250,8 +247,9 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const pinned = pins !== undefined && pins.layers.length > 0;
   const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
   const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
-  const arrangement = pinned ? (pins.layers.length > 1 ? 'separate' : 'single') : pickArrangement(attempt, novelty);
-  const count = pinned ? Math.max(pins.layers.length, draw.layers) : layerCount(attempt, arrangement);
+  const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
+  const arrangement = pinned ? (pinnedCount > 1 ? 'separate' : 'single') : pickArrangement(attempt, novelty);
+  const count = pinned ? pinnedCount : layerCount(attempt, arrangement);
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === undefined) return undefined;

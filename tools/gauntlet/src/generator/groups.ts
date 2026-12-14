@@ -22,8 +22,7 @@ export function newGroups(level: Level): readonly string[] {
   return [...groupLevels()].filter(([, first]) => named.includes(first)).map(([group]) => group);
 }
 
-/** The groups that appeared on levels before the ones this level names. */
+/** The groups of the levels below this one: what the layers without the novelty draw from. */
 export function earlierGroups(level: Level): readonly string[] {
-  const before = Math.min(...ruleLevelsNamedAt(level));
-  return [...groupLevels()].filter(([, first]) => first < before).map(([group]) => group);
+  return [...groupLevels()].filter(([, first]) => first < level).map(([group]) => group);
 }

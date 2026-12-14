@@ -1331,8 +1331,7 @@ function newGroups(level) {
   return [...groupLevels()].filter(([, first]) => named.includes(first)).map(([group]) => group);
 }
 function earlierGroups(level) {
-  const before = Math.min(...ruleLevelsNamedAt(level));
-  return [...groupLevels()].filter(([, first]) => first < before).map(([group]) => group);
+  return [...groupLevels()].filter(([, first]) => first < level).map(([group]) => group);
 }
 
 // src/inspect/levelCommand.ts
@@ -2827,7 +2826,7 @@ function hasCandidate(attempt, group) {
   return attempt.poolOf(group).some((candidate) => !attempt.avoid.types?.has(candidate.rule.type));
 }
 function earlierGroupsOf(attempt) {
-  return [...groupLevels()].filter(([, first]) => first < attempt.level).map(([group]) => group).filter((group) => hasCandidate(attempt, group));
+  return earlierGroups(attempt.level).filter((group) => hasCandidate(attempt, group));
 }
 function drawLayers(attempt, novelty, arrangement, count) {
   const { random } = attempt;
@@ -2862,7 +2861,7 @@ function drawNoise(attempt, candidates2) {
   const rotates2 = candidates2.some(({ rule }) => rule.id.family === "symmetryStep" || typeof rule.id.params["post"] === "string" && rule.id.params["post"] !== "complement");
   const shapeChanges = candidates2.some(({ carrier: carrier2 }) => carrier2.writes === SHAPE);
   const kinds = NOISE_KINDS.filter(
-    (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges)) && !(kind.name === "type" && used.has(ROTATION))
+    (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges)) && !(kind.name === "type" && (used.has(ROTATION) || shapeChanges))
   );
   return kinds.length === 0 ? null : attempt.random.pick(kinds).name;
 }
@@ -2876,8 +2875,9 @@ function build(attempt, seed, pins) {
   const pinned = pins !== void 0 && pins.layers.length > 0;
   const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
   const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
-  const arrangement = pinned ? pins.layers.length > 1 ? "separate" : "single" : pickArrangement(attempt, novelty);
-  const count = pinned ? Math.max(pins.layers.length, draw.layers) : layerCount(attempt, arrangement);
+  const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
+  const arrangement = pinned ? pinnedCount > 1 ? "separate" : "single" : pickArrangement(attempt, novelty);
+  const count = pinned ? pinnedCount : layerCount(attempt, arrangement);
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === void 0) return void 0;

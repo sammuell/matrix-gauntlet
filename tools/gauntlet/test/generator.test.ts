@@ -11,6 +11,7 @@ import { levelFrom, type Level } from '../src/level.ts';
 import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.ts';
 import { findRule } from '../src/rules/index.ts';
 import { carrierNamed } from '../src/generator/carriers.ts';
+import { earlierGroups } from '../src/generator/groups.ts';
 import type { Rule } from '../src/rules/types.ts';
 
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(levelFrom);
@@ -88,6 +89,7 @@ describe('draw per level', () => {
           const carriers = blueprint.layers.map((layer) => layer.carrier);
           if (noise?.startsWith('rotation')) assert.ok(!carriers.some((name) => carrierNamed(name)?.writes === 'shape'), `rotation noise on ${carriers.join(' + ')}`);
           if (noise === 'type') assert.ok(!carriers.includes('rotation'), 'type noise next to a rotation layer');
+          if (noise === 'type') assert.ok(!carriers.some((name) => carrierNamed(name)?.writes === 'shape'), `type noise on ${carriers.join(' + ')}`);
         }
       });
 
@@ -129,6 +131,12 @@ describe('novelty', () => {
       const expected = noveltiesAt(level, (group) => candidatesAt(level, lineStylesAt(level)).some((candidate) => inGroup(candidate.rule, group)));
       for (const novelty of expected) assert.ok(seen.has(`${novelty.kind}:${novelty.name}`), `level ${level} never drew ${novelty.name}`);
     }
+  });
+
+  it('lists as earlier the groups of every level below, as the layers without the novelty draw them', () => {
+    assert.ok(earlierGroups(levelFrom(10)).includes('nor'));
+    assert.ok(earlierGroups(levelFrom(3)).includes('latin'));
+    assert.ok(!earlierGroups(levelFrom(3)).includes('distributeThree'));
   });
 
   it('runs the two layers of level III in the same direction', () => {
@@ -230,6 +238,7 @@ describe('pins', () => {
     assert.equal(blueprint.layers[0]?.rule, 'progression(start=free,step=2)/row');
     assert.equal(blueprint.layers[0]?.carrier, 'count');
     assert.equal(blueprint.layers.length, 2);
+    assert.equal(blueprint.arrangement, 'separate', 'a drawn second layer gets its own figure');
   });
 
   it('override the gates of the level', () => {
