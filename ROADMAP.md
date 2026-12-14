@@ -29,5 +29,5 @@ The generator outputs a resolved scene: every element of every field and option 
 
 ## Generator
 
-- Raise the gate of levels VII–X (`tools/gauntlet/test/gate.test.ts`) towards 50 of 50 seeds within 5 s. Causes today: the solver needs seconds on layers with many values (3×3 places, symbols) when two fields of one line are unknown; options cannot always block every easier shortcut; side and symbol values rarely show every case; one step can overrun the deadline.
+- Raise the gate of levels VII–X (`tools/gauntlet/test/gate.ts`, `pnpm gate`) towards 50 of 50 seeds within 5 s. Causes today: the solver needs seconds on layers with many values (3×3 places, symbols) when two fields of one line are unknown; options cannot always block every easier shortcut; side and symbol values rarely show every case; one step can overrun the deadline.
 - The scene does not yet enforce the minimum radius per line style and stroke width (`tools/gauntlet/docs/drawing.md`, "Minimum radius"), and shows side as sign by its net count only, so canceling is not visible.

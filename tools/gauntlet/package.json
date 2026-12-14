@@ -7,6 +7,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
+    "gate": "node --test test/gate.ts",
     "compile": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=../../.claude/skills/matrix-gauntlet/gauntlet.mjs --log-level=warning \"--banner:js=// Generated from tools/gauntlet/src by pnpm build. Do not edit by hand.\"",
     "smoke": "node scripts/smoke.js",
     "build": "pnpm typecheck && pnpm test && pnpm compile && pnpm smoke"

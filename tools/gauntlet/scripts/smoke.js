@@ -19,7 +19,7 @@ for (const [folder, code] of Object.entries(expected)) {
     console.error(`${folder}/${name}: expected exit ${code}, got ${result.status}\n${result.stdout}${result.stderr}`);
   }
 }
-// A seed that gives a puzzle on every level today; the gate test covers many seeds.
+// A seed that gives a puzzle on every level today; `pnpm gate` covers many seeds.
 const SEED = '7';
 const state = mkdtempSync(join(tmpdir(), 'gauntlet-smoke-'));
 for (let level = 1; level <= 10; level++) {

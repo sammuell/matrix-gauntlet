@@ -145,6 +145,8 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 - `pnpm build`: strict type check, tests, compile to `gauntlet.mjs`, smoke run of the compiled file on every
   fixture (`test/fixtures/valid` exits 0, `invalid` 1, `unsupported` 2)
 - `pnpm test`: `node --test` runs the TypeScript directly (Node 24 strips the types itself)
+- `pnpm gate`: the generator gate (`test/gate.ts`), seeds per level that must give a verified puzzle within the time
+  limit; it takes about 2 minutes, so `pnpm test` and `pnpm build` leave it out
 - Test-driven: every check, rule family and the solver have their own tests. A puzzle that fools the
   verifier becomes a fixture first.
 - Calibration corpus: `test/fixtures/valid` holds a valid puzzle for every level. If a change of
