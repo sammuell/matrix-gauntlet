@@ -1,7 +1,7 @@
 {
   "name": "matrix-gauntlet-tools",
   "private": true,
-  "description": "Checks matrix-gauntlet puzzles for a unique solution, alternative rules and the skill's design rules.",
+  "description": "Checks matrix-gauntlet puzzles for a unique solution, alternative rules and the skill's design rules, and explains levels, rules and difficulty.",
   "type": "module",
   "packageManager": "pnpm@12.28.0",
   "scripts": {
