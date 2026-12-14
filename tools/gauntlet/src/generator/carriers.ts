@@ -4,7 +4,7 @@ import type { FeatureKind } from '../features.ts';
 import { LAYOUT_NAMES, type LayoutName } from '../layouts.ts';
 
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
-import { FILLS, SHAPE_TYPES, STROKE_WIDTHS } from './pools.ts';
+import { BASE_SHAPES, FILLS, STROKE_WIDTHS } from './pools.ts';
 
 export interface Carrier {
   readonly name: string;
@@ -34,7 +34,9 @@ const PLACE_FAMILIES = ['constant', 'setOperation', 'inversion', 'symmetryStep']
 
 const NO_STYLE_LIMIT = 0;
 /** Type, number of corners and spiral all choose the shape that is drawn. */
-const SHAPE = 'shape';
+export const SHAPE = 'shape';
+/** The carrier of a rotation rule. */
+export const ROTATION = 'rotation';
 /** Count spreads the figure across a band; position puts it on one place of a ring. */
 const PLACEMENT = 'placement';
 const MIN_STYLES_FOR_RULE = 3;
@@ -53,7 +55,7 @@ const nominal = (values: readonly string[]) => ({ withEmpty }: { readonly withEm
 
 /** The spiral has at most 12 strokes (docs/drawing.md, "Spiral"). */
 export const CARRIERS: readonly Carrier[] = [
-  carrier({ name: 'type', writes: SHAPE, kindOf: nominal(SHAPE_TYPES.slice(0, 4)), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
+  carrier({ name: 'type', writes: SHAPE, kindOf: nominal(BASE_SHAPES), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
   carrier({ name: 'fill', kindOf: nominal(FILLS), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
   carrier({
     name: 'lineStyle',
@@ -68,7 +70,7 @@ export const CARRIERS: readonly Carrier[] = [
   carrier({ name: 'count', writes: PLACEMENT, kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'sectors', kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'corners', writes: SHAPE, kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),
-  carrier({ name: 'rotation', kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'rotation', families: ['constant', 'progression'], maxStep: 3 }),
+  carrier({ name: ROTATION, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'rotation', families: ['constant', 'progression'], maxStep: 3 }),
   carrier({ name: 'position', writes: PLACEMENT, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 3 }),
   carrier({ name: 'spiral', writes: SHAPE, kindOf: ordinal(1, 12), attribute: 'spiral', families: ['progression'], maxStep: 2, counted: true }),
   carrier({

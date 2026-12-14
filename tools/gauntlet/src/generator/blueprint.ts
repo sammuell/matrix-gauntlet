@@ -14,6 +14,7 @@ import { groupLevels, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
+import { ROTATION, SHAPE, type Carrier } from './carriers.ts';
 import { fieldWeight, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
@@ -124,11 +125,17 @@ interface Attempt {
   readonly avoid: Avoid;
 }
 
+/** A rotation shows only on a shape that shows every step, so no other layer of its figure may change the shape. */
+function changesRotatedShape(a: Carrier, b: Carrier): boolean {
+  return (a.name === ROTATION && b.writes === SHAPE) || (b.name === ROTATION && a.writes === SHAPE);
+}
+
 /** Whether a candidate fits next to the layers already chosen, given how the layers are arranged. */
 function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[], candidate: Candidate): boolean {
   const { carrier } = candidate;
   if (arrangement === 'bundle' || arrangement === 'nesting') {
     if (!carrier.shapeFeature || chosen.some((other) => other.carrier.writes === carrier.writes)) return false;
+    if (arrangement === 'bundle' && chosen.some((other) => changesRotatedShape(other.carrier, carrier))) return false;
     // A counted feature stays solid, so it cannot share a figure with a line style rule.
     const mixesCountAndStyle = chosen.some((other) => (other.carrier.counted && carrier.name === 'lineStyle') || (carrier.counted && other.carrier.name === 'lineStyle'));
     return arrangement === 'nesting' || !mixesCountAndStyle;
@@ -221,7 +228,14 @@ function drawQuestion(attempt: Attempt, rules: readonly Rule[], pinned: boolean,
 function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string | null {
   const used = new Set(candidates.map((candidate) => candidate.carrier.name));
   const rotates = candidates.some(({ rule }) => rule.id.family === 'symmetryStep' || (typeof rule.id.params['post'] === 'string' && rule.id.params['post'] !== 'complement'));
-  const kinds = NOISE_KINDS.filter((kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && rotates));
+  const shapeChanges = candidates.some(({ carrier }) => carrier.writes === SHAPE);
+  const kinds = NOISE_KINDS.filter(
+    (kind) =>
+      (kind.carrier === null || !used.has(kind.carrier)) &&
+      (kind.needs === null || used.has(kind.needs)) &&
+      !(kind.rotation && (rotates || shapeChanges)) &&
+      !(kind.name === 'type' && used.has(ROTATION)),
+  );
   return kinds.length === 0 ? null : attempt.random.pick(kinds).name;
 }
 

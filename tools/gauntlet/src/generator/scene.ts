@@ -12,7 +12,8 @@ import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Arrangement } from './structures.ts';
 import type { Blueprint } from './blueprint.ts';
-import { FILLS, NOISE_KINDS, SHAPE_TYPES, STROKE_WIDTHS } from './pools.ts';
+import { ROTATION } from './carriers.ts';
+import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 
 export type Region = 'whole' | 'top' | 'middle' | 'bottom' | 'outer' | 'inner';
@@ -70,9 +71,8 @@ interface Figure {
 
 const DEGREES_PER_STEP = 45;
 const SPIRAL_TYPES: readonly string[] = ['triangle', 'square', 'pentagon', 'hexagon'];
-/** The constant shapes; a circle has no orientation, so rotation noise leaves it out. */
-const CONSTANT_TYPES: readonly string[] = SHAPE_TYPES.slice(0, 4);
-const ORIENTED_TYPES: readonly string[] = CONSTANT_TYPES.filter((type) => type !== 'circle');
+/** The base shapes a rotation, as rule or noise, may use: those that show every step. */
+const ORIENTED_SHAPES: readonly string[] = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 const SYMBOL_FILLS: readonly string[] = ['black', 'white'];
 const SIDES_LAYOUT: LayoutName = 'halves6';
 const PLACES_PER_SIDE = 3;
@@ -139,8 +139,8 @@ function figureIndex(arrangement: Arrangement, layer: number): number {
   return arrangement === 'bundle' || arrangement === 'single' ? 0 : layer;
 }
 
-function constantFigure(region: Region, constants: Figure): Figure {
-  return { ...constants, region };
+function figureIn(region: Region, base: Figure): Figure {
+  return { ...base, region };
 }
 
 function nominalName(kind: FeatureKind, value: number): string {
@@ -171,7 +171,7 @@ function applyValue(figure: Figure, carrier: string, kind: FeatureKind, value: n
       figure.sectors = value;
       break;
     case 'corners':
-      figure.type = SHAPE_TYPES[value] ?? SHAPE_TYPES[0];
+      figure.type = CORNER_SHAPES[value] ?? CORNER_SHAPES[0];
       break;
     case 'rotation':
       figure.rotation = value * DEGREES_PER_STEP;
@@ -248,13 +248,13 @@ function innerBox(outer: Picture): Box {
   return { x: shape.center[0] - side / 2, y: shape.center[1] - side / 2, width: side, height: side };
 }
 
-function pictureOf(puzzle: Puzzle, blueprint: Blueprint, constants: Figure, valueOf: (feature: string) => number): Picture {
+function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: (feature: string) => number): Picture {
   const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== undefined);
   const regions = regionsOf(blueprint.arrangement, layers.length);
   const figures: Figure[] = [];
   for (const [index, feature] of layers.entries()) {
     const slot = figureIndex(blueprint.arrangement, index);
-    figures[slot] ??= constantFigure(regions[slot] ?? 'whole', constants);
+    figures[slot] ??= figureIn(regions[slot] ?? 'whole', base);
     const carrier = blueprint.layers[index]?.carrier ?? '';
     const figure = figures[slot];
     if (figure !== undefined) applyValue(figure, carrier, feature.kind, valueOf(feature.name));
@@ -270,10 +270,14 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, constants: Figure, valu
   return drawn;
 }
 
-function drawConstants(random: Random, blueprint: Blueprint): Figure {
+function rotates(blueprint: Blueprint): boolean {
+  return blueprint.layers.some((layer) => layer.carrier === ROTATION) || NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise);
+}
+
+function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
   return {
     region: 'whole',
-    type: random.pick(NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise) ? ORIENTED_TYPES : CONSTANT_TYPES),
+    type: random.pick(rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES),
     size: MIDDLE_GRADE,
     fill: random.pick(FILLS),
     lineStyle: blueprint.lineStyles[0] ?? 'solid',
@@ -290,16 +294,16 @@ function drawConstants(random: Random, blueprint: Blueprint): Figure {
 }
 
 export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): Scene {
-  const constants = drawConstants(random, blueprint);
+  const base = drawBaseFigure(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const fieldPicture = (position: Position): Picture | null => {
     if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
-    return pictureOf(puzzle, blueprint, constants, (name) => {
+    return pictureOf(puzzle, blueprint, base, (name) => {
       const feature = featureByName.get(name);
       return feature === undefined ? 0 : valueAt(feature.values, position);
     });
   };
-  const optionPicture = (option: Option): Picture => pictureOf(puzzle, blueprint, constants, (name) => option.get(name) ?? 0);
+  const optionPicture = (option: Option): Picture => pictureOf(puzzle, blueprint, base, (name) => option.get(name) ?? 0);
   const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
   return { fields: rows, options: puzzle.options.map(optionPicture) };
 }

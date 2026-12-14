@@ -5,6 +5,7 @@ import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { generate } from '../src/generator/generate.ts';
 import { parsePins } from '../src/generator/pins.ts';
+import { distinctRotations } from '../src/generator/pools.ts';
 import { drawScene } from '../src/generator/scene.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { solutionBlock } from '../src/generator/solution.ts';
@@ -53,15 +54,33 @@ describe('generate', () => {
     }
   });
 
-  it('draws rotation noise only on shapes with an orientation', () => {
-    const pins = parsePins({ layers: ['progression(start=free,step=1)/row@count'] });
-    for (let seed = 0; seed < 30; seed++) {
-      const blueprint = { ...drawBlueprint({ level: 2, seed, pins }, randomFrom(seed)), noise: 'rotationPerField' };
+  /** Every element of the fields of scenes drawn from the blueprint, with `noise` in place of the drawn one. */
+  function elementsDrawn(level: Level, layers: readonly string[], noise: string | null): readonly { readonly type: string }[] {
+    const pins = parsePins({ layers });
+    return Array.from({ length: 30 }, (_unused, seed) => seed).flatMap((seed) => {
+      const blueprint = { ...drawBlueprint({ level, seed, pins }, randomFrom(seed)), noise };
       const features = drawFeatures(randomFrom(seed), blueprint);
       assert.ok(features);
       const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
-      for (const element of scene.fields.flat().flatMap((picture) => picture ?? [])) assert.notEqual(element.type, 'circle', `seed ${seed}`);
-    }
+      return scene.fields.flat().flatMap((picture) => picture ?? []);
+    });
+  }
+
+  it('draws rotation noise only on shapes that show all 8 rotations', () => {
+    for (const element of elementsDrawn(2, ['progression(start=free,step=1)/row@count'], 'rotationPerField')) assert.equal(distinctRotations(element.type), 8, element.type);
+  });
+
+  it('draws a rotation progression only on shapes that show all 8 rotations', () => {
+    const layers = ['progression(start=free,step=1)/row@rotation', 'progression(start=free,step=1)/row@count'];
+    for (const element of elementsDrawn(4, layers, null)) assert.equal(distinctRotations(element.type), 8, element.type);
+  });
+
+  it('counts the rotations in steps of 45° that look different', () => {
+    assert.deepEqual(['circle', 'teardrop', 'lens', 'triangle', 'square', 'hexagon', 'heptagon', 'octagon'].map(distinctRotations), [1, 8, 4, 8, 2, 4, 8, 1]);
+  });
+
+  it('knows no rotations of a shape outside the corner scale', () => {
+    assert.throws(() => distinctRotations('arrow'), /arrow/);
   });
 
   it('names for every option the layers it gets correct and the layers it misses', () => {

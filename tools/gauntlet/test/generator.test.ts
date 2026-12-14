@@ -85,6 +85,9 @@ describe('draw per level', () => {
           const noiseCarrier = NOISE_KINDS.find((kind) => kind.name === noise)?.carrier;
           if (noiseCarrier !== undefined) for (const layer of blueprint.layers) assert.notEqual(layer.carrier, noiseCarrier);
           if (noise === 'sectorPosition') assert.ok(blueprint.layers.some((layer) => layer.carrier === 'sectors'), 'sector position shows only on sectors');
+          const carriers = blueprint.layers.map((layer) => layer.carrier);
+          if (noise?.startsWith('rotation')) assert.ok(!carriers.some((name) => carrierNamed(name)?.writes === 'shape'), `rotation noise on ${carriers.join(' + ')}`);
+          if (noise === 'type') assert.ok(!carriers.includes('rotation'), 'type noise next to a rotation layer');
         }
       });
 
@@ -169,6 +172,16 @@ describe('arrangement', () => {
       assert.equal(new Set(blueprint.layers.map((layer) => layer.carrier)).size, blueprint.layers.length);
     }
     assert.ok(blueprints(6, 300).some((blueprint) => blueprint.arrangement === 'bundle' && blueprint.layers.length === 3));
+  });
+
+  it('never bundles a rotation with a carrier that changes the shape', () => {
+    for (const level of [4, 6, 9] as const) {
+      for (const blueprint of blueprints(level, 500)) {
+        if (blueprint.arrangement !== 'bundle') continue;
+        const carriers = blueprint.layers.map((layer) => layer.carrier);
+        if (carriers.includes('rotation')) assert.ok(!carriers.some((name) => carrierNamed(name)?.writes === 'shape'), carriers.join(' + '));
+      }
+    }
   });
 
   it('never bundles two carriers that write the same property of the figure', () => {

@@ -5,9 +5,29 @@ import { LAYOUT_NAMES } from '../layouts.ts';
 
 export const STROKE_WIDTHS = ['thin', 'medium', 'thick'] as const;
 export const FILLS = ['black', 'white', 'gray'] as const;
-/** Number of corners: 0 circle, 1 teardrop, 2 lens, 3 triangle … 8 octagon. */
-export const SHAPE_TYPES = ['circle', 'teardrop', 'lens', 'triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'] as const;
+/** The ordered scale of corners; the index is the number of corners: 0 circle, 1 teardrop, 2 lens, 3 triangle … 8 octagon. */
+export const CORNER_SHAPES = ['circle', 'teardrop', 'lens', 'triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'] as const;
+/** The shapes of the base figure, of the type carrier and of type noise; a new shape joins here, not on the corner scale. */
+export const BASE_SHAPES: readonly string[] = ['circle', 'teardrop', 'lens', 'triangle'];
 export const LAYOUTS = LAYOUT_NAMES;
+
+/** Rotations in steps of 45°. */
+export const ROTATION_STEPS = 8;
+
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b);
+}
+
+/**
+ * How many of the 8 rotations in steps of 45° look different: a shape with n corners repeats every 360° / n, so
+ * it shows 8 / gcd(8, n). The circle looks the same in every rotation; the teardrop has one tip and shows all 8.
+ */
+export function distinctRotations(type: string): number {
+  const corners = CORNER_SHAPES.indexOf(type as (typeof CORNER_SHAPES)[number]);
+  if (corners < 0) throw new RangeError(`No rotations known for shape ${type}; a shape off the corner scale needs its own count`);
+  if (corners === 0) return 1;
+  return ROTATION_STEPS / gcd(ROTATION_STEPS, corners);
+}
 
 /** An unchanging element of every field (docs/drawing.md, "Place model"). */
 export interface Anchor {
@@ -44,6 +64,6 @@ export const NOISE_KINDS: readonly NoiseKind[] = [
   { name: 'rotationPerShape', carrier: 'rotation', rotation: true, needs: null, kind: { type: 'cyclic', size: 8 }, attribute: 'rotation' },
   { name: 'rotationPerField', carrier: 'rotation', rotation: true, needs: null, kind: { type: 'cyclic', size: 8 }, attribute: 'rotation' },
   { name: 'size', carrier: 'size', rotation: false, needs: null, kind: { type: 'ordinal', min: 1, max: 6 }, attribute: null },
-  { name: 'type', carrier: 'type', rotation: false, needs: null, kind: { type: 'nominal', values: SHAPE_TYPES.slice(0, 4) }, attribute: null },
+  { name: 'type', carrier: 'type', rotation: false, needs: null, kind: { type: 'nominal', values: BASE_SHAPES }, attribute: null },
   { name: 'sectorPosition', carrier: null, rotation: false, needs: 'sectors', kind: { type: 'cyclic', size: 8 }, attribute: null },
 ];
