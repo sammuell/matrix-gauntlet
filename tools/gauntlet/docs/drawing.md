@@ -20,7 +20,7 @@ Every puzzle is built the way classic figural matrices are built:
 Style: black, mostly thin lines, white or gray fills, small elements, no decoration apart from deliberately used noise (see "Noise" in [rules.md](rules.md)). Sizes and angles only as clearly distinguishable grades (e.g. narrow/medium/wide).
 
 **Ordered scales** (for progression and arithmetic):
-- Size: up to 6 grades in equal steps (see "Dimensions"). Size carries progression, but no arithmetic (see "Arithmetic" in [rules.md](rules.md)).
+- Size: 4 grades, each a fixed ratio larger than the last (see "Dimensions"); more are hard to tell apart. Size carries progression ±1, but no arithmetic (see "Arithmetic" in [rules.md](rules.md)).
 - Sector fill: every closed shape (circle, teardrop, lens, polygon) can be divided from its center by thin lines into k pieces of equal angle, k = 2–8 and independent of the number of corners (e.g. a pentagon into 6 pieces, a teardrop into 2 halves). Of these, 0–k are black. The ordered scale is the number of filled pieces (0–k; with k = 8 it also carries ±3). Further features, each of which can carry a rule or be noise: the division k, the position of the fill, i.e. the start piece (rotation), and the pattern (contiguous arc or spread out, e.g. alternating; with 2 halves left/right as mirroring). Each of these features with a rule counts as a feature or layer of its own; as noise it is the only noise feature of the puzzle. Never more filled pieces than the division has.
 - Gray is not an ordered scale: fill colors only white, gray and black as three unordered values, for constant, Latin, Distribute Three or couplings, never for progression or arithmetic. Finer shades of gray can hardly be told apart reliably on screen. The same applies to line style: its values are unordered.
 - Line styles: more styles come in over a run (`src/generator/levels.ts`). If the line style carries no rule, it is constant. Whether it or the stroke width carries a rule is drawn like for every other feature: see "Which feature carries a rule" in [rules.md](rules.md).
@@ -28,7 +28,7 @@ Style: black, mostly thin lines, white or gray fills, small elements, no decorat
 - Stroke width: 3 grades (thin, medium, thick), only for constant, Latin, Distribute Three and progression ±1; on a spiral also (see "Spiral" in "Dimensions"). Finer gradations can hardly be told apart reliably on screen.
 - Count: 1–9 depending on the number of places.
 - Number of corners of the shape: 9 grades, closed shapes only: circle (0), teardrop (1 tip), lens (2 tips), triangle (3) up to octagon (8). Corners are counted, not edges, because curved edges are otherwise ambiguous. Open shapes (stroke, L, angle) do not belong on this scale. Heptagons and octagons only from their minimum radius (see "Dimensions"). Draw teardrop and lens with clearly pointed corners; the teardrop has a visible orientation, so it counts as a rotatable shape for rotation (rule or noise).
-- A progression with step ±2 over three fields needs at least 5 grades, with step ±3 at least 7 (e.g. number of corners 0–8, count, position along the places with wrap-around). Size has at most 6 grades and therefore carries no ±3.
+- A progression with step ±2 over three fields needs at least 5 grades, with step ±3 at least 7 (e.g. number of corners 0–8, count, position along the places with wrap-around). Size has 4 grades and therefore carries no ±2 or ±3.
 
 ## Dimensions
 
@@ -41,7 +41,7 @@ All sizes derive from a few base values. Pixels always mean the drawn shape, the
 - Fixed sizes: draw matrix and options at a fixed pixel size and on the same scale, never scale them, so that all limits apply everywhere. The matrix is thus 300 px wide.
 
 **Size of a shape**
-- Size grades: up to 6 grades in equal steps from 0.4 to 0.9 of the place size (RAVEN); unless more are needed, 3 grades (0.4, 0.65, 0.9). Radius = grade × P / 2. The radius is that of the circumcircle on which all corners lie. Shapes are centered by their outline and, when rotated, reach slightly into the margin.
+- Size grades: 4 grades from 0.4 to 0.9 of the place size (RAVEN), each about 1.31 times the last, since sizes are seen as areas: 0.4, 0.52, 0.69, 0.9. Radius = share × P / 2. A figure without a size rule takes grade 3. The radius is that of the circumcircle on which all corners lie. Shapes are centered by their outline and, when rotated, reach slightly into the margin.
 - Nesting: outer shape in the upper half of the size scale, the inside small, so that both stay visible. The inside sits on the center of the outer shape's circumcircle (`circumcenter()`, see the skill's `references/drawing.md`), not on the center of the field. As outer shape only circle, square and pentagon to octagon: these leave at least 0.7 r free around the center. Triangle and lens (0.5 r) and teardrop (0.56 r) are too narrow inside; the inside (up to 0.45 r) would touch the outline. If the outer shape carries a rule on the number of corners, this leaves the values 0 and 4–8.
 
 **Minimum radius** (drawn radius; smaller shapes only solid and not thick)

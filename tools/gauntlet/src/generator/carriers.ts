@@ -4,7 +4,7 @@ import type { FeatureKind } from '../features.ts';
 import { LAYOUT_NAMES, type LayoutName } from '../layouts.ts';
 
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
-import { BASE_SHAPES, FILLS, STROKE_WIDTHS } from './pools.ts';
+import { BASE_SHAPES, FILLS, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 
 export interface Carrier {
   readonly name: string;
@@ -66,7 +66,7 @@ export const CARRIERS: readonly Carrier[] = [
     minLineStyles: MIN_STYLES_FOR_RULE,
   }),
   carrier({ name: 'strokeWidth', kindOf: ordinal(1, STROKE_WIDTHS.length), attribute: null, families: ['constant', 'latin', 'distributeThree', 'progression'], maxStep: 1 }),
-  carrier({ name: 'size', kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 2 }),
+  carrier({ name: 'size', kindOf: ordinal(1, SIZE_GRADES), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 1 }),
   carrier({ name: 'count', writes: PLACEMENT, kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'sectors', kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'corners', writes: SHAPE, kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),

@@ -6,7 +6,7 @@ import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { generate } from '../src/generator/generate.ts';
 import { parsePins } from '../src/generator/pins.ts';
 import { distinctRotations } from '../src/generator/pools.ts';
-import { drawScene } from '../src/generator/scene.ts';
+import { drawScene, radiusOf } from '../src/generator/scene.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { solutionBlock } from '../src/generator/solution.ts';
 import { run } from '../src/gauntlet.ts';
@@ -38,6 +38,15 @@ describe('generate', () => {
     const hidden = puzzle.hidden[0];
     if (hidden !== undefined) assert.equal(scene.fields[hidden.row]?.[hidden.column], null);
     assert.equal(scene.options.length, puzzle.options.length);
+  });
+
+  it('draws the 4 size grades from 0.4 to 0.9 of the place, each a fixed ratio larger than the last', () => {
+    const place = 1000;
+    const radii = [1, 2, 3, 4].map((grade) => radiusOf(grade, place));
+    assert.equal(radii[0], 200);
+    assert.equal(radii[3], 450);
+    const ratios = radii.slice(1).map((radius, index) => radius / (radii[index] ?? 1));
+    for (const ratio of ratios) assert.ok(Math.abs(ratio - (ratios[0] ?? 0)) < 0.01, ratios.join(', '));
   });
 
   it('places every element inside the usable area of its field, with a radius from its size grade', () => {

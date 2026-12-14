@@ -74,7 +74,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | carrier | the feature a rule runs on, e.g. count, type, fill, line style or stroke width |
 | feature bundle | one layer carrying several features, each with its own rule |
 | ordered scale | a feature whose values have an order, e.g. size, count |
-| grade | one value of an ordered scale, e.g. "size has 6 grades"; never called a level |
+| grade | one value of an ordered scale, e.g. "size has 4 grades"; never called a level |
 | wrap-around | positions that continue from the last place to the first |
 | cycle | one full pass around the places of a wrap-around, e.g. "half a cycle"; never "lap" or "turn" |
 | turn | one winding of a spiral |

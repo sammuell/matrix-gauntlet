@@ -93,9 +93,14 @@ describe('intendedRule', () => {
     assert.match(messages(errors(runCheck('intendedRule', raw))), /half a cycle/);
   });
 
-  it('rejects a step of ±2 on a scale with fewer than 5 levels', () => {
+  it('refuses a size step above ±1', () => {
+    const size = { ...ordinal('size', 1, 6, 'progression(start=free,step=2)/row', [[1, 3, 5], [2, 4, 6], [1, 3, 5]]), attribute: 'size' };
+    assert.match(messages(errors(runCheck('intendedRule', singleLayer(size, [5, 4, 6, 3], 0)))), /size has 4 grades and carries no ±2/);
+  });
+
+  it('rejects a step of ±2 on a scale with fewer than 5 grades', () => {
     const raw = singleLayer(ordinal('width', 1, 4, 'progression(start=free,step=-2)/row', [[3, 1, -1], [4, 2, 0], [3, 1, -1]]), [-1, 1, 0, 2], 0);
-    assert.match(messages(errors(runCheck('intendedRule', raw))), /needs at least 5 levels/);
+    assert.match(messages(errors(runCheck('intendedRule', raw))), /needs at least 5 grades/);
   });
 
   it('requires a constant feature to be the same in all nine fields', () => {

@@ -166,7 +166,7 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | `history` | optional: `question`, `rules`, `anchor` of the previous puzzle |
 
 Attributes name the drawn property where a check or a rule level depends on it: `corners` (number of corners of a
-shape: no arithmetic), `size` (no ±3, no arithmetic), `rotation` (angle of a shape: as a layer a progression is a
+shape: no arithmetic), `size` (4 grades, only ±1, no arithmetic), `rotation` (angle of a shape: as a layer a progression is a
 rotation; as noise it is checked against turning rules), `spiral` (strokes of a spiral with one end, at most ±2),
 `movement` (position of one of two moving elements). `gauntlet.mjs explain <rule id> --carrier <attribute>` shows what
 each adds to level and difficulty. Without an attribute a feature is only its kind.

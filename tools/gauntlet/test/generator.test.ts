@@ -266,6 +266,21 @@ describe('pins', () => {
   });
 });
 
+describe('size', () => {
+  const context = { lineStyles: [], layout: null, withEmpty: false };
+
+  it('carries a rule on 4 grades, in steps of ±1', () => {
+    const size = carrierNamed('size');
+    assert.ok(size);
+    assert.deepEqual(size.kindOf(context), { type: 'ordinal', min: 1, max: 4 });
+    assert.equal(size.maxStep, 1);
+  });
+
+  it('draws size noise on the same 4 grades', () => {
+    assert.deepEqual(NOISE_KINDS.find((kind) => kind.name === 'size')?.kind, { type: 'ordinal', min: 1, max: 4 });
+  });
+});
+
 describe('step limits', () => {
   it('keeps every step of a variable step or step by line within the carrier', () => {
     for (const candidate of candidatesAt(9, lineStylesAt(9))) {

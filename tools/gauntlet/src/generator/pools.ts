@@ -10,6 +10,8 @@ export const CORNER_SHAPES = ['circle', 'teardrop', 'lens', 'triangle', 'square'
 /** The shapes of the base figure, of the type carrier and of type noise; a new shape joins here, not on the corner scale. */
 export const BASE_SHAPES: readonly string[] = ['circle', 'teardrop', 'lens', 'triangle'];
 export const LAYOUTS = LAYOUT_NAMES;
+/** Size has 4 grades: more are hard to tell apart (docs/drawing.md, "Dimensions"). */
+export const SIZE_GRADES = 4;
 
 /** Rotations in steps of 45°. */
 export const ROTATION_STEPS = 8;
@@ -63,7 +65,7 @@ export interface NoiseKind {
 export const NOISE_KINDS: readonly NoiseKind[] = [
   { name: 'rotationPerShape', carrier: 'rotation', rotation: true, needs: null, kind: { type: 'cyclic', size: 8 }, attribute: 'rotation' },
   { name: 'rotationPerField', carrier: 'rotation', rotation: true, needs: null, kind: { type: 'cyclic', size: 8 }, attribute: 'rotation' },
-  { name: 'size', carrier: 'size', rotation: false, needs: null, kind: { type: 'ordinal', min: 1, max: 6 }, attribute: null },
+  { name: 'size', carrier: 'size', rotation: false, needs: null, kind: { type: 'ordinal', min: 1, max: SIZE_GRADES }, attribute: null },
   { name: 'type', carrier: 'type', rotation: false, needs: null, kind: { type: 'nominal', values: BASE_SHAPES }, attribute: null },
   { name: 'sectorPosition', carrier: null, rotation: false, needs: 'sectors', kind: { type: 'cyclic', size: 8 }, attribute: null },
 ];

@@ -13,7 +13,7 @@ import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Arrangement } from './structures.ts';
 import type { Blueprint } from './blueprint.ts';
 import { ROTATION } from './carriers.ts';
-import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, STROKE_WIDTHS } from './pools.ts';
+import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 
 export type Region = 'whole' | 'top' | 'middle' | 'bottom' | 'outer' | 'inner';
@@ -27,7 +27,7 @@ export interface Element {
   /** Radius of the circumcircle in px. */
   readonly radius: number;
   readonly type: string;
-  /** Grade 1–6 on the size scale. */
+  /** Grade 1–4 on the size scale. */
   readonly size: number;
   readonly fill: string;
   readonly lineStyle: string;
@@ -79,9 +79,9 @@ const PLACES_PER_SIDE = 3;
 /** The field is 100 px with a 5 px margin, so 90 px are usable (docs/drawing.md, "Dimensions"). */
 const MARGIN = 5;
 const USABLE = 90;
-/** Size grades run in equal steps from 0.4 to 0.9 of the place size (RAVEN). */
+/** Size grades run from 0.4 to 0.9 of the place size (RAVEN), each a fixed ratio larger, since sizes are seen as areas. */
 const SMALLEST_GRADE_SHARE = 0.4;
-const GRADE_STEP_SHARE = 0.1;
+const LARGEST_GRADE_SHARE = 0.9;
 /** The inner figure of a nesting is at most 0.45 of the outer radius, so it stays clear of the outline. */
 const INNER_SHARE = 0.45;
 
@@ -109,8 +109,9 @@ function px(value: number): number {
 }
 
 /** A figure of `grade` on a place of size `place`. */
-function radiusOf(grade: number, place: number): number {
-  return px(((SMALLEST_GRADE_SHARE + GRADE_STEP_SHARE * (grade - 1)) * place) / 2);
+export function radiusOf(grade: number, place: number): number {
+  const share = SMALLEST_GRADE_SHARE * (LARGEST_GRADE_SHARE / SMALLEST_GRADE_SHARE) ** ((grade - 1) / (SIZE_GRADES - 1));
+  return px((share * place) / 2);
 }
 
 /** Centers and place size of `count` places in a box: the points of a layout, or one band across. */
@@ -126,7 +127,8 @@ function bandOf(count: number): readonly (readonly [number, number])[] {
   return Array.from({ length: count }, (_unused, index) => [count === 1 ? 0 : -1 + (2 * index) / (count - 1), 0] as const);
 }
 const RING_PLACES = 'ring8';
-const MIDDLE_GRADE = 4;
+/** The size of a figure without a size rule: grade 3, about 0.7 of the place. */
+const BASE_GRADE = 3;
 
 function regionsOf(arrangement: Arrangement, count: number): readonly Region[] {
   if (arrangement === 'nesting') return ['outer', 'inner'];
@@ -278,7 +280,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
   return {
     region: 'whole',
     type: random.pick(rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES),
-    size: MIDDLE_GRADE,
+    size: BASE_GRADE,
     fill: random.pick(FILLS),
     lineStyle: blueprint.lineStyles[0] ?? 'solid',
     strokeWidth: STROKE_WIDTHS[1],
