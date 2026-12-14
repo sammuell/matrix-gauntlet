@@ -32,6 +32,10 @@ function suggestedByVisibleLine(context: CheckContext, layer: Feature, rule: Lin
 
 /** The values a confused solver could get on the line of the "?", each with the cheapest rule that explains it. */
 export function explanations(context: CheckContext, layer: Feature, budget: number): ReadonlyMap<number, LineRule> {
+  return context.shared(`explanations:${layer.name}:${budget}`, () => explainValues(context, layer, budget));
+}
+
+function explainValues(context: CheckContext, layer: Feature, budget: number): ReadonlyMap<number, LineRule> {
   const view = context.baseView(layer);
   const lineRules = rulesFor(layer.kind, layer.attribute)
     .filter((rule): rule is LineRule => rule.form === 'line' && rule.descriptionLength <= budget)

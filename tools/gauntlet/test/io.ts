@@ -18,6 +18,8 @@ export function fakeIo(files: Readonly<Record<string, string>>): Io & { readonly
     print(text: string): void {
       io.output += `${text}\n`;
     },
+    stateFile: 'last.json',
+    newSeed: () => 1,
   };
   return io;
 }

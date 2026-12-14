@@ -13,11 +13,13 @@ const MAX_TRIES = 60;
 
 /** A value of the kind; places are neither empty nor full, because those fields show nothing to see. */
 export function drawValue(random: Random, kind: FeatureKind): number {
-  const domain = domainOf(kind);
-  if (kind.type !== 'placeset') return random.pick(domain);
-  const size = layoutOf(kind.layout).size;
-  const partial = domain.filter((mask) => popcount(mask) > 0 && popcount(mask) < size);
-  return random.pick(partial);
+  return random.pick(domainOf(kind).filter((value) => isDrawable(kind, value)));
+}
+
+function isDrawable(kind: FeatureKind, value: number): boolean {
+  if (kind.type !== 'placeset') return true;
+  const count = popcount(value);
+  return count > 0 && count < layoutOf(kind.layout).size;
 }
 
 function distinct(random: Random, kind: FeatureKind, count: number): readonly number[] | undefined {
@@ -48,9 +50,14 @@ function drawLineRule(random: Random, kind: FeatureKind, rule: Extract<Rule, { f
     let done = false;
     for (let attempt = 0; attempt < MAX_TRIES && !done; attempt++) {
       const first = drawValue(random, kind);
-      const second = drawValue(random, kind);
-      const third = rule.third?.(first, second);
-      if (third === undefined || !domain.has(third) || !rule.holds(first, second, third)) continue;
+      // Few second fields fit a rule such as "every field is the previous one turned", so they are searched, not drawn.
+      const fits = domainOf(kind).filter((second) => {
+        const third = rule.third?.(first, second);
+        return isDrawable(kind, second) && third !== undefined && domain.has(third) && isDrawable(kind, third) && rule.holds(first, second, third);
+      });
+      if (fits.length === 0) continue;
+      const second = random.pick(fits);
+      const third = rule.third?.(first, second) ?? Number.NaN;
       [first, second, third].forEach((value, index) => values.set(key(line[index] ?? line[0]), value));
       done = true;
     }

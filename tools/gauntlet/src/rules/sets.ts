@@ -54,11 +54,16 @@ export function applySetOperation(name: SetOperationName, first: number, second:
   return applyTable(operation.table, first, second, size);
 }
 
+/** The table has one bit per combination of "in first" and "in second"; this runs once per tried case, so no allocation. */
 function applyTable(table: number, first: number, second: number, size: number): number {
   const notFirst = complement(first, size);
   const notSecond = complement(second, size);
-  const parts = [notFirst & notSecond, notFirst & second, first & notSecond, first & second];
-  return parts.reduce((mask, part, index) => (((table >> index) & 1) === 1 ? mask | part : mask), 0) & fullMask(size);
+  let mask = 0;
+  if ((table & 1) === 1) mask |= notFirst & notSecond;
+  if ((table & 2) === 2) mask |= notFirst & second;
+  if ((table & 4) === 4) mask |= first & notSecond;
+  if ((table & 8) === 8) mask |= first & second;
+  return mask & fullMask(size);
 }
 
 /** Field 1 follows from fields 2 and 3 when, for each value of field 2, flipping field 1 flips the result. */

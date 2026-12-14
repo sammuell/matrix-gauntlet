@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { runChecks } from '../src/checks/index.ts';
+import { generate } from '../src/generator/generate.ts';
+import { drawScene } from '../src/generator/scene.ts';
+import { randomFrom } from '../src/generator/random.ts';
+import { solutionBlock } from '../src/generator/solution.ts';
+import { run } from '../src/gauntlet.ts';
+import type { Level } from '../src/levels.ts';
+import { fakeIo } from './io.ts';
+
+const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+describe('generate', () => {
+  for (const level of LEVELS) {
+    it(`draws a puzzle of level ${level} that the verifier accepts`, () => {
+      const { puzzle } = generate({ level, seed: 7 });
+      assert.equal(puzzle.level, level);
+      assert.deepEqual(runChecks(puzzle, 1).filter((finding) => finding.severity === 'error'), []);
+    });
+  }
+
+  it('draws the same puzzle from the same seed', () => {
+    const first = generate({ level: 4, seed: 11 });
+    const second = generate({ level: 4, seed: 11 });
+    assert.deepEqual(first.puzzle, second.puzzle);
+  });
+
+  it('draws a scene without elements on the "?" and the hidden field, and one picture per option', () => {
+    const { blueprint, puzzle } = generate({ level: 8, seed: 5 });
+    const scene = drawScene(randomFrom(1), blueprint, puzzle);
+    assert.equal(scene.fields[puzzle.question.row]?.[puzzle.question.column], null);
+    const hidden = puzzle.hidden[0];
+    if (hidden !== undefined) assert.equal(scene.fields[hidden.row]?.[hidden.column], null);
+    assert.equal(scene.options.length, puzzle.options.length);
+  });
+
+  it('names for every option the layers it gets correct and the layers it misses', () => {
+    const { blueprint, puzzle } = generate({ level: 5, seed: 2 });
+    const block = solutionBlock(puzzle, blueprint);
+    const layers = block.layers.map((layer) => layer.feature).sort();
+    for (const option of block.options) assert.deepEqual([...option.correct, ...option.missed.map((miss) => miss.layer)].sort(), layers);
+    assert.deepEqual(block.options[puzzle.answer]?.missed, []);
+  });
+});
+
+describe('generate command', () => {
+  it('prints the puzzle as JSON and keeps it as the state', () => {
+    const io = fakeIo({});
+    assert.equal(run(['generate', '--level', '3', '--seed', '5'], io), 0);
+    const printed = JSON.parse(io.output) as { seed: number; level: number; scene: unknown; solution: { layers: unknown[] } };
+    assert.equal(printed.seed, 5);
+    assert.equal(printed.level, 3);
+    assert.ok(printed.solution.layers.length > 0);
+    assert.ok(io.written.has('last.json'));
+  });
+
+  it('avoids the question and the anchor of the previous puzzle', () => {
+    const first = fakeIo({});
+    run(['generate', '--level', '6', '--seed', '1'], first);
+    const second = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
+    run(['generate', '--level', '6', '--seed', '2'], second);
+    const a = JSON.parse(first.output) as { anchor: string; question: unknown };
+    const b = JSON.parse(second.output) as { anchor: string; question: unknown };
+    assert.notEqual(a.anchor, b.anchor);
+    assert.notDeepEqual(a.question, b.question);
+  });
+
+  it('treats an unreadable state file as no history', () => {
+    const io = fakeIo({ 'last.json': 'not json' });
+    assert.equal(run(['generate', '--level', '2', '--seed', '3'], io), 0);
+  });
+
+  it('fails with a message that names an impossible pin', () => {
+    const io = fakeIo({});
+    assert.equal(run(['generate', '--layer', 'nonsense@count'], io), 1);
+    assert.match(io.output, /--layer "nonsense@count"/);
+  });
+
+  it('needs a level unless a pin sets it', () => {
+    const io = fakeIo({});
+    assert.equal(run(['generate'], io), 1);
+    assert.match(io.output, /--level is required/);
+  });
+
+  it('draws after a wrong answer without the rule type just explained', () => {
+    const first = fakeIo({});
+    run(['generate', '--level', '3', '--seed', '9'], first);
+    const before = JSON.parse(first.output) as { novelty: { kind: string; name: string } };
+    const second = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
+    assert.equal(run(['generate', '--level', '3', '--seed', '10', '--after', 'wrong'], second), 0);
+    const after = JSON.parse(second.output) as { novelty: { kind: string; name: string }; notes: string[] };
+    if (after.notes.length === 0 && before.novelty.kind === 'rule') assert.notEqual(after.novelty.name, before.novelty.name);
+  });
+});
+
+describe('try command', () => {
+  it('says to run generate first when there is no state', () => {
+    const io = fakeIo({});
+    assert.equal(run(['try', 'constant/row@count'], io), 1);
+    assert.match(io.output, /no previous puzzle; run `generate` first/);
+  });
+
+  it('judges an idea about a layer of the previous puzzle', () => {
+    const first = fakeIo({});
+    run(['generate', '--level', '3', '--seed', '3'], first);
+    const printed = JSON.parse(first.output) as { solution: { layers: { feature: string; rule: string }[] } };
+    const layer = printed.solution.layers.find((candidate) => !candidate.rule.endsWith('/matrix'));
+    if (layer === undefined) throw new Error('the puzzle of this seed changed: it needs a layer with a rule by line');
+    const io = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
+    assert.equal(run(['try', `${layer.rule}@${layer.feature}`], io), 0);
+    assert.match(io.output, /holds: yes/);
+    assert.match(io.output, /counter-rule: no/);
+  });
+
+  it('reports an idea outside the rule set as not verifiable', () => {
+    const first = fakeIo({});
+    run(['generate', '--level', '3', '--seed', '3'], first);
+    const printed = JSON.parse(first.output) as { solution: { layers: { feature: string }[] } };
+    const io = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
+    run(['try', `nonsense/row@${printed.solution.layers[0]?.feature ?? ''}`], io);
+    assert.match(io.output, /not verifiable/);
+  });
+});

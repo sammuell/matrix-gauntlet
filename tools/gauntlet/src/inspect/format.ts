@@ -10,3 +10,13 @@ export function markdownTable(header: readonly string[], rows: readonly (readonl
   const line = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
   return [line(header), line(header.map(() => '---')), ...rows.map(line)].join('\n');
 }
+
+/** JSON with one line per leaf object: a scene of hundreds of elements stays short enough to read. */
+export function leafJson(value: unknown, indent = ''): string {
+  const isLeaf = (item: unknown): boolean => item === null || typeof item !== 'object' || Object.values(item).every((child) => child === null || typeof child !== 'object');
+  if (isLeaf(value)) return JSON.stringify(value);
+  const inner = `${indent}  `;
+  if (Array.isArray(value)) return `[\n${value.map((item) => `${inner}${leafJson(item, inner)}`).join(',\n')}\n${indent}]`;
+  const entries = Object.entries(value as Record<string, unknown>).map(([key, child]) => `${inner}${JSON.stringify(key)}: ${leafJson(child, inner)}`);
+  return `{\n${entries.join(',\n')}\n${indent}}`;
+}

@@ -16,7 +16,7 @@ import { shortcut } from './shortcut.ts';
 import { everyCase } from './everyCase.ts';
 import type { Puzzle } from '../model.ts';
 import { SearchTooLargeError } from '../solve.ts';
-import { createContext } from './context.ts';
+import { createContext, type CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
 import { uniqueSolution } from './uniqueSolution.ts';
 
@@ -42,7 +42,10 @@ export const CHECKS: readonly Check[] = [
 
 /** Runs every check; a search that grows too large becomes an error of that check. */
 export function runChecks(puzzle: Puzzle, margin: number): readonly Finding[] {
-  const context = createContext(puzzle, margin);
+  return runChecksIn(createContext(puzzle, margin));
+}
+
+export function runChecksIn(context: CheckContext): readonly Finding[] {
   return CHECKS.flatMap((check) => {
     try {
       return check.run(context);

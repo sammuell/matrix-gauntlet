@@ -6,6 +6,8 @@ import { difficultyCommand } from './inspect/difficultyCommand.ts';
 import { explainCommand } from './inspect/explainCommand.ts';
 import { diffCommand, levelCommand } from './inspect/levelCommand.ts';
 import { matrixCommand } from './inspect/matrixCommand.ts';
+import { generateCommand } from './generateCommand.ts';
+import { tryCommand } from './tryCommand.ts';
 import { verifyCommand } from './verifyCommand.ts';
 
 type Command = (argv: readonly string[], io: Io) => ExitCode;
@@ -16,6 +18,8 @@ const COMMANDS: Readonly<Record<string, { readonly summary: string; readonly run
   diff: { summary: 'diff <A> <B>                     what changes from level A to level B', run: diffCommand },
   explain: { summary: 'explain <rule id> [--carrier x]  contributions, level, type and difficulty of a rule', run: explainCommand },
   matrix: { summary: 'matrix                           every weight of the rule specs and of the puzzle', run: matrixCommand },
+  generate: { summary: 'generate --level N [--after wrong]  one complete puzzle: scene, solution block, difficulty', run: generateCommand },
+  try: { summary: 'try <rule id>@<feature>          would this idea have solved the previous puzzle?', run: tryCommand },
   difficulty: { summary: 'difficulty <puzzle.json>         the parts and the sum of a puzzle\'s difficulty', run: difficultyCommand },
 };
 

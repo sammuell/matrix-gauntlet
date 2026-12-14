@@ -26,11 +26,17 @@ export interface CheckContext {
   truthOf(view: View): number;
   /** The value of the feature in the solution option. */
   solutionValue(feature: Feature): number;
+  /** The same puzzle with other options; what was solved from the matrix alone is reused. */
+  withOptions(options: readonly Option[], answer: number): CheckContext;
+  /** Computes once per draft of the matrix: what does not depend on the options, kept across `withOptions`. */
+  shared<T>(key: string, compute: () => T): T;
 }
 
 export function createContext(puzzle: Puzzle, margin: number): CheckContext {
-  const views = viewsOf(puzzle);
-  const candidateCache = new Map<string, readonly Candidate[]>();
+  return contextOver(puzzle, margin, viewsOf(puzzle), new Map(), new Map());
+}
+
+function contextOver(puzzle: Puzzle, margin: number, views: readonly View[], candidateCache: Map<string, readonly Candidate[]>, memo: Map<string, unknown>): CheckContext {
   const solutionOption = puzzle.options[puzzle.answer];
   if (solutionOption === undefined) throw new RangeError('The answer index lies outside the options');
   return {
@@ -51,5 +57,10 @@ export function createContext(puzzle: Puzzle, margin: number): CheckContext {
     intendedRule: (feature) => (feature.rule === null ? undefined : findRule(feature.kind, feature.rule, feature.attribute)),
     truthOf: (view) => valueAt(view.values, puzzle.question),
     solutionValue: (feature) => optionValue(solutionOption, feature.name),
+    withOptions: (options, answer) => contextOver({ ...puzzle, options, answer }, margin, views, candidateCache, memo),
+    shared<T>(key: string, compute: () => T): T {
+      if (!memo.has(key)) memo.set(key, compute());
+      return memo.get(key) as T;
+    },
   };
 }

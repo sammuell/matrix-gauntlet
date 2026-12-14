@@ -24,12 +24,15 @@ export function questionPositions(rules: readonly Rule[], level: Level): readonl
   return ALL_POSITIONS.filter((position) => rules.every((rule) => allowsQuestionAt(rule, position, level)));
 }
 
-/** Rules that need the whole line of the "?" visible: operations, whose line must stay complete. */
+/**
+ * Rules that need the whole line of the "?" visible: operations, whose line must stay complete, and Distribute Three,
+ * which with a second unknown field on that line leaves two values for the "?".
+ */
 function operationLines(rules: readonly Rule[], question: Position): readonly Line[] {
   return rules.flatMap((rule) => {
-    if (rule.form === 'matrix' || rule.operation === 'none') return [];
-    const line = lineAt(rule.scope, positionOnLine(rule.scope, question));
-    return [line];
+    const needsLine = rule.form === 'line' ? rule.operation !== 'none' : rule.id.family === 'distributeThree';
+    if (!needsLine || rule.id.scope === 'matrix') return [];
+    return [lineAt(rule.id.scope, positionOnLine(rule.id.scope, question))];
   });
 }
 

@@ -1,7 +1,7 @@
 /** From blueprint to puzzle: field values, options and the model the checks read. */
 
 import { domainOf, type FeatureKind } from '../features.ts';
-import { createContext, type CheckContext } from '../checks/context.ts';
+import type { CheckContext } from '../checks/context.ts';
 import { easierCandidates } from '../checks/shortcut.ts';
 import { alternativesFor } from '../checks/uniqueSolution.ts';
 import { plausibleWrongValues } from '../checks/distractors.ts';
@@ -69,10 +69,6 @@ function drawNoiseFeature(random: Random, blueprint: Blueprint): Feature | undef
   return undefined;
 }
 
-export function historyOf(previous: { readonly question: { readonly row: 0 | 1 | 2; readonly column: 0 | 1 | 2 }; readonly rules: readonly string[]; readonly anchor: string } | null): History | null {
-  return previous === null ? null : { question: previous.question, rules: previous.rules, anchor: previous.anchor };
-}
-
 function noiseValues(random: Random, feature: Feature, count: number, answer: number): readonly number[] | undefined {
   for (let attempt = 0; attempt < NOISE_TRIES; attempt++) {
     const values = Array.from({ length: count }, () => random.pick(domainOf(feature.kind)));
@@ -88,8 +84,8 @@ function shuffledIndices(random: Random, count: number): readonly number[] {
   return out;
 }
 
-/** Layers whose domain is small enough to try every value as a blocker. */
-const MAX_DOMAIN_TO_SCAN = 600;
+/** How many values beyond the typical wrong ones are tried as blockers of an easier rule; the judging is the slow part. */
+const EXTRA_BLOCKERS_TRIED = 40;
 
 /** What the checks hold against a wrong value of one layer, and what it can do for the shortcut check. */
 interface Judgement {
@@ -120,7 +116,8 @@ function pickWrong(random: Random, context: CheckContext, layer: Feature, intend
   const typical = plausibleWrongValues(context, layer, intended);
   const domain = domainOf(layer.kind);
   const truth = valueAt(layer.values, context.puzzle.question);
-  const extra = domain.length <= MAX_DOMAIN_TO_SCAN && judging.easier > 0 ? domain.filter((value) => value !== truth && !typical.includes(value)) : [];
+  const others = judging.easier > 0 ? domain.filter((value) => value !== truth && !typical.includes(value)) : [];
+  const extra = Array.from({ length: Math.min(EXTRA_BLOCKERS_TRIED, others.length) }, () => others.splice(random.int(others.length), 1)[0] ?? truth);
   const pool = [...typical, ...extra].map((value) => ({ value, ...judging.of(value) })).filter((entry) => !entry.forbidden);
   const typicalValues = new Set(typical);
   const uncovered = new Set(Array.from({ length: judging.easier }, (_unused, index) => index));
@@ -137,24 +134,32 @@ function pickWrong(random: Random, context: CheckContext, layer: Feature, intend
   return picked;
 }
 
+/** The layer with the higher difficulty gets the 4 values, unless it has fewer than 4 to give (references/options.md). */
+function wideLayerOf(random: Random, context: CheckContext, pools: readonly (readonly number[])[]): number | undefined {
+  const [first = 0, second = 0] = context.layers.map((layer) => context.intendedRule(layer)?.difficulty ?? 0);
+  const preferred = first === second ? (random.chance(0.5) ? 0 : 1) : first > second ? 0 : 1;
+  const fits = (index: number): boolean => (pools[index]?.length ?? 0) >= MAX_WRONG_VALUES;
+  if (fits(preferred)) return preferred;
+  const layer = context.layers[preferred];
+  const variants = layer === undefined ? 0 : (layer.variants ?? domainOf(layer.kind).length);
+  const other = 1 - preferred;
+  return first !== second && variants >= MAX_VARIANTS_BEFORE_NULL ? undefined : fits(other) ? other : undefined;
+}
+
 /** How many wrong values each layer gets: 3 for one layer; 3 and 1 for two; 1 each for three. */
 function wrongCounts(random: Random, context: CheckContext, pools: readonly (readonly number[])[]): readonly number[] | undefined {
   const { layers } = context;
   if (layers.length === 1) return [MAX_WRONG_VALUES];
   if (layers.length === 2) {
-    const [first, second] = layers.map((layer) => context.intendedRule(layer)?.difficulty ?? 0);
-    const firstWide = (first ?? 0) > (second ?? 0) || ((first ?? 0) === (second ?? 0) && random.chance(0.5));
-    const wideFits = (index: number): boolean => (pools[index]?.length ?? 0) >= MAX_WRONG_VALUES;
-    const order = firstWide ? [0, 1] : [1, 0];
-    const wide = wideFits(order[0] ?? 0) ? order[0] : wideFits(order[1] ?? 1) ? order[1] : undefined;
+    const wide = wideLayerOf(random, context, pools);
     return wide === undefined ? undefined : [wide === 0 ? MAX_WRONG_VALUES : 1, wide === 1 ? MAX_WRONG_VALUES : 1];
   }
   return layers.map(() => 1);
 }
 
 /** Options as the full combinations of each layer's correct and wrong values; the solution sits at a random place. */
-export function drawOptions(random: Random, puzzle: Puzzle): { readonly options: readonly Option[]; readonly answer: number } | undefined {
-  const context = createContext(puzzle, 1);
+export function drawOptions(random: Random, context: CheckContext): { readonly options: readonly Option[]; readonly answer: number } | undefined {
+  const { puzzle } = context;
   const pools = context.layers.map((layer) => {
     const intended = context.intendedRule(layer);
     return intended === undefined ? [] : plausibleWrongValues(context, layer, intended);

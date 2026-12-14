@@ -101,13 +101,23 @@ function completionsOf(view: View, rule: LineRule, line: Line, unknown: readonly
   const searched = computeThird ? [0, 1] : [0, 1, 2];
   const free = searched.filter((step) => known[step] === null);
   const results: Triple[] = [];
-  for (const assignment of assignments(domain, free.length)) {
-    const values = known.map((value, step) => value ?? assignment[free.indexOf(step)] ?? Number.NaN);
-    const [first = Number.NaN, second = Number.NaN] = values;
-    const third = computeThird && rule.third !== null ? rule.third(first, second) : (values[2] ?? Number.NaN);
-    if (!inDomain.has(third) || !rule.holds(first, second, third)) continue;
-    results.push([first, second, third]);
-    if (!all) break;
+  const cases = domain.length ** free.length;
+  if (cases > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, cases);
+  if (free.length > 2) throw new RangeError('A line has at most two unknown fields: the "?" and one hidden field');
+  const [firstFree, secondFree] = free;
+  const choices = (step: number | undefined): readonly (number | null)[] => (step === undefined ? [null] : domain);
+  // Two unknown fields cover 512² cases on a 3×3 grid of places, so this loop avoids allocating per case.
+  for (const a of choices(firstFree)) {
+    for (const b of choices(secondFree)) {
+      const values: [number, number, number] = [known[0] ?? Number.NaN, known[1] ?? Number.NaN, known[2] ?? Number.NaN];
+      if (firstFree !== undefined && a !== null) values[firstFree] = a;
+      if (secondFree !== undefined && b !== null) values[secondFree] = b;
+      const [first, second] = values;
+      const third = computeThird && rule.third !== null ? rule.third(first, second) : values[2];
+      if (!inDomain.has(third) || !rule.holds(first, second, third)) continue;
+      results.push([first, second, third]);
+      if (!all) return results;
+    }
   }
   return results;
 }

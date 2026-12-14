@@ -6,6 +6,7 @@
  * level and the earlier choices allow; a combination that cannot be built is drawn again (up to MAX_ATTEMPTS).
  */
 
+import { domainOf } from '../features.ts';
 import type { LayoutName } from '../layouts.ts';
 import type { Level } from '../levels.ts';
 import { fieldClass, samePosition, type FieldClass, type Position } from '../matrix.ts';
@@ -84,6 +85,8 @@ export interface DrawRequest {
 }
 
 const MAX_ATTEMPTS = 200;
+/** Layouts of 4 to 6 places stay below this; 8 and 9 places do not. */
+const MAX_VALUES_ON_SHARED_LINE = 64;
 const MAX_LAYERS = 3;
 
 export function directionOf(rule: Rule): Direction {
@@ -216,7 +219,7 @@ function drawQuestion(attempt: Attempt, rules: readonly Rule[], pinned: boolean)
 
 function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string | null {
   const used = new Set(candidates.map((candidate) => candidate.carrier.name));
-  const rotates = candidates.some((candidate) => candidate.rule.id.family === 'symmetryStep');
+  const rotates = candidates.some(({ rule }) => rule.id.family === 'symmetryStep' || (typeof rule.id.params['post'] === 'string' && rule.id.params['post'] !== 'complement'));
   const kinds = NOISE_KINDS.filter((kind) => (kind.carrier === null || !used.has(kind.carrier)) && !(kind.rotation && rotates));
   return kinds.length === 0 ? null : attempt.random.pick(kinds).name;
 }
@@ -241,6 +244,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const question = pins?.question ?? drawQuestion(attempt, rules, pinned);
   if (question === undefined) return undefined;
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
+  if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
   const noise = drawNoiseIfAny(attempt, drawn, hidden !== null);
   return {
     seed,
@@ -266,6 +270,19 @@ function drawRemaining(attempt: Attempt, fixed: readonly Candidate[], arrangemen
     chosen.push(next);
   }
   return chosen;
+}
+
+function sharesLine(a: Position, b: Position): boolean {
+  return a.row === b.row || a.column === b.column;
+}
+
+/**
+ * A layer with so many values that the solver needs seconds when the "?" and the hidden field share a line: it tries
+ * every pair of values on that line against every rule. The draw avoids the combination to stay within the time limit.
+ */
+function isCostly(attempt: Attempt, candidate: Candidate): boolean {
+  const kind = candidate.carrier.kindOf({ lineStyles: attempt.draw.lineStyles, layout: candidate.layout, withEmpty: candidate.withEmpty });
+  return domainOf(kind).length > MAX_VALUES_ON_SHARED_LINE;
 }
 
 function drawHidden(attempt: Attempt, rules: readonly Rule[], question: Position): Position | null {
