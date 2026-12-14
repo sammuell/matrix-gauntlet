@@ -12,7 +12,7 @@ import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Arrangement } from './structures.ts';
 import type { Blueprint } from './blueprint.ts';
-import { FILLS, SHAPE_TYPES, STROKE_WIDTHS } from './pools.ts';
+import { FILLS, NOISE_KINDS, SHAPE_TYPES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 
 export type Region = 'whole' | 'top' | 'middle' | 'bottom' | 'outer' | 'inner';
@@ -70,6 +70,9 @@ interface Figure {
 
 const DEGREES_PER_STEP = 45;
 const SPIRAL_TYPES: readonly string[] = ['triangle', 'square', 'pentagon', 'hexagon'];
+/** The constant shapes; a circle has no orientation, so rotation noise leaves it out. */
+const CONSTANT_TYPES: readonly string[] = SHAPE_TYPES.slice(0, 4);
+const ORIENTED_TYPES: readonly string[] = CONSTANT_TYPES.filter((type) => type !== 'circle');
 const SYMBOL_FILLS: readonly string[] = ['black', 'white'];
 const SIDES_LAYOUT: LayoutName = 'halves6';
 const PLACES_PER_SIDE = 3;
@@ -270,7 +273,7 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, constants: Figure, valu
 function drawConstants(random: Random, blueprint: Blueprint): Figure {
   return {
     region: 'whole',
-    type: random.pick(SHAPE_TYPES.slice(0, 4)),
+    type: random.pick(NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise) ? ORIENTED_TYPES : CONSTANT_TYPES),
     size: MIDDLE_GRADE,
     fill: random.pick(FILLS),
     lineStyle: blueprint.lineStyles[0] ?? 'solid',

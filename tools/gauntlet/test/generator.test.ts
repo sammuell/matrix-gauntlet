@@ -84,6 +84,7 @@ describe('draw per level', () => {
           if (parameters.noiseExcludesHidden) assert.ok(hidden === null || noise === null);
           const noiseCarrier = NOISE_KINDS.find((kind) => kind.name === noise)?.carrier;
           if (noiseCarrier !== undefined) for (const layer of blueprint.layers) assert.notEqual(layer.carrier, noiseCarrier);
+          if (noise === 'sectorPosition') assert.ok(blueprint.layers.some((layer) => layer.carrier === 'sectors'), 'sector position shows only on sectors');
         }
       });
 

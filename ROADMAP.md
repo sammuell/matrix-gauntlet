@@ -19,6 +19,10 @@ The generator only draws families that `tools/gauntlet` implements (rule specs i
 
 Nesting and the feature bundle are structures: they need the model and the drawing, not a solver, and are not listed here.
 
+## Shapes
+
+- Add shapes with a clear orientation, e.g. an arrow, later a cross. Rotation (rule or noise) then has shapes that show every step. Each shape needs its number of distinct rotations in 45° steps: a cross shows 2, an arrow 8.
+
 ## Renderer
 
 The generator outputs a resolved scene: every element of every field and option with center and radius in px, shape type, fill, line style, stroke width and rotation. Today the LLM turns that scene into widget code with `shapes.js`. A renderer in `tools/gauntlet` would build the SVG and the click widget from the scene directly (place coordinates, sizes, hatching of the hidden field, option row), with visual tests, so the LLM only shows the result.

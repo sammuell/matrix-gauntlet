@@ -221,7 +221,7 @@ function drawQuestion(attempt: Attempt, rules: readonly Rule[], pinned: boolean,
 function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string | null {
   const used = new Set(candidates.map((candidate) => candidate.carrier.name));
   const rotates = candidates.some(({ rule }) => rule.id.family === 'symmetryStep' || (typeof rule.id.params['post'] === 'string' && rule.id.params['post'] !== 'complement'));
-  const kinds = NOISE_KINDS.filter((kind) => (kind.carrier === null || !used.has(kind.carrier)) && !(kind.rotation && rotates));
+  const kinds = NOISE_KINDS.filter((kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && rotates));
   return kinds.length === 0 ? null : attempt.random.pick(kinds).name;
 }
 

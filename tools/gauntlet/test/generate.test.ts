@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { runChecks } from '../src/checks/index.ts';
+import { drawBlueprint } from '../src/generator/blueprint.ts';
+import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { generate } from '../src/generator/generate.ts';
+import { parsePins } from '../src/generator/pins.ts';
 import { drawScene } from '../src/generator/scene.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { solutionBlock } from '../src/generator/solution.ts';
@@ -47,6 +50,17 @@ describe('generate', () => {
         assert.ok(x - element.radius >= 0 && x + element.radius <= FIELD_SIZE, `x ${x} r ${element.radius} on level ${level}`);
         assert.ok(y - element.radius >= 0 && y + element.radius <= FIELD_SIZE, `y ${y} r ${element.radius} on level ${level}`);
       }
+    }
+  });
+
+  it('draws rotation noise only on shapes with an orientation', () => {
+    const pins = parsePins({ layers: ['progression(start=free,step=1)/row@count'] });
+    for (let seed = 0; seed < 30; seed++) {
+      const blueprint = { ...drawBlueprint({ level: 2, seed, pins }, randomFrom(seed)), noise: 'rotationPerField' };
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      assert.ok(features);
+      const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+      for (const element of scene.fields.flat().flatMap((picture) => picture ?? [])) assert.notEqual(element.type, 'circle', `seed ${seed}`);
     }
   });
 
