@@ -2,7 +2,7 @@
 
 import type { Io } from './io.ts';
 import { runChecks } from './checks/index.ts';
-import { loadPuzzle, PuzzleFormatError } from './model.ts';
+import { readPuzzle } from './readPuzzle.ts';
 import { exitCodeOf, formatJson, formatText, type ExitCode } from './report.ts';
 import { widgetData } from './widget.ts';
 
@@ -45,22 +45,13 @@ function parseArguments(argv: readonly string[]): Arguments | string {
   return file === null ? 'Missing puzzle file' : { file, margin, json, widgetOut };
 }
 
-function load(io: Io, file: string): ReturnType<typeof loadPuzzle> | string {
-  try {
-    return loadPuzzle(JSON.parse(io.readFile(file)));
-  } catch (error) {
-    if (error instanceof PuzzleFormatError) return error.message;
-    return `Cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`;
-  }
-}
-
 export function verifyCommand(argv: readonly string[], io: Io): ExitCode {
   const parsed = parseArguments(argv);
   if (typeof parsed === 'string') {
     io.print(`${parsed}\n\n${USAGE}`);
     return FAILURE;
   }
-  const puzzle = load(io, parsed.file);
+  const puzzle = readPuzzle(io, parsed.file);
   if (typeof puzzle === 'string') {
     io.print(puzzle);
     return FAILURE;
