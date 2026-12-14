@@ -23,6 +23,8 @@ export interface Carrier {
   readonly counted: boolean;
   /** Needs this many line styles to carry a rule, so from level III. */
   readonly minLineStyles: number;
+  /** The property of the figure this carrier draws; two carriers that draw the same one cannot share a figure. */
+  readonly writes: string;
 }
 
 const UNORDERED = ['constant', 'latin', 'distributeThree', 'allDifferent'];
@@ -31,12 +33,16 @@ const ARITHMETIC = ['linear', 'absoluteDifference', 'constantSum'];
 const PLACE_FAMILIES = ['constant', 'setOperation', 'inversion', 'symmetryStep'];
 
 const NO_STYLE_LIMIT = 0;
+/** Type, number of corners and spiral all choose the shape that is drawn. */
+const SHAPE = 'shape';
+/** Count spreads the figure across a band; position puts it on one place of a ring. */
+const PLACEMENT = 'placement';
 const MIN_STYLES_FOR_RULE = 3;
 
-type Optional = 'minLineStyles' | 'counted' | 'shapeFeature' | 'canBeEmpty';
+type Optional = 'minLineStyles' | 'counted' | 'shapeFeature' | 'canBeEmpty' | 'writes';
 
 function carrier(fields: Omit<Carrier, Optional> & Partial<Pick<Carrier, Optional>>): Carrier {
-  return { minLineStyles: NO_STYLE_LIMIT, counted: false, shapeFeature: true, canBeEmpty: false, ...fields };
+  return { minLineStyles: NO_STYLE_LIMIT, counted: false, shapeFeature: true, canBeEmpty: false, writes: fields.name, ...fields };
 }
 
 const ordinal = (min: number, max: number) => (): FeatureKind => ({ type: 'ordinal', min, max });
@@ -47,7 +53,7 @@ const nominal = (values: readonly string[]) => ({ withEmpty }: { readonly withEm
 
 /** The spiral has at most 12 strokes (docs/drawing.md, "Spiral"). */
 export const CARRIERS: readonly Carrier[] = [
-  carrier({ name: 'type', kindOf: nominal(SHAPE_TYPES.slice(0, 4)), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
+  carrier({ name: 'type', writes: SHAPE, kindOf: nominal(SHAPE_TYPES.slice(0, 4)), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
   carrier({ name: 'fill', kindOf: nominal(FILLS), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
   carrier({
     name: 'lineStyle',
@@ -59,12 +65,12 @@ export const CARRIERS: readonly Carrier[] = [
   }),
   carrier({ name: 'strokeWidth', kindOf: ordinal(1, STROKE_WIDTHS.length), attribute: null, families: ['constant', 'latin', 'distributeThree', 'progression'], maxStep: 1 }),
   carrier({ name: 'size', kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 2 }),
-  carrier({ name: 'count', kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
+  carrier({ name: 'count', writes: PLACEMENT, kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'sectors', kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
-  carrier({ name: 'corners', kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),
+  carrier({ name: 'corners', writes: SHAPE, kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),
   carrier({ name: 'rotation', kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'rotation', families: ['constant', 'progression'], maxStep: 3 }),
-  carrier({ name: 'position', kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 3 }),
-  carrier({ name: 'spiral', kindOf: ordinal(1, 12), attribute: 'spiral', families: ['progression'], maxStep: 2, counted: true }),
+  carrier({ name: 'position', writes: PLACEMENT, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 3 }),
+  carrier({ name: 'spiral', writes: SHAPE, kindOf: ordinal(1, 12), attribute: 'spiral', families: ['progression'], maxStep: 2, counted: true }),
   carrier({
     name: 'places',
     kindOf: ({ layout }) => ({ type: 'placeset', layout: layout ?? LAYOUT_NAMES[0] }),

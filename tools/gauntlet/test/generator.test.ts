@@ -169,6 +169,17 @@ describe('arrangement', () => {
     }
     assert.ok(blueprints(6, 300).some((blueprint) => blueprint.arrangement === 'bundle' && blueprint.layers.length === 3));
   });
+
+  it('never bundles two carriers that write the same property of the figure', () => {
+    const writes = (name: string): string => carrierNamed(name)?.writes ?? name;
+    for (const level of [4, 6, 9] as const) {
+      for (const blueprint of blueprints(level, 500)) {
+        if (blueprint.arrangement !== 'bundle') continue;
+        const written = blueprint.layers.map((layer) => writes(layer.carrier));
+        assert.equal(new Set(written).size, written.length, blueprint.layers.map((layer) => layer.carrier).join(' + '));
+      }
+    }
+  });
 });
 
 describe('what the previous puzzle rules out', () => {
@@ -229,6 +240,28 @@ describe('pins', () => {
     assert.throws(() => parsePins({ layers: [], anchor: 'moon' }), /--anchor "moon": unknown/);
     const nor = parsePins({ layers: ['setOperation(op=nor)/row@places:corners4'], anchor: 'frame' });
     assert.throws(() => draw(7, 1, { pins: nor }), /--anchor frame: a pinned rule needs an anchor that shows the places/);
+  });
+
+  it('keep the "?" off a pinned hidden field', () => {
+    const hidden = parsePins({ layers: [], hidden: '2,2' });
+    for (let seed = 0; seed < 20; seed++) {
+      const blueprint = draw(5, seed, { pins: hidden });
+      assert.notDeepEqual(blueprint.question, { row: 2, column: 2 });
+    }
+    assert.throws(() => draw(2, 1, { pins: hidden }), DrawError);
+  });
+});
+
+describe('step limits', () => {
+  it('keeps every step of a variable step or step by line within the carrier', () => {
+    for (const candidate of candidatesAt(9, lineStylesAt(9))) {
+      const { family, params } = candidate.rule.id;
+      if (family !== 'variableStep' && family !== 'stepByLine') continue;
+      const first = Number(params['first']);
+      const change = Number(params['change']);
+      const steps = family === 'variableStep' ? [first, first + change] : [first, first + change, first + 2 * change];
+      for (const step of steps) assert.ok(Math.abs(step) <= candidate.carrier.maxStep, `${candidate.rule.key} on ${candidate.carrier.name}`);
+    }
   });
 });
 

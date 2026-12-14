@@ -27,7 +27,10 @@ export function stepSize(rule: Rule): number {
   const { family, params } = rule.id;
   const sizes = (keys: readonly string[]): number[] => keys.map((key) => params[key]).filter((value): value is number => typeof value === 'number').map(Math.abs);
   if (family === 'progression' || family === 'sequence') return Math.max(0, ...sizes(['step', 'across', 'down']));
-  if (family === 'variableStep' || family === 'stepByLine') return Math.max(0, ...sizes(['first']));
+  const { first, change } = params;
+  if (typeof first !== 'number' || typeof change !== 'number') return 0;
+  if (family === 'variableStep') return Math.max(Math.abs(first), Math.abs(first + change));
+  if (family === 'stepByLine') return Math.max(Math.abs(first), Math.abs(first + change), Math.abs(first + 2 * change));
   return 0;
 }
 

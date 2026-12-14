@@ -128,7 +128,7 @@ interface Attempt {
 function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[], candidate: Candidate): boolean {
   const { carrier } = candidate;
   if (arrangement === 'bundle' || arrangement === 'nesting') {
-    if (!carrier.shapeFeature || chosen.some((other) => other.carrier.name === carrier.name)) return false;
+    if (!carrier.shapeFeature || chosen.some((other) => other.carrier.writes === carrier.writes)) return false;
     // A counted feature stays solid, so it cannot share a figure with a line style rule.
     const mixesCountAndStyle = chosen.some((other) => (other.carrier.counted && carrier.name === 'lineStyle') || (carrier.counted && other.carrier.name === 'lineStyle'));
     return arrangement === 'nesting' || !mixesCountAndStyle;
@@ -207,9 +207,9 @@ function drawLayers(attempt: Attempt, novelty: Novelty | null, arrangement: Arra
   return chosen;
 }
 
-function drawQuestion(attempt: Attempt, rules: readonly Rule[], pinned: boolean): Position | undefined {
+function drawQuestion(attempt: Attempt, rules: readonly Rule[], pinned: boolean, hidden: Position | null | undefined): Position | undefined {
   const { random, level, avoid } = attempt;
-  const allowed = questionPositions(rules, level);
+  const allowed = questionPositions(rules, level).filter((position) => hidden === undefined || hidden === null || !samePosition(position, hidden));
   const weighted = allowed.filter((position) => fieldWeight(level, fieldClass(position)) > 0);
   const pool = weighted.length > 0 || !pinned ? weighted : allowed;
   const fresh = pool.filter((position) => avoid.question === undefined || !samePosition(position, avoid.question));
@@ -242,7 +242,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === undefined) return undefined;
   const rules = drawn.map((candidate) => candidate.rule);
-  const question = pins?.question ?? drawQuestion(attempt, rules, pinned);
+  const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
   if (question === undefined) return undefined;
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;

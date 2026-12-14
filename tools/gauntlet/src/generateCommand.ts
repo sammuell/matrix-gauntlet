@@ -103,7 +103,7 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
     try {
       generated = generate({ ...request, avoid: avoidAfter(last, options.afterWrong) });
     } catch (error) {
-      if (!(options.afterWrong && error instanceof DrawError)) throw error;
+      if (!(options.afterWrong && (error instanceof DrawError || error instanceof GenerateFailure))) throw error;
       notes.push('No puzzle left without the rule type just explained; the exclusion is dropped.');
       generated = generate({ ...request, avoid: avoidAfter(last, false) });
     }

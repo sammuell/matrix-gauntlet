@@ -35,7 +35,7 @@ export interface Element {
   readonly rotation: number;
   /** Sectors filled, when the figure is divided into sectors. */
   readonly sectors?: number;
-  /** Where the filled sectors start, in eighths of a turn. */
+  /** Where the filled sectors start, in eighths of a cycle. */
   readonly sectorStart?: number;
   /** Strokes of a spiral. */
   readonly strokes?: number;
