@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { runChecks } from '../src/checks/index.ts';
 import { drawBlueprint } from '../src/generator/blueprint.ts';
@@ -6,9 +7,11 @@ import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { generate } from '../src/generator/generate.ts';
 import { parsePins } from '../src/generator/pins.ts';
 import { distinctRotations } from '../src/generator/pools.ts';
-import { drawScene, radiusOf } from '../src/generator/scene.ts';
+import { drawScene, radiusOf, SPIRAL_MAX_STROKES } from '../src/generator/scene.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { solutionBlock } from '../src/generator/solution.ts';
+import { formatValue } from '../src/features.ts';
+import { optionValue } from '../src/model.ts';
 import { run } from '../src/gauntlet.ts';
 import type { Level } from '../src/level.ts';
 import { fakeIo } from './io.ts';
@@ -92,12 +95,47 @@ describe('generate', () => {
     assert.throws(() => distinctRotations('arrow'), /arrow/);
   });
 
+  it('winds every spiral of a scene on one shape whose stroke cap holds all its strokes', () => {
+    const pins = parsePins({ layers: ['progression(across=1,down=1)/matrix@spiral', 'progression(start=free,step=1)/row@count'] });
+    for (let seed = 0; seed < 30; seed += 1) {
+      const { blueprint, puzzle } = generate({ level: 4, seed, pins });
+      const scene = drawScene(randomFrom(seed), blueprint, puzzle);
+      const spirals = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()].filter((element) => element.strokes !== undefined);
+      assert.equal(new Set(spirals.map((element) => element.type)).size, 1, `seed ${seed}`);
+      for (const element of spirals) assert.ok((element.strokes ?? 0) <= (SPIRAL_MAX_STROKES[element.type] ?? 0), `${element.strokes} strokes on a ${element.type} spiral, seed ${seed}`);
+    }
+  });
+
+  it('caps the strokes of each spiral shape as drawSpiral() in shapes.js does', () => {
+    const shapes = readFileSync(new URL('../../shapes/src/shapes.ts', import.meta.url), 'utf8');
+    const caps = /SPIRAL_MAX_STROKES[^=]*=\s*\{([^}]*)\}/.exec(shapes)?.[1] ?? '';
+    const byCorners = Object.fromEntries([...caps.matchAll(/(\d+):\s*(\d+)/g)].map(([, corners, strokes]) => [Number(corners), Number(strokes)]));
+    assert.deepEqual(SPIRAL_MAX_STROKES, { triangle: byCorners[3], square: byCorners[4], pentagon: byCorners[5], hexagon: byCorners[6] });
+  });
+
   it('names for every option the layers it gets correct and the layers it misses', () => {
     const { blueprint, puzzle } = generate({ level: 5, seed: 2 });
     const block = solutionBlock(puzzle, blueprint);
     const layers = block.layers.map((layer) => layer.feature).sort();
     for (const option of block.options) assert.deepEqual([...option.correct, ...option.missed.map((miss) => miss.layer)].sort(), layers);
     assert.deepEqual(block.options[puzzle.answer]?.missed, []);
+  });
+
+  it('shows the solution line along the scope of a rule that needs the whole matrix', () => {
+    // distributeThree is a matrix-form rule; its column used to be printed as the row of the "?".
+    const pins = parsePins({ layers: ['distributeThree/column@size'], question: '1,2', hidden: 'none' });
+    const { blueprint, puzzle } = generate({ level: 5, seed: 1, pins });
+    const [layer] = puzzle.features;
+    const solution = puzzle.options[puzzle.answer];
+    assert.ok(layer && solution);
+    const column = [0, 1, 2].map((row) => (row === 1 ? optionValue(solution, layer.name) : layer.values[row]?.[2]));
+    assert.deepEqual(solutionBlock(puzzle, blueprint).layers[0]?.solutionLine, column.map((value) => formatValue(layer.kind, value ?? Number.NaN)));
+  });
+
+  it('lists the visible lines on which a rule that needs the whole matrix still holds', () => {
+    const pins = parsePins({ layers: ['distributeThree/column@size'], question: '1,2', hidden: '0,0' });
+    const { blueprint, puzzle } = generate({ level: 5, seed: 1, pins });
+    assert.deepEqual(solutionBlock(puzzle, blueprint).hidden?.visibleLines['size'], ['column 2']);
   });
 });
 

@@ -4,10 +4,11 @@ import { createContext, type CheckContext } from '../checks/context.ts';
 import { explanations, mistakeBudget } from '../checks/distractors.ts';
 import { puzzleDifficulty, type PuzzleDifficulty } from '../difficulty.ts';
 import { formatValue } from '../features.ts';
-import { isOnLine, lineValues, linesOf, samePosition, scopeWord, type Position } from '../matrix.ts';
+import { isOnLine, lineValues, linesOf, samePosition, scopeWord, type Line, type LineScope, type Position } from '../matrix.ts';
 import { optionLetter } from '../checks/types.ts';
 import { optionValue, type Feature, type Puzzle } from '../model.ts';
 import { parseRuleId } from '../rules/id.ts';
+import type { Rule } from '../rules/types.ts';
 import type { Blueprint } from './blueprint.ts';
 
 export interface LayerFacts {
@@ -50,9 +51,19 @@ function describe(rule: string): string {
   return [id.family, ...params, id.scope === 'matrix' ? 'whole matrix' : `by ${id.scope}`].join(', ');
 }
 
+/** The lines a rule runs along, also for a rule that needs the whole matrix, e.g. distributeThree by column; none for a whole-matrix scope. */
+function lineScopeOf(rule: Rule | undefined): LineScope | undefined {
+  const scope = rule?.id.scope;
+  return scope === 'matrix' ? undefined : scope;
+}
+
+/** On a rule that needs the whole matrix a single line proves nothing, so every line without the hidden field and the "?" counts. */
+function holdsOnLine(rule: Rule, layer: Feature, line: Line): boolean {
+  return rule.form === 'matrix' || rule.holds(...lineValues(layer.values, line));
+}
+
 function lineOfQuestion(context: CheckContext, layer: Feature): readonly Position[] {
-  const rule = context.intendedRule(layer);
-  const scope = rule?.form === 'line' ? rule.scope : 'row';
+  const scope = lineScopeOf(context.intendedRule(layer)) ?? 'row';
   return (linesOf(scope).find((line) => isOnLine(line, context.puzzle.question)) ?? linesOf('row')[0] ?? []) as readonly Position[];
 }
 
@@ -81,11 +92,12 @@ function hiddenFacts(context: CheckContext, position: Position): HiddenFacts {
   for (const layer of context.layers) {
     content[layer.name] = formatValue(layer.kind, valueOfAt(layer, position));
     const rule = context.intendedRule(layer);
+    const scope = lineScopeOf(rule);
     visibleLines[layer.name] =
-      rule?.form !== 'line'
+      rule === undefined || scope === undefined
         ? []
-        : linesOf(rule.scope).flatMap((line, index) =>
-            isOnLine(line, position) || isOnLine(line, context.puzzle.question) || !rule.holds(...lineValues(layer.values, line)) ? [] : [`${scopeWord(rule.scope)} ${index + 1}`],
+        : linesOf(scope).flatMap((line, index) =>
+            isOnLine(line, position) || isOnLine(line, context.puzzle.question) || !holdsOnLine(rule, layer, line) ? [] : [`${scopeWord(scope)} ${index + 1}`],
           );
   }
   return { position, content, visibleLines };

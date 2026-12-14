@@ -53,7 +53,7 @@ const nominal = (values: readonly string[]) => ({ withEmpty }: { readonly withEm
   values: withEmpty ? [...values.slice(0, 2), EMPTY_VALUE] : values,
 });
 
-/** The spiral has at most 12 strokes (docs/drawing.md, "Spiral"). */
+/** The spiral has at most 12 strokes, the pentagon's cap; the scene winds it on a shape whose cap holds them (docs/drawing.md, "Spiral"). */
 export const CARRIERS: readonly Carrier[] = [
   carrier({ name: 'type', writes: SHAPE, kindOf: nominal(BASE_SHAPES), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),
   carrier({ name: 'fill', kindOf: nominal(FILLS), attribute: null, families: UNORDERED, maxStep: 0, canBeEmpty: true }),

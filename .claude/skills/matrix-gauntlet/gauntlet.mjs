@@ -2882,6 +2882,7 @@ function build(attempt, seed, pins) {
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === void 0) return void 0;
   const rules = drawn.map((candidate) => candidate.rule);
+  if (pins?.anchor !== void 0 && !anchorsFor(rules).some((anchor) => anchor.name === pins.anchor)) return void 0;
   const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
   if (question === void 0) return void 0;
   const hidden = pins?.hidden !== void 0 ? pins.hidden : drawHidden(attempt, rules, question);
@@ -3350,7 +3351,8 @@ function generate(request) {
 
 // src/generator/scene.ts
 var DEGREES_PER_STEP = 45;
-var SPIRAL_TYPES = ["triangle", "square", "pentagon", "hexagon"];
+var SPIRAL_MAX_STROKES = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
+var SPIRAL_TYPES = Object.keys(SPIRAL_MAX_STROKES);
 var ORIENTED_SHAPES = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 var SYMBOL_FILLS = ["black", "white"];
 var SIDES_LAYOUT = "halves6";
@@ -3436,7 +3438,7 @@ function applyValue(figure, carrier2, kind, value) {
       break;
     case "spiral":
       figure.strokes = value;
-      if (!SPIRAL_TYPES.includes(figure.type)) figure.type = SPIRAL_TYPES[1] ?? figure.type;
+      figure.type = figure.spiralType;
       break;
     case "places":
       figure.places = kind.type === "placeset" ? { layout: kind.layout, indexes: toPlaces(value) } : null;
@@ -3531,13 +3533,23 @@ function drawBaseFigure(random, blueprint) {
     sectors: 0,
     sectorStart: 0,
     strokes: 0,
+    spiralType: "",
     empty: false,
     places: null,
     symbols: null
   };
 }
+function spiralTypeFor(type, mostStrokes2) {
+  const fitting = SPIRAL_TYPES.filter((spiral) => (SPIRAL_MAX_STROKES[spiral] ?? 0) >= mostStrokes2);
+  return [type, "square"].find((spiral) => fitting.includes(spiral)) ?? fitting[0] ?? type;
+}
+function mostStrokes(blueprint, puzzle) {
+  const spirals = puzzle.features.filter((_feature, index) => blueprint.layers[index]?.carrier === "spiral");
+  return Math.max(0, ...spirals.flatMap((feature) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]));
+}
 function drawScene(random, blueprint, puzzle) {
-  const base = drawBaseFigure(random, blueprint);
+  const drawn = drawBaseFigure(random, blueprint);
+  const base = { ...drawn, spiralType: spiralTypeFor(drawn.type, mostStrokes(blueprint, puzzle)) };
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const fieldPicture = (position) => {
     if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
@@ -3557,9 +3569,15 @@ function describe2(rule) {
   const params = Object.entries(id.params).map(([key, value]) => `${key} ${String(value)}`);
   return [id.family, ...params, id.scope === "matrix" ? "whole matrix" : `by ${id.scope}`].join(", ");
 }
+function lineScopeOf(rule) {
+  const scope = rule?.id.scope;
+  return scope === "matrix" ? void 0 : scope;
+}
+function holdsOnLine(rule, layer, line) {
+  return rule.form === "matrix" || rule.holds(...lineValues(layer.values, line));
+}
 function lineOfQuestion(context, layer) {
-  const rule = context.intendedRule(layer);
-  const scope = rule?.form === "line" ? rule.scope : "row";
+  const scope = lineScopeOf(context.intendedRule(layer)) ?? "row";
   return linesOf(scope).find((line) => isOnLine(line, context.puzzle.question)) ?? linesOf("row")[0] ?? [];
 }
 function layerFacts(context, blueprint, layer, index) {
@@ -3585,8 +3603,9 @@ function hiddenFacts(context, position) {
   for (const layer of context.layers) {
     content[layer.name] = formatValue(layer.kind, valueOfAt(layer, position));
     const rule = context.intendedRule(layer);
-    visibleLines[layer.name] = rule?.form !== "line" ? [] : linesOf(rule.scope).flatMap(
-      (line, index) => isOnLine(line, position) || isOnLine(line, context.puzzle.question) || !rule.holds(...lineValues(layer.values, line)) ? [] : [`${scopeWord(rule.scope)} ${index + 1}`]
+    const scope = lineScopeOf(rule);
+    visibleLines[layer.name] = rule === void 0 || scope === void 0 ? [] : linesOf(scope).flatMap(
+      (line, index) => isOnLine(line, position) || isOnLine(line, context.puzzle.question) || !holdsOnLine(rule, layer, line) ? [] : [`${scopeWord(scope)} ${index + 1}`]
     );
   }
   return { position, content, visibleLines };

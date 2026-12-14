@@ -62,6 +62,8 @@ interface Figure {
   sectors: number;
   sectorStart: number;
   strokes: number;
+  /** The shape a spiral is wound on: one per scene, so the spiral keeps its shape in every field and option. */
+  spiralType: string;
   empty: boolean;
   /** Places of a layout where the figure sits; null for the middle. */
   places: { readonly layout: LayoutName; readonly indexes: readonly number[] } | null;
@@ -70,7 +72,9 @@ interface Figure {
 }
 
 const DEGREES_PER_STEP = 45;
-const SPIRAL_TYPES: readonly string[] = ['triangle', 'square', 'pentagon', 'hexagon'];
+/** Most strokes per spiral shape, 2.5 turns: as drawSpiral() in tools/shapes refuses more (docs/drawing.md, "Spiral"). */
+export const SPIRAL_MAX_STROKES: Readonly<Record<string, number>> = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
+const SPIRAL_TYPES: readonly string[] = Object.keys(SPIRAL_MAX_STROKES);
 /** The base shapes a rotation, as rule or noise, may use: those that show every step. */
 const ORIENTED_SHAPES: readonly string[] = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 const SYMBOL_FILLS: readonly string[] = ['black', 'white'];
@@ -183,8 +187,7 @@ function applyValue(figure: Figure, carrier: string, kind: FeatureKind, value: n
       break;
     case 'spiral':
       figure.strokes = value;
-      // Only polygons can be wound into countable strokes (docs/drawing.md, "Spiral").
-      if (!SPIRAL_TYPES.includes(figure.type)) figure.type = SPIRAL_TYPES[1] ?? figure.type;
+      figure.type = figure.spiralType;
       break;
     case 'places':
       figure.places = kind.type === 'placeset' ? { layout: kind.layout, indexes: toPlaces(value) } : null;
@@ -289,14 +292,27 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     sectors: 0,
     sectorStart: 0,
     strokes: 0,
+    spiralType: '',
     empty: false,
     places: null,
     symbols: null,
   };
 }
 
+/** Only polygons wind into countable strokes; keep the drawn shape if its cap holds the most strokes, else the square, else the first that fits. */
+function spiralTypeFor(type: string, mostStrokes: number): string {
+  const fitting = SPIRAL_TYPES.filter((spiral) => (SPIRAL_MAX_STROKES[spiral] ?? 0) >= mostStrokes);
+  return [type, 'square'].find((spiral) => fitting.includes(spiral)) ?? fitting[0] ?? type;
+}
+
+function mostStrokes(blueprint: Blueprint, puzzle: Puzzle): number {
+  const spirals = puzzle.features.filter((_feature, index) => blueprint.layers[index]?.carrier === 'spiral');
+  return Math.max(0, ...spirals.flatMap((feature) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]));
+}
+
 export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): Scene {
-  const base = drawBaseFigure(random, blueprint);
+  const drawn = drawBaseFigure(random, blueprint);
+  const base = { ...drawn, spiralType: spiralTypeFor(drawn.type, mostStrokes(blueprint, puzzle)) };
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const fieldPicture = (position: Position): Picture | null => {
     if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
