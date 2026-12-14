@@ -25,24 +25,29 @@ export interface DifficultyPart {
 export interface PuzzleDifficulty {
   readonly parts: readonly DifficultyPart[];
   readonly total: number;
+  /** Names of the layers whose rule is not supported; the total leaves them out. */
+  readonly unsupported: readonly string[];
 }
 
-function layerParts(puzzle: Puzzle): readonly DifficultyPart[] {
-  return puzzle.features
+/** The layers with a rule, rated; `unsupported` names those whose rule is not in the catalogue and so are not counted. */
+function layerParts(puzzle: Puzzle): { readonly parts: readonly DifficultyPart[]; readonly unsupported: readonly string[] } {
+  const rated = puzzle.features
     .filter((feature) => feature.role === 'layer' && feature.rule !== null)
-    .flatMap((feature) => {
-      const rule = findRule(feature.kind, feature.rule ?? '', feature.attribute);
-      return rule === undefined ? [] : [{ name: `layer ${feature.name}`, value: rule.difficulty }];
-    });
+    .map((feature) => ({ feature, rule: findRule(feature.kind, feature.rule ?? '', feature.attribute) }));
+  return {
+    parts: rated.flatMap(({ feature, rule }) => (rule === undefined ? [] : [{ name: `layer ${feature.name}`, value: rule.difficulty }])),
+    unsupported: rated.filter(({ rule }) => rule === undefined).map(({ feature }) => feature.name),
+  };
 }
 
 export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
   const noise = puzzle.features.filter((feature) => feature.role === 'noise').length;
+  const layers = layerParts(puzzle);
   const parts: DifficultyPart[] = [
-    ...layerParts(puzzle),
+    ...layers.parts,
     { name: 'field class', value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
     { name: 'hidden field', value: puzzle.hidden.length > 0 ? HIDDEN_FIELD_DIFFICULTY : 0 },
     { name: 'noise', value: noise * NOISE_FEATURE_DIFFICULTY },
   ];
-  return { parts, total: parts.reduce((sum, part) => sum + part.value, 0) };
+  return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };
 }

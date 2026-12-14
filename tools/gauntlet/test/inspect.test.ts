@@ -96,6 +96,14 @@ describe('gauntlet difficulty', () => {
     assert.match(text, /Total +\d+/);
   });
 
+  it('exits 2 and computes no difficulty when a layer has an unsupported rule', () => {
+    const unsupported = readFileSync(new URL('./fixtures/unsupported/spiral.json', import.meta.url), 'utf8');
+    const { code, text } = output(['difficulty', 'p.json'], { 'p.json': unsupported });
+    assert.equal(code, 2);
+    assert.match(text, /rule of count is not supported/);
+    assert.doesNotMatch(text, /Total/);
+  });
+
   it('says what is wrong with a missing or broken file', () => {
     assert.equal(output(['difficulty', 'missing.json']).code, 1);
     assert.equal(output(['difficulty']).code, 1);

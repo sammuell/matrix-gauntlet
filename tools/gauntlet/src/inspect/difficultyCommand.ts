@@ -26,7 +26,11 @@ export function difficultyCommand(argv: readonly string[], io: Io): ExitCode {
     io.print(puzzle);
     return 1;
   }
-  const { parts, total } = puzzleDifficulty(puzzle);
+  const { parts, total, unsupported } = puzzleDifficulty(puzzle);
+  if (unsupported.length > 0) {
+    io.print(`The rule of ${unsupported.join(', ')} is not supported; no difficulty computed`);
+    return 2;
+  }
   io.print(columns([...parts.map((part) => [part.name, String(part.value)]), ['Total', String(total)]]));
   return 0;
 }
