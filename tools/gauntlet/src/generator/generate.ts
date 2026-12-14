@@ -1,6 +1,6 @@
 /**
  * The full generator: blueprint → field values → options → checks. On a failed check the cheapest stage that can
- * change the outcome is drawn again (options 20 times, values 10, blueprint 10), all within the time limit.
+ * change the outcome is drawn again (options 20 times, values 10, blueprint 40), all within the time limit.
  */
 
 import { createContext, type CheckContext } from '../checks/context.ts';

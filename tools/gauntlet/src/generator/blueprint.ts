@@ -197,6 +197,7 @@ function drawLayers(attempt: Attempt, novelty: Novelty | null, arrangement: Arra
     chosen.push(first);
   }
   const earlier = earlierGroupsOf(attempt);
+  if (chosen.length < count && earlier.length === 0) return undefined;
   while (chosen.length < count) {
     const group = random.pick(earlier);
     const next = drawLayer(attempt, group, arrangement, novelty, chosen);
@@ -264,6 +265,9 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
 function drawRemaining(attempt: Attempt, fixed: readonly Candidate[], arrangement: Arrangement, count: number): readonly Candidate[] | undefined {
   const chosen = [...fixed];
   const earlier = earlierGroupsOf(attempt);
+  if (chosen.length < count && earlier.length === 0) {
+    throw new DrawError(`--layer: level ${attempt.level} draws ${count} layers, but no rule is left to add to the pinned ones`);
+  }
   while (chosen.length < count) {
     const next = drawLayer(attempt, attempt.random.pick(earlier), arrangement, null, chosen);
     if (next === undefined) return undefined;

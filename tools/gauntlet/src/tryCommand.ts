@@ -17,8 +17,8 @@ const USAGE = 'Usage: node gauntlet.mjs try <rule id>@<feature> [--state <file>]
 const MARGIN = 1;
 
 export function tryCommand(argv: readonly string[], io: Io): ExitCode {
-  const [idea, flag, stateArgument] = argv;
-  if (idea === undefined || (flag !== undefined && flag !== '--state')) {
+  const [idea, flag, stateArgument, ...extra] = argv;
+  if (idea === undefined || extra.length > 0 || (flag !== undefined && (flag !== '--state' || stateArgument === undefined))) {
     io.print(USAGE);
     return 1;
   }
