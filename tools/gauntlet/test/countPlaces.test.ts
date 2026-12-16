@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { FILL_ORDERS, placesOf } from '../src/countPlaces.ts';
+import { FILL_ORDERS, placesOf, SCATTERS, scatteredPlaces } from '../src/countPlaces.ts';
 
 describe('fill orders', () => {
   it('are the 4 start corners, each by row or by column', () => {
@@ -16,5 +16,15 @@ describe('fill orders', () => {
 
   it('keeps the dice patterns as a placement of their own', () => {
     assert.deepEqual(placesOf('dice', 5), [0, 2, 4, 6, 8]);
+  });
+});
+
+describe('random places', () => {
+  it('take the first places of one of several scattered orders of the 9 places', () => {
+    assert.ok(SCATTERS.length >= 8);
+    for (const [index, order] of SCATTERS.entries()) {
+      assert.deepEqual([...order].sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      assert.deepEqual(scatteredPlaces(index, 3), order.slice(0, 3));
+    }
   });
 });

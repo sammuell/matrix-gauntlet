@@ -342,6 +342,19 @@ describe('count placement', () => {
   });
 });
 
+describe('random count places', () => {
+  it('is a noise kind that needs a count layer drawn as shapes', () => {
+    assert.equal(NOISE_KINDS.find((kind) => kind.name === 'countPlaces')?.needs, 'count');
+    let seen = 0;
+    for (const blueprint of blueprints(6, 300)) {
+      if (blueprint.noise !== 'countPlaces') continue;
+      seen++;
+      assert.ok(blueprint.layers.some((layer) => layer.carrier === 'count' && !layer.dots));
+    }
+    assert.ok(seen > 0);
+  });
+});
+
 describe('step limits', () => {
   it('keeps every step of a variable step or step by line within the carrier', () => {
     for (const candidate of candidatesAt(9, lineStylesAt(9))) {

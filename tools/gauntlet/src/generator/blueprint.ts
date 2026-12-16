@@ -19,7 +19,7 @@ import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE,
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
-import { NOISE_KINDS } from './pools.ts';
+import { COUNT_PLACES_NOISE, NOISE_KINDS } from './pools.ts';
 import { smallestCountRadius } from './scene.ts';
 import { countAsDots } from '../legibility.ts';
 import type { Random } from './random.ts';
@@ -100,6 +100,8 @@ const MAX_VALUES_ON_SHARED_LINE = 64;
 const MAX_LAYERS = 3;
 /** From level IV a count layer is dice or a fill order, half and half. */
 const DICE_CHANCE = 0.5;
+/** Random count places, when noise is drawn and a count layer allows them. */
+const COUNT_PLACES_CHANCE = 0.5;
 
 export function directionOf(rule: Rule): Direction {
   return rule.id.scope === 'matrix' ? 'both' : rule.id.scope;
@@ -146,6 +148,7 @@ function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPla
 function dotsCarryOnlyCount(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): boolean {
   if (!layers.some((layer) => layer.dots)) return true;
   if (arrangement === 'bundle') return false;
+  if (noise === COUNT_PLACES_NOISE) return layers.some((layer) => layer.carrier === 'count' && !layer.dots);
   return noise === null || layers.some((layer) => !layer.dots);
 }
 
@@ -273,7 +276,12 @@ function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string |
       !(kind.rotation && (rotates || shapeChanges)) &&
       !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges)),
   );
-  return kinds.length === 0 ? null : attempt.random.pick(kinds).name;
+  if (kinds.length === 0) return null;
+  // Random count places would be one kind among many; they are drawn about half the time a count layer allows them.
+  const countPlaces = kinds.find((kind) => kind.name === COUNT_PLACES_NOISE);
+  if (countPlaces !== undefined && attempt.random.chance(COUNT_PLACES_CHANCE)) return countPlaces.name;
+  const others = kinds.filter((kind) => kind !== countPlaces);
+  return attempt.random.pick(others.length > 0 ? others : kinds).name;
 }
 
 function drawAnchor(attempt: Attempt, rules: readonly Rule[]): string {

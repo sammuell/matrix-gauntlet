@@ -63,3 +63,25 @@ export function placesOf(placement: CountPlacement, count: number): readonly num
   if (places === undefined) throw new RangeError(`No dice pattern for a count of ${count}`);
   return places;
 }
+
+/**
+ * Scattered orders of the 9 places, for random count places (noise): each field takes the first places of one of them.
+ * Fixed orders rather than fresh shuffles, so a noise value names its places and the noise check can test the values.
+ * None of them begins like a dice pattern or a fill order.
+ */
+export const SCATTERS: readonly (readonly number[])[] = [
+  [4, 0, 7, 2, 5, 6, 1, 8, 3],
+  [1, 6, 5, 0, 8, 3, 4, 2, 7],
+  [3, 2, 8, 7, 0, 4, 6, 5, 1],
+  [5, 7, 0, 1, 6, 2, 8, 3, 4],
+  [6, 1, 3, 8, 2, 5, 0, 4, 7],
+  [8, 3, 1, 4, 7, 0, 2, 6, 5],
+  [2, 4, 6, 0, 3, 8, 7, 1, 5],
+  [7, 5, 2, 6, 1, 4, 3, 0, 8],
+];
+
+export function scatteredPlaces(scatter: number, count: number): readonly number[] {
+  const order = SCATTERS[scatter];
+  if (order === undefined) throw new RangeError(`No scattered order ${scatter}`);
+  return order.slice(0, count);
+}

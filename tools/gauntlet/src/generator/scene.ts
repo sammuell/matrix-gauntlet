@@ -13,8 +13,8 @@ import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Arrangement } from './structures.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
-import { DICE_PLACEMENT, placesOf } from '../countPlaces.ts';
-import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
+import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
+import { COUNT_PLACES_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
 import { DOT, DOT_FILL, DOT_GRADE, SPIRAL_MAX_STROKES } from '../legibility.ts';
@@ -33,6 +33,8 @@ interface Figure {
   /** The shape a spiral is wound on: one per scene, so the spiral keeps its shape in every field and option. */
   spiralType: string;
   empty: boolean;
+  /** Whether a count layer placed the figure, so random count places may move it. */
+  counted: boolean;
   /** A count layer whose elements would be too small to recognize, so they are counted as dots. */
   dots: boolean;
   /** Places of a layout where the figure sits; null for the middle. */
@@ -138,6 +140,7 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       break;
     case 'count':
       figure.places = { layout: COUNT_LAYOUT, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value) };
+      figure.counted = true;
       break;
     case 'sectors':
       figure.sectors = value;
@@ -181,6 +184,7 @@ function applyNoise(figures: readonly Figure[], noise: string | null, kind: Feat
     else if (noise === 'size') figure.size = value;
     else if (noise === 'type') figure.type = formatValue(kind, value);
     else if (noise === 'sectorPosition') figure.sectorStart = value;
+    else if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length) };
   }
 }
 
@@ -299,6 +303,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     strokes: 0,
     spiralType: '',
     empty: false,
+    counted: false,
     dots: false,
     places: null,
     symbols: null,

@@ -2,6 +2,10 @@
 
 import type { FeatureKind } from '../features.ts';
 import { LAYOUT_NAMES } from '../layouts.ts';
+import { SCATTERS } from '../countPlaces.ts';
+
+/** Random places of a count layer: new places in every field and option. */
+export const COUNT_PLACES_NOISE = 'countPlaces';
 
 export const STROKE_WIDTHS = ['thin', 'medium', 'thick'] as const;
 export const FILLS = ['black', 'white', 'gray'] as const;
@@ -68,4 +72,5 @@ export const NOISE_KINDS: readonly NoiseKind[] = [
   { name: 'size', carrier: 'size', rotation: false, needs: null, kind: { type: 'ordinal', min: 1, max: SIZE_GRADES }, attribute: null },
   { name: 'type', carrier: 'type', rotation: false, needs: null, kind: { type: 'nominal', values: BASE_SHAPES }, attribute: null },
   { name: 'sectorPosition', carrier: null, rotation: false, needs: 'sectors', kind: { type: 'cyclic', size: 8 }, attribute: null },
+  { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: 'count', kind: { type: 'nominal', values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null },
 ];

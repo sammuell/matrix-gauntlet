@@ -173,7 +173,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **A-08 Dice patterns** — 1–9 (7 = H, 8 = all but the middle, 9 = all); only placement on I–III. Needs A-06.
 - [x] **A-09 Fill orders** — from IV dice or fill 50/50, 8 fill orders, drawn once per layer in the blueprint, reaching `Puzzle`; pin `--fill-order`. Needs A-08.
 - [x] **A-10 Bottom-up difficulty** — part `fill order`, `BOTTOM_UP_FILL_DIFFICULTY = 0.5`. Needs A-09.
-- [ ] **A-11 Random places noise** — noise kind `countPlaces` from VI, about 50% of noise draws with a count layer; noise check guards it. Needs A-06.
+- [x] **A-11 Random places noise** — noise kind `countPlaces` from VI, about 50% of noise draws with a count layer; noise check guards it. Needs A-06.
 - [ ] **A-12 Inner count on 2×2** — count 1–4 in the inner figure, grade 3–4, no dice; ±2/±3 progressions dropped there. Needs A-05, A-09, A-11.
 - [ ] **A-13 Constant line style in the blueprint** — drawn from the level's pool, moved out of `drawScene`, `Puzzle` field (solid by default); pin `--line-style`. Needs A-01.
 - [ ] **A-14 Worst-case style filter** — blueprint filters the pool by the smallest reachable radius and the carriers; counted carrier → solid. Needs A-13.

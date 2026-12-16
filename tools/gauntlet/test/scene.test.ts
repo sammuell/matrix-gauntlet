@@ -6,33 +6,32 @@ import { parsePins } from '../src/generator/pins.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { drawScene } from '../src/generator/scene.ts';
 import type { Level } from '../src/level.ts';
-import type { Element } from '../src/scene.ts';
+import type { Element, Picture } from '../src/scene.ts';
+import { SCATTERS } from '../src/countPlaces.ts';
 
 const SEEDS = 20;
 
 /** Every element of the fields of scenes drawn from pinned layers, one scene per seed. */
-export function sceneElements(level: Level, layers: readonly string[], seeds = SEEDS): readonly (readonly Element[])[] {
+export function sceneElements(level: Level, layers: readonly string[], seeds = SEEDS, noise?: string): readonly (readonly Element[])[] {
+  return fieldPictures(level, layers, seeds, noise).map((scene) => scene.flat());
+}
+
+/** The pictures of the shown fields of scenes drawn from pinned layers, one list per seed. */
+function fieldPictures(level: Level, layers: readonly string[], seeds = SEEDS, noise?: string): readonly (readonly Picture[])[] {
   const pins = parsePins({ layers });
   return Array.from({ length: seeds }, (_unused, seed) => {
-    const blueprint = drawBlueprint({ level, seed, pins }, randomFrom(seed));
+    const drawn = drawBlueprint({ level, seed, pins }, randomFrom(seed));
+    const blueprint = noise === undefined ? drawn : { ...drawn, noise };
     const features = drawFeatures(randomFrom(seed), blueprint);
     assert.ok(features, `values for seed ${seed}`);
     const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
-    return scene.fields.flat().flatMap((picture) => picture ?? []);
+    return scene.fields.flat().filter((picture) => picture !== null);
   });
 }
 
-/** The grid places of each field, split where the place order restarts: one list per field, in field order. */
-function fieldsOf(elements: readonly Element[]): readonly (readonly number[])[] {
-  const fields: number[][] = [];
-  let last = Infinity;
-  for (const element of elements) {
-    const place = Number(element.place?.split(':')[1]);
-    if (place <= last) fields.push([]);
-    fields.at(-1)?.push(place);
-    last = place;
-  }
-  return fields;
+/** The grid places of each shown field, in drawing order. */
+function placesOfFields(level: Level, layers: readonly string[], seeds = SEEDS, noise?: string): readonly (readonly number[])[] {
+  return fieldPictures(level, layers, seeds, noise).flat().map((picture) => picture.map((element) => Number(element.place?.split(':')[1])));
 }
 
 const COUNT_LAYER = 'progression(start=free,step=1)/row@count';
@@ -65,13 +64,19 @@ describe('count placement', () => {
 
   it('places the count as dice patterns: 1–6 as on a die, 7 an H, 8 all but the middle, 9 all', () => {
     let seen = 0;
-    for (const elements of sceneElements(2, [COUNT_LAYER], 40)) {
-      for (const field of fieldsOf(elements)) {
-        assert.deepEqual(field, DICE[field.length]);
-        seen |= 1 << field.length;
-      }
+    for (const field of placesOfFields(2, [COUNT_LAYER], 40)) {
+      assert.deepEqual(field, DICE[field.length]);
+      seen |= 1 << field.length;
     }
     assert.ok(seen > 1 << 6, 'counts above 6 drawn');
+  });
+});
+
+describe('random count places', () => {
+  it('scatters the count over the grid instead of the layer placement, when the noise is drawn', () => {
+    const fields = placesOfFields(2, [COUNT_LAYER], SEEDS, 'countPlaces');
+    assert.ok(fields.length > 0);
+    for (const field of fields) assert.ok(SCATTERS.some((order) => field.every((place, index) => place === order[index])), field.join(' '));
   });
 });
 
