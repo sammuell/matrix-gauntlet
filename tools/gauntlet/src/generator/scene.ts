@@ -12,7 +12,7 @@ import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Arrangement } from './structures.ts';
 import type { Blueprint } from './blueprint.ts';
-import { ROTATION } from './carriers.ts';
+import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
@@ -92,8 +92,6 @@ function placesIn(box: Box, points: readonly (readonly [number, number])[]): { r
   return { centers: points.map(([x, y]) => [px(middle[0] + x * half), px(middle[1] + y * half)] as const), size };
 }
 
-/** Count sits on the 3×3 grid of its box: places twice as large as a band across, so the elements stay readable. */
-const COUNT_LAYOUT: LayoutName = 'grid3x3';
 
 /** The places `count` elements take on the count grid. */
 function countPlaces(count: number): readonly number[] {

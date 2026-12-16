@@ -300,6 +300,13 @@ describe('size', () => {
   });
 });
 
+describe('count', () => {
+  it('counts 1 to 9, one per place of the 3×3 grid', () => {
+    assert.deepEqual(carrierNamed('count')?.kindOf({ lineStyles: [], layout: null, withEmpty: false }), { type: 'ordinal', min: 1, max: 9 });
+  });
+
+});
+
 describe('step limits', () => {
   it('keeps every step of a variable step or step by line within the carrier', () => {
     for (const candidate of candidatesAt(9, lineStylesAt(9))) {

@@ -1,7 +1,7 @@
 /** The features that can carry a rule, with the families and step sizes each allows (docs/rules.md). */
 
 import type { FeatureKind } from '../features.ts';
-import { LAYOUT_NAMES, type LayoutName } from '../layouts.ts';
+import { LAYOUT_NAMES, layoutOf, type LayoutName } from '../layouts.ts';
 
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { BASE_SHAPES, FILLS, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
@@ -40,6 +40,10 @@ export const ROTATION = 'rotation';
 /** Count spreads the figure across a band; position puts it on one place of a ring. */
 const PLACEMENT = 'placement';
 const MIN_STYLES_FOR_RULE = 3;
+/** Count sits on the 3×3 grid of its box: places twice as large as a band across, so the elements stay readable. */
+export const COUNT_LAYOUT: LayoutName = 'grid3x3';
+/** One count element per place of the grid. */
+const MAX_COUNT = layoutOf(COUNT_LAYOUT).size;
 
 type Optional = 'minLineStyles' | 'counted' | 'shapeFeature' | 'canBeEmpty' | 'writes';
 
@@ -67,7 +71,7 @@ export const CARRIERS: readonly Carrier[] = [
   }),
   carrier({ name: 'strokeWidth', kindOf: ordinal(1, STROKE_WIDTHS.length), attribute: null, families: ['constant', 'latin', 'distributeThree', 'progression'], maxStep: 1 }),
   carrier({ name: 'size', kindOf: ordinal(1, SIZE_GRADES), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 1 }),
-  carrier({ name: 'count', writes: PLACEMENT, kindOf: ordinal(1, 6), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
+  carrier({ name: 'count', writes: PLACEMENT, kindOf: ordinal(1, MAX_COUNT), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'sectors', kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'corners', writes: SHAPE, kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),
   carrier({ name: ROTATION, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'rotation', families: ['constant', 'progression'], maxStep: 3 }),
