@@ -11,9 +11,9 @@ import { ALL_POSITIONS, samePosition, valueAt, type Position } from '../matrix.t
 import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Arrangement } from './structures.ts';
-import type { Blueprint } from './blueprint.ts';
+import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
-import { dicePlaces } from './countPlaces.ts';
+import { DICE_PLACEMENT, placesOf } from './countPlaces.ts';
 import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
@@ -119,8 +119,8 @@ function nominalName(kind: FeatureKind, value: number): string {
   return formatValue(kind, value);
 }
 
-function applyValue(figure: Figure, carrier: string, kind: FeatureKind, value: number): void {
-  switch (carrier) {
+function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, value: number): void {
+  switch (layer.carrier) {
     case 'type':
       figure.type = nominalName(kind, value);
       break;
@@ -137,7 +137,7 @@ function applyValue(figure: Figure, carrier: string, kind: FeatureKind, value: n
       figure.size = value;
       break;
     case 'count':
-      figure.places = { layout: COUNT_LAYOUT, indexes: dicePlaces(value) };
+      figure.places = { layout: COUNT_LAYOUT, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value) };
       break;
     case 'sectors':
       figure.sectors = value;
@@ -236,7 +236,7 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
     const layer = blueprint.layers[index];
     const figure = figures[slot];
     if (figure === undefined || layer === undefined) continue;
-    applyValue(figure, layer.carrier, feature.kind, valueOf(feature.name));
+    applyValue(figure, layer, feature.kind, valueOf(feature.name));
     if (layer.dots) figure.dots = true;
   }
   const noise = puzzle.features.find((feature) => feature.role === 'noise');

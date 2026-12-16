@@ -16,7 +16,44 @@ const DICE: Readonly<Record<number, readonly number[]>> = {
   9: [0, 1, 2, 3, 4, 5, 6, 7, 8],
 };
 
-export function dicePlaces(count: number): readonly number[] {
+/**
+ * A fill order: from a start corner along its row or column, then the next one. The places fill in a fixed sequence,
+ * so the count reads as how far the fill has come. Starting at a bottom corner runs against the reading direction.
+ */
+export const FILL_ORDERS = [
+  'topLeftByRow',
+  'topLeftByColumn',
+  'topRightByRow',
+  'topRightByColumn',
+  'bottomLeftByRow',
+  'bottomLeftByColumn',
+  'bottomRightByRow',
+  'bottomRightByColumn',
+] as const;
+export type FillOrder = (typeof FILL_ORDERS)[number];
+
+export const DICE_PLACEMENT = 'dice';
+/** How a count layer places its elements, the same in every field and option. */
+export type CountPlacement = typeof DICE_PLACEMENT | FillOrder;
+export const COUNT_PLACEMENTS: readonly CountPlacement[] = [DICE_PLACEMENT, ...FILL_ORDERS];
+
+const SIDE = 3;
+const LINE = [0, 1, 2] as const;
+
+export function isCountPlacement(value: string): value is CountPlacement {
+  return (COUNT_PLACEMENTS as readonly string[]).includes(value);
+}
+
+function fillSequence(order: FillOrder): readonly number[] {
+  const rows = order.startsWith('top') ? LINE : [...LINE].reverse();
+  const columns = order.includes('Left') ? LINE : [...LINE].reverse();
+  const byRow = order.endsWith('ByRow');
+  return (byRow ? rows : columns).flatMap((outer) => (byRow ? columns : rows).map((inner) => (byRow ? outer * SIDE + inner : inner * SIDE + outer)));
+}
+
+/** The places `count` elements take under `placement`. */
+export function placesOf(placement: CountPlacement, count: number): readonly number[] {
+  if (placement !== DICE_PLACEMENT) return fillSequence(placement).slice(0, count);
   const places = DICE[count];
   if (places === undefined) throw new RangeError(`No dice pattern for a count of ${count}`);
   return places;

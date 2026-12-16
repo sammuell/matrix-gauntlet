@@ -11,6 +11,7 @@ import { levelFrom, type Level } from '../src/level.ts';
 import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.ts';
 import { findRule } from '../src/rules/index.ts';
 import { carrierNamed } from '../src/generator/carriers.ts';
+import { FILL_ORDERS } from '../src/generator/countPlaces.ts';
 import { earlierGroups } from '../src/generator/groups.ts';
 import { needsVisiblePlaces } from '../src/generator/constraints.ts';
 import type { Rule } from '../src/rules/types.ts';
@@ -320,6 +321,24 @@ describe('count', () => {
       assert.notEqual(blueprint.arrangement, 'bundle', blueprint.layers.map((layer) => layer.carrier).join(' + '));
       if (blueprint.noise !== null) assert.ok(blueprint.layers.some((layer) => !layer.dots), blueprint.noise);
     }
+  });
+});
+
+describe('count placement', () => {
+  const countPins = (fillOrder?: string) => parsePins({ layers: ['progression(start=free,step=1)/row@count'], ...(fillOrder === undefined ? {} : { fillOrder }) });
+
+  it('places counts as dice on levels I–III, and draws dice or a fill order from IV', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      assert.equal(draw(3, seed, { pins: countPins() }).layers[0]?.placement, 'dice');
+      assert.ok(['dice', ...FILL_ORDERS].includes(draw(4, seed, { pins: countPins() }).layers[0]?.placement ?? ''));
+    }
+    for (const blueprint of blueprints(4)) for (const layer of blueprint.layers) assert.equal(layer.placement === null, layer.carrier !== 'count');
+  });
+
+  it('takes the placement from the pin --fill-order', () => {
+    assert.equal(draw(2, 1, { pins: countPins('bottomLeftByColumn') }).layers[0]?.placement, 'bottomLeftByColumn');
+    assert.equal(draw(8, 1, { pins: countPins('dice') }).layers[0]?.placement, 'dice');
+    assert.throws(() => countPins('sideways'), /--fill-order "sideways"/);
   });
 });
 

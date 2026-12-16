@@ -20,14 +20,25 @@ import { fakeIo } from './io.ts';
 const FIELD_SIZE = 100;
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
+/** Level X fails some seeds by design (test/gate.ts holds its bar), so it takes a seed that succeeds. */
+function smokeSeed(level: Level): number {
+  return level === 10 ? 8 : 7;
+}
+
 describe('generate', () => {
   for (const level of LEVELS) {
     it(`draws a puzzle of level ${level} that the verifier accepts`, () => {
-      const { puzzle } = generate({ level, seed: 7 });
+      const { puzzle } = generate({ level, seed: smokeSeed(level) });
       assert.equal(puzzle.level, level);
       assert.deepEqual(runChecks(puzzle, 1).filter((finding) => finding.severity === 'error'), []);
     });
   }
+
+  it('carries the placement of a count layer into the puzzle', () => {
+    const pins = parsePins({ layers: ['progression(start=free,step=1)/row@count'], fillOrder: 'bottomRightByRow' });
+    const { puzzle } = generate({ level: 4, seed: 2, pins });
+    assert.equal(puzzle.features.find((feature) => feature.name === 'count')?.placement, 'bottomRightByRow');
+  });
 
   it('draws the same puzzle from the same seed', () => {
     const first = generate({ level: 4, seed: 11 });
@@ -174,6 +185,15 @@ describe('generate command', () => {
     const io = fakeIo({});
     assert.equal(run(['generate', '--layer', 'nonsense@count'], io), 1);
     assert.match(io.output, /--layer "nonsense@count"/);
+  });
+
+  it('places the count of the printed scene by the pin --fill-order', () => {
+    const io = fakeIo({});
+    assert.equal(run(['generate', '--layer', 'progression(start=free,step=1)/row@count', '--level', '2', '--fill-order', 'topLeftByRow', '--seed', '4'], io), 0);
+    const printed = JSON.parse(io.output) as { scene: { fields: ({ place: string }[] | null)[][] } };
+    for (const picture of printed.scene.fields.flat()) {
+      if (picture !== null) assert.deepEqual(picture.map((element) => element.place), picture.map((_element, index) => `grid3x3:${index}`));
+    }
   });
 
   it('needs a level unless a pin sets it', () => {

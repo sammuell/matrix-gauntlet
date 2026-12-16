@@ -15,7 +15,8 @@ import type { Rule } from '../rules/types.ts';
 import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
 import { ROTATION, SHAPE, type Carrier } from './carriers.ts';
-import { fieldWeight, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
+import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
+import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from './countPlaces.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { NOISE_KINDS } from './pools.ts';
@@ -37,6 +38,8 @@ export interface LayerBlueprint {
   readonly level: Level;
   readonly type: string;
   readonly difficulty: number;
+  /** How a count layer places its elements; null for every other carrier. */
+  readonly placement: CountPlacement | null;
   /** A count layer drawn as dots in every field and option, since its elements could fall below the minimum radius. */
   readonly dots: boolean;
 }
@@ -73,6 +76,8 @@ export interface Pins {
   readonly question?: Position;
   /** A position, or null for no hidden field. */
   readonly hidden?: Position | null;
+  /** The placement of every count layer. */
+  readonly fillOrder?: CountPlacement;
 }
 
 /** What the previous puzzle rules out for this one. */
@@ -93,6 +98,8 @@ const MAX_ATTEMPTS = 200;
 /** Layouts of 4 to 6 places stay below this; 8 and 9 places do not. */
 const MAX_VALUES_ON_SHARED_LINE = 64;
 const MAX_LAYERS = 3;
+/** From level IV a count layer is dice or a fill order, half and half. */
+const DICE_CHANCE = 0.5;
 
 export function directionOf(rule: Rule): Direction {
   return rule.id.scope === 'matrix' ? 'both' : rule.id.scope;
@@ -110,6 +117,7 @@ function layerOf(candidate: Candidate): LayerBlueprint {
     level: rule.level,
     type: rule.type,
     difficulty: rule.difficulty,
+    placement: null,
     dots: false,
   };
 }
@@ -121,6 +129,14 @@ function layerOf(candidate: Candidate): LayerBlueprint {
 function withCountDots(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): readonly LayerBlueprint[] {
   const room = { arrangement, carriers: layers.map((layer) => layer.carrier), noise };
   return layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestCountRadius(room, index)) ? { ...layer, dots: true } : layer));
+}
+
+/** Dice up to level III; from IV dice or one of the fill orders, half and half, once per layer. */
+function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPlacement | undefined): LayerBlueprint {
+  if (layer.carrier !== 'count') return layer;
+  const { random, level } = attempt;
+  const placement = pinned ?? (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
+  return { ...layer, placement };
 }
 
 /**
@@ -284,7 +300,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
   const noise = drawNoiseIfAny(attempt, drawn, hidden !== null);
-  const layers = withCountDots(arrangement, drawn.map(layerOf), noise);
+  const layers = withCountDots(arrangement, drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder)), noise);
   if (!dotsCarryOnlyCount(arrangement, layers, noise)) return undefined;
   return {
     seed,

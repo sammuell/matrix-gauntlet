@@ -16,6 +16,7 @@ import { allowsQuestionAt, anchorsFor } from './constraints.ts';
 import { ANCHORS, LAYOUTS } from './pools.ts';
 import { isLayoutName } from '../layouts.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
+import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from './countPlaces.ts';
 
 export interface RawPins {
   readonly layers: readonly string[];
@@ -24,6 +25,8 @@ export interface RawPins {
   readonly question?: string;
   /** "row,column", or "none". */
   readonly hidden?: string;
+  /** "dice" or a fill order, for every count layer. */
+  readonly fillOrder?: string;
 }
 
 const MAX_LAYERS = 3;
@@ -74,12 +77,18 @@ export function parsePins(raw: RawPins): Pins {
   }
   const question = raw.question === undefined ? undefined : parsePosition(raw.question, `--question "${raw.question}"`);
   const hidden = raw.hidden === undefined ? undefined : raw.hidden === 'none' ? null : parsePosition(raw.hidden, `--hidden "${raw.hidden}"`);
+  const fillOrder = raw.fillOrder === undefined ? undefined : parseFillOrder(raw.fillOrder);
   return {
     layers: raw.layers.map((text) => ({ candidate: resolveLayer(text) })),
     ...(raw.anchor === undefined ? {} : { anchor: raw.anchor }),
     ...(question === undefined ? {} : { question }),
     ...(hidden === undefined ? {} : { hidden }),
+    ...(fillOrder === undefined ? {} : { fillOrder }),
   };
+}
+
+function parseFillOrder(text: string): CountPlacement {
+  return isCountPlacement(text) ? text : fail(`--fill-order "${text}": unknown; use ${COUNT_PLACEMENTS.join(', ')}`);
 }
 
 /** Without --level, the level is the largest rule level among the pins. */

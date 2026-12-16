@@ -52,7 +52,8 @@ export function drawFeatures(random: Random, blueprint: Blueprint): readonly Fea
     const values = drawLayerValues(random, kind, rule);
     if (values === undefined) return undefined;
     const variants = domainOf(kind).length < MAX_VARIANTS_BEFORE_NULL ? domainOf(kind).length : null;
-    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: 'layer', rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values });
+    const placement = layer.placement === null ? {} : { placement: layer.placement };
+    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: 'layer', rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement });
   }
   const noise = drawNoiseFeature(random, blueprint);
   return noise === undefined ? layers : [...layers, noise];

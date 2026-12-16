@@ -17,6 +17,7 @@ const USAGE = [
   'Usage: node gauntlet.mjs generate --level N [--after wrong]',
   '  pins (for tests and replays; the skill passes none of them):',
   '    --layer "<rule id>@<carrier>" (repeatable)  --anchor <name>  --question row,column  --hidden row,column|none',
+  '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)',
   '    --seed N  --state <file>',
 ].join('\n');
 
@@ -30,7 +31,7 @@ interface Options {
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--anchor', '--question', '--hidden'];
+const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--anchor', '--question', '--hidden', '--fill-order'];
 
 function parse(argv: readonly string[]): Options {
   const values = new Map<string, string[]>();
@@ -51,12 +52,13 @@ function parse(argv: readonly string[]): Options {
   const anchor = one('--anchor');
   const question = one('--question');
   const hidden = one('--hidden');
+  const fillOrder = one('--fill-order');
   return {
     level,
     afterWrong: after === 'wrong',
     seed,
     state: one('--state'),
-    pins: { layers: values.get('--layer') ?? [], ...(anchor === undefined ? {} : { anchor }), ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }) },
+    pins: { layers: values.get('--layer') ?? [], ...(anchor === undefined ? {} : { anchor }), ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }) },
   };
 }
 
@@ -82,7 +84,8 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
   let pins: Pins | undefined;
   try {
     options = parse(argv);
-    const wanted = options.pins.layers.length > 0 || options.pins.anchor !== undefined || options.pins.question !== undefined || options.pins.hidden !== undefined;
+    const { layers, ...others } = options.pins;
+    const wanted = layers.length > 0 || Object.values(others).some((pin) => pin !== undefined);
     pins = wanted ? parsePins(options.pins) : undefined;
   } catch (error) {
     io.print(`${error instanceof Error ? error.message : String(error)}\n\n${USAGE}`);

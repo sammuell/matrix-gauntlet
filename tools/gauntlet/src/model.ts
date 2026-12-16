@@ -33,6 +33,8 @@ export interface Feature {
   /** Plausible values of the layer, solution included, when there are fewer than 4; null when not given. */
   readonly variants: number | null;
   readonly values: Matrix<number>;
+  /** How a count layer places its elements: dice or a fill order. Absent for every other feature. */
+  readonly placement?: string;
 }
 
 /** Values of one option, by feature name. */

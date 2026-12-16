@@ -18,6 +18,9 @@ const FIELD_WEIGHTS: readonly { readonly upTo: Level; readonly weights: Readonly
   { upTo: 10, weights: { A: 0, B: 0, C: 0, D: 1, E: 1 } },
 ];
 
+/** Counts are placed as dice up to level III; from IV a count layer may fill its places in a fixed order instead. */
+export const FILL_ORDER_FROM_LEVEL: Level = 4;
+
 /** Line styles in the order they become available (docs/drawing.md, "Ordered scales"). */
 export function lineStylesAt(level: Level): readonly string[] {
   if (level >= 7) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot', 'wavy', 'zigzag'];
