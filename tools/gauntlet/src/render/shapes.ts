@@ -15,7 +15,7 @@ type WavyStyle = 'wavy' | 'zigzag';
 export type LineStyle = 'solid' | DashedStyle | WavyStyle;
 
 /** Stroke width grades and their width in px. */
-const STROKE_WIDTH = { thin: 1, medium: 2.5, thick: 4.5 } as const;
+export const STROKE_WIDTH = { thin: 1, medium: 2.5, thick: 4.5 } as const;
 export type StrokeWidth = keyof typeof STROKE_WIDTH;
 
 export interface Shape {
@@ -85,8 +85,8 @@ const TEARDROP_BODY_OFFSET = 0.25;
 const TEARDROP_BODY_RADIUS = 0.7;
 const LENS_HALF_HEIGHT = 0.5;
 
-const LINE_COLOR = 'var(--text-primary)';
-const WHITE = 'var(--surface-1)';
+export const LINE_COLOR = 'var(--text-primary)';
+export const WHITE = 'var(--surface-1)';
 
 // ---------- Shape geometry ----------
 
