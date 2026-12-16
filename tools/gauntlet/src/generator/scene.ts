@@ -15,6 +15,7 @@ import type { Blueprint } from './blueprint.ts';
 import { ROTATION } from './carriers.ts';
 import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
+import { SPIRAL_MAX_STROKES } from '../legibility.ts';
 
 export type Region = 'whole' | 'top' | 'middle' | 'bottom' | 'outer' | 'inner';
 
@@ -72,8 +73,6 @@ interface Figure {
 }
 
 const DEGREES_PER_STEP = 45;
-/** Most strokes per spiral shape, 2.5 turns: as drawSpiral() in tools/shapes refuses more (docs/drawing.md, "Spiral"). */
-export const SPIRAL_MAX_STROKES: Readonly<Record<string, number>> = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
 const SPIRAL_TYPES: readonly string[] = Object.keys(SPIRAL_MAX_STROKES);
 /** The base shapes a rotation, as rule or noise, may use: those that show every step. */
 const ORIENTED_SHAPES: readonly string[] = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);

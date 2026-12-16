@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  COUNTED_LINE_STYLE,
+  countAsDots,
+  INNER_SHARE,
+  innerFitsSpiralHole,
+  isConfusable,
+  isLegibleSize,
+  MIN_DOT_RADIUS,
+  minimumRadius,
+  OUTER_FILL,
+  OUTER_GRADE,
+  outerShapeAllowed,
+  SPIRAL_MAX_EXTENT,
+  SPIRAL_MAX_STROKES,
+  spiralGap,
+  spiralHoldsInnerFigure,
+  spiralLineStyleAllowed,
+  spiralStrokeWidthAllowed,
+} from '../src/legibility.ts';
+
+/** The finest step a scene draws: radii are rounded to a tenth of a pixel. */
+const PX = 0.1;
+
+function shape(overrides: Partial<Parameters<typeof minimumRadius>[0]> = {}): Parameters<typeof minimumRadius>[0] {
+  return { type: 'circle', lineStyle: 'solid', strokeWidth: 'thin', ...overrides };
+}
+
+/** The smallest radius that passes is the limit; a tenth of a pixel less fails. */
+function assertLimit(limit: number, element: Parameters<typeof minimumRadius>[0]): void {
+  assert.equal(minimumRadius(element), limit);
+  assert.equal(isLegibleSize({ ...element, radius: limit }), true, 'smallest case passes');
+  assert.equal(isLegibleSize({ ...element, radius: limit - PX }), false, 'largest failing case fails');
+}
+
+describe('legibility limits', () => {
+  it('gives every shape at least 8 px', () => {
+    assertLimit(8, shape());
+    assertLimit(8, shape({ type: 'triangle', strokeWidth: 'medium' }));
+  });
+
+  it('gives a thick solid shape 16 px', () => {
+    assertLimit(16, shape({ strokeWidth: 'thick' }));
+  });
+
+  it('gives dashed and dotted shapes 16 px, thick ones 26 px', () => {
+    for (const lineStyle of ['longDash', 'shortDash', 'dashDot', 'dotted']) {
+      assertLimit(16, shape({ lineStyle }));
+      assertLimit(26, shape({ lineStyle, strokeWidth: 'thick' }));
+    }
+  });
+
+  it('gives wavy and zigzag shapes 26 px at every width', () => {
+    for (const lineStyle of ['wavy', 'zigzag']) for (const strokeWidth of ['thin', 'thick']) assertLimit(26, shape({ lineStyle, strokeWidth }));
+  });
+
+  it('gives heptagon, octagon and a sector fill 20 px', () => {
+    assertLimit(20, shape({ type: 'heptagon' }));
+    assertLimit(20, shape({ type: 'octagon' }));
+    assertLimit(20, shape({ sectors: 3 }));
+  });
+
+  it('takes the largest limit that applies', () => {
+    assertLimit(26, shape({ type: 'octagon', lineStyle: 'wavy' }));
+  });
+
+  it('lets a counted dot go down to 3 px', () => {
+    assertLimit(MIN_DOT_RADIUS, shape({ type: 'dot' }));
+    assert.equal(MIN_DOT_RADIUS, 3);
+  });
+
+  it('draws a count element as a dot when it would be below 8 px', () => {
+    assert.equal(countAsDots(8), false);
+    assert.equal(countAsDots(8 - PX), true);
+  });
+});
+
+describe('spiral limits', () => {
+  it('caps the strokes per shape at 2.5 turns', () => {
+    assert.deepEqual(SPIRAL_MAX_STROKES, { triangle: 7, square: 10, pentagon: 12, hexagon: 15 });
+  });
+
+  it('keeps the gap at 6 px, 8 px as soon as one spiral is wavy or zigzag', () => {
+    assert.equal(spiralGap(['solid', 'dotted', 'longDash']), 6);
+    assert.equal(spiralGap(['solid', 'zigzag']), 8);
+    assert.equal(spiralGap(['wavy']), 8);
+  });
+
+  it('allows no short dash, and dotted only on triangle and square', () => {
+    assert.equal(spiralLineStyleAllowed('hexagon', 'shortDash'), false);
+    assert.equal(spiralLineStyleAllowed('square', 'dotted'), true);
+    assert.equal(spiralLineStyleAllowed('pentagon', 'dotted'), false);
+    for (const lineStyle of ['solid', 'longDash', 'dashDot', 'wavy', 'zigzag']) assert.equal(spiralLineStyleAllowed('pentagon', lineStyle), true);
+  });
+
+  it('draws wavy and zigzag spirals thin or medium only', () => {
+    assert.equal(spiralStrokeWidthAllowed('wavy', 'medium'), true);
+    assert.equal(spiralStrokeWidthAllowed('zigzag', 'thick'), false);
+    assert.equal(spiralStrokeWidthAllowed('solid', 'thick'), true);
+  });
+
+  it('fits the complete spiral into the 90 px usable area', () => {
+    assert.equal(SPIRAL_MAX_EXTENT, 90);
+  });
+
+  it('keeps an inner figure 4 px inside the hole', () => {
+    assert.equal(innerFitsSpiralHole(6, 10), true);
+    assert.equal(innerFitsSpiralHole(6 + PX, 10), false);
+  });
+
+  it('has no room for an inner figure in a triangle spiral', () => {
+    assert.equal(spiralHoldsInnerFigure('triangle'), false);
+    for (const type of ['square', 'pentagon', 'hexagon']) assert.equal(spiralHoldsInnerFigure(type), true);
+  });
+});
+
+describe('nesting limits', () => {
+  it('allows as outer figure only shapes that leave room in the middle', () => {
+    for (const type of ['circle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon']) assert.equal(outerShapeAllowed(type), true, type);
+    for (const type of ['teardrop', 'lens', 'triangle']) assert.equal(outerShapeAllowed(type), false, type);
+  });
+
+  it('draws the outer figure white at size grade 4, the inner one at 0.6 of its radius', () => {
+    assert.equal(OUTER_FILL, 'white');
+    assert.equal(OUTER_GRADE, 4);
+    assert.equal(INNER_SHARE, 0.6);
+  });
+});
+
+describe('counted carriers and confusion', () => {
+  it('keeps counted carriers solid', () => {
+    assert.equal(COUNTED_LINE_STYLE, 'solid');
+  });
+
+  it('confuses circle with polygons of 6 corners or more, when not solid or below 26 px', () => {
+    assert.equal(isConfusable('circle', 'hexagon', { lineStyle: 'dotted', radius: 40 }), true);
+    assert.equal(isConfusable('circle', 'pentagon', { lineStyle: 'dotted', radius: 10 }), false);
+    assert.equal(isConfusable('circle', 'octagon', { lineStyle: 'solid', radius: 26 - PX }), true);
+    assert.equal(isConfusable('circle', 'octagon', { lineStyle: 'solid', radius: 26 }), false);
+  });
+
+  it('confuses polygons of 6 corners or more with neighboring corner counts', () => {
+    assert.equal(isConfusable('hexagon', 'heptagon', { lineStyle: 'wavy', radius: 30 }), true);
+    assert.equal(isConfusable('hexagon', 'octagon', { lineStyle: 'wavy', radius: 30 }), false);
+    assert.equal(isConfusable('pentagon', 'hexagon', { lineStyle: 'wavy', radius: 30 }), false);
+  });
+});

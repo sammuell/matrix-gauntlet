@@ -1,0 +1,155 @@
+/**
+ * Every drawing limit, in one place (docs/drawing.md, "Dimensions", keeps the reasons at length). The generator, the
+ * verifier's `legibility` check and the renderer read their numbers from here. Each limit says what would become
+ * unreadable without it: these rules keep growing, and the reason is what keeps one from being removed as arbitrary.
+ */
+
+/** The shape of a drawn element, as far as legibility depends on it. */
+export interface Shape {
+  readonly type: string;
+  readonly lineStyle: string;
+  readonly strokeWidth: string;
+  /** Filled sectors, when the shape is divided into sectors. */
+  readonly sectors?: number;
+}
+
+export interface SizedShape extends Shape {
+  /** Radius of the circumcircle in px. */
+  readonly radius: number;
+}
+
+/** Below 8 px a shape is a speck: a triangle at 8 px is about 14 px wide, the least whose shape still shows. */
+export const MIN_RADIUS = 8;
+/** A thick outline fills a small shape until it reads as a blot. */
+const MIN_THICK_RADIUS = 16;
+/** Dashes and dots need room for a few of them per side, or the outline reads as a few loose marks. */
+const MIN_DASHED_RADIUS = 16;
+/** Thick dashes are long dashes: they need twice the room. */
+const MIN_THICK_DASHED_RADIUS = 26;
+/** Waves and zigzags need several periods per side, or the corners of the shape vanish among them. */
+const MIN_WAVY_RADIUS = 26;
+/** Heptagon and octagon below 20 px are indistinguishable from the hexagon and the circle. */
+const MIN_MANY_CORNERS_RADIUS = 20;
+/** Sectors below 20 px are too thin to count. */
+const MIN_SECTORS_RADIUS = 20;
+/**
+ * A dot is counted, never recognized, so the 8 px minimum does not apply; below 3 px it vanishes beside the frame
+ * and the stroke widths.
+ */
+export const MIN_DOT_RADIUS = 3;
+export const DOT = 'dot';
+
+const THICK = 'thick';
+const SOLID = 'solid';
+const DASHED_STYLES: readonly string[] = ['longDash', 'shortDash', 'dashDot', 'dotted'];
+const WAVY_STYLES: readonly string[] = ['wavy', 'zigzag'];
+const MANY_CORNERS: readonly string[] = ['heptagon', 'octagon'];
+
+/** The least radius at which the shape stays readable: the largest limit that applies to it. */
+export function minimumRadius(shape: Shape): number {
+  if (shape.type === DOT) return MIN_DOT_RADIUS;
+  const thick = shape.strokeWidth === THICK;
+  const limits = [MIN_RADIUS];
+  if (thick) limits.push(MIN_THICK_RADIUS);
+  if (DASHED_STYLES.includes(shape.lineStyle)) limits.push(thick ? MIN_THICK_DASHED_RADIUS : MIN_DASHED_RADIUS);
+  if (WAVY_STYLES.includes(shape.lineStyle)) limits.push(MIN_WAVY_RADIUS);
+  if (MANY_CORNERS.includes(shape.type)) limits.push(MIN_MANY_CORNERS_RADIUS);
+  if ((shape.sectors ?? 0) > 0) limits.push(MIN_SECTORS_RADIUS);
+  return Math.max(...limits);
+}
+
+export function isLegibleSize(shape: SizedShape): boolean {
+  return shape.radius >= minimumRadius(shape);
+}
+
+/**
+ * A count element is counted, not recognized: where its shape would fall below the 8 px minimum it is drawn as a dot,
+ * so count keeps its layouts and grades even in small regions.
+ */
+export function countAsDots(smallestRadius: number): boolean {
+  return smallestRadius < MIN_RADIUS;
+}
+
+/**
+ * Counted lines stay solid: dashed and dotted lines fake gaps and ends, wavy and zigzag fake corners and
+ * intersections, so the count would be wrong.
+ */
+export const COUNTED_LINE_STYLE = SOLID;
+
+// Spiral (docs/drawing.md, "Spiral")
+
+/** Most strokes per spiral shape: 2.5 turns; more turns crowd the hole shut and cannot be counted. */
+export const SPIRAL_MAX_STROKES: Readonly<Record<string, number>> = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
+/** The gap between neighboring turns: 6 px leaves white between them even at thick width. */
+const SPIRAL_GAP = 6;
+/** Waves of neighboring turns come within gap − 2 × amplitude; at 6 px they touch, 8 px leaves white between them. */
+const SPIRAL_WAVE_GAP = 8;
+/** The complete spiral fits the usable area of the field, so every field shows it at the same size. */
+export const SPIRAL_MAX_EXTENT = 90;
+/** An inner figure closer than 4 px to the innermost turn merges with it. */
+const SPIRAL_INNER_CLEARANCE = 4;
+/** Short dashes vanish on short strokes, so the strokes could not be counted. */
+const SPIRAL_FORBIDDEN_STYLES: readonly string[] = ['shortDash'];
+/** Dots blur the corners of a spiral with many short strokes; on 3 and 4 corners the strokes stay long enough. */
+const SPIRAL_DOTTED_SHAPES: readonly string[] = ['triangle', 'square'];
+/** Thick waves leave no white between neighboring turns even at the 8 px gap. */
+const SPIRAL_WAVY_STROKE_WIDTHS: readonly string[] = ['thin', 'medium'];
+/** The triangle's hole is too small for an inner figure: at most 14 px, less the clearance, leaves no readable shape. */
+const SPIRAL_HOLELESS_SHAPES: readonly string[] = ['triangle'];
+
+/** One gap for every spiral of a puzzle, so the spiral keeps its shape when the line style changes. */
+export function spiralGap(lineStyles: Iterable<string>): number {
+  return [...lineStyles].some((style) => WAVY_STYLES.includes(style)) ? SPIRAL_WAVE_GAP : SPIRAL_GAP;
+}
+
+export function spiralLineStyleAllowed(type: string, lineStyle: string): boolean {
+  if (SPIRAL_FORBIDDEN_STYLES.includes(lineStyle)) return false;
+  return lineStyle !== 'dotted' || SPIRAL_DOTTED_SHAPES.includes(type);
+}
+
+export function spiralStrokeWidthAllowed(lineStyle: string, strokeWidth: string): boolean {
+  return !WAVY_STYLES.includes(lineStyle) || SPIRAL_WAVY_STROKE_WIDTHS.includes(strokeWidth);
+}
+
+export function spiralHoldsInnerFigure(type: string): boolean {
+  return !SPIRAL_HOLELESS_SHAPES.includes(type);
+}
+
+export function innerFitsSpiralHole(innerRadius: number, holeRadius: number): boolean {
+  return innerRadius <= holeRadius - SPIRAL_INNER_CLEARANCE;
+}
+
+// Nesting (docs/drawing.md, "Dimensions")
+
+/** These leave at least 0.7 r free around the center; triangle, lens and teardrop are too narrow for an inner figure. */
+const OUTER_SHAPES: readonly string[] = ['circle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'];
+/** White, so an inner figure of any fill shows on it; black on black was invisible. */
+export const OUTER_FILL = 'white';
+/** The largest grade, so the inner figure gets the most room. */
+export const OUTER_GRADE = 4;
+/** The inner box is 0.6 of the outer radius: room for a 2×2 grid, and about 4 px clear of the outline. */
+export const INNER_SHARE = 0.6;
+
+export function outerShapeAllowed(type: string): boolean {
+  return OUTER_SHAPES.includes(type);
+}
+
+// Confusion (docs/drawing.md, "Dimensions")
+
+/** Below 26 px, or with any line style but solid, many corners are hard to tell apart from each other and from a circle. */
+const CONFUSION_RADIUS = 26;
+const CONFUSION_CORNERS = 6;
+const CORNERS: Readonly<Record<string, number>> = { circle: 0, triangle: 3, square: 4, pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8 };
+
+/**
+ * Whether two shapes may be mistaken for each other: a circle and a polygon of 6 corners or more, or two such polygons
+ * with neighboring corner counts. Options that differ only in such shapes would make the solution a guess.
+ */
+export function isConfusable(a: string, b: string, look: { readonly lineStyle: string; readonly radius: number }): boolean {
+  if (look.lineStyle === SOLID && look.radius >= CONFUSION_RADIUS) return false;
+  const [first, second] = [CORNERS[a], CORNERS[b]];
+  if (first === undefined || second === undefined || first === second) return false;
+  const [fewer, more] = first < second ? [first, second] : [second, first];
+  if (more < CONFUSION_CORNERS) return false;
+  return fewer === 0 || (fewer >= CONFUSION_CORNERS && more - fewer === 1);
+}
