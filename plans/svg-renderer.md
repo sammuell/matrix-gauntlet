@@ -197,7 +197,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 ### Part C: renderer
 
 - [ ] **C-01 Merge `tools/shapes`** — geometry to `tools/gauntlet/src/render/shapes.ts`, DOM-free (the two DOM spots return elements); `test/check.js` ported to `node --test`; same path data before and after on all shapes × styles × widths.
-- [ ] **C-02 SVG serializer** — `render/svg.ts`: element model, escaping, stable attribute order, numbers to 0.1.
+- [x] **C-02 SVG serializer** — `render/svg.ts`: element model, escaping, stable attribute order, numbers to 0.1.
 - [ ] **C-03 Sectors** — `render/sectors.ts`, one test per sector case. Needs C-01, C-02.
 - [ ] **C-04 Separations drawing** — `render/separations.ts`: dividing line, guide lines, faint dots. Needs C-02, A-18 … A-20.
 - [ ] **C-05 Field** — `render/field.ts` `drawField(elements, separation, corner)`: element count equals the scene's, offset by corner, separation first. Needs C-01, C-03, C-04.
