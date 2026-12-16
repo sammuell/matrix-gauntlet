@@ -31,6 +31,7 @@ export interface RawPuzzle {
   readonly options: readonly Readonly<Record<string, RawValue>>[];
   readonly answer: number;
   readonly history?: unknown;
+  readonly lineStyle?: string;
 }
 
 export const BOTTOM_RIGHT = { row: 2, column: 2 } as const;

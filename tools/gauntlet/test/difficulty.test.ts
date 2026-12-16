@@ -86,4 +86,12 @@ describe('puzzle difficulty', () => {
   it('rejects a placement that is neither dice nor a fill order', () => {
     assert.throws(() => build(placedBy('sideways')), /placement/);
   });
+
+  const lineStylePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'line style')?.value;
+
+  it('adds 0.5 for a constant line style other than solid', () => {
+    assert.equal(lineStylePart({ ...countPuzzle(), lineStyle: 'dotted' }), 0.5);
+    assert.equal(lineStylePart({ ...countPuzzle(), lineStyle: 'solid' }), 0);
+    assert.equal(lineStylePart(countPuzzle()), 0);
+  });
 });

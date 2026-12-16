@@ -18,6 +18,10 @@ export const HIDDEN_FIELD_DIFFICULTY = 3;
 /** A count that fills from a bottom corner is read against the reading direction. */
 export const BOTTOM_UP_FILL_DIFFICULTY = 0.5;
 
+/** A constant line style other than solid makes every shape a little harder to recognize. */
+export const LINE_STYLE_DIFFICULTY = 0.5;
+const SOLID = 'solid';
+
 /** Every noise feature is one more thing that changes without a rule. */
 export const NOISE_FEATURE_DIFFICULTY = 1;
 
@@ -57,6 +61,7 @@ export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
     { name: 'hidden field', value: puzzle.hidden.length > 0 ? HIDDEN_FIELD_DIFFICULTY : 0 },
     { name: 'noise', value: noise * NOISE_FEATURE_DIFFICULTY },
     { name: 'fill order', value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
+    { name: 'line style', value: (puzzle.lineStyle ?? SOLID) === SOLID ? 0 : LINE_STYLE_DIFFICULTY },
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };
 }

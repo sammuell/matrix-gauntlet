@@ -96,9 +96,10 @@ function readPuzzle(raw: unknown, problems: ProblemList): Puzzle | undefined {
   const options = features === undefined ? undefined : readOptions(object['options'], features, problems);
   const answer = readAnswer(object['answer'], options, problems);
   const history = readHistory(object['history'], problems);
+  const lineStyle = object['lineStyle'] === undefined ? undefined : readString(object['lineStyle'], 'lineStyle', problems);
   if (level === undefined || anchor === undefined || features === undefined || question === undefined) return undefined;
   if (hidden === undefined || options === undefined || answer === undefined || history === undefined) return undefined;
-  return { level, anchor, features, hidden, question, options, answer, history };
+  return { level, anchor, features, hidden, question, options, answer, history, ...(lineStyle === undefined ? {} : { lineStyle }) };
 }
 
 function readLevel(value: unknown, problems: ProblemList): Level | undefined {

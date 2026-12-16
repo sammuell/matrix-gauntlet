@@ -177,7 +177,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **A-12 Inner count on 2×2** — count 1–4 in the inner figure, grade 3–4, no dice; ±2/±3 progressions dropped there. Needs A-05, A-09, A-11.
 - [x] **A-13 Constant line style in the blueprint** — drawn from the level's pool, moved out of `drawScene`, `Puzzle` field (solid by default); pin `--line-style`. Needs A-01.
 - [x] **A-14 Worst-case style filter** — blueprint filters the pool by the smallest reachable radius and the carriers; counted carrier → solid. Needs A-13.
-- [ ] **A-15 Line-style difficulty** — part `line style`, `LINE_STYLE_DIFFICULTY = 0.5` for a non-solid constant style. Needs A-13.
+- [x] **A-15 Line-style difficulty** — part `line style`, `LINE_STYLE_DIFFICULTY = 0.5` for a non-solid constant style. Needs A-13.
 - [ ] **A-16 Line-style noise** — noise kind per field from VI, same filter; replaces the constant style when drawn. Needs A-14.
 - [ ] **A-17 Region direction** — `topToBottom` / `leftToRight` 50/50 in the blueprint; positions `start` / `middle` / `end` replace `top` / `middle` / `bottom`; glossary entry *region* in `CLAUDE.md`; pin `--regions`.
 - [ ] **A-18 Separations from rules** — anchor pool, `avoid.anchor` and decorative anchors removed; separation derived from the rules and named in the `generate` output instead of `anchor`.
