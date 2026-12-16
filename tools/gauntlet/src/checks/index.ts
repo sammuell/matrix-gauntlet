@@ -6,6 +6,7 @@ import { everyRuleNeeded } from './everyRuleNeeded.ts';
 import { hiddenFields } from './hiddenFields.ts';
 import { history } from './history.ts';
 import { intendedRule } from './intendedRule.ts';
+import { legibility } from './legibility.ts';
 import { noCenter } from './noCenter.ts';
 import { noMajority } from './noMajority.ts';
 import { noise } from './noise.ts';
@@ -24,6 +25,7 @@ export type { CheckName } from './types.ts';
 
 export const CHECKS: readonly Check[] = [
   bounds,
+  legibility,
   intendedRule,
   uniqueSolution,
   options,

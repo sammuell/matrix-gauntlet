@@ -6,6 +6,7 @@ import { optionValue, type Feature, type Option, type Puzzle } from '../model.ts
 import { findRule } from '../rules/index.ts';
 import type { Rule } from '../rules/types.ts';
 import { candidates, type Candidate } from '../solve.ts';
+import type { Scene } from '../scene.ts';
 
 export interface CheckContext {
   readonly puzzle: Puzzle;
@@ -16,6 +17,8 @@ export interface CheckContext {
   /** Features with a rule: layers and constants. */
   readonly ruled: readonly Feature[];
   readonly solutionOption: Option;
+  /** The drawn picture, when the generator has drawn one; puzzle files have none. */
+  readonly scene: Scene | null;
   /** The feature itself and the views derived only from it. */
   viewsOfFeature(feature: Feature): readonly View[];
   baseView(feature: Feature): View;
@@ -28,15 +31,24 @@ export interface CheckContext {
   solutionValue(feature: Feature): number;
   /** The same puzzle with other options; what was solved from the matrix alone is reused. */
   withOptions(options: readonly Option[], answer: number): CheckContext;
+  /** The same puzzle with its drawn scene. */
+  withScene(scene: Scene): CheckContext;
   /** Computes once per draft of the matrix: what does not depend on the options, kept across `withOptions`. */
   shared<T>(key: string, compute: () => T): T;
 }
 
 export function createContext(puzzle: Puzzle, margin: number): CheckContext {
-  return contextOver(puzzle, margin, viewsOf(puzzle), new Map(), new Map());
+  return contextOver(puzzle, margin, viewsOf(puzzle), new Map(), new Map(), null);
 }
 
-function contextOver(puzzle: Puzzle, margin: number, views: readonly View[], candidateCache: Map<string, readonly Candidate[]>, memo: Map<string, unknown>): CheckContext {
+function contextOver(
+  puzzle: Puzzle,
+  margin: number,
+  views: readonly View[],
+  candidateCache: Map<string, readonly Candidate[]>,
+  memo: Map<string, unknown>,
+  scene: Scene | null,
+): CheckContext {
   const solutionOption = puzzle.options[puzzle.answer];
   if (solutionOption === undefined) throw new RangeError('The answer index lies outside the options');
   return {
@@ -45,6 +57,7 @@ function contextOver(puzzle: Puzzle, margin: number, views: readonly View[], can
     layers: puzzle.features.filter((feature) => feature.role === 'layer'),
     ruled: puzzle.features.filter((feature) => feature.role !== 'noise'),
     solutionOption,
+    scene,
     viewsOfFeature: (feature) => views.filter((view) => view.sources.length === 1 && view.sources[0] === feature.name),
     baseView: featureView,
     candidatesOf(view) {
@@ -57,7 +70,8 @@ function contextOver(puzzle: Puzzle, margin: number, views: readonly View[], can
     intendedRule: (feature) => (feature.rule === null ? undefined : findRule(feature.kind, feature.rule, feature.attribute)),
     truthOf: (view) => valueAt(view.values, puzzle.question),
     solutionValue: (feature) => optionValue(solutionOption, feature.name),
-    withOptions: (options, answer) => contextOver({ ...puzzle, options, answer }, margin, views, candidateCache, memo),
+    withOptions: (options, answer) => contextOver({ ...puzzle, options, answer }, margin, views, candidateCache, memo, null),
+    withScene: (drawn) => contextOver(puzzle, margin, views, candidateCache, memo, drawn),
     shared<T>(key: string, compute: () => T): T {
       if (!memo.has(key)) memo.set(key, compute());
       return memo.get(key) as T;

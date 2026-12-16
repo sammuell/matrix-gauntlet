@@ -15,41 +15,8 @@ import type { Blueprint } from './blueprint.ts';
 import { ROTATION } from './carriers.ts';
 import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
+import type { Element, Picture, Region, Scene } from '../scene.ts';
 import { SPIRAL_MAX_STROKES } from '../legibility.ts';
-
-export type Region = 'whole' | 'top' | 'middle' | 'bottom' | 'outer' | 'inner';
-
-/** One drawn element. `place` is "<layout>:<index>" or null for the middle of its region. */
-export interface Element {
-  readonly region: Region;
-  readonly place: string | null;
-  /** Center of the shape in px of its 100 × 100 field, the same in the matrix and in the options. */
-  readonly center: readonly [number, number];
-  /** Radius of the circumcircle in px. */
-  readonly radius: number;
-  readonly type: string;
-  /** Grade 1–4 on the size scale. */
-  readonly size: number;
-  readonly fill: string;
-  readonly lineStyle: string;
-  readonly strokeWidth: string;
-  /** Degrees, in steps of 45. */
-  readonly rotation: number;
-  /** Sectors filled, when the figure is divided into sectors. */
-  readonly sectors?: number;
-  /** Where the filled sectors start, in eighths of a cycle. */
-  readonly sectorStart?: number;
-  /** Strokes of a spiral. */
-  readonly strokes?: number;
-}
-
-export type Picture = readonly Element[];
-
-export interface Scene {
-  /** Null on the "?" field and on the hidden field, which show nothing. */
-  readonly fields: readonly (readonly (Picture | null)[])[];
-  readonly options: readonly Picture[];
-}
 
 interface Figure {
   region: Region;

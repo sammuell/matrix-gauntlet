@@ -4,6 +4,7 @@ import type { CheckContext } from './context.ts';
 
 export const CHECK_NAMES = [
   'bounds',
+  'legibility',
   'intendedRule',
   'uniqueSolution',
   'options',
