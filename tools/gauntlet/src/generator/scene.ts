@@ -26,7 +26,6 @@ interface Figure {
   lineStyle: string;
   strokeWidth: string;
   rotation: number;
-  count: number;
   sectors: number;
   sectorStart: number;
   strokes: number;
@@ -84,7 +83,7 @@ export function radiusOf(grade: number, place: number): number {
   return px((share * place) / 2);
 }
 
-/** Centers and place size of `count` places in a box: the points of a layout, or one band across. */
+/** Centers and place size of the points of a layout in a box. */
 function placesIn(box: Box, points: readonly (readonly [number, number])[]): { readonly centers: readonly (readonly [number, number])[]; readonly size: number } {
   const across = Math.max(new Set(points.map(([x]) => x)).size, new Set(points.map(([, y]) => y)).size);
   const size = Math.min(box.width, box.height) / across;
@@ -93,10 +92,15 @@ function placesIn(box: Box, points: readonly (readonly [number, number])[]): { r
   return { centers: points.map(([x, y]) => [px(middle[0] + x * half), px(middle[1] + y * half)] as const), size };
 }
 
-function bandOf(count: number): readonly (readonly [number, number])[] {
-  return Array.from({ length: count }, (_unused, index) => [count === 1 ? 0 : -1 + (2 * index) / (count - 1), 0] as const);
+/** Count sits on the 3×3 grid of its box: places twice as large as a band across, so the elements stay readable. */
+const COUNT_LAYOUT: LayoutName = 'grid3x3';
+
+/** The places `count` elements take on the count grid. */
+function countPlaces(count: number): readonly number[] {
+  return Array.from({ length: count }, (_unused, index) => index);
 }
 const RING_PLACES = 'ring8';
+const MIDDLE = [0, 0] as const;
 /** The size of a figure without a size rule: grade 3, about 0.7 of the place. */
 const BASE_GRADE = 3;
 
@@ -137,7 +141,7 @@ function applyValue(figure: Figure, carrier: string, kind: FeatureKind, value: n
       figure.size = value;
       break;
     case 'count':
-      figure.count = value;
+      figure.places = { layout: COUNT_LAYOUT, indexes: countPlaces(value) };
       break;
     case 'sectors':
       figure.sectors = value;
@@ -207,8 +211,8 @@ function elementsOf(figure: Figure, box: Box): Picture {
     const { centers, size } = placesIn(box, layoutOf(layout).points);
     return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers[index] ?? [0, 0], radius: radiusOf(figure.size, size) }));
   }
-  const { centers, size } = placesIn(box, bandOf(figure.count));
-  return centers.map((center, index) => ({ ...base, place: figure.count === 1 ? null : `across:${index}`, center, radius: radiusOf(figure.size, size) }));
+  const { centers, size } = placesIn(box, [MIDDLE]);
+  return centers.map((center) => ({ ...base, place: null, center, radius: radiusOf(figure.size, size) }));
 }
 
 /** The inner figure sits in the middle of the outer one, inside its free area. */
@@ -254,7 +258,6 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     lineStyle: blueprint.lineStyles[0] ?? 'solid',
     strokeWidth: STROKE_WIDTHS[1],
     rotation: 0,
-    count: 1,
     sectors: 0,
     sectorStart: 0,
     strokes: 0,
