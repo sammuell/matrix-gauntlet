@@ -217,6 +217,24 @@ describe('nesting', () => {
     assert.ok(seen > 0);
   });
 
+  it('counts 1 to 4 on a 2×2 grid inside, by a fill order, in steps of 1; on the 3×3 grid everywhere else', () => {
+    let seen = 0;
+    for (const blueprint of [...blueprints(6, 400), ...blueprints(9, 300)]) {
+      for (const [index, layer] of blueprint.layers.entries()) {
+        if (layer.carrier !== 'count') continue;
+        const inner = blueprint.arrangement === 'nesting' && index === 1;
+        assert.equal(layer.layout, inner ? 'grid2x2' : 'grid3x3');
+        if (!inner) continue;
+        seen++;
+        assert.ok(FILL_ORDERS.includes(layer.placement as (typeof FILL_ORDERS)[number]), layer.placement ?? 'none');
+        assert.ok(!/step=[23]/.test(layer.rule), layer.rule);
+        assert.notEqual(blueprint.noise, 'size');
+      }
+    }
+    assert.ok(seen > 0);
+    assert.deepEqual(carrierNamed('count')?.kindOf({ lineStyles: [], layout: 'grid2x2', withEmpty: false }), { type: 'ordinal', min: 1, max: 4 });
+  });
+
   it('puts no position rule on the inner figure, whose ring places would fall below 8 px', () => {
     for (const blueprint of [...blueprints(6, 300), ...blueprints(9, 200)]) {
       if (blueprint.arrangement === 'nesting') assert.notEqual(blueprint.layers[1]?.carrier, 'position');

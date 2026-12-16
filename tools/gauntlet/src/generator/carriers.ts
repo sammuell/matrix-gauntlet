@@ -4,7 +4,7 @@ import type { FeatureKind } from '../features.ts';
 import { LAYOUT_NAMES, layoutOf, type LayoutName } from '../layouts.ts';
 
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
-import { BASE_SHAPES, FILLS, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
+import { BASE_SHAPES, FILLS, LAYOUTS, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 
 export interface Carrier {
   readonly name: string;
@@ -42,8 +42,9 @@ const PLACEMENT = 'placement';
 const MIN_STYLES_FOR_RULE = 3;
 /** Count sits on the 3×3 grid of its box: places twice as large as a band across, so the elements stay readable. */
 export const COUNT_LAYOUT: LayoutName = 'grid3x3';
-/** One count element per place of the grid. */
-const MAX_COUNT = layoutOf(COUNT_LAYOUT).size;
+/** An inner figure has room for a 2×2 grid only: its 3×3 places would fall below 8 px (src/legibility.ts). */
+export const INNER_COUNT_LAYOUT: LayoutName = 'grid2x2';
+const COUNT_LAYOUTS: readonly LayoutName[] = [COUNT_LAYOUT, INNER_COUNT_LAYOUT];
 
 type Optional = 'minLineStyles' | 'counted' | 'shapeFeature' | 'canBeEmpty' | 'writes';
 
@@ -71,7 +72,7 @@ export const CARRIERS: readonly Carrier[] = [
   }),
   carrier({ name: 'strokeWidth', kindOf: ordinal(1, STROKE_WIDTHS.length), attribute: null, families: ['constant', 'latin', 'distributeThree', 'progression'], maxStep: 1 }),
   carrier({ name: 'size', kindOf: ordinal(1, SIZE_GRADES), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 1 }),
-  carrier({ name: 'count', writes: PLACEMENT, kindOf: ordinal(1, MAX_COUNT), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
+  carrier({ name: 'count', writes: PLACEMENT, kindOf: ({ layout }) => ({ type: 'ordinal', min: 1, max: layoutOf(layout ?? COUNT_LAYOUT).size }), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'sectors', kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'corners', writes: SHAPE, kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),
   carrier({ name: ROTATION, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'rotation', families: ['constant', 'progression'], maxStep: 3 }),
@@ -97,7 +98,13 @@ export const CARRIERS: readonly Carrier[] = [
 ];
 
 /** Carriers that use a layout of places. */
-export const LAYOUT_CARRIERS: readonly string[] = ['places', 'symbols'];
+const LAYOUT_CARRIERS: readonly string[] = ['places', 'symbols'];
+
+/** The layouts a carrier may use, one candidate each: places and symbols on every layout, count on its two grids. */
+export function layoutsOf(carrier: Carrier): readonly (LayoutName | null)[] {
+  if (LAYOUT_CARRIERS.includes(carrier.name)) return LAYOUTS;
+  return carrier.name === 'count' ? COUNT_LAYOUTS : [null];
+}
 
 export function carrierNamed(name: string): Carrier | undefined {
   return CARRIERS.find((candidate) => candidate.name === name);

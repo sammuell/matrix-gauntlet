@@ -126,6 +126,19 @@ describe('nesting', () => {
     }
   });
 
+  it('draws an inner count as shapes on the 2×2 grid of the inner box', () => {
+    let seen = 0;
+    for (const picture of [...nestingPictures(6, 300), ...nestingPictures(9, 300)]) {
+      const counted = picture.filter((element) => element.region === 'inner' && element.place !== null);
+      for (const element of counted) {
+        seen++;
+        assert.match(element.place ?? '', /^grid2x2:[0-3]$/);
+        assert.ok(element.radius >= 8, `${element.radius} px`);
+      }
+    }
+    assert.ok(seen > 0);
+  });
+
   it('gives the inner figure a box of 0.6 of the outer radius', () => {
     const innerBox = 2 * 0.6 * radiusOf(4, 90);
     let seen = 0;

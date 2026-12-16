@@ -5,8 +5,8 @@ import type { Level } from '../level.ts';
 import { PROGRESSION_STEP, numericValues } from '../rules/axes.ts';
 import { rulesFor } from '../rules/index.ts';
 import type { Rule } from '../rules/types.ts';
-import { CARRIERS, LAYOUT_CARRIERS, type Carrier } from './carriers.ts';
-import { LAYOUTS } from './pools.ts';
+import { CARRIERS, layoutsOf, type Carrier } from './carriers.ts';
+import type { FeatureKind } from '../features.ts';
 
 export interface Candidate {
   readonly carrier: Carrier;
@@ -48,9 +48,14 @@ export function inGroup(rule: Rule, group: string): boolean {
 }
 
 function variantsOf(carrier: Carrier): readonly { readonly layout: LayoutName | null; readonly withEmpty: boolean }[] {
-  const layouts = LAYOUT_CARRIERS.includes(carrier.name) ? LAYOUTS : [null];
+  const layouts = layoutsOf(carrier);
   const empties = carrier.canBeEmpty ? [false, true] : [false];
   return layouts.flatMap((layout) => empties.map((withEmpty) => ({ layout, withEmpty })));
+}
+
+/** A step of s over three fields needs 2s + 1 grades of an ordered scale, e.g. ±2 and ±3 never fit a count of 1–4. */
+function fitsScale(rule: Rule, kind: FeatureKind): boolean {
+  return kind.type !== 'ordinal' || 2 * stepSize(rule) + 1 <= kind.max - kind.min + 1;
 }
 
 const cache = new Map<string, readonly Candidate[]>();
@@ -76,7 +81,7 @@ export function candidatesAt(level: Level, lineStyles: readonly string[]): reado
       const kind = carrier.kindOf({ lineStyles, layout, withEmpty });
       return rulesFor(kind, carrier.attribute)
         .filter((rule) => rule.toolkit && rule.level <= Math.min(level, MAX_DRAWN_RULE_LEVEL))
-        .filter((rule) => carrier.families.includes(rule.id.family) && stepSize(rule) <= carrier.maxStep)
+        .filter((rule) => carrier.families.includes(rule.id.family) && stepSize(rule) <= carrier.maxStep && fitsScale(rule, kind))
         .filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family))
         .map((rule): Candidate => ({ carrier, layout, withEmpty, rule }));
     }),

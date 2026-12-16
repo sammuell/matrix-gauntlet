@@ -37,8 +37,8 @@ export const DICE_PLACEMENT = 'dice';
 export type CountPlacement = typeof DICE_PLACEMENT | FillOrder;
 export const COUNT_PLACEMENTS: readonly CountPlacement[] = [DICE_PLACEMENT, ...FILL_ORDERS];
 
-const SIDE = 3;
-const LINE = [0, 1, 2] as const;
+/** Places across a grid: 3 for the 3×3 grid of a count, 2 for the 2×2 grid of an inner count. */
+const GRID_SIDE = 3;
 
 export function isCountPlacement(value: unknown): value is CountPlacement {
   return (COUNT_PLACEMENTS as readonly unknown[]).includes(value);
@@ -49,16 +49,18 @@ export function startsAtBottom(placement: CountPlacement): boolean {
   return placement.startsWith('bottom');
 }
 
-function fillSequence(order: FillOrder): readonly number[] {
-  const rows = order.startsWith('top') ? LINE : [...LINE].reverse();
-  const columns = order.includes('Left') ? LINE : [...LINE].reverse();
+function fillSequence(order: FillOrder, side: number): readonly number[] {
+  const line = Array.from({ length: side }, (_unused, index) => index);
+  const rows = order.startsWith('top') ? line : [...line].reverse();
+  const columns = order.includes('Left') ? line : [...line].reverse();
   const byRow = order.endsWith('ByRow');
-  return (byRow ? rows : columns).flatMap((outer) => (byRow ? columns : rows).map((inner) => (byRow ? outer * SIDE + inner : inner * SIDE + outer)));
+  return (byRow ? rows : columns).flatMap((outer) => (byRow ? columns : rows).map((inner) => (byRow ? outer * side + inner : inner * side + outer)));
 }
 
-/** The places `count` elements take under `placement`. */
-export function placesOf(placement: CountPlacement, count: number): readonly number[] {
-  if (placement !== DICE_PLACEMENT) return fillSequence(placement).slice(0, count);
+/** The places `count` elements take under `placement` on a grid `side` places across; dice only on the 3×3 grid. */
+export function placesOf(placement: CountPlacement, count: number, side = GRID_SIDE): readonly number[] {
+  if (placement !== DICE_PLACEMENT) return fillSequence(placement, side).slice(0, count);
+  if (side !== GRID_SIDE) throw new RangeError('Dice patterns need the 3×3 grid');
   const places = DICE[count];
   if (places === undefined) throw new RangeError(`No dice pattern for a count of ${count}`);
   return places;
@@ -80,8 +82,20 @@ export const SCATTERS: readonly (readonly number[])[] = [
   [7, 5, 2, 6, 1, 4, 3, 0, 8],
 ];
 
-export function scatteredPlaces(scatter: number, count: number): readonly number[] {
-  const order = SCATTERS[scatter];
+/** The same for the 2×2 grid of an inner count, one order per scattered order of the 3×3 grid. */
+const SMALL_SCATTERS: readonly (readonly number[])[] = [
+  [3, 0, 2, 1],
+  [1, 2, 0, 3],
+  [2, 1, 3, 0],
+  [0, 3, 1, 2],
+  [3, 1, 0, 2],
+  [1, 3, 2, 0],
+  [2, 0, 1, 3],
+  [0, 2, 3, 1],
+];
+
+export function scatteredPlaces(scatter: number, count: number, side = GRID_SIDE): readonly number[] {
+  const order = (side === GRID_SIDE ? SCATTERS : SMALL_SCATTERS)[scatter];
   if (order === undefined) throw new RangeError(`No scattered order ${scatter}`);
   return order.slice(0, count);
 }

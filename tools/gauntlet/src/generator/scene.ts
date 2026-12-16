@@ -141,10 +141,12 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
     case 'size':
       figure.size = value;
       break;
-    case 'count':
-      figure.places = { layout: COUNT_LAYOUT, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value) };
+    case 'count': {
+      const layout = layer.layout ?? COUNT_LAYOUT;
+      figure.places = { layout, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value, gridSide(layout)) };
       figure.counted = true;
       break;
+    }
     case 'sectors':
       figure.sectors = value;
       break;
@@ -188,7 +190,7 @@ function applyNoise(figures: readonly Figure[], noise: string | null, kind: Feat
     else if (noise === 'size' && figure.region !== 'outer') figure.size = value;
     else if (noise === 'type') figure.type = formatValue(kind, value);
     else if (noise === 'sectorPosition') figure.sectorStart = value;
-    else if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length) };
+    else if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
   }
 }
 
@@ -261,28 +263,34 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
 /** What the count dots decision needs of a blueprint still being drawn. */
 export interface CountRoom {
   readonly arrangement: Arrangement;
-  readonly carriers: readonly string[];
+  readonly layers: readonly Pick<LayerBlueprint, 'carrier' | 'layout'>[];
   readonly noise: string | null;
 }
 
 /** The figure's smallest size grade: the lowest grade if a size rule or size noise varies it, else the fixed base grade. */
 function smallestGrade(room: CountRoom, layer: number): number {
-  const sizeLayer = room.carriers.some((carrier, other) => carrier === 'size' && figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
+  const sizeLayer = room.layers.some(({ carrier }, other) => carrier === 'size' && figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
   return sizeLayer || room.noise === 'size' ? 1 : BASE_GRADE;
 }
 
 /** The box a layer's figure is drawn in, at its smallest: an inner figure in the smallest outer figure. */
 function smallestBoxOf(room: CountRoom, layer: number): Box {
-  const regions = regionsOf(room.arrangement, room.carriers.length);
+  const regions = regionsOf(room.arrangement, room.layers.length);
   const region = regions[figureIndex(room.arrangement, layer)] ?? 'whole';
   if (region !== 'inner') return boxOf(region, regions.filter(isBand).length);
-  const outer = { center: [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const, radius: radiusOf(smallestGrade(room, 0), USABLE) };
+  const outer = { center: [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const, radius: radiusOf(OUTER_GRADE, USABLE) };
   return innerBox([outer]);
 }
 
 /** The smallest radius a count element of `layer` could take in any field or option. */
 export function smallestCountRadius(room: CountRoom, layer: number): number {
-  return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), layoutOf(COUNT_LAYOUT).points).size);
+  const layout = room.layers[layer]?.layout ?? COUNT_LAYOUT;
+  return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), layoutOf(layout).points).size);
+}
+
+/** Places across a square grid. */
+function gridSide(layout: LayoutName): number {
+  return Math.sqrt(layoutOf(layout).size);
 }
 
 function isBand(region: Region): boolean {

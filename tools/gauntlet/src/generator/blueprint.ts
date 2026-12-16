@@ -14,7 +14,7 @@ import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
-import { ROTATION, SHAPE, type Carrier } from './carriers.ts';
+import { INNER_COUNT_LAYOUT, ROTATION, SHAPE, type Carrier } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
 import { DrawError } from './drawError.ts';
@@ -129,15 +129,19 @@ function layerOf(candidate: Candidate): LayerBlueprint {
  * that could fall below the minimum radius in any field or option is a dot everywhere, never mixed.
  */
 function withCountDots(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): readonly LayerBlueprint[] {
-  const room = { arrangement, carriers: layers.map((layer) => layer.carrier), noise };
+  const room = { arrangement, layers, noise };
   return layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestCountRadius(room, index)) ? { ...layer, dots: true } : layer));
 }
 
-/** Dice up to level III; from IV dice or one of the fill orders, half and half, once per layer. */
+/**
+ * Dice up to level III; from IV dice or one of the fill orders, half and half, once per layer. An inner count has no
+ * dice: its 2×2 grid has no middle place for the odd counts.
+ */
 function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPlacement | undefined): LayerBlueprint {
   if (layer.carrier !== 'count') return layer;
   const { random, level } = attempt;
-  const placement = pinned ?? (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
+  const fillOnly = layer.layout === INNER_COUNT_LAYOUT;
+  const placement = pinned ?? (!fillOnly && (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
   return { ...layer, placement };
 }
 
@@ -183,9 +187,12 @@ const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'ty
 /** Whether a candidate fits next to the layers already chosen, given how the layers are arranged. */
 function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[], candidate: Candidate): boolean {
   const { carrier } = candidate;
+  const inner = arrangement === 'nesting' && chosen.length === 1;
+  // The inner figure counts on its 2×2 grid, every other figure on the 3×3 grid.
+  if (carrier.name === 'count' && (candidate.layout === INNER_COUNT_LAYOUT) !== inner) return false;
   if (arrangement === 'nesting' && chosen.length === 0 && OUTER_FIXED.includes(carrier.name)) return false;
   // Ring places inside the inner box are at most 7.3 px, below the minimum radius.
-  if (arrangement === 'nesting' && chosen.length === 1 && carrier.name === 'position') return false;
+  if (inner && carrier.name === 'position') return false;
   if (arrangement === 'bundle' || arrangement === 'nesting') {
     if (!carrier.shapeFeature || chosen.some((other) => other.carrier.writes === carrier.writes)) return false;
     if (arrangement === 'bundle' && chosen.some((other) => changesRotatedShape(other.carrier, carrier))) return false;
@@ -279,12 +286,15 @@ function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string |
   const used = new Set(candidates.map((candidate) => candidate.carrier.name));
   const rotates = candidates.some(({ rule }) => rule.id.family === 'symmetryStep' || (typeof rule.id.params['post'] === 'string' && rule.id.params['post'] !== 'complement'));
   const shapeChanges = candidates.some(({ carrier }) => carrier.writes === SHAPE);
+  // An inner count keeps grades 3–4: at the lower grades its 2×2 places fall below 8 px.
+  const innerCount = candidates.some(({ carrier, layout }) => carrier.name === 'count' && layout === INNER_COUNT_LAYOUT);
   const kinds = NOISE_KINDS.filter(
     (kind) =>
       (kind.carrier === null || !used.has(kind.carrier)) &&
       (kind.needs === null || used.has(kind.needs)) &&
       !(kind.rotation && (rotates || shapeChanges)) &&
-      !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges)),
+      !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges)) &&
+      !(kind.name === 'size' && innerCount),
   );
   if (kinds.length === 0) return null;
   // Random count places would be one kind among many; they are drawn about half the time a count layer allows them.

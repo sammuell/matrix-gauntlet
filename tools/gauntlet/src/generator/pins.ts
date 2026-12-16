@@ -11,9 +11,9 @@ import { ALL_POSITIONS, samePosition, type Position } from '../matrix.ts';
 import type { Pins } from './blueprint.ts';
 import { DrawError } from './drawError.ts';
 import type { Candidate } from './candidates.ts';
-import { carrierNamed, CARRIERS, LAYOUT_CARRIERS } from './carriers.ts';
+import { carrierNamed, CARRIERS, layoutsOf } from './carriers.ts';
 import { allowsQuestionAt, anchorsFor } from './constraints.ts';
-import { ANCHORS, LAYOUTS } from './pools.ts';
+import { ANCHORS } from './pools.ts';
 import { isLayoutName } from '../layouts.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
@@ -53,8 +53,9 @@ function resolveLayer(text: string): Candidate {
   const carrier = carrierNamed(carrierName) ?? fail(`${pin}: unknown carrier "${carrierName}"; carriers: ${CARRIERS.map((entry) => entry.name).join(', ')}`);
   const withEmpty = option === EMPTY_VALUE;
   if (withEmpty && !carrier.canBeEmpty) fail(`${pin}: carrier ${carrier.name} has no empty value`);
-  if (option !== undefined && !withEmpty && !(LAYOUT_CARRIERS.includes(carrier.name) && isLayoutName(option))) fail(`${pin}: unknown option "${option}" for carrier ${carrier.name}`);
-  const layouts = LAYOUT_CARRIERS.includes(carrier.name) ? (isLayoutName(option) ? [option] : LAYOUTS) : [null];
+  const allowed = layoutsOf(carrier);
+  if (option !== undefined && !withEmpty && !(isLayoutName(option) && allowed.includes(option))) fail(`${pin}: unknown option "${option}" for carrier ${carrier.name}`);
+  const layouts = isLayoutName(option) ? [option] : allowed;
   for (const layout of layouts) {
     const kind = carrier.kindOf({ lineStyles: ALL_LINE_STYLES, layout, withEmpty });
     let rule;
