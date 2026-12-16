@@ -40,8 +40,13 @@ export const COUNT_PLACEMENTS: readonly CountPlacement[] = [DICE_PLACEMENT, ...F
 const SIDE = 3;
 const LINE = [0, 1, 2] as const;
 
-export function isCountPlacement(value: string): value is CountPlacement {
-  return (COUNT_PLACEMENTS as readonly string[]).includes(value);
+export function isCountPlacement(value: unknown): value is CountPlacement {
+  return (COUNT_PLACEMENTS as readonly unknown[]).includes(value);
+}
+
+/** A fill from a bottom corner runs against the reading direction, so the count is read backward. */
+export function startsAtBottom(placement: CountPlacement): boolean {
+  return placement.startsWith('bottom');
 }
 
 function fillSequence(order: FillOrder): readonly number[] {

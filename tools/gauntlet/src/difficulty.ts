@@ -7,12 +7,16 @@
 import { fieldClass, type FieldClass } from './matrix.ts';
 import type { Puzzle } from './model.ts';
 import { findRule } from './rules/index.ts';
+import { startsAtBottom } from './countPlaces.ts';
 
 /** Where the "?" sits: A (bottom right, the easiest) to E (the first field, an inverse problem). */
 export const FIELD_CLASS_DIFFICULTY: Readonly<Record<FieldClass, number>> = { A: 0, B: 1, C: 2, D: 3, E: 4 };
 
 /** A hidden field removes information the player would otherwise use. */
 export const HIDDEN_FIELD_DIFFICULTY = 3;
+
+/** A count that fills from a bottom corner is read against the reading direction. */
+export const BOTTOM_UP_FILL_DIFFICULTY = 0.5;
 
 /** Every noise feature is one more thing that changes without a rule. */
 export const NOISE_FEATURE_DIFFICULTY = 1;
@@ -40,6 +44,10 @@ function layerParts(puzzle: Puzzle): { readonly parts: readonly DifficultyPart[]
   };
 }
 
+function bottomUpFills(puzzle: Puzzle): number {
+  return puzzle.features.filter((feature) => feature.placement !== undefined && startsAtBottom(feature.placement)).length;
+}
+
 export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
   const noise = puzzle.features.filter((feature) => feature.role === 'noise').length;
   const layers = layerParts(puzzle);
@@ -48,6 +56,7 @@ export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
     { name: 'field class', value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
     { name: 'hidden field', value: puzzle.hidden.length > 0 ? HIDDEN_FIELD_DIFFICULTY : 0 },
     { name: 'noise', value: noise * NOISE_FEATURE_DIFFICULTY },
+    { name: 'fill order', value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };
 }

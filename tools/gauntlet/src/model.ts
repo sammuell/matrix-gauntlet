@@ -1,5 +1,6 @@
 /** The puzzle file: loading, validating and the types every other module works with. */
 
+import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from './countPlaces.ts';
 import { fromPlaces } from './bits.ts';
 import type { FeatureKind } from './features.ts';
 import { samePosition, type Index, type Matrix, type Position } from './matrix.ts';
@@ -34,7 +35,7 @@ export interface Feature {
   readonly variants: number | null;
   readonly values: Matrix<number>;
   /** How a count layer places its elements: dice or a fill order. Absent for every other feature. */
-  readonly placement?: string;
+  readonly placement?: CountPlacement;
 }
 
 /** Values of one option, by feature name. */
@@ -145,7 +146,9 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
   const variants = object['variants'] === undefined ? null : readInteger(object['variants'], `${path}.variants`, problems);
   if (attribute === undefined || values === undefined || variants === undefined) return undefined;
   if (variants !== null && variants < 1) problems.add(`${path}.variants`, 'expected at least 1 plausible value');
-  return { name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values };
+  const placement = object['placement'];
+  if (placement !== undefined && !isCountPlacement(placement)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(', ')}`);
+  return { name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values, ...(isCountPlacement(placement) ? { placement } : {}) };
 }
 
 /** Records whether a nominal feature with the value `empty` shows it in the matrix (docs/rules.md, card "Latin and Distribute Three"). */

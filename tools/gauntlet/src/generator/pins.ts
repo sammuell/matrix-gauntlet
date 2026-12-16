@@ -16,7 +16,7 @@ import { allowsQuestionAt, anchorsFor } from './constraints.ts';
 import { ANCHORS, LAYOUTS } from './pools.ts';
 import { isLayoutName } from '../layouts.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
-import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from './countPlaces.ts';
+import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
 
 export interface RawPins {
   readonly layers: readonly string[];

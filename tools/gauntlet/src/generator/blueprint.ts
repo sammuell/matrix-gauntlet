@@ -16,7 +16,7 @@ import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts
 import { candidatesInGroup, type Candidate } from './candidates.ts';
 import { ROTATION, SHAPE, type Carrier } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
-import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from './countPlaces.ts';
+import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { NOISE_KINDS } from './pools.ts';

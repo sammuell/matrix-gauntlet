@@ -5,7 +5,8 @@ import type { FeatureKind } from '../src/features.ts';
 import { findRule } from '../src/rules/index.ts';
 import type { Rule } from '../src/rules/types.ts';
 import { build } from './helpers.ts';
-import { validLevel4 } from './puzzles.ts';
+import { countPuzzle, validLevel4 } from './puzzles.ts';
+import type { RawPuzzle } from './helpers.ts';
 
 const ORDINAL: FeatureKind = { type: 'ordinal', min: 1, max: 5 };
 const PLACES: FeatureKind = { type: 'placeset', layout: 'corners4' };
@@ -64,5 +65,25 @@ describe('puzzle difficulty', () => {
     assert.equal(result.total, result.parts.reduce((sum, part) => sum + part.value, 0));
     assert.ok(result.parts.some((part) => part.name.startsWith('layer ')));
     assert.ok(result.parts.some((part) => part.name === 'field class'));
+  });
+
+  /** The count puzzle with its count layer placed by `placement`. */
+  function placedBy(placement: string): RawPuzzle {
+    const raw = countPuzzle();
+    return { ...raw, features: raw.features.map((feature) => ({ ...feature, placement })) };
+  }
+
+  const fillOrderPart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'fill order')?.value;
+
+  it('adds 0.5 for a count that fills from a bottom corner, nothing for dice or a fill from the top', () => {
+    assert.equal(fillOrderPart(placedBy('bottomLeftByColumn')), 0.5);
+    assert.equal(fillOrderPart(placedBy('bottomRightByRow')), 0.5);
+    assert.equal(fillOrderPart(placedBy('topRightByColumn')), 0);
+    assert.equal(fillOrderPart(placedBy('dice')), 0);
+    assert.equal(fillOrderPart(countPuzzle()), 0);
+  });
+
+  it('rejects a placement that is neither dice nor a fill order', () => {
+    assert.throws(() => build(placedBy('sideways')), /placement/);
   });
 });

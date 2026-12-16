@@ -13,7 +13,7 @@ import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Arrangement } from './structures.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
-import { DICE_PLACEMENT, placesOf } from './countPlaces.ts';
+import { DICE_PLACEMENT, placesOf } from '../countPlaces.ts';
 import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';

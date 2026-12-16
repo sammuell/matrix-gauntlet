@@ -11,7 +11,7 @@ import { levelFrom, type Level } from '../src/level.ts';
 import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.ts';
 import { findRule } from '../src/rules/index.ts';
 import { carrierNamed } from '../src/generator/carriers.ts';
-import { FILL_ORDERS } from '../src/generator/countPlaces.ts';
+import { FILL_ORDERS } from '../src/countPlaces.ts';
 import { earlierGroups } from '../src/generator/groups.ts';
 import { needsVisiblePlaces } from '../src/generator/constraints.ts';
 import type { Rule } from '../src/rules/types.ts';

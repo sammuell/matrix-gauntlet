@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { FILL_ORDERS, placesOf } from '../src/generator/countPlaces.ts';
+import { FILL_ORDERS, placesOf } from '../src/countPlaces.ts';
 
 describe('fill orders', () => {
   it('are the 4 start corners, each by row or by column', () => {
