@@ -14,7 +14,7 @@ import type { Arrangement } from './structures.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
-import { COUNT_PLACES_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
+import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
 import { DOT, DOT_FILL, DOT_GRADE, INNER_SHARE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
@@ -260,32 +260,52 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
   return drawn;
 }
 
-/** What the count dots decision needs of a blueprint still being drawn. */
-export interface CountRoom {
+/** What the room of the elements depends on, of a blueprint still being drawn. */
+export interface Room {
   readonly arrangement: Arrangement;
   readonly layers: readonly Pick<LayerBlueprint, 'carrier' | 'layout'>[];
   readonly noise: string | null;
 }
 
 /** The figure's smallest size grade: the lowest grade if a size rule or size noise varies it, else the fixed base grade. */
-function smallestGrade(room: CountRoom, layer: number): number {
-  const sizeLayer = room.layers.some(({ carrier }, other) => carrier === 'size' && figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
+/** The layers that draw into the same figure as `layer`. */
+function figureMates(room: Room, layer: number): Room['layers'] {
+  return room.layers.filter((_other, other) => figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
+}
+
+function regionOfLayer(room: Room, layer: number): Region {
+  return regionsOf(room.arrangement, room.layers.length)[figureIndex(room.arrangement, layer)] ?? 'whole';
+}
+
+function smallestGrade(room: Room, layer: number): number {
+  if (regionOfLayer(room, layer) === 'outer') return OUTER_GRADE;
+  const sizeLayer = figureMates(room, layer).some(({ carrier }) => carrier === 'size');
+  // Size noise leaves the outer figure alone and never reaches an inner count (blueprint.ts, drawNoise).
   return sizeLayer || room.noise === 'size' ? 1 : BASE_GRADE;
 }
 
+/** The places the figure of `layer` sits on: the layout of the layer of its figure that places it, else the middle. */
+function placesOfFigure(room: Room, layer: number): readonly (readonly [number, number])[] {
+  for (const { carrier, layout } of figureMates(room, layer)) {
+    if (carrier === 'count') return layoutOf(layout ?? COUNT_LAYOUT).points;
+    if (carrier === 'position') return layoutOf(RING_PLACES).points;
+    if (carrier === 'sides') return layoutOf(SIDES_LAYOUT).points;
+    if (layout !== null) return layoutOf(layout).points;
+  }
+  return [MIDDLE];
+}
+
 /** The box a layer's figure is drawn in, at its smallest: an inner figure in the smallest outer figure. */
-function smallestBoxOf(room: CountRoom, layer: number): Box {
-  const regions = regionsOf(room.arrangement, room.layers.length);
-  const region = regions[figureIndex(room.arrangement, layer)] ?? 'whole';
-  if (region !== 'inner') return boxOf(region, regions.filter(isBand).length);
+function smallestBoxOf(room: Room, layer: number): Box {
+  const region = regionOfLayer(room, layer);
+  if (region !== 'inner') return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length);
   const outer = { center: [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const, radius: radiusOf(OUTER_GRADE, USABLE) };
   return innerBox([outer]);
 }
 
-/** The smallest radius a count element of `layer` could take in any field or option. */
-export function smallestCountRadius(room: CountRoom, layer: number): number {
-  const layout = room.layers[layer]?.layout ?? COUNT_LAYOUT;
-  return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), layoutOf(layout).points).size);
+/** The smallest radius an element of the figure of `layer` could take in any field or option. */
+export function smallestRadius(room: Room, layer: number): number {
+  return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size);
 }
 
 /** Places across a square grid. */
@@ -308,7 +328,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     size: BASE_GRADE,
     fill: random.pick(FILLS),
     lineStyle: blueprint.lineStyle,
-    strokeWidth: STROKE_WIDTHS[1],
+    strokeWidth: BASE_STROKE_WIDTH,
     rotation: 0,
     sectors: 0,
     sectorStart: 0,

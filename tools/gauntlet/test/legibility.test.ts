@@ -7,6 +7,7 @@ import {
   innerFitsSpiralHole,
   isConfusable,
   isLegibleSize,
+  lineStylesThatFit,
   MIN_DOT_RADIUS,
   minimumRadius,
   OUTER_FILL,
@@ -73,6 +74,20 @@ describe('legibility limits', () => {
   it('draws a count element as a dot when it would be below 8 px', () => {
     assert.equal(countAsDots(8), false);
     assert.equal(countAsDots(8 - PX), true);
+  });
+});
+
+describe('line styles by room', () => {
+  const POOL = ['solid', 'longDash', 'dotted', 'wavy'];
+
+  it('keeps the styles whose minimum radius the smallest element reaches', () => {
+    assert.deepEqual(lineStylesThatFit(POOL, 26, 'medium'), POOL);
+    assert.deepEqual(lineStylesThatFit(POOL, 26 - PX, 'medium'), ['solid', 'longDash', 'dotted']);
+    assert.deepEqual(lineStylesThatFit(POOL, 16 - PX, 'medium'), ['solid']);
+  });
+
+  it('asks more room of thick strokes', () => {
+    assert.deepEqual(lineStylesThatFit(POOL, 16, 'thick'), ['solid']);
   });
 });
 

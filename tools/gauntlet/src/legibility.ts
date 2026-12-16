@@ -67,6 +67,14 @@ export function isLegibleSize(shape: SizedShape): boolean {
 }
 
 /**
+ * The styles of a pool that every element can show: a style whose minimum radius the smallest element of the puzzle
+ * does not reach would turn that element into loose marks. Solid always fits, so the result is never empty.
+ */
+export function lineStylesThatFit(pool: readonly string[], smallestRadius: number, widestStroke: string): readonly string[] {
+  return pool.filter((lineStyle) => lineStyle === SOLID || minimumRadius({ type: 'circle', lineStyle, strokeWidth: widestStroke }) <= smallestRadius);
+}
+
+/**
  * A count element is counted, not recognized: where its shape would fall below the 8 px minimum it is drawn as a dot,
  * so count keeps its layouts and grades even in small regions.
  */

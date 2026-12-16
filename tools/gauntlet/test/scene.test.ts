@@ -8,7 +8,7 @@ import { drawScene, radiusOf } from '../src/generator/scene.ts';
 import type { Level } from '../src/level.ts';
 import type { Element, Picture } from '../src/scene.ts';
 import { SCATTERS } from '../src/countPlaces.ts';
-import { outerShapeAllowed } from '../src/legibility.ts';
+import { minimumRadius, outerShapeAllowed } from '../src/legibility.ts';
 
 const SEEDS = 20;
 
@@ -162,5 +162,34 @@ describe('constant line style', () => {
     const elements = drawScene(randomFrom(3), blueprint, withSolutionOnly(blueprint, features, null)).fields.flat().flatMap((picture) => picture ?? []);
     assert.ok(elements.length > 0);
     for (const element of elements) assert.equal(element.lineStyle, element.type === 'dot' ? 'solid' : 'dotted');
+  });
+});
+
+describe('line style filter', () => {
+  it('draws the constant style only where every element of the puzzle has room for it', () => {
+    let styled = 0;
+    for (const level of [3, 5, 7, 9] as const) {
+      for (let seed = 0; seed < 60; seed++) {
+        const blueprint = drawBlueprint({ level, seed }, randomFrom(seed));
+        if (blueprint.layers.some((layer) => layer.carrier === 'lineStyle')) continue;
+        const features = drawFeatures(randomFrom(seed), blueprint);
+        if (features === undefined) continue;
+        const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+        if (blueprint.lineStyle !== 'solid') styled++;
+        for (const element of scene.fields.flat().flatMap((picture) => picture ?? [])) {
+          // Solid shapes below 8 px are the size grades' problem (A-03), not the line style's.
+          if (element.type === 'dot' || element.strokes !== undefined || element.lineStyle === 'solid') continue;
+          const room = minimumRadius({ type: 'circle', lineStyle: element.lineStyle, strokeWidth: element.strokeWidth });
+          assert.ok(element.radius >= room, `level ${level} seed ${seed}: ${element.lineStyle} ${element.strokeWidth} at ${element.radius} px`);
+        }
+      }
+    }
+    assert.ok(styled > 0);
+  });
+
+  it('keeps counted carriers solid', () => {
+    for (const blueprint of Array.from({ length: 300 }, (_unused, seed) => drawBlueprint({ level: 7, seed }, randomFrom(seed)))) {
+      if (blueprint.layers.some((layer) => ['corners', 'spiral'].includes(layer.carrier))) assert.equal(blueprint.lineStyle, 'solid');
+    }
   });
 });

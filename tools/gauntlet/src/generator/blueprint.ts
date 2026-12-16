@@ -14,14 +14,14 @@ import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
-import { INNER_COUNT_LAYOUT, ROTATION, SHAPE, type Carrier } from './carriers.ts';
+import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SHAPE, type Carrier } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
-import { COUNT_PLACES_NOISE, NOISE_KINDS } from './pools.ts';
-import { smallestCountRadius } from './scene.ts';
-import { countAsDots } from '../legibility.ts';
+import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
+import { smallestRadius, type Room } from './scene.ts';
+import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit } from '../legibility.ts';
 import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
@@ -105,6 +105,7 @@ const MAX_LAYERS = 3;
 /** From level IV a count layer is dice or a fill order, half and half. */
 const DICE_CHANCE = 0.5;
 const SOLID = 'solid';
+const THICKEST = STROKE_WIDTHS[STROKE_WIDTHS.length - 1] ?? BASE_STROKE_WIDTH;
 /** Random count places, when noise is drawn and a count layer allows them. */
 const COUNT_PLACES_CHANCE = 0.5;
 
@@ -135,7 +136,7 @@ function layerOf(candidate: Candidate): LayerBlueprint {
  */
 function withCountDots(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): readonly LayerBlueprint[] {
   const room = { arrangement, layers, noise };
-  return layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestCountRadius(room, index)) ? { ...layer, dots: true } : layer));
+  return layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestRadius(room, index)) ? { ...layer, dots: true } : layer));
 }
 
 /**
@@ -150,10 +151,17 @@ function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPla
   return { ...layer, placement };
 }
 
-/** One style from the level's pool for the whole puzzle, unless a layer carries the line style. */
-function drawLineStyle(attempt: Attempt, layers: readonly LayerBlueprint[]): string {
+/**
+ * One style from the level's pool for the whole puzzle, unless a layer carries the line style. Only styles the
+ * smallest element of any field or option has room for (worst case, as for dots); counted lines stay solid.
+ */
+function drawLineStyle(attempt: Attempt, arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): string {
   if (layers.some((layer) => layer.carrier === 'lineStyle')) return SOLID;
-  return attempt.random.pick(attempt.draw.lineStyles);
+  if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return COUNTED_LINE_STYLE;
+  const room: Room = { arrangement, layers, noise };
+  const drawn = layers.flatMap((layer, index) => (layer.dots ? [] : [smallestRadius(room, index)]));
+  const widest = layers.some((layer) => layer.carrier === 'strokeWidth') ? THICKEST : BASE_STROKE_WIDTH;
+  return attempt.random.pick(lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest));
 }
 
 /**
@@ -353,7 +361,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     hidden,
     noise,
     lineStyles: draw.lineStyles,
-    lineStyle: pins?.lineStyle ?? drawLineStyle(attempt, layers),
+    lineStyle: pins?.lineStyle ?? drawLineStyle(attempt, arrangement, layers, noise),
   };
 }
 

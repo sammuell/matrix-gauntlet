@@ -8,6 +8,8 @@ import { SCATTERS } from '../countPlaces.ts';
 export const COUNT_PLACES_NOISE = 'countPlaces';
 
 export const STROKE_WIDTHS = ['thin', 'medium', 'thick'] as const;
+/** The stroke width of a figure without a stroke width rule. */
+export const BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
 export const FILLS = ['black', 'white', 'gray'] as const;
 /** The ordered scale of corners; the index is the number of corners: 0 circle, 1 teardrop, 2 lens, 3 triangle … 8 octagon. */
 export const CORNER_SHAPES = ['circle', 'teardrop', 'lens', 'triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'] as const;
