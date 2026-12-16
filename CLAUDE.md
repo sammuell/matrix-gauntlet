@@ -82,6 +82,7 @@ Use these terms consistently in the skill, code, comments and tests.
 |---|---|
 | layer | an independent part of a field with exactly one rule |
 | separate / overlaid | layers in different regions / on the same places |
+| region | the part of a field a separate layer uses, given by the direction of the regions (top to bottom or left to right) and its position (start, middle, end) |
 | coincidence | equal elements of overlaid layers landing on the same place and looking like one |
 | overlap | shapes lying partly on top of each other |
 | feature | a property such as type, size, fill or line style |

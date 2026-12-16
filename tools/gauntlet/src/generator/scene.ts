@@ -16,7 +16,7 @@ import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
-import type { Element, Picture, Region, Scene } from '../scene.ts';
+import type { Element, Picture, Region, RegionDirection, RegionPosition, Scene } from '../scene.ts';
 import { DOT, DOT_FILL, DOT_GRADE, INNER_SHARE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
 
 interface Figure {
@@ -67,15 +67,16 @@ interface Box {
   readonly height: number;
 }
 
+const DEFAULT_DIRECTION: RegionDirection = 'topToBottom';
 const WHOLE: Box = { x: MARGIN, y: MARGIN, width: USABLE, height: USABLE };
 
-function boxOf(region: Region, regions: number): Box {
-  const bands = { top: 0, middle: 1, bottom: regions - 1 } as const;
-  if (region === 'top' || region === 'middle' || region === 'bottom') {
-    const height = USABLE / regions;
-    return { x: MARGIN, y: MARGIN + bands[region] * height, width: USABLE, height };
-  }
-  return WHOLE;
+/** The box of a region: a band across the field, turned when the regions run left to right. */
+function boxOf(region: Region, regions: number, direction: RegionDirection): Box {
+  if (!isBand(region)) return WHOLE;
+  const index = { start: 0, middle: 1, end: regions - 1 }[region];
+  const depth = USABLE / regions;
+  const offset = MARGIN + index * depth;
+  return direction === 'topToBottom' ? { x: MARGIN, y: offset, width: USABLE, height: depth } : { x: offset, y: MARGIN, width: depth, height: USABLE };
 }
 
 /** Pixels to a tenth: finer is invisible, and the scene stays short. */
@@ -106,7 +107,7 @@ const BASE_GRADE = 3;
 function regionsOf(arrangement: Arrangement, count: number): readonly Region[] {
   if (arrangement === 'nesting') return ['outer', 'inner'];
   if (arrangement !== 'separate') return Array.from({ length: count }, () => 'whole' as const);
-  return count === 2 ? ['top', 'bottom'] : ['top', 'middle', 'bottom'];
+  return count === 2 ? ['start', 'end'] : ['start', 'middle', 'end'];
 }
 
 /** The figure a layer writes into: layers share one in a bundle, and have their own otherwise. */
@@ -255,7 +256,7 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
   const count = regions.filter(isBand).length;
   const drawn: Element[] = [];
   for (const figure of figures) {
-    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer')) : boxOf(figure.region, count);
+    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer')) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
@@ -299,7 +300,8 @@ function placesOfFigure(room: Room, layer: number): readonly (readonly [number, 
 /** The box a layer's figure is drawn in, at its smallest: an inner figure in the smallest outer figure. */
 function smallestBoxOf(room: Room, layer: number): Box {
   const region = regionOfLayer(room, layer);
-  if (region !== 'inner') return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length);
+  // Turning the box leaves its room as it is, so either direction will do.
+  if (region !== 'inner') return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length, DEFAULT_DIRECTION);
   const outer = { center: [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const, radius: radiusOf(OUTER_GRADE, USABLE) };
   return innerBox([outer]);
 }
@@ -314,8 +316,8 @@ function gridSide(layout: LayoutName): number {
   return Math.sqrt(layoutOf(layout).size);
 }
 
-function isBand(region: Region): boolean {
-  return region === 'top' || region === 'middle' || region === 'bottom';
+function isBand(region: Region): region is RegionPosition {
+  return region === 'start' || region === 'middle' || region === 'end';
 }
 
 function rotates(blueprint: Blueprint): boolean {

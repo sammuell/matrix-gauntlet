@@ -16,6 +16,7 @@ import { allowsQuestionAt, anchorsFor } from './constraints.ts';
 import { ANCHORS } from './pools.ts';
 import { isLayoutName } from '../layouts.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
+import { REGION_DIRECTIONS, type RegionDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
 
 export interface RawPins {
@@ -29,6 +30,8 @@ export interface RawPins {
   readonly fillOrder?: string;
   /** The constant line style. */
   readonly lineStyle?: string;
+  /** "topToBottom" or "leftToRight". */
+  readonly regions?: string;
 }
 
 const MAX_LAYERS = 3;
@@ -89,7 +92,12 @@ export function parsePins(raw: RawPins): Pins {
     ...(hidden === undefined ? {} : { hidden }),
     ...(fillOrder === undefined ? {} : { fillOrder }),
     ...(raw.lineStyle === undefined ? {} : { lineStyle: raw.lineStyle }),
+    ...(raw.regions === undefined ? {} : { regions: parseRegions(raw.regions) }),
   };
+}
+
+function parseRegions(text: string): RegionDirection {
+  return REGION_DIRECTIONS.find((direction) => direction === text) ?? fail(`--regions "${text}": unknown; use ${REGION_DIRECTIONS.join(', ')}`);
 }
 
 function parseFillOrder(text: string): CountPlacement {

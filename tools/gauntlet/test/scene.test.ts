@@ -210,3 +210,23 @@ describe('line style filter', () => {
     }
   });
 });
+
+describe('regions', () => {
+  function separateElements(regions: string): readonly Element[] {
+    const pins = parsePins({ layers: [COUNT_LAYER, 'distributeThree/row@fill'], regions });
+    const blueprint = drawBlueprint({ level: 4, seed: 2, pins }, randomFrom(2));
+    const features = drawFeatures(randomFrom(2), blueprint);
+    assert.ok(features);
+    return drawScene(randomFrom(2), blueprint, withSolutionOnly(blueprint, features, null)).fields.flat().flatMap((picture) => picture ?? []);
+  }
+
+  it('puts the start region left and the end region right when the regions run left to right', () => {
+    const elements = separateElements('leftToRight');
+    assert.deepEqual([...new Set(elements.map((element) => element.region))].sort(), ['end', 'start']);
+    for (const element of elements) assert.ok(element.region === 'start' ? element.center[0] < 50 : element.center[0] > 50, JSON.stringify(element.center));
+  });
+
+  it('puts the start region on top when the regions run top to bottom', () => {
+    for (const element of separateElements('topToBottom')) assert.ok(element.region === 'start' ? element.center[1] < 50 : element.center[1] > 50, JSON.stringify(element.center));
+  });
+});

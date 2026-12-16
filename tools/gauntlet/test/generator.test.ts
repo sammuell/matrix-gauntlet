@@ -282,6 +282,21 @@ describe('line style noise', () => {
   });
 });
 
+describe('regions', () => {
+  it('runs the regions of separate layers top to bottom or left to right, and has none otherwise', () => {
+    for (const blueprint of blueprints(4, 100)) {
+      if (blueprint.arrangement === 'separate') assert.ok(['topToBottom', 'leftToRight'].includes(blueprint.regions ?? ''), String(blueprint.regions));
+      else assert.equal(blueprint.regions, null);
+    }
+  });
+
+  it('takes the direction from the pin --regions', () => {
+    const pins = (regions: string) => parsePins({ layers: ['progression(start=free,step=1)/row@count', 'distributeThree/row@fill'], regions });
+    assert.equal(draw(4, 1, { pins: pins('leftToRight') }).regions, 'leftToRight');
+    assert.throws(() => pins('diagonal'), /--regions "diagonal"/);
+  });
+});
+
 describe('what the previous puzzle rules out', () => {
   it('leaves out a rule type, the field of the "?" and the anchor', () => {
     for (let seed = 0; seed < 60; seed++) {

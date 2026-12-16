@@ -1,6 +1,13 @@
 /** The scene: the resolved picture of every field and option, read by the verifier's legibility check and the renderer. */
 
-export type Region = 'whole' | 'top' | 'middle' | 'bottom' | 'outer' | 'inner';
+/** How the regions of separate layers follow each other in a field. */
+export const REGION_DIRECTIONS = ['topToBottom', 'leftToRight'] as const;
+export type RegionDirection = (typeof REGION_DIRECTIONS)[number];
+
+/** The position of a region along its direction: start is the top or the left one. */
+export type RegionPosition = 'start' | 'middle' | 'end';
+
+export type Region = 'whole' | RegionPosition | 'outer' | 'inner';
 
 /** One drawn element. `place` is "<layout>:<index>" or null for the middle of its region. */
 export interface Element {
