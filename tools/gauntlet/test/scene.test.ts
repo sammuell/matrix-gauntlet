@@ -8,6 +8,7 @@ import { drawScene } from '../src/generator/scene.ts';
 import type { Level } from '../src/level.ts';
 import type { Element, Picture } from '../src/scene.ts';
 import { SCATTERS } from '../src/countPlaces.ts';
+import { outerShapeAllowed } from '../src/legibility.ts';
 
 const SEEDS = 20;
 
@@ -93,5 +94,35 @@ describe('count dots', () => {
 
   it('keeps shapes for a count layer in the whole field at a fixed grade', () => {
     for (const element of sceneElements(2, [COUNT_LAYER]).flat()) assert.notEqual(element.type, 'dot');
+  });
+});
+
+/** Field pictures of nesting blueprints drawn on `level`, with the noise forced to `noise` where given. */
+function nestingPictures(level: Level, seeds: number, noise?: string | null): readonly Picture[] {
+  return Array.from({ length: seeds }, (_unused, seed) => drawBlueprint({ level, seed }, randomFrom(seed)))
+    .filter((blueprint) => blueprint.arrangement === 'nesting')
+    .flatMap((drawn) => {
+      const blueprint = noise === undefined ? drawn : { ...drawn, noise };
+      const features = drawFeatures(randomFrom(blueprint.seed), blueprint);
+      if (features === undefined) return [];
+      const scene = drawScene(randomFrom(blueprint.seed), blueprint, withSolutionOnly(blueprint, features, null));
+      return scene.fields.flat().filter((picture) => picture !== null);
+    });
+}
+
+describe('nesting', () => {
+  it('draws the outer figure single, in the middle, white, at size grade 4', () => {
+    const pictures = [...nestingPictures(6, 150), ...nestingPictures(9, 150, 'size')];
+    assert.ok(pictures.length > 20);
+    for (const picture of pictures) {
+      const outer = picture.filter((element) => element.region === 'outer');
+      assert.equal(outer.length, 1, JSON.stringify(outer));
+      const [shape] = outer;
+      assert.deepEqual(shape?.center, [50, 50]);
+      if (shape?.strokes !== undefined) continue;
+      assert.equal(shape?.fill, 'white');
+      assert.equal(shape?.size, 4);
+      assert.ok(outerShapeAllowed(shape?.type ?? ''), shape?.type);
+    }
   });
 });

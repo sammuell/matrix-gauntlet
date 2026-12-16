@@ -206,6 +206,18 @@ describe('arrangement', () => {
   });
 });
 
+describe('nesting', () => {
+  it('puts no placement, fill, size, type or corners rule on the outer figure', () => {
+    let seen = 0;
+    for (const blueprint of [...blueprints(6, 300), ...blueprints(9, 200)]) {
+      if (blueprint.arrangement !== 'nesting') continue;
+      seen++;
+      assert.ok(!['count', 'position', 'fill', 'size', 'type', 'corners'].includes(blueprint.layers[0]?.carrier ?? ''), blueprint.layers[0]?.carrier);
+    }
+    assert.ok(seen > 0);
+  });
+});
+
 describe('what the previous puzzle rules out', () => {
   it('leaves out a rule type, the field of the "?" and the anchor', () => {
     for (let seed = 0; seed < 60; seed++) {

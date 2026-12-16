@@ -173,9 +173,17 @@ function changesRotatedShape(a: Carrier, b: Carrier): boolean {
   return (a.name === ROTATION && b.writes === SHAPE) || (b.name === ROTATION && a.writes === SHAPE);
 }
 
+/**
+ * The outer figure of a nesting is single, in the middle, white and at the largest grade, so the inner figure has room
+ * and shows on it: no rule may place, fill or resize it. Type and corners would draw teardrop, lens or triangle, which
+ * leave no room inside (src/legibility.ts, outerShapeAllowed).
+ */
+const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'type', 'corners'];
+
 /** Whether a candidate fits next to the layers already chosen, given how the layers are arranged. */
 function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[], candidate: Candidate): boolean {
   const { carrier } = candidate;
+  if (arrangement === 'nesting' && chosen.length === 0 && OUTER_FIXED.includes(carrier.name)) return false;
   if (arrangement === 'bundle' || arrangement === 'nesting') {
     if (!carrier.shapeFeature || chosen.some((other) => other.carrier.writes === carrier.writes)) return false;
     if (arrangement === 'bundle' && chosen.some((other) => changesRotatedShape(other.carrier, carrier))) return false;

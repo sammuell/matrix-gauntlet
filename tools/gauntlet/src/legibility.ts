@@ -126,7 +126,7 @@ export function innerFitsSpiralHole(innerRadius: number, holeRadius: number): bo
 // Nesting (docs/drawing.md, "Dimensions")
 
 /** These leave at least 0.7 r free around the center; triangle, lens and teardrop are too narrow for an inner figure. */
-const OUTER_SHAPES: readonly string[] = ['circle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'];
+export const OUTER_SHAPES: readonly string[] = ['circle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'];
 /** White, so an inner figure of any fill shows on it; black on black was invisible. */
 export const OUTER_FILL = 'white';
 /** The largest grade, so the inner figure gets the most room. */

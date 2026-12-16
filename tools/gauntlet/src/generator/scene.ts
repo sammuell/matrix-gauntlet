@@ -17,7 +17,7 @@ import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
 import { COUNT_PLACES_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
-import { DOT, DOT_FILL, DOT_GRADE, SPIRAL_MAX_STROKES } from '../legibility.ts';
+import { DOT, DOT_FILL, DOT_GRADE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
 
 interface Figure {
   region: Region;
@@ -30,6 +30,8 @@ interface Figure {
   sectors: number;
   sectorStart: number;
   strokes: number;
+  /** The shape of the outer figure of a nesting: one with room in the middle (src/legibility.ts). */
+  outerType: string;
   /** The shape a spiral is wound on: one per scene, so the spiral keeps its shape in every field and option. */
   spiralType: string;
   empty: boolean;
@@ -47,6 +49,7 @@ const DEGREES_PER_STEP = 45;
 const SPIRAL_TYPES: readonly string[] = Object.keys(SPIRAL_MAX_STROKES);
 /** The base shapes a rotation, as rule or noise, may use: those that show every step. */
 const ORIENTED_SHAPES: readonly string[] = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
+const OUTER_ORIENTED_SHAPES: readonly string[] = OUTER_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 const SYMBOL_FILLS: readonly string[] = ['black', 'white'];
 const SIDES_LAYOUT: LayoutName = 'halves6';
 const PLACES_PER_SIDE = 3;
@@ -113,7 +116,9 @@ function figureIndex(arrangement: Arrangement, layer: number): number {
   return arrangement === 'bundle' || arrangement === 'single' ? 0 : layer;
 }
 
+/** The outer figure of a nesting is white and as large as it gets, so the inner figure shows inside it. */
 function figureIn(region: Region, base: Figure): Figure {
+  if (region === 'outer') return { ...base, region, type: base.outerType, fill: OUTER_FILL, size: OUTER_GRADE };
   return { ...base, region };
 }
 
@@ -181,7 +186,8 @@ function applyNoise(figures: readonly Figure[], noise: string | null, kind: Feat
   // A dot carries only its count: noise on it would not show.
   for (const figure of figures.filter((each) => !each.dots)) {
     if (noise === 'rotationPerShape' || noise === 'rotationPerField') figure.rotation = value * DEGREES_PER_STEP;
-    else if (noise === 'size') figure.size = value;
+    // The outer figure keeps its grade, or the inner figure would lose its room.
+    else if (noise === 'size' && figure.region !== 'outer') figure.size = value;
     else if (noise === 'type') figure.type = formatValue(kind, value);
     else if (noise === 'sectorPosition') figure.sectorStart = value;
     else if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length) };
@@ -302,6 +308,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     sectorStart: 0,
     strokes: 0,
     spiralType: '',
+    outerType: '',
     empty: false,
     counted: false,
     dots: false,
@@ -323,7 +330,8 @@ function mostStrokes(blueprint: Blueprint, puzzle: Puzzle): number {
 
 export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): Scene {
   const drawn = drawBaseFigure(random, blueprint);
-  const base = { ...drawn, spiralType: spiralTypeFor(drawn.type, mostStrokes(blueprint, puzzle)) };
+  const outerType = blueprint.arrangement === 'nesting' ? random.pick(rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES) : '';
+  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, mostStrokes(blueprint, puzzle)) };
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const fieldPicture = (position: Position): Picture | null => {
     if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
