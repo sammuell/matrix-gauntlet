@@ -26,6 +26,20 @@ Example — destructive op:
 >
 > Caveman resume. Verify backup exist first.
 
+## Working method
+
+Always implement test-first and keep the code clean.
+
+**TDD.** Every change starts with a failing `node --test` test (red), then the smallest change that makes it pass (green), then refactor while the tests stay green. Pure renames rely on the existing tests and the corpus as the safety net. Run `pnpm test` in `tools/gauntlet` before every commit.
+
+**Clean code.**
+- Small, single-purpose modules and functions.
+- Names from the glossary below, in American English.
+- No magic numbers: named constants, limits in their one home (e.g. `legibility.ts`).
+- Data in catalogs and tables, behavior in functions.
+- Comments say why, not what.
+- No dead code: remove what nothing uses anymore.
+
 ## Glossary
 
 Use these terms consistently in the skill, code, comments and tests.
