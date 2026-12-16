@@ -4,7 +4,7 @@ import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { parsePins } from '../src/generator/pins.ts';
 import { randomFrom } from '../src/generator/random.ts';
-import { drawScene } from '../src/generator/scene.ts';
+import { drawScene, radiusOf } from '../src/generator/scene.ts';
 import type { Level } from '../src/level.ts';
 import type { Element, Picture } from '../src/scene.ts';
 import { SCATTERS } from '../src/countPlaces.ts';
@@ -124,5 +124,18 @@ describe('nesting', () => {
       assert.equal(shape?.size, 4);
       assert.ok(outerShapeAllowed(shape?.type ?? ''), shape?.type);
     }
+  });
+
+  it('gives the inner figure a box of 0.6 of the outer radius', () => {
+    const innerBox = 2 * 0.6 * radiusOf(4, 90);
+    let seen = 0;
+    for (const picture of nestingPictures(6, 150)) {
+      const outer = picture.find((element) => element.region === 'outer');
+      const inner = picture.filter((element) => element.region === 'inner');
+      if (outer?.strokes !== undefined || inner.length !== 1 || inner[0]?.place !== null) continue;
+      seen++;
+      assert.equal(inner[0]?.radius, radiusOf(inner[0]?.size ?? 0, innerBox));
+    }
+    assert.ok(seen > 0);
   });
 });

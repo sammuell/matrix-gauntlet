@@ -17,7 +17,7 @@ import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
 import { COUNT_PLACES_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
-import { DOT, DOT_FILL, DOT_GRADE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
+import { DOT, DOT_FILL, DOT_GRADE, INNER_SHARE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
 
 interface Figure {
   region: Region;
@@ -59,8 +59,6 @@ const USABLE = 90;
 /** Size grades run from 0.4 to 0.9 of the place size (RAVEN), each a fixed ratio larger, since sizes are seen as areas. */
 const SMALLEST_GRADE_SHARE = 0.4;
 const LARGEST_GRADE_SHARE = 0.9;
-/** The inner figure of a nesting is at most 0.45 of the outer radius, so it stays clear of the outline. */
-const INNER_SHARE = 0.45;
 
 interface Box {
   readonly x: number;

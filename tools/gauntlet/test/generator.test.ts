@@ -216,6 +216,12 @@ describe('nesting', () => {
     }
     assert.ok(seen > 0);
   });
+
+  it('puts no position rule on the inner figure, whose ring places would fall below 8 px', () => {
+    for (const blueprint of [...blueprints(6, 300), ...blueprints(9, 200)]) {
+      if (blueprint.arrangement === 'nesting') assert.notEqual(blueprint.layers[1]?.carrier, 'position');
+    }
+  });
 });
 
 describe('what the previous puzzle rules out', () => {

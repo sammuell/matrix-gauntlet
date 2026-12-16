@@ -184,6 +184,8 @@ const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'ty
 function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[], candidate: Candidate): boolean {
   const { carrier } = candidate;
   if (arrangement === 'nesting' && chosen.length === 0 && OUTER_FIXED.includes(carrier.name)) return false;
+  // Ring places inside the inner box are at most 7.3 px, below the minimum radius.
+  if (arrangement === 'nesting' && chosen.length === 1 && carrier.name === 'position') return false;
   if (arrangement === 'bundle' || arrangement === 'nesting') {
     if (!carrier.shapeFeature || chosen.some((other) => other.carrier.writes === carrier.writes)) return false;
     if (arrangement === 'bundle' && chosen.some((other) => changesRotatedShape(other.carrier, carrier))) return false;

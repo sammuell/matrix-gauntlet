@@ -8,7 +8,7 @@ export interface Element {
   readonly place: string | null;
   /** Center of the shape in px of its 100 × 100 field, the same in the matrix and in the options. */
   readonly center: readonly [number, number];
-  /** Radius of the circumcircle in px. */
+  /** Radius of the circumcircle in px. An inner spiral is scaled to fit it, so it stays inside its outer figure. */
   readonly radius: number;
   readonly type: string;
   /** Grade 1–4 on the size scale. */

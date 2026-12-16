@@ -166,7 +166,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
   - Split (2026-12-17): wired into `generate`, the guard rejected 239 of 377 of today's puzzles (63%; the 8 px solid minimum hits count across) and the gate failed from VI. So the check lands first, inert without a scene; `generate` runs it once A-03, A-04 and A-07b keep the gate green. The box is ticked with the wiring.
 - [ ] **A-03 Size grades by room** — generator allows only grades that reach 8 px in regions of separate layers and inner figures, or avoids the layout; count excepted (dots, A-07b). Needs A-01.
 - [x] **A-04 Nesting outer figure** — single, in the middle, white, grade 4; no `position`/`count`, fill rule or size rule/noise on it. Needs A-01.
-- [ ] **A-05 Nesting inner share** — 0.6 r instead of 0.45; no `position` on the inner figure; inner spiral scaled to the inner box. Needs A-04.
+- [x] **A-05 Nesting inner share** — 0.6 r instead of 0.45; no `position` on the inner figure; inner spiral scaled to the inner box. Needs A-04.
 - [x] **A-06 Count on 3×3** — every `count` layer on the 3×3 grid of its box; across dropped (`bandOf`).
 - [x] **A-07 Count range 1–9** — `ordinal(1, 9)`; refresh `test/golden/ruleSets.json`, corpus and gate. Needs A-06.
 - [x] **A-07b Count dots** — blueprint makes a count layer dots when its worst case is below 8 px (C7, C8, C9); dot layer carries only count; why-comment (L1). Needs A-01, A-06.
