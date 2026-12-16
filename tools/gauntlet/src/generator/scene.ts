@@ -16,7 +16,7 @@ import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
-import { SPIRAL_MAX_STROKES } from '../legibility.ts';
+import { DOT, DOT_FILL, DOT_GRADE, SPIRAL_MAX_STROKES } from '../legibility.ts';
 
 interface Figure {
   region: Region;
@@ -32,6 +32,8 @@ interface Figure {
   /** The shape a spiral is wound on: one per scene, so the spiral keeps its shape in every field and option. */
   spiralType: string;
   empty: boolean;
+  /** A count layer whose elements would be too small to recognize, so they are counted as dots. */
+  dots: boolean;
   /** Places of a layout where the figure sits; null for the middle. */
   places: { readonly layout: LayoutName; readonly indexes: readonly number[] } | null;
   /** Per place of the layout: 0 empty, 1 and 2 the two symbols. */
@@ -177,7 +179,8 @@ function applyValue(figure: Figure, carrier: string, kind: FeatureKind, value: n
 
 function applyNoise(figures: readonly Figure[], noise: string | null, kind: FeatureKind | undefined, value: number): void {
   if (noise === null || kind === undefined) return;
-  for (const figure of figures) {
+  // A dot carries only its count: noise on it would not show.
+  for (const figure of figures.filter((each) => !each.dots)) {
     if (noise === 'rotationPerShape' || noise === 'rotationPerField') figure.rotation = value * DEGREES_PER_STEP;
     else if (noise === 'size') figure.size = value;
     else if (noise === 'type') figure.type = formatValue(kind, value);
@@ -191,8 +194,14 @@ function symbolFill(figure: Figure, index: number): { readonly fill?: string } {
   return digit === undefined ? {} : { fill: SYMBOL_FILLS[digit - 1] ?? figure.fill };
 }
 
-function elementsOf(figure: Figure, box: Box): Picture {
-  if (figure.empty) return [];
+/** A dot is counted, not recognized: one look for every dot, whatever the figure would have been. */
+function asDot(figure: Figure): Figure {
+  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: 'solid', strokeWidth: STROKE_WIDTHS[0], rotation: 0, sectors: 0 };
+}
+
+function elementsOf(drawn: Figure, box: Box): Picture {
+  if (drawn.empty) return [];
+  const figure = drawn.dots ? asDot(drawn) : drawn;
   const base = {
     region: figure.region,
     type: figure.type,
@@ -214,7 +223,7 @@ function elementsOf(figure: Figure, box: Box): Picture {
 }
 
 /** The inner figure sits in the middle of the outer one, inside its free area. */
-function innerBox(outer: Picture): Box {
+function innerBox(outer: readonly Pick<Element, 'center' | 'radius'>[]): Box {
   const shape = outer[0];
   if (shape === undefined) return WHOLE;
   const side = 2 * shape.radius * INNER_SHARE;
@@ -228,19 +237,52 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
   for (const [index, feature] of layers.entries()) {
     const slot = figureIndex(blueprint.arrangement, index);
     figures[slot] ??= figureIn(regions[slot] ?? 'whole', base);
-    const carrier = blueprint.layers[index]?.carrier ?? '';
+    const layer = blueprint.layers[index];
     const figure = figures[slot];
-    if (figure !== undefined) applyValue(figure, carrier, feature.kind, valueOf(feature.name));
+    if (figure === undefined || layer === undefined) continue;
+    applyValue(figure, layer.carrier, feature.kind, valueOf(feature.name));
+    if (layer.dots) figure.dots = true;
   }
   const noise = puzzle.features.find((feature) => feature.role === 'noise');
   applyNoise(figures, blueprint.noise, noise?.kind, noise === undefined ? 0 : valueOf(noise.name));
-  const count = regions.filter((region) => region === 'top' || region === 'middle' || region === 'bottom').length;
+  const count = regions.filter(isBand).length;
   const drawn: Element[] = [];
   for (const figure of figures) {
     const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer')) : boxOf(figure.region, count);
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
+}
+
+/** What the count dots decision needs of a blueprint still being drawn. */
+export interface CountRoom {
+  readonly arrangement: Arrangement;
+  readonly carriers: readonly string[];
+  readonly noise: string | null;
+}
+
+/** The figure's smallest size grade: the lowest grade if a size rule or size noise varies it, else the fixed base grade. */
+function smallestGrade(room: CountRoom, layer: number): number {
+  const sizeLayer = room.carriers.some((carrier, other) => carrier === 'size' && figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
+  return sizeLayer || room.noise === 'size' ? 1 : BASE_GRADE;
+}
+
+/** The box a layer's figure is drawn in, at its smallest: an inner figure in the smallest outer figure. */
+function smallestBoxOf(room: CountRoom, layer: number): Box {
+  const regions = regionsOf(room.arrangement, room.carriers.length);
+  const region = regions[figureIndex(room.arrangement, layer)] ?? 'whole';
+  if (region !== 'inner') return boxOf(region, regions.filter(isBand).length);
+  const outer = { center: [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const, radius: radiusOf(smallestGrade(room, 0), USABLE) };
+  return innerBox([outer]);
+}
+
+/** The smallest radius a count element of `layer` could take in any field or option. */
+export function smallestCountRadius(room: CountRoom, layer: number): number {
+  return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), layoutOf(COUNT_LAYOUT).points).size);
+}
+
+function isBand(region: Region): boolean {
+  return region === 'top' || region === 'middle' || region === 'bottom';
 }
 
 function rotates(blueprint: Blueprint): boolean {
@@ -261,6 +303,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     strokes: 0,
     spiralType: '',
     empty: false,
+    dots: false,
     places: null,
     symbols: null,
   };

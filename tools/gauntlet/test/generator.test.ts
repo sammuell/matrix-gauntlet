@@ -305,6 +305,22 @@ describe('count', () => {
     assert.deepEqual(carrierNamed('count')?.kindOf({ lineStyles: [], layout: null, withEmpty: false }), { type: 'ordinal', min: 1, max: 9 });
   });
 
+  it('decides dots or shapes per layer, by the smallest radius any field could give a count element', () => {
+    for (const blueprint of [...blueprints(4, 200), ...blueprints(6, 200)]) {
+      for (const layer of blueprint.layers) {
+        if (layer.carrier !== 'count') assert.equal(layer.dots, false);
+        else if (blueprint.arrangement === 'separate') assert.equal(layer.dots, true);
+      }
+    }
+  });
+
+  it('lets a dot layer carry only count: no bundle with it, and noise only where another figure shows it', () => {
+    for (const blueprint of [...blueprints(4, 300), ...blueprints(6, 300), ...blueprints(9, 200)]) {
+      if (!blueprint.layers.some((layer) => layer.dots)) continue;
+      assert.notEqual(blueprint.arrangement, 'bundle', blueprint.layers.map((layer) => layer.carrier).join(' + '));
+      if (blueprint.noise !== null) assert.ok(blueprint.layers.some((layer) => !layer.dots), blueprint.noise);
+    }
+  });
 });
 
 describe('step limits', () => {

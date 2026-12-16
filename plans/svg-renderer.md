@@ -169,7 +169,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [ ] **A-05 Nesting inner share** — 0.6 r instead of 0.45; no `position` on the inner figure; inner spiral scaled to the inner box. Needs A-04.
 - [x] **A-06 Count on 3×3** — every `count` layer on the 3×3 grid of its box; across dropped (`bandOf`).
 - [x] **A-07 Count range 1–9** — `ordinal(1, 9)`; refresh `test/golden/ruleSets.json`, corpus and gate. Needs A-06.
-- [ ] **A-07b Count dots** — blueprint makes a count layer dots when its worst case is below 8 px (C7, C8, C9); dot layer carries only count; why-comment (L1). Needs A-01, A-06.
+- [x] **A-07b Count dots** — blueprint makes a count layer dots when its worst case is below 8 px (C7, C8, C9); dot layer carries only count; why-comment (L1). Needs A-01, A-06.
 - [ ] **A-08 Dice patterns** — 1–9 (7 = H, 8 = all but the middle, 9 = all); only placement on I–III. Needs A-06.
 - [ ] **A-09 Fill orders** — from IV dice or fill 50/50, 8 fill orders, drawn once per layer in the blueprint, reaching `Puzzle`; pin `--fill-order`. Needs A-08.
 - [ ] **A-10 Bottom-up difficulty** — part `fill order`, `BOTTOM_UP_FILL_DIFFICULTY = 0.5`. Needs A-09.

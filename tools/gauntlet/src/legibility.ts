@@ -38,6 +38,10 @@ const MIN_SECTORS_RADIUS = 20;
  */
 export const MIN_DOT_RADIUS = 3;
 export const DOT = 'dot';
+/** A dot is filled in the text color: an outline at that size would read as a speck of the same color anyway. */
+export const DOT_FILL = 'black';
+/** A dot takes the largest grade of its place, so it is as easy to count as the place allows. */
+export const DOT_GRADE = 4;
 
 const THICK = 'thick';
 const SOLID = 'solid';

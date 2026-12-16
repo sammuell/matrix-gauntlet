@@ -35,3 +35,19 @@ describe('count in the scene', () => {
     for (const element of placed) assert.match(element.place ?? '', /^grid3x3:\d$/);
   });
 });
+
+describe('count dots', () => {
+  it('draws a count layer of a separate region as dots: filled, solid, at the grade-4 radius of its place', () => {
+    const elements = sceneElements(4, [COUNT_LAYER, 'distributeThree/row@fill']).flat().filter((element) => element.place !== null);
+    for (const element of elements) {
+      assert.equal(element.type, 'dot');
+      assert.equal(element.fill, 'black');
+      assert.equal(element.lineStyle, 'solid');
+      assert.equal(element.radius, 6.8);
+    }
+  });
+
+  it('keeps shapes for a count layer in the whole field at a fixed grade', () => {
+    for (const element of sceneElements(2, [COUNT_LAYER]).flat()) assert.notEqual(element.type, 'dot');
+  });
+});

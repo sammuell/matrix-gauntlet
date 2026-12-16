@@ -19,6 +19,8 @@ import { fieldWeight, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from 
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { NOISE_KINDS } from './pools.ts';
+import { smallestCountRadius } from './scene.ts';
+import { countAsDots } from '../legibility.ts';
 import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
@@ -35,6 +37,8 @@ export interface LayerBlueprint {
   readonly level: Level;
   readonly type: string;
   readonly difficulty: number;
+  /** A count layer drawn as dots in every field and option, since its elements could fall below the minimum radius. */
+  readonly dots: boolean;
 }
 
 /** What makes the puzzle new on its level: a rule type or a structure. */
@@ -106,7 +110,27 @@ function layerOf(candidate: Candidate): LayerBlueprint {
     level: rule.level,
     type: rule.type,
     difficulty: rule.difficulty,
+    dots: false,
   };
+}
+
+/**
+ * Dots or shapes per count layer, decided once by the worst case (src/legibility.ts, countAsDots): a count element
+ * that could fall below the minimum radius in any field or option is a dot everywhere, never mixed.
+ */
+function withCountDots(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): readonly LayerBlueprint[] {
+  const room = { arrangement, carriers: layers.map((layer) => layer.carrier), noise };
+  return layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestCountRadius(room, index)) ? { ...layer, dots: true } : layer));
+}
+
+/**
+ * A dot carries only its count: it shares its figure with no other feature, and noise must show on another figure,
+ * since a dot shows neither type, size, fill nor rotation.
+ */
+function dotsCarryOnlyCount(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): boolean {
+  if (!layers.some((layer) => layer.dots)) return true;
+  if (arrangement === 'bundle') return false;
+  return noise === null || layers.some((layer) => !layer.dots);
 }
 
 /** The rule groups a level can draw as its novelty, and the structures it names. */
@@ -260,12 +284,14 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
   const noise = drawNoiseIfAny(attempt, drawn, hidden !== null);
+  const layers = withCountDots(arrangement, drawn.map(layerOf), noise);
+  if (!dotsCarryOnlyCount(arrangement, layers, noise)) return undefined;
   return {
     seed,
     level,
     novelty,
     arrangement,
-    layers: drawn.map(layerOf),
+    layers,
     anchor: pins?.anchor ?? drawAnchor(attempt, rules),
     question,
     fieldClass: fieldClass(question),

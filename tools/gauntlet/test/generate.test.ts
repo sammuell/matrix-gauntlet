@@ -85,7 +85,10 @@ describe('generate', () => {
 
   it('draws a rotation progression only on shapes that show all 8 rotations', () => {
     const layers = ['progression(start=free,step=1)/row@rotation', 'progression(start=free,step=1)/row@count'];
-    for (const element of elementsDrawn(4, layers, null)) assert.equal(distinctRotations(element.type), 8, element.type);
+    // The count layer of the other region is dots, which carry only their count.
+    const shapes = elementsDrawn(4, layers, null).filter((element) => element.type !== 'dot');
+    assert.ok(shapes.length > 0);
+    for (const element of shapes) assert.equal(distinctRotations(element.type), 8, element.type);
   });
 
   it('counts the rotations in steps of 45° that look different', () => {
