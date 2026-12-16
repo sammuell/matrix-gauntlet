@@ -71,7 +71,7 @@ describe('generate', () => {
 
   it('places every element inside the usable area of its field, with a radius from its size grade', () => {
     for (const level of LEVELS) {
-      const { blueprint, puzzle } = generate({ level, seed: 3 });
+      const { blueprint, puzzle } = generate({ level, seed: smokeSeed(level) });
       const scene = drawScene(randomFrom(1), blueprint, puzzle);
       const elements = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()];
       for (const element of elements) {

@@ -13,7 +13,7 @@ import type { Rule } from '../rules/types.ts';
 import { findRule } from '../rules/index.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { carrierNamed, type Carrier } from './carriers.ts';
-import { NOISE_KINDS } from './pools.ts';
+import { LINE_STYLE_NOISE, NOISE_KINDS, type NoiseKind } from './pools.ts';
 import type { Random } from './random.ts';
 import { drawLayerValues, drawValue } from './values.ts';
 
@@ -59,12 +59,17 @@ export function drawFeatures(random: Random, blueprint: Blueprint): readonly Fea
   return noise === undefined ? layers : [...layers, noise];
 }
 
+/** Line style noise draws from the styles every element has room for; every other noise from its own list. */
+function noiseKindOf(blueprint: Blueprint, kind: NoiseKind): FeatureKind {
+  return kind.name === LINE_STYLE_NOISE ? { type: 'nominal', values: blueprint.fittingLineStyles } : kind.kind;
+}
+
 function drawNoiseFeature(random: Random, blueprint: Blueprint): Feature | undefined {
   const kind = NOISE_KINDS.find((candidate) => candidate.name === blueprint.noise);
   if (kind === undefined) return undefined;
   for (let attempt = 0; attempt < NOISE_TRIES; attempt++) {
-    const values: Matrix<number> = matrixFrom(() => drawValue(random, kind.kind));
-    const feature: Feature = { name: NOISE_FEATURE, kind: kind.kind, role: 'noise', rule: null, attribute: kind.attribute, variants: null, values };
+    const values: Matrix<number> = matrixFrom(() => drawValue(random, noiseKindOf(blueprint, kind)));
+    const feature: Feature = { name: NOISE_FEATURE, kind: noiseKindOf(blueprint, kind), role: 'noise', rule: null, attribute: kind.attribute, variants: null, values };
     if (linePatterns(feature).length === 0 && matrixPatterns(feature).length === 0) return feature;
   }
   return undefined;

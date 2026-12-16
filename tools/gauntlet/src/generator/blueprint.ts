@@ -19,7 +19,7 @@ import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE,
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
-import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
+import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
 import { smallestRadius, type Room } from './scene.ts';
 import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit } from '../legibility.ts';
 import type { Random } from './random.ts';
@@ -63,8 +63,10 @@ export interface Blueprint {
   readonly hidden: Position | null;
   readonly noise: string | null;
   readonly lineStyles: readonly string[];
-  /** The style of every element when no layer carries the line style; solid when one does. */
+  /** The style of every element when no layer carries the line style and no line style noise is drawn; else solid. */
   readonly lineStyle: string;
+  /** The styles of the pool every element has room for: the constant style and line style noise draw from them. */
+  readonly fittingLineStyles: readonly string[];
 }
 
 /** A layer fixed by the caller: a rule and the carrier it runs on. */
@@ -152,16 +154,16 @@ function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPla
 }
 
 /**
- * One style from the level's pool for the whole puzzle, unless a layer carries the line style. Only styles the
+ * The styles of the level's pool the whole puzzle may take, when no layer carries the line style: only those the
  * smallest element of any field or option has room for (worst case, as for dots); counted lines stay solid.
  */
-function drawLineStyle(attempt: Attempt, arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): string {
-  if (layers.some((layer) => layer.carrier === 'lineStyle')) return SOLID;
-  if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return COUNTED_LINE_STYLE;
+function fittingLineStyles(attempt: Attempt, arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): readonly string[] {
+  if (layers.some((layer) => layer.carrier === 'lineStyle')) return [SOLID];
+  if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return [COUNTED_LINE_STYLE];
   const room: Room = { arrangement, layers, noise };
   const drawn = layers.flatMap((layer, index) => (layer.dots ? [] : [smallestRadius(room, index)]));
   const widest = layers.some((layer) => layer.carrier === 'strokeWidth') ? THICKEST : BASE_STROKE_WIDTH;
-  return attempt.random.pick(lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest));
+  return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
 }
 
 /**
@@ -301,7 +303,7 @@ function drawQuestion(attempt: Attempt, rules: readonly Rule[], pinned: boolean,
   return random.pickWeighted(candidates, (position) => (pinned && weighted.length === 0 ? 1 : fieldWeight(level, fieldClass(position))));
 }
 
-function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string | null {
+function drawNoise(attempt: Attempt, candidates: readonly Candidate[], lineStyles: readonly string[]): string | null {
   const used = new Set(candidates.map((candidate) => candidate.carrier.name));
   const rotates = candidates.some(({ rule }) => rule.id.family === 'symmetryStep' || (typeof rule.id.params['post'] === 'string' && rule.id.params['post'] !== 'complement'));
   const shapeChanges = candidates.some(({ carrier }) => carrier.writes === SHAPE);
@@ -313,7 +315,8 @@ function drawNoise(attempt: Attempt, candidates: readonly Candidate[]): string |
       (kind.needs === null || used.has(kind.needs)) &&
       !(kind.rotation && (rotates || shapeChanges)) &&
       !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges)) &&
-      !(kind.name === 'size' && innerCount),
+      !(kind.name === 'size' && innerCount) &&
+      !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES),
   );
   if (kinds.length === 0) return null;
   // Random count places would be one kind among many; they are drawn about half the time a count layer allows them.
@@ -346,9 +349,13 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   if (question === undefined) return undefined;
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
-  const noise = drawNoiseIfAny(attempt, drawn, hidden !== null);
-  const layers = withCountDots(arrangement, drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder)), noise);
+  const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
+  const noiseStyles = fittingLineStyles(attempt, arrangement, withCountDots(arrangement, placed, null), null);
+  const noise = drawNoiseIfAny(attempt, drawn, hidden !== null, noiseStyles);
+  const layers = withCountDots(arrangement, placed, noise);
   if (!dotsCarryOnlyCount(arrangement, layers, noise)) return undefined;
+  const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, arrangement, layers, noise);
   return {
     seed,
     level,
@@ -361,7 +368,8 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     hidden,
     noise,
     lineStyles: draw.lineStyles,
-    lineStyle: pins?.lineStyle ?? drawLineStyle(attempt, arrangement, layers, noise),
+    lineStyle: pins?.lineStyle ?? (noise === LINE_STYLE_NOISE ? SOLID : random.pick(fitting)),
+    fittingLineStyles: fitting,
   };
 }
 
@@ -399,10 +407,10 @@ function drawHidden(attempt: Attempt, rules: readonly Rule[], question: Position
   return positions.length === 0 ? null : random.pick(positions);
 }
 
-function drawNoiseIfAny(attempt: Attempt, candidates: readonly Candidate[], hasHidden: boolean): string | null {
+function drawNoiseIfAny(attempt: Attempt, candidates: readonly Candidate[], hasHidden: boolean, lineStyles: readonly string[]): string | null {
   const { draw, random } = attempt;
   if (!draw.noise || (draw.noiseExcludesHidden && hasHidden) || !random.chance(OPTIONAL_FEATURE_CHANCE)) return null;
-  return drawNoise(attempt, candidates);
+  return drawNoise(attempt, candidates, lineStyles);
 }
 
 /** Draws a blueprint, or throws a DrawError saying why none could be built. */

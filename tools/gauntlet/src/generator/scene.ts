@@ -14,7 +14,7 @@ import type { Arrangement } from './structures.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
-import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
+import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
 import { DOT, DOT_FILL, DOT_GRADE, INNER_SHARE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
@@ -189,6 +189,7 @@ function applyNoise(figures: readonly Figure[], noise: string | null, kind: Feat
     // The outer figure keeps its grade, or the inner figure would lose its room.
     else if (noise === 'size' && figure.region !== 'outer') figure.size = value;
     else if (noise === 'type') figure.type = formatValue(kind, value);
+    else if (noise === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
     else if (noise === 'sectorPosition') figure.sectorStart = value;
     else if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
   }

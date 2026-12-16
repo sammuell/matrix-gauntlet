@@ -187,6 +187,23 @@ describe('line style filter', () => {
     assert.ok(styled > 0);
   });
 
+  it('draws line style noise as one style per field, shared by its shapes', () => {
+    let seen = 0;
+    for (let seed = 0; seed < 300; seed++) {
+      const blueprint = drawBlueprint({ level: 9, seed }, randomFrom(seed));
+      if (blueprint.noise !== 'lineStyle') continue;
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      if (features === undefined) continue;
+      for (const picture of drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null)).fields.flat()) {
+        const styles = new Set((picture ?? []).filter((element) => element.type !== 'dot').map((element) => element.lineStyle));
+        assert.ok(styles.size <= 1, [...styles].join(', '));
+        for (const style of styles) assert.ok(blueprint.fittingLineStyles.includes(style), style);
+        seen++;
+      }
+    }
+    assert.ok(seen > 0);
+  });
+
   it('keeps counted carriers solid', () => {
     for (const blueprint of Array.from({ length: 300 }, (_unused, seed) => drawBlueprint({ level: 7, seed }, randomFrom(seed)))) {
       if (blueprint.layers.some((layer) => ['corners', 'spiral'].includes(layer.carrier))) assert.equal(blueprint.lineStyle, 'solid');

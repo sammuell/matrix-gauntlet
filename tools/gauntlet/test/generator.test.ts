@@ -11,6 +11,7 @@ import { levelFrom, type Level } from '../src/level.ts';
 import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.ts';
 import { findRule } from '../src/rules/index.ts';
 import { carrierNamed } from '../src/generator/carriers.ts';
+import { drawFeatures } from '../src/generator/draft.ts';
 import { FILL_ORDERS } from '../src/countPlaces.ts';
 import { earlierGroups } from '../src/generator/groups.ts';
 import { needsVisiblePlaces } from '../src/generator/constraints.ts';
@@ -255,6 +256,29 @@ describe('constant line style', () => {
   it('takes the style from the pin --line-style', () => {
     assert.equal(draw(1, 1, { pins: parsePins({ layers: [], lineStyle: 'zigzag' }) }).lineStyle, 'zigzag');
     assert.throws(() => parsePins({ layers: [], lineStyle: 'braided' }), /--line-style "braided"/);
+  });
+});
+
+describe('line style noise', () => {
+  it('draws per field one of the styles every element has room for, in place of the constant style', () => {
+    let seen = 0;
+    for (const level of [7, 9] as const) {
+      for (const blueprint of blueprints(level, 300)) {
+        if (blueprint.noise !== 'lineStyle') continue;
+        seen++;
+        assert.equal(blueprint.lineStyle, 'solid');
+        assert.ok(blueprint.fittingLineStyles.length >= 2, blueprint.fittingLineStyles.join(', '));
+        assert.ok(!blueprint.layers.some((layer) => layer.carrier === 'lineStyle' || carrierNamed(layer.carrier)?.counted));
+        const features = drawFeatures(randomFrom(blueprint.seed), blueprint);
+        const noise = features?.find((feature) => feature.role === 'noise');
+        if (noise !== undefined) assert.deepEqual(noise.kind, { type: 'nominal', values: blueprint.fittingLineStyles });
+      }
+    }
+    assert.ok(seen > 0);
+  });
+
+  it('is never drawn below level VI', () => {
+    for (const blueprint of blueprints(5, 200)) assert.notEqual(blueprint.noise, 'lineStyle');
   });
 });
 
