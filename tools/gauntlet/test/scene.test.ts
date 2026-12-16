@@ -22,6 +22,19 @@ export function sceneElements(level: Level, layers: readonly string[], seeds = S
   });
 }
 
+/** The grid places of each field, split where the place order restarts: one list per field, in field order. */
+function fieldsOf(elements: readonly Element[]): readonly (readonly number[])[] {
+  const fields: number[][] = [];
+  let last = Infinity;
+  for (const element of elements) {
+    const place = Number(element.place?.split(':')[1]);
+    if (place <= last) fields.push([]);
+    fields.at(-1)?.push(place);
+    last = place;
+  }
+  return fields;
+}
+
 const COUNT_LAYER = 'progression(start=free,step=1)/row@count';
 
 describe('count in the scene', () => {
@@ -33,6 +46,32 @@ describe('count in the scene', () => {
     const placed = sceneElements(4, [COUNT_LAYER, 'distributeThree/row@fill']).flat().filter((element) => element.place !== null);
     assert.ok(placed.length > 0 && placed.every((element) => element.region !== 'whole'));
     for (const element of placed) assert.match(element.place ?? '', /^grid3x3:\d$/);
+  });
+});
+
+describe('count placement', () => {
+  /** Places of the 3×3 grid in reading order: 0 top left, 4 the middle, 8 bottom right. */
+  const DICE: Readonly<Record<number, readonly number[]>> = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
+    7: [0, 2, 3, 4, 5, 6, 8],
+    8: [0, 1, 2, 3, 5, 6, 7, 8],
+    9: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+  };
+
+  it('places the count as dice patterns: 1–6 as on a die, 7 an H, 8 all but the middle, 9 all', () => {
+    let seen = 0;
+    for (const elements of sceneElements(2, [COUNT_LAYER], 40)) {
+      for (const field of fieldsOf(elements)) {
+        assert.deepEqual(field, DICE[field.length]);
+        seen |= 1 << field.length;
+      }
+    }
+    assert.ok(seen > 1 << 6, 'counts above 6 drawn');
   });
 });
 

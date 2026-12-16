@@ -13,6 +13,7 @@ import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Arrangement } from './structures.ts';
 import type { Blueprint } from './blueprint.ts';
 import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
+import { dicePlaces } from './countPlaces.ts';
 import { distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Region, Scene } from '../scene.ts';
@@ -94,11 +95,6 @@ function placesIn(box: Box, points: readonly (readonly [number, number])[]): { r
   return { centers: points.map(([x, y]) => [px(middle[0] + x * half), px(middle[1] + y * half)] as const), size };
 }
 
-
-/** The places `count` elements take on the count grid. */
-function countPlaces(count: number): readonly number[] {
-  return Array.from({ length: count }, (_unused, index) => index);
-}
 const RING_PLACES = 'ring8';
 const MIDDLE = [0, 0] as const;
 /** The size of a figure without a size rule: grade 3, about 0.7 of the place. */
@@ -141,7 +137,7 @@ function applyValue(figure: Figure, carrier: string, kind: FeatureKind, value: n
       figure.size = value;
       break;
     case 'count':
-      figure.places = { layout: COUNT_LAYOUT, indexes: countPlaces(value) };
+      figure.places = { layout: COUNT_LAYOUT, indexes: dicePlaces(value) };
       break;
     case 'sectors':
       figure.sectors = value;
