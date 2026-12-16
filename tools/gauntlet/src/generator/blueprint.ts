@@ -63,6 +63,8 @@ export interface Blueprint {
   readonly hidden: Position | null;
   readonly noise: string | null;
   readonly lineStyles: readonly string[];
+  /** The style of every element when no layer carries the line style; solid when one does. */
+  readonly lineStyle: string;
 }
 
 /** A layer fixed by the caller: a rule and the carrier it runs on. */
@@ -78,6 +80,8 @@ export interface Pins {
   readonly hidden?: Position | null;
   /** The placement of every count layer. */
   readonly fillOrder?: CountPlacement;
+  /** The constant line style. */
+  readonly lineStyle?: string;
 }
 
 /** What the previous puzzle rules out for this one. */
@@ -100,6 +104,7 @@ const MAX_VALUES_ON_SHARED_LINE = 64;
 const MAX_LAYERS = 3;
 /** From level IV a count layer is dice or a fill order, half and half. */
 const DICE_CHANCE = 0.5;
+const SOLID = 'solid';
 /** Random count places, when noise is drawn and a count layer allows them. */
 const COUNT_PLACES_CHANCE = 0.5;
 
@@ -143,6 +148,12 @@ function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPla
   const fillOnly = layer.layout === INNER_COUNT_LAYOUT;
   const placement = pinned ?? (!fillOnly && (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
   return { ...layer, placement };
+}
+
+/** One style from the level's pool for the whole puzzle, unless a layer carries the line style. */
+function drawLineStyle(attempt: Attempt, layers: readonly LayerBlueprint[]): string {
+  if (layers.some((layer) => layer.carrier === 'lineStyle')) return SOLID;
+  return attempt.random.pick(attempt.draw.lineStyles);
 }
 
 /**
@@ -342,6 +353,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     hidden,
     noise,
     lineStyles: draw.lineStyles,
+    lineStyle: pins?.lineStyle ?? drawLineStyle(attempt, layers),
   };
 }
 

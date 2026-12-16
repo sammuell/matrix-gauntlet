@@ -56,6 +56,8 @@ export interface Puzzle {
   readonly options: readonly Option[];
   readonly answer: number;
   readonly history: History | null;
+  /** The constant line style of the figures; solid when absent. */
+  readonly lineStyle?: string;
 }
 
 export class PuzzleFormatError extends Error {

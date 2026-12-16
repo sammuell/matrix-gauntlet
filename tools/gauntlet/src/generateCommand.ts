@@ -17,7 +17,7 @@ const USAGE = [
   'Usage: node gauntlet.mjs generate --level N [--after wrong]',
   '  pins (for tests and replays; the skill passes none of them):',
   '    --layer "<rule id>@<carrier>" (repeatable)  --anchor <name>  --question row,column  --hidden row,column|none',
-  '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)',
+  '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)  --line-style <style> (constant)',
   '    --seed N  --state <file>',
 ].join('\n');
 
@@ -31,7 +31,7 @@ interface Options {
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--anchor', '--question', '--hidden', '--fill-order'];
+const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--anchor', '--question', '--hidden', '--fill-order', '--line-style'];
 
 function parse(argv: readonly string[]): Options {
   const values = new Map<string, string[]>();
@@ -53,12 +53,13 @@ function parse(argv: readonly string[]): Options {
   const question = one('--question');
   const hidden = one('--hidden');
   const fillOrder = one('--fill-order');
+  const lineStyle = one('--line-style');
   return {
     level,
     afterWrong: after === 'wrong',
     seed,
     state: one('--state'),
-    pins: { layers: values.get('--layer') ?? [], ...(anchor === undefined ? {} : { anchor }), ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }) },
+    pins: { layers: values.get('--layer') ?? [], ...(anchor === undefined ? {} : { anchor }), ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }), ...(lineStyle === undefined ? {} : { lineStyle }) },
   };
 }
 

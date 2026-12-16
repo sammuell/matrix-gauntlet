@@ -152,3 +152,15 @@ describe('nesting', () => {
     assert.ok(seen > 0);
   });
 });
+
+describe('constant line style', () => {
+  it('draws every shape in the style of the blueprint, dots stay solid', () => {
+    const pins = parsePins({ layers: [COUNT_LAYER, 'distributeThree/row@fill'], lineStyle: 'dotted' });
+    const blueprint = drawBlueprint({ level: 4, seed: 3, pins }, randomFrom(3));
+    const features = drawFeatures(randomFrom(3), blueprint);
+    assert.ok(features);
+    const elements = drawScene(randomFrom(3), blueprint, withSolutionOnly(blueprint, features, null)).fields.flat().flatMap((picture) => picture ?? []);
+    assert.ok(elements.length > 0);
+    for (const element of elements) assert.equal(element.lineStyle, element.type === 'dot' ? 'solid' : 'dotted');
+  });
+});

@@ -242,6 +242,22 @@ describe('nesting', () => {
   });
 });
 
+describe('constant line style', () => {
+  it('draws one style from the level pool when no layer carries the line style, solid otherwise', () => {
+    for (const level of [1, 3, 7] as const) {
+      for (const blueprint of blueprints(level, 100)) {
+        if (blueprint.layers.some((layer) => layer.carrier === 'lineStyle')) assert.equal(blueprint.lineStyle, 'solid');
+        else assert.ok(lineStylesAt(level).includes(blueprint.lineStyle), blueprint.lineStyle);
+      }
+    }
+  });
+
+  it('takes the style from the pin --line-style', () => {
+    assert.equal(draw(1, 1, { pins: parsePins({ layers: [], lineStyle: 'zigzag' }) }).lineStyle, 'zigzag');
+    assert.throws(() => parsePins({ layers: [], lineStyle: 'braided' }), /--line-style "braided"/);
+  });
+});
+
 describe('what the previous puzzle rules out', () => {
   it('leaves out a rule type, the field of the "?" and the anchor', () => {
     for (let seed = 0; seed < 60; seed++) {

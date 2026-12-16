@@ -307,7 +307,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     type: random.pick(rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES),
     size: BASE_GRADE,
     fill: random.pick(FILLS),
-    lineStyle: blueprint.lineStyles[0] ?? 'solid',
+    lineStyle: blueprint.lineStyle,
     strokeWidth: STROKE_WIDTHS[1],
     rotation: 0,
     sectors: 0,

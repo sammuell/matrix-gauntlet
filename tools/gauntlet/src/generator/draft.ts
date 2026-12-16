@@ -199,6 +199,7 @@ export function withSolutionOnly(blueprint: Blueprint, features: readonly Featur
     options: [solution],
     answer: 0,
     history: previous,
+    lineStyle: blueprint.lineStyle,
   };
 }
 

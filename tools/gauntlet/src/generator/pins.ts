@@ -27,6 +27,8 @@ export interface RawPins {
   readonly hidden?: string;
   /** "dice" or a fill order, for every count layer. */
   readonly fillOrder?: string;
+  /** The constant line style. */
+  readonly lineStyle?: string;
 }
 
 const MAX_LAYERS = 3;
@@ -79,12 +81,14 @@ export function parsePins(raw: RawPins): Pins {
   const question = raw.question === undefined ? undefined : parsePosition(raw.question, `--question "${raw.question}"`);
   const hidden = raw.hidden === undefined ? undefined : raw.hidden === 'none' ? null : parsePosition(raw.hidden, `--hidden "${raw.hidden}"`);
   const fillOrder = raw.fillOrder === undefined ? undefined : parseFillOrder(raw.fillOrder);
+  if (raw.lineStyle !== undefined && !ALL_LINE_STYLES.includes(raw.lineStyle)) fail(`--line-style "${raw.lineStyle}": unknown; use ${ALL_LINE_STYLES.join(', ')}`);
   return {
     layers: raw.layers.map((text) => ({ candidate: resolveLayer(text) })),
     ...(raw.anchor === undefined ? {} : { anchor: raw.anchor }),
     ...(question === undefined ? {} : { question }),
     ...(hidden === undefined ? {} : { hidden }),
     ...(fillOrder === undefined ? {} : { fillOrder }),
+    ...(raw.lineStyle === undefined ? {} : { lineStyle: raw.lineStyle }),
   };
 }
 

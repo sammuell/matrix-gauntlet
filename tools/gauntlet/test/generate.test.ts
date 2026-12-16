@@ -40,6 +40,11 @@ describe('generate', () => {
     assert.equal(puzzle.features.find((feature) => feature.name === 'count')?.placement, 'bottomRightByRow');
   });
 
+  it('carries the constant line style into the puzzle', () => {
+    const pins = parsePins({ layers: ['progression(start=free,step=1)/row@count'], lineStyle: 'longDash' });
+    assert.equal(generate({ level: 3, seed: 2, pins }).puzzle.lineStyle, 'longDash');
+  });
+
   it('draws the same puzzle from the same seed', () => {
     const first = generate({ level: 4, seed: 11 });
     const second = generate({ level: 4, seed: 11 });
