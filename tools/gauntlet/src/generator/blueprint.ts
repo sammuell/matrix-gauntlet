@@ -21,6 +21,12 @@ import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
 import { smallestRadius, type Room } from './scene.ts';
+import { DIVISIONS, type Division } from '../layouts.ts';
+
+/** The room of the elements, with the layers as the blueprint has them so far. */
+interface LayerRoom extends Room {
+  readonly layers: readonly LayerBlueprint[];
+}
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
 import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit } from '../legibility.ts';
 import type { Random } from './random.ts';
@@ -69,6 +75,8 @@ export interface Blueprint {
   readonly placesShownBy: PlaceDisplay | null;
   /** How the regions of separate layers run; null without separate layers. */
   readonly regions: RegionDirection | null;
+  /** The direction of the dividing line of side as sign; null without it. */
+  readonly division: Division | null;
   /** The styles of the pool every element has room for: the constant style and line style noise draw from them. */
   readonly fittingLineStyles: readonly string[];
 }
@@ -91,6 +99,8 @@ export interface Pins {
   readonly regions?: RegionDirection;
   /** Guide lines or faint dots for the places a rule needs shown. */
   readonly separation?: PlaceDisplay;
+  /** The direction of the dividing line of side as sign. */
+  readonly division?: Division;
 }
 
 /** What the previous puzzle rules out for this one. */
@@ -142,9 +152,8 @@ function layerOf(candidate: Candidate): LayerBlueprint {
  * Dots or shapes per count layer, decided once by the worst case (src/legibility.ts, countAsDots): a count element
  * that could fall below the minimum radius in any field or option is a dot everywhere, never mixed.
  */
-function withCountDots(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): readonly LayerBlueprint[] {
-  const room = { arrangement, layers, noise };
-  return layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestRadius(room, index)) ? { ...layer, dots: true } : layer));
+function withCountDots(room: LayerRoom): readonly LayerBlueprint[] {
+  return room.layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestRadius(room, index)) ? { ...layer, dots: true } : layer));
 }
 
 /**
@@ -163,10 +172,10 @@ function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPla
  * The styles of the level's pool the whole puzzle may take, when no layer carries the line style: only those the
  * smallest element of any field or option has room for (worst case, as for dots); counted lines stay solid.
  */
-function fittingLineStyles(attempt: Attempt, arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): readonly string[] {
+function fittingLineStyles(attempt: Attempt, room: LayerRoom): readonly string[] {
+  const { layers } = room;
   if (layers.some((layer) => layer.carrier === 'lineStyle')) return [SOLID];
   if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return [COUNTED_LINE_STYLE];
-  const room: Room = { arrangement, layers, noise };
   const drawn = layers.flatMap((layer, index) => (layer.dots ? [] : [smallestRadius(room, index)]));
   const widest = layers.some((layer) => layer.carrier === 'strokeWidth') ? THICKEST : BASE_STROKE_WIDTH;
   return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
@@ -349,12 +358,14 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
   const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  const division = placed.some((layer) => layer.carrier === 'sides') ? (pins?.division ?? random.pick(DIVISIONS)) : null;
   // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
-  const noiseStyles = fittingLineStyles(attempt, arrangement, withCountDots(arrangement, placed, null), null);
+  const quiet = { arrangement, layers: placed, noise: null, division };
+  const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
   const noise = drawNoiseIfAny(attempt, drawn, hidden !== null, noiseStyles);
-  const layers = withCountDots(arrangement, placed, noise);
+  const layers = withCountDots({ ...quiet, noise });
   if (!dotsCarryOnlyCount(arrangement, layers, noise)) return undefined;
-  const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, arrangement, layers, noise);
+  const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { arrangement, layers, noise, division });
   return {
     seed,
     level,
@@ -369,6 +380,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     lineStyle: pins?.lineStyle ?? (noise === LINE_STYLE_NOISE ? SOLID : random.pick(fitting)),
     fittingLineStyles: fitting,
     regions: arrangement === 'separate' ? (pins?.regions ?? random.pick(REGION_DIRECTIONS)) : null,
+    division,
     placesShownBy: rules.some((rule) => needsVisiblePlaces(rule.id)) ? (pins?.separation ?? random.pick(PLACE_DISPLAYS)) : null,
   };
 }

@@ -6,7 +6,7 @@
 import { toPlaces } from '../bits.ts';
 import { formatValue, type FeatureKind } from '../features.ts';
 import { toDigits } from '../symbols.ts';
-import { layoutOf, type LayoutName } from '../layouts.ts';
+import { layoutOf, SIDE_LAYOUTS, type Division, type LayoutName } from '../layouts.ts';
 import { ALL_POSITIONS, samePosition, valueAt, type Position } from '../matrix.ts';
 import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
@@ -36,6 +36,8 @@ interface Figure {
   outerType: string;
   /** The shape a spiral is wound on: one per scene, so the spiral keeps its shape in every field and option. */
   spiralType: string;
+  /** The layout of side as sign: three places on each side of the dividing line of the puzzle's division. */
+  sidesLayout: LayoutName;
   empty: boolean;
   /** Whether a count layer placed the figure, so random count places may move it. */
   counted: boolean;
@@ -53,7 +55,8 @@ const SPIRAL_TYPES: readonly string[] = Object.keys(SPIRAL_MAX_STROKES);
 const ORIENTED_SHAPES: readonly string[] = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 const OUTER_ORIENTED_SHAPES: readonly string[] = OUTER_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 const SYMBOL_FILLS: readonly string[] = ['black', 'white'];
-const SIDES_LAYOUT: LayoutName = 'halves6';
+/** The division of a puzzle without side as sign, so every figure has a sides layout. */
+const NO_DIVISION: Division = 'horizontal';
 const PLACES_PER_SIDE = 3;
 /** The field is 100 px with a 5 px margin, so 90 px are usable (docs/drawing.md, "Dimensions"). */
 const MARGIN = 5;
@@ -179,8 +182,8 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       }
       break;
     case 'sides':
-      // The net count: elements on the plus side (top) when positive, on the minus side (bottom) when negative.
-      figure.places = { layout: SIDES_LAYOUT, indexes: Array.from({ length: Math.abs(value) }, (_unused, index) => (value > 0 ? index : PLACES_PER_SIDE + index)) };
+      // The net count: elements on the plus side (top, left or upper) when positive, on the minus side when negative.
+      figure.places = { layout: figure.sidesLayout, indexes: Array.from({ length: Math.abs(value) }, (_unused, index) => (value > 0 ? index : PLACES_PER_SIDE + index)) };
       break;
   }
   if (kind.type === 'nominal' && formatValue(kind, value) === EMPTY_VALUE) figure.empty = true;
@@ -271,9 +274,9 @@ export interface Room {
   readonly arrangement: Arrangement;
   readonly layers: readonly Pick<LayerBlueprint, 'carrier' | 'layout'>[];
   readonly noise: string | null;
+  readonly division: Division | null;
 }
 
-/** The figure's smallest size grade: the lowest grade if a size rule or size noise varies it, else the fixed base grade. */
 /** The layers that draw into the same figure as `layer`. */
 function figureMates(room: Room, layer: number): Room['layers'] {
   return room.layers.filter((_other, other) => figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
@@ -283,6 +286,7 @@ function regionOfLayer(room: Room, layer: number): Region {
   return regionsOf(room.arrangement, room.layers.length)[figureIndex(room.arrangement, layer)] ?? 'whole';
 }
 
+/** The figure's smallest size grade: the lowest grade if a size rule or size noise varies it, else the fixed base grade. */
 function smallestGrade(room: Room, layer: number): number {
   if (regionOfLayer(room, layer) === 'outer') return OUTER_GRADE;
   const sizeLayer = figureMates(room, layer).some(({ carrier }) => carrier === 'size');
@@ -295,7 +299,7 @@ function placesOfFigure(room: Room, layer: number): readonly (readonly [number, 
   for (const { carrier, layout } of figureMates(room, layer)) {
     if (carrier === 'count') return layoutOf(layout ?? COUNT_LAYOUT).points;
     if (carrier === 'position') return layoutOf(RING_PLACES).points;
-    if (carrier === 'sides') return layoutOf(SIDES_LAYOUT).points;
+    if (carrier === 'sides') return layoutOf(SIDE_LAYOUTS[room.division ?? NO_DIVISION]).points;
     if (layout !== null) return layoutOf(layout).points;
   }
   return [MIDDLE];
@@ -341,6 +345,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     sectorStart: 0,
     strokes: 0,
     spiralType: '',
+    sidesLayout: SIDE_LAYOUTS[blueprint.division ?? NO_DIVISION],
     outerType: '',
     empty: false,
     counted: false,
@@ -378,6 +383,20 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
 }
 
+/** Across the whole box when straight; a diagonal runs corner to corner of the square the places sit in. */
+function dividingLine(box: Box, division: Division): readonly [Point, Point] {
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const half = Math.min(box.width, box.height) / 2;
+  const ends: Readonly<Record<Division, readonly [number, number, number, number]>> = {
+    horizontal: [box.x, y, box.x + box.width, y],
+    vertical: [x, box.y, x, box.y + box.height],
+    diagonal: [x - half, y - half, x + half, y + half],
+    antiDiagonal: [x - half, y + half, x + half, y - half],
+  };
+  const [x1, y1, x2, y2] = ends[division];
+  return [[px(x1), px(y1)], [px(x2), px(y2)]];
+}
+
 /** One line along every row and column of places that holds two or more, from its first place to its last: no rays. */
 function guideLinesThrough(centers: readonly Point[]): readonly (readonly [Point, Point])[] {
   const along = (axis: 0 | 1): (readonly [Point, Point])[] =>
@@ -403,8 +422,8 @@ function separationsOf(blueprint: Blueprint): readonly Separation[] {
   for (const [index, layer] of blueprint.layers.entries()) {
     const { region, box } = layerBox(blueprint, index);
     if (layer.carrier === 'sides') {
-      const middle = box.y + box.height / 2;
-      separations.push({ kind: 'line', region, from: [px(box.x), px(middle)], to: [px(box.x + box.width), px(middle)] });
+      const [from, to] = dividingLine(box, blueprint.division ?? NO_DIVISION);
+      separations.push({ kind: 'line', region, from, to });
     } else if (layer.layout !== null && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
       const { layout } = layer;
       const shown = separations.some((other) => other.kind !== 'line' && other.region === region && other.layout === layout);

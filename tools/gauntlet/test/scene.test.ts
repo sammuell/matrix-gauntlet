@@ -283,6 +283,21 @@ describe('separations', () => {
     });
   }
 
+  for (const division of ['horizontal', 'vertical', 'diagonal', 'antiDiagonal'] as const) {
+    it(`puts the elements of side as sign on both sides of a ${division} dividing line`, () => {
+      const scene = sceneOf(8, ['sideSum/row@sides'], { division });
+      const [line] = scene.separations;
+      assert.ok(line?.kind === 'line');
+      const [[x1, y1], [x2, y2]] = [line.from, line.to];
+      const sideOf = ([x, y]: readonly [number, number]): number => Math.sign((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1));
+      const elements = scene.fields.flat().flatMap((picture) => picture ?? []).filter((element) => element.region === line.region && element.place !== null);
+      assert.ok(elements.length > 0);
+      for (const element of elements) assert.notEqual(sideOf(element.center), 0, `${element.place} on the line`);
+      const direction = { horizontal: y1 === y2, vertical: x1 === x2, diagonal: (x2 - x1) * (y2 - y1) > 0, antiDiagonal: (x2 - x1) * (y2 - y1) < 0 }[division];
+      assert.ok(direction, `${line.from} ${line.to}`);
+    });
+  }
+
   it('shows no places for a set operation on the elements alone', () => {
     assert.deepEqual(sceneOf(5, ['setOperation(op=or)/row@places:corners4']).separations, []);
   });

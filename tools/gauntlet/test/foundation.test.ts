@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { complement, fromPlaces, permute, popcount, toPlaces } from '../src/bits.ts';
-import { LAYOUT_NAMES, layoutOf, symmetryOf } from '../src/layouts.ts';
+import { DIVISIONS, LAYOUT_NAMES, SIDE_LAYOUTS, layoutOf, symmetryOf } from '../src/layouts.ts';
 import { distance, domainOf } from '../src/features.ts';
 import { isLevel, toRoman } from '../src/level.ts';
 import { formatRuleId, parseRuleId } from '../src/rules/id.ts';
@@ -29,6 +29,18 @@ describe('layouts', () => {
         const sorted = [...symmetry.permutation].sort((a, b) => a - b);
         assert.deepEqual(sorted, [...Array(layoutOf(name).size).keys()], `${name} ${symmetry.name}`);
       }
+    }
+  });
+
+  it('puts the same number of places on each side of every division, parallel to its line', () => {
+    for (const division of DIVISIONS) {
+      const layout = layoutOf(SIDE_LAYOUTS[division]);
+      assert.equal(layout.size, 6, division);
+      const [plus, minus] = [layout.points.slice(0, 3), layout.points.slice(3)];
+      const across = (point: readonly [number, number]): number => ({ horizontal: point[1], vertical: point[0], diagonal: point[1] - point[0], antiDiagonal: point[1] + point[0] })[division];
+      assert.equal(new Set(plus.map(across)).size, 1, `${division}: plus side parallel to the line`);
+      assert.equal(new Set(minus.map(across)).size, 1, `${division}: minus side parallel to the line`);
+      assert.equal(across(plus[0] ?? [0, 0]), -across(minus[0] ?? [0, 0]), `${division}: sides mirror each other`);
     }
   });
 

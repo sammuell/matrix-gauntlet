@@ -1,7 +1,7 @@
 /** The fixed lists the generator draws from: styles, widths, fills, shapes, layouts and noise. */
 
 import type { FeatureKind } from '../features.ts';
-import { LAYOUT_NAMES } from '../layouts.ts';
+import { PLACE_LAYOUT_NAMES } from '../layouts.ts';
 import { SCATTERS } from '../countPlaces.ts';
 
 /** Random places of a count layer: new places in every field and option. */
@@ -19,7 +19,7 @@ export const FILLS = ['black', 'white', 'gray'] as const;
 export const CORNER_SHAPES = ['circle', 'teardrop', 'lens', 'triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'] as const;
 /** The shapes of the base figure, of the type carrier and of type noise; a new shape joins here, not on the corner scale. */
 export const BASE_SHAPES: readonly string[] = ['circle', 'teardrop', 'lens', 'triangle'];
-export const LAYOUTS = LAYOUT_NAMES;
+export const LAYOUTS = PLACE_LAYOUT_NAMES;
 /** Size has 4 grades: more are hard to tell apart (docs/drawing.md, "Dimensions"). */
 export const SIZE_GRADES = 4;
 

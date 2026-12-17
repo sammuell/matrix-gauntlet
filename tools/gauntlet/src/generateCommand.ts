@@ -19,6 +19,7 @@ const USAGE = [
   '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
   '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)  --line-style <style> (constant)',
   '    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)',
+  '    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)',
   '    --seed N  --state <file>',
 ].join('\n');
 
@@ -32,7 +33,7 @@ interface Options {
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--question', '--hidden', '--fill-order', '--line-style', '--regions', '--separation'];
+const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--question', '--hidden', '--fill-order', '--line-style', '--regions', '--separation', '--division'];
 
 function parse(argv: readonly string[]): Options {
   const values = new Map<string, string[]>();
@@ -56,12 +57,13 @@ function parse(argv: readonly string[]): Options {
   const lineStyle = one('--line-style');
   const regions = one('--regions');
   const separation = one('--separation');
+  const division = one('--division');
   return {
     level,
     afterWrong: after === 'wrong',
     seed,
     state: one('--state'),
-    pins: { layers: values.get('--layer') ?? [], ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }), ...(lineStyle === undefined ? {} : { lineStyle }), ...(regions === undefined ? {} : { regions }), ...(separation === undefined ? {} : { separation }) },
+    pins: { layers: values.get('--layer') ?? [], ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }), ...(lineStyle === undefined ? {} : { lineStyle }), ...(regions === undefined ? {} : { regions }), ...(separation === undefined ? {} : { separation }), ...(division === undefined ? {} : { division }) },
   };
 }
 

@@ -13,7 +13,7 @@ import { DrawError } from './drawError.ts';
 import type { Candidate } from './candidates.ts';
 import { carrierNamed, CARRIERS, layoutsOf } from './carriers.ts';
 import { allowsQuestionAt } from './constraints.ts';
-import { isLayoutName } from '../layouts.ts';
+import { DIVISIONS, isLayoutName, type Division } from '../layouts.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
@@ -32,6 +32,8 @@ export interface RawPins {
   readonly regions?: string;
   /** "guideLines" or "faintDots". */
   readonly separation?: string;
+  /** "horizontal", "vertical", "diagonal" or "antiDiagonal". */
+  readonly division?: string;
 }
 
 const MAX_LAYERS = 3;
@@ -90,7 +92,12 @@ export function parsePins(raw: RawPins): Pins {
     ...(raw.lineStyle === undefined ? {} : { lineStyle: raw.lineStyle }),
     ...(raw.regions === undefined ? {} : { regions: parseRegions(raw.regions) }),
     ...(raw.separation === undefined ? {} : { separation: parseSeparation(raw.separation) }),
+    ...(raw.division === undefined ? {} : { division: parseDivision(raw.division) }),
   };
+}
+
+function parseDivision(text: string): Division {
+  return DIVISIONS.find((division) => division === text) ?? fail(`--division "${text}": unknown; use ${DIVISIONS.join(', ')}`);
 }
 
 function parseSeparation(text: string): PlaceDisplay {

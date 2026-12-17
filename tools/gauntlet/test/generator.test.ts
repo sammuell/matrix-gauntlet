@@ -290,6 +290,20 @@ describe('places shown', () => {
   });
 });
 
+describe('divisions', () => {
+  it('draws a division only for side as sign', () => {
+    for (const blueprint of blueprints(8, 200)) {
+      if (blueprint.layers.some((layer) => layer.carrier === 'sides')) assert.ok(['horizontal', 'vertical', 'diagonal', 'antiDiagonal'].includes(blueprint.division ?? ''));
+      else assert.equal(blueprint.division, null);
+    }
+  });
+
+  it('takes the division from the pin --division', () => {
+    assert.equal(draw(8, 1, { pins: parsePins({ layers: ['sideSum/row@sides'], division: 'diagonal' }) }).division, 'diagonal');
+    assert.throws(() => parsePins({ layers: [], division: 'spiral' }), /--division "spiral": unknown/);
+  });
+});
+
 describe('regions', () => {
   it('runs the regions of separate layers top to bottom or left to right, and has none otherwise', () => {
     for (const blueprint of blueprints(4, 100)) {

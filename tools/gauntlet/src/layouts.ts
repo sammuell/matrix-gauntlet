@@ -1,7 +1,22 @@
 /** Place layouts of the skill's place model, with the symmetries derived from their geometry. */
 
-export const LAYOUT_NAMES = ['corners4', 'edges4', 'grid2x2', 'grid3x3', 'ring8', 'halves6'] as const;
+export const LAYOUT_NAMES = ['corners4', 'edges4', 'grid2x2', 'grid3x3', 'ring8', 'halves6', 'leftRight6', 'diagonal6', 'antiDiagonal6'] as const;
 export type LayoutName = (typeof LAYOUT_NAMES)[number];
+
+/** The layouts places and symbols are drawn on; the other three only carry side as sign. */
+export const PLACE_LAYOUT_NAMES: readonly LayoutName[] = ['corners4', 'edges4', 'grid2x2', 'grid3x3', 'ring8', 'halves6'];
+
+/** The direction of the dividing line of side as sign. */
+export const DIVISIONS = ['horizontal', 'vertical', 'diagonal', 'antiDiagonal'] as const;
+export type Division = (typeof DIVISIONS)[number];
+
+/** Three places on the plus side (top, left or upper), then three on the minus side, parallel to the line. */
+export const SIDE_LAYOUTS: Readonly<Record<Division, LayoutName>> = {
+  horizontal: 'halves6',
+  vertical: 'leftRight6',
+  diagonal: 'diagonal6',
+  antiDiagonal: 'antiDiagonal6',
+};
 
 export const SYMMETRY_NAMES = [
   'rotate90',
@@ -56,6 +71,20 @@ const SPECS: Readonly<Record<LayoutName, LayoutSpec>> = {
   halves6: {
     points: [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]],
     regions: { top: [0, 1, 2], bottom: [3, 4, 5] },
+  },
+  leftRight6: {
+    points: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]],
+    regions: { left: [0, 1, 2], right: [3, 4, 5] },
+  },
+  // The line runs from the top left to the bottom right; places half a place apart keep clear of it and of each other.
+  diagonal6: {
+    points: [[0, -1], [0.5, -0.5], [1, 0], [-1, 0], [-0.5, 0.5], [0, 1]],
+    regions: { upper: [0, 1, 2], lower: [3, 4, 5] },
+  },
+  // diagonal6 mirrored left to right.
+  antiDiagonal6: {
+    points: [[0, -1], [-0.5, -0.5], [-1, 0], [0, 1], [0.5, 0.5], [1, 0]],
+    regions: { upper: [0, 1, 2], lower: [3, 4, 5] },
   },
 };
 
