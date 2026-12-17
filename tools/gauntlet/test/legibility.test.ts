@@ -5,6 +5,7 @@ import {
   countAsDots,
   INNER_SHARE,
   innerFitsSpiralHole,
+  spiralHoleRadius,
   isConfusable,
   isLegibleSize,
   lineStylesThatFit,
@@ -122,6 +123,13 @@ describe('spiral limits', () => {
   it('keeps an inner figure 4 px inside the hole', () => {
     assert.equal(innerFitsSpiralHole(6, 10), true);
     assert.equal(innerFitsSpiralHole(6 + PX, 10), false);
+  });
+
+  it('counts the strokes of a spiral from the outer end: each full turn moves the hole one gap inward', () => {
+    const outer = SPIRAL_MAX_EXTENT / 2;
+    assert.equal(spiralHoleRadius('square', outer, 0, 6), outer * Math.cos(Math.PI / 4));
+    assert.equal(spiralHoleRadius('square', outer, 4, 6), outer * Math.cos(Math.PI / 4) - 6);
+    assert.ok(spiralHoleRadius('hexagon', outer, 15, 6) < spiralHoleRadius('hexagon', outer, 3, 6), 'more strokes, smaller hole');
   });
 
   it('has no room for an inner figure in a triangle spiral', () => {

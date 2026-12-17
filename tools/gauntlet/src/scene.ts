@@ -17,7 +17,7 @@ export interface Element {
   readonly place: string | null;
   /** Center of the shape in px of its 100 × 100 field, the same in the matrix and in the options. */
   readonly center: readonly [number, number];
-  /** Radius of the circumcircle in px. An inner spiral is scaled to fit it, so it stays inside its outer figure. */
+  /** Radius of the circumcircle in px. A spiral's is that of its outermost turn, the full size of its place in every field. */
   readonly radius: number;
   readonly type: string;
   /** Grade 1–4 on the size scale. */
@@ -31,7 +31,7 @@ export interface Element {
   readonly sectors?: number;
   /** Where the filled sectors start, in eighths of a cycle. */
   readonly sectorStart?: number;
-  /** Strokes of a spiral. */
+  /** Strokes of a spiral, counted from the outer end: stroke 1 is the outermost, more strokes wind inward. */
   readonly strokes?: number;
 }
 

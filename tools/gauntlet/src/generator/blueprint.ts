@@ -122,6 +122,8 @@ const MAX_VALUES_ON_SHARED_LINE = 64;
 const MAX_LAYERS = 3;
 /** From level IV a count layer is dice or a fill order, half and half. */
 const DICE_CHANCE = 0.5;
+/** The carrier whose strokes wind from the outer end. */
+const SPIRAL = 'spiral';
 const SOLID = 'solid';
 const THICKEST = STROKE_WIDTHS[STROKE_WIDTHS.length - 1] ?? BASE_STROKE_WIDTH;
 /** Random count places, when noise is drawn and a count layer allows them. */
@@ -190,6 +192,16 @@ function dotsCarryOnlyCount(arrangement: Arrangement, layers: readonly LayerBlue
   if (arrangement === 'bundle') return false;
   if (noise === COUNT_PLACES_NOISE) return layers.some((layer) => layer.carrier === 'count' && !layer.dots);
   return noise === null || layers.some((layer) => !layer.dots);
+}
+
+/**
+ * A spiral is as large as its region whatever its strokes, so a size rule cannot share its figure; and the hole of an
+ * outer spiral leaves its 2×2 places too small for an inner count, under 8 px even at the largest grade.
+ */
+function spiralKeepsFullSize(arrangement: Arrangement, layers: readonly LayerBlueprint[]): boolean {
+  const carriers = layers.map((layer) => layer.carrier);
+  if (arrangement === 'nesting') return !(carriers[0] === SPIRAL && carriers[1] === 'count');
+  return arrangement !== 'bundle' || !(carriers.includes(SPIRAL) && carriers.includes('size'));
 }
 
 /** The rule groups a level can draw as its novelty, and the structures it names. */
@@ -324,13 +336,15 @@ function drawNoise(attempt: Attempt, candidates: readonly Candidate[], lineStyle
   const shapeChanges = candidates.some(({ carrier }) => carrier.writes === SHAPE);
   // An inner count keeps grades 3–4: at the lower grades its 2×2 places fall below 8 px.
   const innerCount = candidates.some(({ carrier, layout }) => carrier.name === 'count' && layout === INNER_COUNT_LAYOUT);
+  // A spiral is always as large as its region (counted from the outer end), so size noise would not show on it.
+  const spiral = used.has(SPIRAL);
   const kinds = NOISE_KINDS.filter(
     (kind) =>
       (kind.carrier === null || !used.has(kind.carrier)) &&
       (kind.needs === null || used.has(kind.needs)) &&
       !(kind.rotation && (rotates || shapeChanges)) &&
       !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges)) &&
-      !(kind.name === 'size' && innerCount) &&
+      !(kind.name === 'size' && (innerCount || spiral)) &&
       !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES),
   );
   if (kinds.length === 0) return null;
@@ -364,7 +378,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
   const noise = drawNoiseIfAny(attempt, drawn, hidden !== null, noiseStyles);
   const layers = withCountDots({ ...quiet, noise });
-  if (!dotsCarryOnlyCount(arrangement, layers, noise)) return undefined;
+  if (!dotsCarryOnlyCount(arrangement, layers, noise) || !spiralKeepsFullSize(arrangement, layers)) return undefined;
   const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { arrangement, layers, noise, division });
   return {
     seed,

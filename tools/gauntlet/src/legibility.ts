@@ -127,8 +127,22 @@ export function spiralHoldsInnerFigure(type: string): boolean {
   return !SPIRAL_HOLELESS_SHAPES.includes(type);
 }
 
+/** The largest radius an inner figure may take in a hole of `holeRadius`. */
+export function spiralInnerRoom(holeRadius: number): number {
+  return holeRadius - SPIRAL_INNER_CLEARANCE;
+}
+
 export function innerFitsSpiralHole(innerRadius: number, holeRadius: number): boolean {
-  return innerRadius <= holeRadius - SPIRAL_INNER_CLEARANCE;
+  return innerRadius <= spiralInnerRoom(holeRadius);
+}
+
+/**
+ * The hole a spiral of `strokes` leaves, counted from the outer end: the outermost turn has the inradius of its
+ * polygon, and each full turn (one stroke per corner) moves the line one gap inward. More strokes, smaller hole.
+ */
+export function spiralHoleRadius(type: string, outerRadius: number, strokes: number, gap: number): number {
+  const corners = CORNERS[type] ?? 0;
+  return outerRadius * Math.cos(Math.PI / corners) - (gap * strokes) / corners;
 }
 
 // Nesting (docs/drawing.md, "Dimensions")

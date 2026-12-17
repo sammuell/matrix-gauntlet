@@ -19,7 +19,21 @@ import type { Random } from './random.ts';
 import type { Element, Picture, Point, Region, RegionDirection, RegionPosition, Scene, Separation } from '../scene.ts';
 import { needsVisiblePlaces } from './constraints.ts';
 import { parseRuleId } from '../rules/id.ts';
-import { DOT, DOT_FILL, DOT_GRADE, INNER_SHARE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
+import {
+  COUNTED_LINE_STYLE,
+  DOT,
+  DOT_FILL,
+  DOT_GRADE,
+  INNER_SHARE,
+  OUTER_FILL,
+  OUTER_GRADE,
+  OUTER_SHAPES,
+  SPIRAL_MAX_STROKES,
+  spiralGap,
+  spiralHoldsInnerFigure,
+  spiralHoleRadius,
+  spiralInnerRoom,
+} from '../legibility.ts';
 
 interface Figure {
   region: Region;
@@ -36,6 +50,8 @@ interface Figure {
   outerType: string;
   /** The shape a spiral is wound on: one per scene, so the spiral keeps its shape in every field and option. */
   spiralType: string;
+  /** The most strokes any spiral of the scene shows: its hole is the smallest an inner figure must fit. */
+  mostStrokes: number;
   /** The layout of side as sign: three places on each side of the dividing line of the puzzle's division. */
   sidesLayout: LayoutName;
   empty: boolean;
@@ -231,18 +247,27 @@ function elementsOf(drawn: Figure, box: Box): Picture {
   if (figure.places !== null) {
     const { layout, indexes } = figure.places;
     const { centers, size } = placesIn(box, layoutOf(layout).points);
-    return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers[index] ?? [0, 0], radius: radiusOf(figure.size, size) }));
+    return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers[index] ?? [0, 0], radius: radiusIn(figure, size) }));
   }
   const { centers, size } = placesIn(box, [MIDDLE]);
-  return centers.map((center) => ({ ...base, place: null, center, radius: radiusOf(figure.size, size) }));
+  return centers.map((center) => ({ ...base, place: null, center, radius: radiusIn(figure, size) }));
 }
 
-/** The inner figure sits in the middle of the outer one, inside its free area. */
-function innerBox(outer: readonly Pick<Element, 'center' | 'radius'>[]): Box {
+/** A spiral counts its strokes from the outer end, so it fills its place in every field; other shapes take their grade. */
+function radiusIn(figure: Figure, place: number): number {
+  return figure.strokes > 0 ? px(place / 2) : radiusOf(figure.size, place);
+}
+
+/** The inner figure sits in the middle of the outer one, inside its free area: for a spiral, the smallest hole. */
+function innerBox(outer: readonly Pick<Element, 'center' | 'radius' | 'type' | 'lineStyle' | 'strokes'>[], mostStrokes: number): Box {
   const shape = outer[0];
   if (shape === undefined) return WHOLE;
-  const side = 2 * shape.radius * INNER_SHARE;
-  return { x: shape.center[0] - side / 2, y: shape.center[1] - side / 2, width: side, height: side };
+  const hole = shape.strokes === undefined ? null : spiralHoleRadius(shape.type, shape.radius, mostStrokes, spiralGap([shape.lineStyle]));
+  return boxAround(shape.center, hole === null ? 2 * shape.radius * INNER_SHARE : 2 * spiralInnerRoom(hole));
+}
+
+function boxAround(center: Point, side: number): Box {
+  return { x: center[0] - side / 2, y: center[1] - side / 2, width: side, height: side };
 }
 
 function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: (feature: string) => number): Picture {
@@ -263,7 +288,7 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
   const count = regions.filter(isBand).length;
   const drawn: Element[] = [];
   for (const figure of figures) {
-    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer')) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
+    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer'), figure.mostStrokes) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
@@ -310,8 +335,15 @@ function smallestBoxOf(room: Room, layer: number): Box {
   const region = regionOfLayer(room, layer);
   // Turning the box leaves its room as it is, so either direction will do.
   if (region !== 'inner') return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length, DEFAULT_DIRECTION);
-  const outer = { center: [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const, radius: radiusOf(OUTER_GRADE, USABLE) };
-  return innerBox([outer]);
+  const center = [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const;
+  if (room.layers[0]?.carrier === 'spiral') return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2)));
+  return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: '', lineStyle: COUNTED_LINE_STYLE }], 0);
+}
+
+/** The worst case before the strokes are drawn: every shape that holds an inner figure, at its most strokes. */
+function smallestSpiralHole(outerRadius: number): number {
+  const holes = SPIRAL_TYPES.filter(spiralHoldsInnerFigure).map((type) => spiralHoleRadius(type, outerRadius, SPIRAL_MAX_STROKES[type] ?? 0, spiralGap([COUNTED_LINE_STYLE])));
+  return Math.min(...holes);
 }
 
 /** The smallest radius an element of the figure of `layer` could take in any field or option. */
@@ -345,6 +377,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     sectorStart: 0,
     strokes: 0,
     spiralType: '',
+    mostStrokes: 0,
     sidesLayout: SIDE_LAYOUTS[blueprint.division ?? NO_DIVISION],
     outerType: '',
     empty: false,
@@ -369,7 +402,8 @@ function mostStrokes(blueprint: Blueprint, puzzle: Puzzle): number {
 export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): Scene {
   const drawn = drawBaseFigure(random, blueprint);
   const outerType = blueprint.arrangement === 'nesting' ? random.pick(rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES) : '';
-  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, mostStrokes(blueprint, puzzle)) };
+  const most = mostStrokes(blueprint, puzzle);
+  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most), mostStrokes: most };
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const fieldPicture = (position: Position): Picture | null => {
     if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;

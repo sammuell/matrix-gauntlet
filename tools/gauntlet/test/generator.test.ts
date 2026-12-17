@@ -304,6 +304,18 @@ describe('divisions', () => {
   });
 });
 
+describe('spiral', () => {
+  it('leaves the size of a spiral alone: it is always as large as its region', () => {
+    for (const level of [6, 9, 10] as const) {
+      for (const blueprint of blueprints(level, 300)) {
+        if (!blueprint.layers.some((layer) => layer.carrier === 'spiral')) continue;
+        assert.notEqual(blueprint.noise, 'size');
+        if (blueprint.arrangement === 'bundle') assert.ok(!blueprint.layers.some((layer) => layer.carrier === 'size'));
+      }
+    }
+  });
+});
+
 describe('regions', () => {
   it('runs the regions of separate layers top to bottom or left to right, and has none otherwise', () => {
     for (const blueprint of blueprints(4, 100)) {

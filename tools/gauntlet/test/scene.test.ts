@@ -8,7 +8,7 @@ import { drawScene, radiusOf } from '../src/generator/scene.ts';
 import type { Level } from '../src/level.ts';
 import type { Element, Picture, Scene } from '../src/scene.ts';
 import { SCATTERS } from '../src/countPlaces.ts';
-import { minimumRadius, outerShapeAllowed } from '../src/legibility.ts';
+import { innerFitsSpiralHole, minimumRadius, outerShapeAllowed, spiralGap, spiralHoleRadius, SPIRAL_MAX_EXTENT } from '../src/legibility.ts';
 
 const SEEDS = 20;
 
@@ -145,7 +145,8 @@ describe('nesting', () => {
     for (const picture of nestingPictures(6, 150)) {
       const outer = picture.find((element) => element.region === 'outer');
       const inner = picture.filter((element) => element.region === 'inner');
-      if (outer?.strokes !== undefined || inner.length !== 1 || inner[0]?.place !== null) continue;
+      // A spiral fills its box whatever the grade (from the outer end), and its hole is no 0.6 share.
+      if (outer?.strokes !== undefined || inner.length !== 1 || inner[0]?.place !== null || inner[0]?.strokes !== undefined) continue;
       seen++;
       assert.equal(inner[0]?.radius, radiusOf(inner[0]?.size ?? 0, innerBox));
     }
@@ -300,5 +301,54 @@ describe('separations', () => {
 
   it('shows no places for a set operation on the elements alone', () => {
     assert.deepEqual(sceneOf(5, ['setOperation(op=or)/row@places:corners4']).separations, []);
+  });
+});
+
+describe('spiral from the outer end', () => {
+  function spiralScenes(layers: readonly string[], level: Level, count: number): readonly { readonly scene: Scene }[] {
+    const scenes: { scene: Scene }[] = [];
+    for (let seed = 0; scenes.length < count && seed < 400; seed++) {
+      const blueprint = drawBlueprint({ level, seed, pins: parsePins({ layers }) }, randomFrom(seed));
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      if (features !== undefined) scenes.push({ scene: drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null)) });
+    }
+    return scenes;
+  }
+
+  const spiralsOf = (scene: Scene): readonly Element[] => [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()].filter((element) => element.strokes !== undefined);
+
+  it('draws the spiral at the full size of its region in every field, whatever the strokes', () => {
+    const scenes = spiralScenes(['progression(start=free,step=1)/row@spiral'], 6, 10);
+    assert.ok(scenes.length > 0);
+    for (const { scene } of scenes) {
+      for (const spiral of spiralsOf(scene)) {
+        const full = spiral.region === 'whole' ? SPIRAL_MAX_EXTENT / 2 : undefined;
+        if (full !== undefined) assert.equal(spiral.radius, full, `${spiral.strokes} strokes`);
+      }
+      const radii = new Set(spiralsOf(scene).map((spiral) => `${spiral.region} ${spiral.radius}`));
+      assert.equal(radii.size, new Set(spiralsOf(scene).map((spiral) => spiral.region)).size, [...radii].join(', '));
+    }
+  });
+
+  it('fits an inner figure into the hole the most strokes leave', () => {
+    let seen = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const blueprint = drawBlueprint({ level: 6, seed }, randomFrom(seed));
+      if (blueprint.arrangement !== 'nesting' || blueprint.layers[0]?.carrier !== 'spiral') continue;
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      if (features === undefined) continue;
+      const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+      const most = Math.max(...spiralsOf(scene).map((spiral) => spiral.strokes ?? 0));
+      for (const picture of [...scene.fields.flat(), ...scene.options]) {
+        const outer = (picture ?? []).find((element) => element.region === 'outer');
+        if (outer === undefined) continue;
+        const hole = spiralHoleRadius(outer.type, outer.radius, most, spiralGap([outer.lineStyle]));
+        for (const inner of (picture ?? []).filter((element) => element.region === 'inner')) {
+          assert.ok(innerFitsSpiralHole(inner.radius, hole), `seed ${seed}: inner ${inner.radius} in hole ${hole}`);
+          seen++;
+        }
+      }
+    }
+    assert.ok(seen > 0);
   });
 });
