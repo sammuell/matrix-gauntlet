@@ -255,6 +255,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **O-02 One look per overlaid layer** — each overlaid layer draws its own pair of shape and size grade (`overlayLooks`), unique among the overlaid layers; no type or size noise on an overlay (O2).
 - [x] **O-03 Unique decomposition** — check `decomposition`: drawn options pairwise distinct, no two equal elements on one place of a field or option; the generator draws again on a violation (O3). The old VII/1 scene is a fixture (`test/fixtures/scenes/level-07-seed-1-overlay.json`); golden VII and X drawn anew, both had overlay coincidences.
 - [x] **O-04 Docs** — `docs/drawing.md` (overlaid: no fill, one look per layer, no coincidence), `docs/rules.md`, `docs/options.md` and `docs/verification.md` follow O1–O3; `ROADMAP.md`: "Overlay with coincidence" replaced by "Overlaid symbols as two shapes".
+- [ ] **O-05 Hidden field with an operation** — hidden-field difficulty 6 instead of 3 when any layer has an operation rule (set operation, arithmetic, symbol sum, side as sign): a row with a hidden field gives no example of an operation, since the inverse always fills it, so only one complete example is left; rules within a row still check the partly visible row (HF1).
 
 ### Manual checks
 
@@ -320,6 +321,8 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | O1 | overlaid layers draw bare outlines with no fill (`fill: none`), not white: a filled shape, or a white one drawn later, would hide what another layer draws on the same place; no fill rule, no fill noise; symbols, which tell their values by fill, are never overlaid, so overlay carriers are places and sides | 2026-12-17 |
 | O2 | overlaid layers never share both shape and size: each layer's pair of shape type and size grade is unique among the overlaid layers, any grade allowed, so three overlaid layers stay possible; each element belongs to its layer by its look; coincidence as camouflage dropped; no type or size noise on overlaid layers, which would give every layer the same | 2026-12-17 |
 | O3 | verifier checks unique decomposition as safety net: drawn options pairwise distinct, each field and option splits into its layers in one way only; the draft is drawn again on a violation | 2026-12-17 |
+| HF1 | hidden field stays allowed with operation rules but weighs 6 instead of 3 (`HIDDEN_FIELD_OPERATION_DIFFICULTY`); difficulty may vary within a level, it is its own measure | 2026-12-17 |
+| HF2 | a level's novelty may share its layer with post-processing (e.g. NOR + rotation on VII); stacked novelties only raise difficulty | 2026-12-17 |
 | SF1 | Part D scope: division k (D.1), start piece as carrier (D.2), fill direction (D.3); pattern (D.4) parked | 2026-12-17 |
 | SF2 | division k constant per layer, drawn in the blueprint; not a carrier, not noise (varying k turns counts into fractions); pin `--sector-pieces` | 2026-12-17 |
 | SF3 | k independent of the shape: any 2–8 on any shape (type may change within the layer) | 2026-12-17 |
