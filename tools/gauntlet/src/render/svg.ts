@@ -47,3 +47,10 @@ export function serialize(node: SvgElement): string {
   if (node.children.length === 0) return `${open}/>`;
   return `${open}>${node.children.map(serialize).join('')}</${node.tag}>`;
 }
+
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+/** A standalone SVG of fixed size in px, readable as a file and inline in a page. */
+export function svgRoot(width: number, height: number, children: SvgElement[]): SvgElement {
+  return element('svg', { xmlns: SVG_NAMESPACE, width, height, viewBox: `0 0 ${width} ${height}` }, children);
+}

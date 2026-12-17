@@ -3,7 +3,7 @@
 import { CORNER_SHAPES } from '../generator/pools.ts';
 import { DOT } from '../legibility.ts';
 import type { Element, Picture, Point, Separation } from '../scene.ts';
-import { FILL_COLORS } from './colors.ts';
+import { FILL_COLORS, GUIDE_COLOR } from './colors.ts';
 import { sectorFillOf } from './sectors.ts';
 import { separationOf } from './separations.ts';
 import { outlineOf, spiralOf, type LineStyle, type Shape, type ShapeType, type SpiralCorners, type StrokeWidth } from './shapes.ts';
@@ -60,4 +60,15 @@ function fillOf(name: string): string {
   const color = FILL_COLORS[name];
   if (color === undefined) throw new Error(`Unknown fill ${name}`);
   return color;
+}
+
+/** Size of a field and of an option in px: drawn at this size and never scaled, so every limit holds. */
+export const FIELD_SIZE = 100;
+const FRAME_WIDTH = 2.5;
+
+/** The frame of a field, drawn inside it, so an option stays exactly FIELD_SIZE wide. */
+export function frame(): SvgElement {
+  const inset = FRAME_WIDTH / 2;
+  const side = FIELD_SIZE - FRAME_WIDTH;
+  return element('rect', { x: inset, y: inset, width: side, height: side, fill: 'none', stroke: GUIDE_COLOR, 'stroke-width': FRAME_WIDTH });
 }
