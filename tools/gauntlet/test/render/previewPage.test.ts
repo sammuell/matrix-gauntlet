@@ -28,6 +28,11 @@ describe('preview page', () => {
     assert.ok(failed.includes('No puzzle for level 9'));
   });
 
+  it('shows the note of a section', () => {
+    const noted = previewPage('Cases', [{ title: 'Spirals', note: 'Two ends have no case.', cases: [] }]);
+    assert.ok(noted.includes('Two ends have no case.'));
+  });
+
   it('runs no script', () => {
     assert.doesNotMatch(page, /<script/);
   });

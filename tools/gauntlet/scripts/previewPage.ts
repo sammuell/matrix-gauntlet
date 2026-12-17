@@ -11,6 +11,8 @@ export interface PreviewCase {
 export interface PreviewSection {
   readonly title: string;
   readonly cases: readonly PreviewCase[];
+  /** What the section leaves out, and why. */
+  readonly note?: string;
 }
 
 /** The variables the widget sets; the SVGs fall back to light colors only where none is set. */
@@ -46,6 +48,9 @@ function caseHtml({ title, rendered }: PreviewCase): string {
 }
 
 export function previewPage(title: string, sections: readonly PreviewSection[]): string {
-  const body = sections.map((section) => `<h2>${escape(section.title)}</h2>${section.cases.map(caseHtml).join('')}`).join('');
+  const body = sections.map((section) => {
+    const note = section.note === undefined ? '' : `<p>${escape(section.note)}</p>`;
+    return `<h2>${escape(section.title)}</h2>${note}${section.cases.map(caseHtml).join('')}`;
+  }).join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escape(title)}</title><style>${STYLE}</style></head><body><h1>${escape(title)}</h1>${body}</body></html>\n`;
 }

@@ -1,10 +1,12 @@
-// Writes preview.html: the golden puzzles at full size, light and dark, drawn by render. Open it in a browser to
-// check by eye; the page checks nothing itself.
+// Writes preview.html: the golden puzzles and one section per change of plans/svg-renderer.md, at full size, light and
+// dark, drawn by render. Open it in a browser to check by eye; the page checks nothing itself beyond flagging a case
+// whose seed no longer shows its change.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readDefinition } from '../src/definition.ts';
 import { renderPuzzle } from '../src/render/renderPuzzle.ts';
 import { GOLDEN_PUZZLES } from '../test/render/goldenPuzzles.ts';
+import { CASE_SECTIONS, previewSectionOf } from './previewCases.ts';
 import { previewPage, type PreviewSection } from './previewPage.ts';
 
 const OUTPUT = new URL('../preview.html', import.meta.url);
@@ -19,5 +21,5 @@ function goldenSection(): PreviewSection {
   };
 }
 
-writeFileSync(OUTPUT, previewPage('Matrix Gauntlet renderer preview', [goldenSection()]));
+writeFileSync(OUTPUT, previewPage('Matrix Gauntlet renderer preview', [goldenSection(), ...CASE_SECTIONS.map(previewSectionOf)]));
 console.log(`Wrote ${fileURLToPath(OUTPUT)}`);

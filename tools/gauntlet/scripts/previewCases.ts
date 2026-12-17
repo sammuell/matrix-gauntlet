@@ -1,0 +1,174 @@
+// One case per change of plans/svg-renderer.md for the preview page (C-12b): `generate` arguments, a fixed seed plus
+// pins, and what the case must show. The seeds were searched once; when the generator changes, a case may stop
+// showing its change, and the page then says so instead of hiding it.
+import { readDefinition } from '../src/definition.ts';
+import { run } from '../src/gauntlet.ts';
+import { minimumRadius } from '../src/legibility.ts';
+import { renderPuzzle } from '../src/render/renderPuzzle.ts';
+import type { Element } from '../src/scene.ts';
+import { fakeIo } from '../test/io.ts';
+import type { PreviewCase, PreviewSection } from './previewPage.ts';
+
+/** What `generate` prints, as far as the cases look at it. */
+export interface Printed {
+  readonly scene: { readonly fields: readonly (readonly (readonly Element[] | null)[])[]; readonly options: readonly (readonly Element[])[]; readonly separations: readonly { readonly kind: string; readonly from?: readonly number[]; readonly to?: readonly number[] }[] };
+  readonly solution: { readonly noise: string | null };
+}
+
+export interface GeneratedCase {
+  readonly title: string;
+  readonly args: readonly string[];
+  /** What the case must show; checked on the generated puzzle. */
+  readonly shows: { readonly what: string; readonly holds: (printed: Printed) => boolean };
+}
+
+export interface CaseSection {
+  readonly title: string;
+  readonly cases: readonly GeneratedCase[];
+  /** Why part of the change has no generated case. */
+  readonly note?: string;
+}
+
+/**
+ * Generates the case from a fresh state, as a replay does, and draws it. A case whose puzzle no longer shows its
+ * change is still drawn, with its title saying so.
+ */
+export function previewCaseOf({ title, args, shows }: GeneratedCase): PreviewCase {
+  const io = fakeIo({});
+  if (run(['generate', ...args], io) !== 0) return { title, rendered: io.output.trim() };
+  const definition = readDefinition(io.output);
+  if (typeof definition === 'string') return { title, rendered: definition };
+  const shown = shows.holds(JSON.parse(io.output) as Printed) ? shows.what : `NO LONGER SHOWS ${shows.what}`;
+  try {
+    return { title: `${title}: ${shown}`, rendered: renderPuzzle(definition) };
+  } catch (error) {
+    return { title: `${title}: ${shown}`, rendered: (error as Error).message };
+  }
+}
+
+export function previewSectionOf({ title, cases, note }: CaseSection): PreviewSection {
+  return { title, cases: cases.map(previewCaseOf), ...(note === undefined ? {} : { note }) };
+}
+
+const pictures = (printed: Printed): (readonly Element[])[] =>
+  [...printed.scene.fields.flat(), ...printed.scene.options].flatMap((picture) => (picture === null ? [] : [picture]));
+const elementsOf = (printed: Printed): Element[] => pictures(printed).flat();
+const some = (what: string, test: (element: Element) => boolean) => ({ what, holds: (printed: Printed) => elementsOf(printed).some(test) });
+const all = (what: string, holds: (printed: Printed) => boolean) => ({ what, holds });
+const both = (first: ReturnType<typeof some>, second: ReturnType<typeof some>) =>
+  all(`${first.what} and ${second.what}`, (printed) => first.holds(printed) && second.holds(printed));
+
+const COUNT_ROW = 'progression(start=free,step=1)/row@count';
+const FILL_ROW = 'distributeThree/row@fill';
+const TYPE_ROW = 'distributeThree/row@type';
+const SIDES = 'sideSum/row@sides';
+const NOR = 'setOperation(op=nor)/row@places:corners4';
+const SPIRAL_ROW = 'progression(start=free,step=1)/row@spiral';
+
+const dots = some('count dots', (element) => element.type === 'dot');
+const region = (name: string) => some(`the ${name} region`, (element) => element.region === name);
+const inner = region('inner');
+const outer = region('outer');
+const separation = (kind: string) => all(`a separation ${kind}`, (printed) => printed.scene.separations.some((entry) => entry.kind === kind));
+const line = (direction: string, test: (from: readonly number[], to: readonly number[]) => boolean) =>
+  all(`a dividing line, ${direction}`, (printed) => printed.scene.separations.some((entry) => entry.kind === 'line' && entry.from !== undefined && entry.to !== undefined && test(entry.from, entry.to)));
+const noise = (name: string) => all(`${name} noise`, (printed) => printed.solution.noise === name);
+const lineStyle = (style: string) => some(`${style} lines`, (element) => element.lineStyle === style);
+const spiral = some('a spiral', (element) => element.strokes !== undefined);
+
+/** How far above its minimum radius an element may be and still show that minimum. */
+const NEAR_MINIMUM = 3;
+const atMinimum = (what: string, limit: number, test: (element: Element) => boolean = () => true) =>
+  some(what, (element) => element.type !== 'dot' && test(element) && minimumRadius(element) === limit && element.radius < limit + NEAR_MINIMUM);
+const DICE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const countsOf = (printed: Printed): Set<number> =>
+  new Set(pictures(printed).map((picture) => picture.filter((element) => element.place?.startsWith('grid3x3') ?? false).length));
+const allDice = all('dice patterns 1–9', (printed) => DICE_COUNTS.every((count) => countsOf(printed).has(count)));
+
+const generated = (title: string, args: readonly string[], shows: GeneratedCase['shows']): GeneratedCase => ({ title, args, shows });
+
+export const CASE_SECTIONS: readonly CaseSection[] = [
+  {
+    title: 'Minimum radii (A-01)',
+    cases: [
+      generated('7 px', ['--level', '3', '--seed', '10'], atMinimum('a shape near 7 px', 7)),
+      generated('dashed, 16 px', ['--level', '5', '--seed', '2', '--line-style', 'shortDash'], atMinimum('a dashed shape near 16 px', 16, (element) => element.lineStyle === 'shortDash')),
+      generated('dotted, 16 px', ['--level', '4', '--seed', '4', '--line-style', 'dotted'], atMinimum('a dotted shape near 16 px', 16, (element) => element.lineStyle === 'dotted')),
+      generated('thick, 16 px', ['--level', '9', '--seed', '3'], atMinimum('a thick shape near 16 px', 16, (element) => element.strokeWidth === 'thick')),
+      generated('wavy, 26 px', ['--level', '3', '--seed', '2', '--line-style', 'wavy'], atMinimum('a wavy shape near 26 px', 26, (element) => element.lineStyle === 'wavy')),
+      generated('zigzag, 26 px', ['--level', '3', '--seed', '2', '--line-style', 'zigzag'], atMinimum('a zigzag shape near 26 px', 26, (element) => element.lineStyle === 'zigzag')),
+      generated('heptagon or octagon, 20 px', ['--level', '3', '--seed', '1'], atMinimum('a heptagon or octagon near 20 px', 20, (element) => element.type === 'heptagon' || element.type === 'octagon')),
+      generated('sectors, 20 px', ['--level', '3', '--seed', '7'], atMinimum('sectors near 20 px', 20, (element) => (element.sectors ?? 0) > 0)),
+    ],
+  },
+  {
+    title: 'Count dots (A-07b)',
+    cases: [
+      generated('two regions', ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW], both(dots, region('end'))),
+      generated('three regions', ['--level', '6', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW, '--layer', TYPE_ROW], both(dots, region('middle'))),
+    ],
+  },
+  {
+    title: 'Count placement: dice and the 8 fill orders (A-08, A-09)',
+    cases: ['topLeftByRow', 'topLeftByColumn', 'topRightByRow', 'topRightByColumn', 'bottomLeftByRow', 'bottomLeftByColumn', 'bottomRightByRow', 'bottomRightByColumn']
+      .map((order) => generated(order, ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--fill-order', order], some('a count', (element) => element.place?.startsWith('grid3x3') ?? false)))
+      .concat(generated('dice', ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--fill-order', 'dice'], allDice)),
+  },
+  {
+    title: 'Random count places (A-11)',
+    cases: [generated('count places as noise', ['--level', '9', '--seed', '15'], noise('countPlaces'))],
+  },
+  {
+    title: 'Nesting (A-04, A-05, A-12)',
+    note: 'An inner figure in a spiral has no case: in 600 puzzles of levels VIII–X (seeds 1–200), no outer figure was a spiral.',
+    cases: [
+      generated('outer grade 4, one inner figure', ['--level', '6', '--seed', '3'], both(outer, inner)),
+      generated('inner count on 2×2', ['--level', '9', '--seed', '15'], both(outer, some('an inner count', (element) => element.region === 'inner' && (element.place?.startsWith('grid2x2') ?? false)))),
+    ],
+  },
+  {
+    title: 'Line style (A-13 … A-16)',
+    cases: [
+      generated('constant dash-dot', ['--level', '3', '--seed', '1', '--line-style', 'dashDot'], lineStyle('dashDot')),
+      generated('constant wavy', ['--level', '3', '--seed', '2', '--line-style', 'wavy'], lineStyle('wavy')),
+      generated('line style as noise', ['--level', '6', '--seed', '34'], noise('lineStyle')),
+    ],
+  },
+  {
+    title: 'Regions (A-17)',
+    cases: [
+      generated('top to bottom, start and end', ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW, '--regions', 'topToBottom'], region('start')),
+      generated('left to right, start and end', ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW, '--regions', 'leftToRight'], region('start')),
+      generated('left to right, three regions', ['--level', '6', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW, '--layer', TYPE_ROW, '--regions', 'leftToRight'], region('middle')),
+    ],
+  },
+  {
+    title: 'Separations (A-18 … A-20)',
+    note: 'The diagonal divisions are drawn on level I: with a second layer in its region, side as sign never draws them.',
+    cases: [
+      generated('dividing line, horizontal', ['--level', '8', '--seed', '1', '--layer', SIDES, '--division', 'horizontal'], line('horizontal', (from, to) => from[1] === to[1])),
+      generated('dividing line, vertical', ['--level', '8', '--seed', '1', '--layer', SIDES, '--division', 'vertical'], line('vertical', (from, to) => from[0] === to[0])),
+      generated('dividing line, diagonal', ['--level', '1', '--seed', '1', '--layer', SIDES, '--division', 'diagonal'], line('diagonal', (from, to) => from[0] !== to[0] && from[1] !== to[1])),
+      generated('dividing line, anti-diagonal', ['--level', '1', '--seed', '1', '--layer', SIDES, '--division', 'antiDiagonal'], line('anti-diagonal', (from, to) => from[0] !== to[0] && from[1] !== to[1])),
+      generated('guide lines', ['--level', '7', '--seed', '1', '--layer', NOR, '--separation', 'guideLines'], separation('guideLines')),
+      generated('faint dots', ['--level', '7', '--seed', '1', '--layer', NOR, '--separation', 'faintDots'], separation('faintDots')),
+    ],
+  },
+  {
+    title: 'Spiral from the outer end (A-21, C-07)',
+    note: 'A spiral with two ends has no case: the scene gives a spiral only its number of strokes from the outer end.',
+    cases: [
+      generated('solid', ['--level', '8', '--seed', '1', '--layer', SPIRAL_ROW], spiral),
+      generated('wavy, gap 8', ['--level', '8', '--seed', '5', '--layer', SPIRAL_ROW, '--line-style', 'wavy'], both(spiral, lineStyle('wavy'))),
+    ],
+  },
+  {
+    title: '"?" and hidden field (C-06)',
+    cases: [generated('"?" and hatching', ['--level', '5', '--seed', '1', '--question', '2,2', '--hidden', '0,0'], all('a hidden field', (printed) => printed.scene.fields.flat().filter((field) => field === null).length === 2))],
+  },
+  {
+    title: 'Visual checks (M-01): fresh state per seed',
+    cases: [[4, 7], [6, 2], [9, 2], [9, 3], [9, 7], [9, 18], [10, 7]].map(([level, seed]) =>
+      generated(`level ${level}, seed ${seed}`, ['--level', String(level), '--seed', String(seed)], all('a puzzle', () => true))),
+  },
+];
