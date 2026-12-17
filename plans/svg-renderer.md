@@ -207,7 +207,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **C-09 puzzle.json** — `generate` writes its output to `puzzleFile` in `Io`.
 - [x] **C-09b Format version** — `generate` prints `format: 1`; `render` and `verify` reject missing or unknown formats with exit 1 (V1).
 - [x] **C-10 render command** — `renderCommand.ts`: file argument or default file, SVG text and paths in stdout, files in `<tmp>/matrix-gauntlet/svg/`, exit 1 on bad input. Needs C-08, C-09, C-09b.
-- [ ] **C-11 Golden SVGs** — `scripts/writeGolden.ts` with a fixed seed per level; test compares. Needs C-10.
+- [x] **C-11 Golden SVGs** — `scripts/writeGolden.ts` with a fixed seed per level; test compares. Needs C-10.
 - [ ] **C-12 Preview page** — `scripts/preview.ts`: golden puzzles at full size, light and dark; replaces `tools/shapes/scripts/preview.js`. Needs C-11.
 - [ ] **C-12b Preview of every plan change** — the preview page (successor of `tools/shapes/preview.html`) gets one section per change of this plan: minimum radii from `legibility.ts` (7 px and per style), count dots in two and three regions, dice patterns 1–9, the 8 fill orders, random count places, nesting (outer grade 4, inner 0.6 r, inner 2×2 count, inner spiral), constant line style and line-style noise, region directions and positions, separations (dividing line in four divisions, guide lines, faint dots), spiral from the outer end incl. two ends, "?" path, hatching, light and dark. Every case is generated: fixed seed plus pins, then `render` (M2). Needs C-12.
 - [ ] **C-13 Smoke** — `scripts/smoke.js` runs `render` after each `generate`. Needs C-10.

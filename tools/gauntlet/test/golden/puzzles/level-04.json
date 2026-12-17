@@ -1,0 +1,186 @@
+{
+  "format": 1,
+  "seed": 1,
+  "level": 4,
+  "novelty": {"kind":"rule","name":"distributeThree"},
+  "question": {"row":2,"column":2},
+  "answer": 7,
+  "scene": {
+    "fields": [
+      [
+        [
+          {"region":"start","type":"triangle","size":2,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":11.8},
+          {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":45,"place":null,"center":[50,72.5],"radius":15.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":2,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":11.8},
+          {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":90,"place":null,"center":[50,72.5],"radius":15.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":2,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":11.8},
+          {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":135,"place":null,"center":[50,72.5],"radius":15.5}
+        ]
+      ],
+      [
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":90,"place":null,"center":[50,72.5],"radius":15.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":20.3},
+          {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":135,"place":null,"center":[50,72.5],"radius":15.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":180,"place":null,"center":[50,72.5],"radius":15.5}
+        ]
+      ],
+      [
+        [
+          {"region":"start","type":"triangle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":20.3},
+          {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":135,"place":null,"center":[50,72.5],"radius":15.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":180,"place":null,"center":[50,72.5],"radius":15.5}
+        ],
+        null
+      ]
+    ],
+    "options": [
+      [
+        {"region":"start","type":"triangle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":20.3},
+        {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":315,"place":null,"center":[50,72.5],"radius":15.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":315,"place":null,"center":[50,72.5],"radius":15.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":1,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":9},
+        {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":315,"place":null,"center":[50,72.5],"radius":15.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":2,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":11.8},
+        {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":315,"place":null,"center":[50,72.5],"radius":15.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":2,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":11.8},
+        {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":225,"place":null,"center":[50,72.5],"radius":15.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":225,"place":null,"center":[50,72.5],"radius":15.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":1,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":9},
+        {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":225,"place":null,"center":[50,72.5],"radius":15.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":20.3},
+        {"region":"end","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":225,"place":null,"center":[50,72.5],"radius":15.5}
+      ]
+    ],
+    "separations": [
+
+    ]
+  },
+  "solution": {
+    "layers": [
+      {"feature":"size","rule":"distributeThree/column","type":"distributeThree","direction":"column","carrier":"size","description":"distributeThree, by column","solutionLine":["2","3","4"]},
+      {"feature":"rotation","rule":"progression(across=1,down=1)/matrix","type":"rotation","direction":"both","carrier":"rotation","description":"progression, across 1, down 1, whole matrix","solutionLine":["3","4","5"]}
+    ],
+    "noise": null,
+    "hidden": null,
+    "options": [
+      {
+        "letter": "A",
+        "correct": [
+          "size"
+        ],
+        "missed": [
+          {"layer":"rotation","value":"7"}
+        ]
+      },
+      {
+        "letter": "B",
+        "correct": [
+
+        ],
+        "missed": [
+          {"layer":"size","value":"3"},
+          {"layer":"rotation","value":"7"}
+        ]
+      },
+      {
+        "letter": "C",
+        "correct": [
+
+        ],
+        "missed": [
+          {"layer":"size","value":"1"},
+          {"layer":"rotation","value":"7"}
+        ]
+      },
+      {
+        "letter": "D",
+        "correct": [
+
+        ],
+        "missed": [
+          {"layer":"size","value":"2"},
+          {"layer":"rotation","value":"7"}
+        ]
+      },
+      {
+        "letter": "E",
+        "correct": [
+          "rotation"
+        ],
+        "missed": [
+          {"layer":"size","value":"2"}
+        ]
+      },
+      {
+        "letter": "F",
+        "correct": [
+          "rotation"
+        ],
+        "missed": [
+          {"layer":"size","value":"3"}
+        ]
+      },
+      {
+        "letter": "G",
+        "correct": [
+          "rotation"
+        ],
+        "missed": [
+          {"layer":"size","value":"1"}
+        ]
+      },
+      {"letter":"H","correct":["size","rotation"],"missed":[]}
+    ],
+    "difficulty": {
+      "parts": [
+        {"name":"layer size","value":4},
+        {"name":"layer rotation","value":2},
+        {"name":"field class","value":0},
+        {"name":"hidden field","value":0},
+        {"name":"noise","value":0},
+        {"name":"fill order","value":0},
+        {"name":"line style","value":0}
+      ],
+      "total": 6,
+      "unsupported": [
+
+      ]
+    }
+  },
+  "warnings": [
+
+  ],
+  "notes": [
+
+  ]
+}

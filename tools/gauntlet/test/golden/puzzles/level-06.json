@@ -1,0 +1,187 @@
+{
+  "format": 1,
+  "seed": 1,
+  "level": 6,
+  "novelty": {"kind":"rule","name":"stepThree"},
+  "question": {"row":0,"column":0},
+  "answer": 1,
+  "scene": {
+    "fields": [
+      [
+        null,
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":135,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":10,"place":null,"center":[50,72.5],"radius":22.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":11,"place":null,"center":[50,72.5],"radius":22.5}
+        ]
+      ],
+      [
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":135,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":8,"place":null,"center":[50,72.5],"radius":22.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":9,"place":null,"center":[50,72.5],"radius":22.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":225,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":10,"place":null,"center":[50,72.5],"radius":22.5}
+        ]
+      ],
+      [
+        null,
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":225,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":8,"place":null,"center":[50,72.5],"radius":22.5}
+        ],
+        [
+          {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":90,"place":null,"center":[50,27.5],"radius":15.5},
+          {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":9,"place":null,"center":[50,72.5],"radius":22.5}
+        ]
+      ]
+    ],
+    "options": [
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":270,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":6,"place":null,"center":[50,72.5],"radius":22.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":270,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":9,"place":null,"center":[50,72.5],"radius":22.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":180,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":6,"place":null,"center":[50,72.5],"radius":22.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":315,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":9,"place":null,"center":[50,72.5],"radius":22.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":9,"place":null,"center":[50,72.5],"radius":22.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":6,"place":null,"center":[50,72.5],"radius":22.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":180,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":9,"place":null,"center":[50,72.5],"radius":22.5}
+      ],
+      [
+        {"region":"start","type":"triangle","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":315,"place":null,"center":[50,27.5],"radius":15.5},
+        {"region":"end","type":"pentagon","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"strokes":6,"place":null,"center":[50,72.5],"radius":22.5}
+      ]
+    ],
+    "separations": [
+
+    ]
+  },
+  "solution": {
+    "layers": [
+      {"feature":"rotation","rule":"progression(across=-3,down=-3)/matrix","type":"stepThree","direction":"both","carrier":"rotation","description":"progression, across -3, down -3, whole matrix","solutionLine":["6","3","0"]},
+      {"feature":"spiral","rule":"progression(across=1,down=-1)/matrix","type":"spiral","direction":"both","carrier":"spiral","description":"progression, across 1, down -1, whole matrix","solutionLine":["9","10","11"]}
+    ],
+    "noise": null,
+    "hidden": {
+      "position": {"row":2,"column":0},
+      "content": {"rotation":"0","spiral":"7"},
+      "visibleLines": {"rotation":[],"spiral":[]}
+    },
+    "options": [
+      {
+        "letter": "A",
+        "correct": [
+          "rotation"
+        ],
+        "missed": [
+          {"layer":"spiral","value":"6"}
+        ]
+      },
+      {"letter":"B","correct":["rotation","spiral"],"missed":[]},
+      {
+        "letter": "C",
+        "correct": [
+
+        ],
+        "missed": [
+          {"layer":"rotation","value":"4"},
+          {"layer":"spiral","value":"6"}
+        ]
+      },
+      {
+        "letter": "D",
+        "correct": [
+          "spiral"
+        ],
+        "missed": [
+          {"layer":"rotation","value":"7"}
+        ]
+      },
+      {
+        "letter": "E",
+        "correct": [
+          "spiral"
+        ],
+        "missed": [
+          {"layer":"rotation","value":"0"}
+        ]
+      },
+      {
+        "letter": "F",
+        "correct": [
+
+        ],
+        "missed": [
+          {"layer":"rotation","value":"0"},
+          {"layer":"spiral","value":"6"}
+        ]
+      },
+      {
+        "letter": "G",
+        "correct": [
+          "spiral"
+        ],
+        "missed": [
+          {"layer":"rotation","value":"4"}
+        ]
+      },
+      {
+        "letter": "H",
+        "correct": [
+
+        ],
+        "missed": [
+          {"layer":"rotation","value":"7"},
+          {"layer":"spiral","value":"6"}
+        ]
+      }
+    ],
+    "difficulty": {
+      "parts": [
+        {"name":"layer rotation","value":7},
+        {"name":"layer spiral","value":2},
+        {"name":"field class","value":4},
+        {"name":"hidden field","value":3},
+        {"name":"noise","value":0},
+        {"name":"fill order","value":0},
+        {"name":"line style","value":0}
+      ],
+      "total": 16,
+      "unsupported": [
+
+      ]
+    }
+  },
+  "warnings": [
+
+  ],
+  "notes": [
+
+  ]
+}
