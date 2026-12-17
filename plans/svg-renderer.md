@@ -152,7 +152,7 @@ The LLM builds the widget (Q5): SVGs inlined unchanged, buttons of 100 px with t
 
 ## Part D: sector fill features
 
-Added 2026-12-17 after M-01; **not grilled yet**, so every point below is a proposal until decided.
+Added 2026-12-17 after M-01; grilled 2026-12-17 (SF1–SF13).
 
 **Background.** The LLM-drawn skill (`SKILL.md` of `6341f04`, later `references/drawing.md`) described the sector fill as: a closed shape divided from its center into k pieces of equal angle, k = 2–8 independent of the corners (e.g. a pentagon into 6, a teardrop into 2 halves); 0–k pieces black; besides the filled count, three more features that could each carry a rule or be noise: the division k, the start piece (position of the fill), and the pattern (one contiguous arc or spread out, e.g. alternating; two halves left/right as mirroring). The generator built only the filled count (`sectors`, `ordinal(0, 8)`, families unordered, progression, arithmetic) and the start piece as noise (`sectorPosition`, VI+); the division is fixed at 8 (`PIECES` in `render/sectors.ts`), the fill always runs clockwise. `docs/drawing.md` still describes the old spec.
 
@@ -166,13 +166,14 @@ Added 2026-12-17 after M-01; **not grilled yet**, so every point below is a prop
 | pattern (arc, alternating, mirrored halves) | yes | no |
 
 **Proposals:**
-- **D.1 Division k** as a scene value (`division`), 2–8; drawn once per puzzle or carried by a rule. The renderer draws k pieces. Minimum radius per k in `legibility.ts`.
-- **D.2 Start piece as a carrier** (`sectorStart`, cyclic k): constant, Latin, progression with wrap-around (a fill of constant count that turns). Noise `sectorPosition` stays for puzzles without that rule.
-- **D.3 Fill direction** clockwise or counterclockwise, drawn once per layer in the blueprint (like the fill order of a count), pin `--sector-direction`. New: not in the LLM spec.
-- **D.4 Pattern** arc or spread (alternating; two halves mirrored) as a carrier or constant.
+- **D.1 Division k** as a scene value (`division`), 2–8; constant per layer, drawn once in the blueprint, `sectors` becomes `ordinal(0, k)`; pin `--sector-pieces` (SF2). k independent of the shape, any 2–8 on any shape, since the shape may change within the layer (SF3). The pieces turn with the shape: piece 0 starts at the shape's top, so a rotation turns outline, dividing lines and fill together (SF4). A sectors layer never varies its rotation, neither by rule nor by noise: the start piece carries every change of position (SF5). On I–III k = corners for a polygon of 3–8 corners whose shape is constant in the layer, else k ∈ {2, 4, 8} (halves, quarters, eighths read by symmetry); from IV any 2–8, k = corners among the draws. With k = corners the dividing lines run through the corners, one triangular piece per edge, and piece 0 starts at the first corner clockwise from the top (SF12). k neither in {2, 4, 8} nor equal to the corners adds part `sector division`, `UNEVEN_DIVISION_DIFFICULTY = 0.5`, so k weighs something once difficulty replaces level gating (SF11). The renderer draws k pieces. `MIN_SECTORS_RADIUS` covers every k, since k = 8 has the narrowest pieces.
+- **D.2 Start piece as a carrier** (`sectorStart`, cyclic k): unordered families (constant, Latin, distributeThree) and progression with wrap-around (a fill of constant count that turns), like `position`; step at most ⌊k/2⌋ (at k/2 both ways round are the same picture, one rule); with a start-piece rule the filled count stays 1 … k−1 in every field, since an empty or full shape hides the start (SF7). A sectors layer carries either a count rule (start constant or noise) or a start-piece rule (count constant), never both: the user sees only an arc with two ends, so count and start together always have a twin reading; a bundle with arc-end logic in the verifier is parked (SF8). Level: carrier entry `sectorStart: { progression: { level: 2, group: 'rotation', difficulty: 1 } }`, since a turning fill is a rotation; unordered families keep their own levels (SF9). Noise `sectorPosition` stays for puzzles without that rule.
+- **D.3 Fill direction** clockwise or counterclockwise, constant per layer, drawn once in the blueprint (like the fill order of a count, C4), pin `--sector-direction`; not a carrier, since direction alone shows only through a changing count (SF6). Clockwise only on I–III, counterclockwise 50/50 from IV; part `sector direction`, `COUNTERCLOCKWISE_FILL_DIFFICULTY = 0.5`, counted only on a layer with a count rule, where direction shows (SF10). New: not in the LLM spec.
+- **D.4 Pattern** arc or spread (alternating; two halves mirrored) as a carrier or constant. **Parked** (SF1): ambiguous to read as a count, needs its own carrier kind, overlaps mirroring.
+- **Coupling note** (not a todo; coupling is its own ROADMAP item, level V): filled sectors are a counted value (`docs/rules.md`, "What is counted") and may lead or follow a coupling once coupling is built, e.g. filled pieces = corners of the shape, or = dots in another region. The coupled value stays within 0 … k, so the blueprint draws k at least as large as the leader's largest value.
 - **D.5 Docs** `docs/drawing.md` and `docs/rules.md` describe what the generator does.
 
-**Open questions for the grilling:** levels and difficulty of each feature; which features may combine in one layer (feature bundle) and which only one at a time; whether k follows the shape (6 in a hexagon) or stays independent; whether the verifier needs the combined position (start piece + direction) for counter-rules; how a rotated shape treats its pieces (today counted from the top of the field, unconfirmed); where Part D sits relative to the merge (G2).
+**Branch** (SF13): Part D stacked on C, branch `sector-fill` from `svg-renderer`; the merge into `main` (G2) waits for Part D, and M-02 runs once D is done.
 
 ## Working method
 
@@ -180,7 +181,7 @@ Every item is implemented with TDD and clean code, as `CLAUDE.md` ("Working meth
 
 ## Todo
 
-**Branches** (G1): the plan and the `CLAUDE.md` change are one commit on `main` first. Then one branch per part, stacked: `generator-legibility` (A) from `main`, `explanation` (B) from A, `svg-renderer` (C) from B. **No merge into `main` until everything works again** (G2): the skill is not patched for A's scene changes in between; the branches merge, in order, after C-15 and M-02 pass. A is checked by eye only with the real renderer (M-01 after C-12b, decision M1); readability fixes to A found there are commits on `svg-renderer`, each with a fixed-seed fixture.
+**Branches** (G1): the plan and the `CLAUDE.md` change are one commit on `main` first. Then one branch per part, stacked: `generator-legibility` (A) from `main`, `explanation` (B) from A, `svg-renderer` (C) from B. **No merge into `main` until everything works again** (G2): the skill is not patched for A's scene changes in between; the branches merge, in order, after C-15, Part D (`sector-fill`, stacked on C, SF13) and M-02 pass. A is checked by eye only with the real renderer (M-01 after C-12b, decision M1); readability fixes to A found there are commits on `svg-renderer`, each with a fixed-seed fixture.
 
 One item per commit, red test first. Tick the box when the commit is in; `needs` names items that must be done first. Ids stay stable, so commits and sessions can refer to them.
 
@@ -239,13 +240,13 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [ ] **C-14 Skill rendering** — SKILL.md "Rendering" runs `render` and inlines the SVGs unchanged; `references/drawing.md` reduced to presentation; `shapes.js` deleted from the skill. Needs C-10.
 - [ ] **C-15 Clean up** — `tools/shapes` removed, its README notes in `docs/drawing.md`, README command list updated. Needs C-14.
 
-### Part D: sector fill features (proposals, grill before starting)
+### Part D: sector fill features
 
-- [ ] **D-01 Grill Part D** — decide the open questions of Part D and write them into the decision log.
-- [ ] **D-02 Division k** — scene value `division` 2–8, renderer draws k pieces, minimum radius per k. Needs D-01.
+- [x] **D-01 Grill Part D** — decide the open questions of Part D and write them into the decision log.
+- [ ] **D-02 Division k** — scene value `division` 2–8, renderer draws k pieces, pieces turn with the shape, k = corners through the corners. Needs D-01.
 - [ ] **D-03 Start piece as a carrier** — rules on `sectorStart` (constant, Latin, progression with wrap-around). Needs D-01.
 - [ ] **D-04 Fill direction** — clockwise / counterclockwise per layer in the blueprint, pin. Needs D-01.
-- [ ] **D-05 Pattern** — arc or spread as a carrier or constant. Needs D-01, D-02.
+- [ ] **D-05 Pattern** — parked (SF1); not part of Part D.
 - [ ] **D-06 Docs** — `docs/drawing.md`, `docs/rules.md` match the generator. Needs D-02 … D-05.
 
 ### Manual checks
@@ -309,6 +310,19 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | Q4 | options drawn like a field, separation included | 2026-12-16 |
 | Q5 | widget built by the LLM | 2026-12-16 |
 | H1 | halo flag set by the generator per layer rule, 1 px wide; legibility check as safety net; budget 64 KB | 2026-12-17 |
+| SF1 | Part D scope: division k (D.1), start piece as carrier (D.2), fill direction (D.3); pattern (D.4) parked | 2026-12-17 |
+| SF2 | division k constant per layer, drawn in the blueprint; not a carrier, not noise (varying k turns counts into fractions); pin `--sector-pieces` | 2026-12-17 |
+| SF3 | k independent of the shape: any 2–8 on any shape (type may change within the layer) | 2026-12-17 |
+| SF4 | pieces turn with the shape: the fill is part of the shape (replaces "counted from the top of the field") | 2026-12-17 |
+| SF5 | rotation never varied on a sectors layer (no rule, no noise); the start piece carries the position | 2026-12-17 |
+| SF6 | fill direction constant per layer, drawn in the blueprint; pin `--sector-direction` | 2026-12-17 |
+| SF7 | start piece: cyclic k, unordered + progression, step ≤ ⌊k/2⌋; filled count 1 … k−1 while it carries a rule | 2026-12-17 |
+| SF8 | no bundle of count rule and start-piece rule in one layer; arc-end bundle parked; verifier needs no combined position | 2026-12-17 |
+| SF9 | start-piece progression: level II, group `rotation`, difficulty 1 | 2026-12-17 |
+| SF10 | clockwise only on I–III, counterclockwise 50/50 from IV; difficulty 0.5, only on a layer with a count rule | 2026-12-17 |
+| SF11 | k ∈ {2, 4, 8} on I–III, any 2–8 from IV; uneven k difficulty 0.5 (amended by SF12) | 2026-12-17 |
+| SF12 | k = corners on I–III for a polygon with constant shape in the layer; dividing lines through the corners, piece 0 at the first corner clockwise from the top; k = corners never uneven | 2026-12-17 |
+| SF13 | Part D stacked on C (`sector-fill`); merge into `main` and M-02 after Part D | 2026-12-17 |
 
 ## Findings (evidence)
 
