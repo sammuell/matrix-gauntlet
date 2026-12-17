@@ -1,11 +1,14 @@
-/** Every color the renderer writes, as CSS variables, so the widget follows light and dark mode. */
+/**
+ * Every color the renderer writes, as CSS variables, so the widget follows light and dark mode; each with a light
+ * fallback, so an SVG file opened on its own still shows.
+ */
 
 /** Lines and black fills. */
-export const LINE_COLOR = 'var(--text-primary)';
+export const LINE_COLOR = 'var(--text-primary, #1f1e1d)';
 /** White fills: the page background, so a white shape reads as empty. */
-export const WHITE = 'var(--surface-1)';
+export const WHITE = 'var(--surface-1, #fff)';
 /** Separations, frames and hatching: visible, yet clearly behind the elements. */
-export const GUIDE_COLOR = 'var(--border-strong)';
+export const GUIDE_COLOR = 'var(--border-strong, #888)';
 /** Gray reads as gray on both light and dark backgrounds, so it needs no variable. */
 export const GRAY = '#888780';
 

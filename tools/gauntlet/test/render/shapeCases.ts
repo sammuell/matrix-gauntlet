@@ -1,7 +1,7 @@
-// Every shape × line style × stroke width as cases with a stable key.
-// test/fixtures/shapeOutlines.json holds a hash of each case's output from the skill's shapes.js
-// before the merge into tools/gauntlet (C-01); shapes.test.ts checks the merged module against it.
+// Every shape × line style × stroke width as cases with a stable key, and the hashes of their outlines.
+// test/golden/outlines.json holds those hashes (scripts/writeGolden.ts); shapes.test.ts checks against it.
 import { createHash } from 'node:crypto';
+import { circumcenter, outlineOf, type Shape } from '../../src/render/shapes.ts';
 
 export const SHAPE_TYPES = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 export const LINE_STYLES = ['solid', 'longDash', 'shortDash', 'dashDot', 'dotted', 'wavy', 'zigzag'] as const;
@@ -42,4 +42,12 @@ export function hashOfPoints(points: Array<readonly number[]>): string {
     .update(JSON.stringify(points.map((point) => point.map((value) => value.toFixed(6)))))
     .digest('hex')
     .slice(0, 16);
+}
+
+/** The hash of every case's outline and circumcenter, by key. */
+export function outlineHashes(): Record<string, string> {
+  return Object.fromEntries(shapeCases().flatMap(([key, shape]) => [
+    [key, hashOf([outlineOf(shape as unknown as Shape)])],
+    [`${key} circumcenter`, hashOfPoints([circumcenter(shape as unknown as Shape)])],
+  ]));
 }

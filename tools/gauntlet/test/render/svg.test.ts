@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { element, formatNumber, serialize } from '../../src/render/svg.ts';
+import { element, formatNumber, groupOf, serialize } from '../../src/render/svg.ts';
 
 describe('svg serializer', () => {
   it('writes an element without children as self-closing', () => {
@@ -49,5 +49,22 @@ describe('number format', () => {
 
   it('formats number attributes', () => {
     assert.equal(serialize(element('circle', { r: 4.56, cx: 10 })), '<circle cx="10" r="4.6"/>');
+  });
+});
+
+describe('group of shared attributes', () => {
+  it('moves an inherited attribute that every child has with the same value to the group', () => {
+    const group = groupOf([element('path', { d: 'M0,0', fill: 'red', stroke: 'blue' }), element('path', { d: 'M1,1', fill: 'red', stroke: 'green' })]);
+    assert.equal(serialize(group), '<g fill="red"><path d="M0,0" stroke="blue"/><path d="M1,1" stroke="green"/></g>');
+  });
+
+  it('keeps an attribute on the children when one of them lacks it, so nothing inherits a value it did not have', () => {
+    const group = groupOf([element('path', { fill: 'red' }), element('g', {}, [element('path', { fill: 'blue' })])]);
+    assert.equal(serialize(group), '<g><path fill="red"/><g><path fill="blue"/></g></g>');
+  });
+
+  it('never moves attributes that do not inherit, such as transform or d', () => {
+    const group = groupOf([element('path', { d: 'M0,0', transform: 'translate(1 1)' }), element('path', { d: 'M0,0', transform: 'translate(1 1)' })]);
+    assert.equal(serialize(group), '<g><path d="M0,0" transform="translate(1 1)"/><path d="M0,0" transform="translate(1 1)"/></g>');
   });
 });

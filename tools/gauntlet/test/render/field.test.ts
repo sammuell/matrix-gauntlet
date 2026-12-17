@@ -6,6 +6,7 @@ import { outlineOf, spiralOf, type Shape } from '../../src/render/shapes.ts';
 import { sectorFillOf } from '../../src/render/sectors.ts';
 import { separationOf } from '../../src/render/separations.ts';
 import type { Element, Separation } from '../../src/scene.ts';
+import type { SvgElement } from '../../src/render/svg.ts';
 
 const SHAPE: Element = {
   region: 'whole', place: null, center: [50, 50], radius: 20, type: 'pentagon', size: 3,
@@ -14,47 +15,54 @@ const SHAPE: Element = {
 const LINE: Separation = { kind: 'line', region: 'whole', from: [5, 50], to: [95, 50] };
 const CONTEXT = { idPrefix: 'm-4-', spiralGap: 6 };
 
+/** The drawn elements, each with the attributes its group shares with it written back. */
+const elementsOf = (field: SvgElement): SvgElement[] => {
+  const group = field.children.at(-1);
+  return (group?.children ?? []).map((child) => ({ ...child, attributes: { ...group?.attributes, ...child.attributes } }));
+};
+
 describe('field', () => {
   it('draws one node per element, offset by the field corner', () => {
     const field = drawField([SHAPE, { ...SHAPE, center: [20, 20] }], [], [100, 200], CONTEXT);
     assert.equal(field.attributes['transform'], 'translate(100 200)');
-    assert.equal(field.children.length, 2);
+    assert.equal(elementsOf(field).length, 2);
   });
 
   it('draws the separations first, under the elements', () => {
     const field = drawField([SHAPE], [LINE], [0, 0], CONTEXT);
     assert.deepEqual(field.children[0], separationOf(LINE));
     assert.equal(field.children.length, 2);
+    assert.equal(elementsOf(field).length, 1);
   });
 
   it('draws a shape by its corners, with its fill, line style, stroke width and rotation', () => {
-    const [drawn] = drawField([SHAPE], [], [0, 0], CONTEXT).children;
+    const [drawn] = elementsOf(drawField([SHAPE], [], [0, 0], CONTEXT));
     assert.deepEqual(drawn, outlineOf({ type: 5, center: [50, 50], radius: 20, fill: GRAY, lineStyle: 'dashDot', strokeWidth: 'medium', rotation: 45 }));
   });
 
   it('draws a dot as a filled circle without outline', () => {
     const dot: Element = { ...SHAPE, type: 'dot', radius: 4.5, fill: 'black', lineStyle: 'solid', strokeWidth: 'thin', rotation: 0 };
-    const [drawn] = drawField([dot], [], [0, 0], CONTEXT).children;
+    const [drawn] = elementsOf(drawField([dot], [], [0, 0], CONTEXT));
     assert.deepEqual(drawn, { tag: 'circle', attributes: { cx: 50, cy: 50, r: 4.5, fill: LINE_COLOR }, children: [] });
   });
 
   it('draws a spiral with the gap of the puzzle', () => {
     const spiral: Element = { ...SHAPE, type: 'square', radius: 45, strokes: 6, lineStyle: 'solid', rotation: 0 };
-    const [drawn] = drawField([spiral], [], [0, 0], { ...CONTEXT, spiralGap: 8 }).children;
+    const [drawn] = elementsOf(drawField([spiral], [], [0, 0], { ...CONTEXT, spiralGap: 8 }));
     assert.deepEqual(drawn, spiralOf({ corners: 4, center: [50, 50], radius: 45, strokes: 6, gap: 8, lineStyle: 'solid', strokeWidth: 'medium', rotation: 0 }));
   });
 
   it('draws a sector fill clipped by an id unique to the field and element', () => {
     const sectored: Element = { ...SHAPE, radius: 30, lineStyle: 'solid', sectors: 3, sectorStart: 2 };
-    const [, drawn] = drawField([SHAPE, sectored], [], [0, 0], CONTEXT).children;
+    const [, drawn] = elementsOf(drawField([SHAPE, sectored], [], [0, 0], CONTEXT));
     const shape: Shape = { type: 5, center: [50, 50], radius: 30, fill: GRAY, lineStyle: 'solid', strokeWidth: 'medium', rotation: 45 };
     assert.deepEqual(drawn, sectorFillOf(shape, { sectors: 3, sectorStart: 2 }, 'm-4-1'));
   });
 
   it('counts sector pieces from the top of the field, whatever the rotation of the shape', () => {
     const sectored: Element = { ...SHAPE, type: 'circle', radius: 30, lineStyle: 'solid', sectors: 1, sectorStart: 0 };
-    const [turned] = drawField([sectored], [], [0, 0], CONTEXT).children;
-    const [upright] = drawField([{ ...sectored, rotation: 0 }], [], [0, 0], CONTEXT).children;
+    const [turned] = elementsOf(drawField([sectored], [], [0, 0], CONTEXT));
+    const [upright] = elementsOf(drawField([{ ...sectored, rotation: 0 }], [], [0, 0], CONTEXT));
     const pieces = (node: typeof turned) => node?.children[1]?.children[0];
     assert.deepEqual(pieces(turned), pieces(upright));
   });

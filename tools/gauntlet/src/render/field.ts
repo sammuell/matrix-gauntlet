@@ -1,5 +1,5 @@
-// One field of the matrix, or one option: the separations, then every element of the scene as it stands,
-// offset by the field's corner.
+// One field of the matrix, or one option: the separations, then every element of the scene as it stands, in
+// one group that writes their shared fill and stroke once, all offset by the field's corner.
 import { CORNER_SHAPES } from '../generator/pools.ts';
 import { DOT } from '../legibility.ts';
 import type { Element, Picture, Point, Separation } from '../scene.ts';
@@ -7,7 +7,7 @@ import { FILL_COLORS, GUIDE_COLOR } from './colors.ts';
 import { sectorFillOf } from './sectors.ts';
 import { separationOf } from './separations.ts';
 import { outlineOf, spiralOf, type LineStyle, type Shape, type ShapeType, type SpiralCorners, type StrokeWidth } from './shapes.ts';
-import { element, type SvgElement } from './svg.ts';
+import { element, groupOf, type SvgElement } from './svg.ts';
 
 export interface FieldContext {
   /** Prefix of every id in the field, unique in its SVG, e.g. "m-4-" for field 4 of the matrix. */
@@ -19,7 +19,7 @@ export interface FieldContext {
 export function drawField(elements: Picture, separations: readonly Separation[], [x, y]: Point, context: FieldContext): SvgElement {
   return element('g', { transform: `translate(${x} ${y})` }, [
     ...separations.map(separationOf),
-    ...elements.map((drawn, index) => elementOf(drawn, `${context.idPrefix}${index}`, context)),
+    groupOf(elements.map((drawn, index) => elementOf(drawn, `${context.idPrefix}${index}`, context))),
   ]);
 }
 

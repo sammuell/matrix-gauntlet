@@ -3,12 +3,21 @@
 import { CORNER_SHAPES } from '../generator/pools.ts';
 import { SPIRAL_GAPS, SPIRAL_MAX_EXTENT, SPIRAL_MAX_STROKES, spiralGap, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
 import { LINE_COLOR, WHITE } from './colors.ts';
-import { element, type SvgElement } from './svg.ts';
+import { element, formatNumber, type SvgElement } from './svg.ts';
 
 export type Point = [x: number, y: number];
 
 /** One piece of the outline between two corners; t runs from 0 to 1. */
 type Segment = (t: number) => Point;
+
+/** A piece of the outline and, for an arc of a circle, its radius: written as an SVG arc instead of points. */
+interface Piece {
+  at: Segment;
+  arcRadius: number | null;
+}
+
+const line = (at: Segment): Piece => ({ at, arcRadius: null });
+const arc = (radius: number, at: Segment): Piece => ({ at, arcRadius: radius });
 
 /** Number of corners, as on the skill's corner scale: 0 circle, 1 teardrop, 2 lens, 3–8 polygon. */
 export type ShapeType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -108,12 +117,12 @@ function straightLine(from: Point, to: Point): Segment {
   return (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
 }
 
-function circleSegments(radius: number): Segment[] {
-  return [(t) => pointOnCircle([0, 0], radius, TOP + 2 * Math.PI * t)];
+function circleSegments(radius: number): Piece[] {
+  return [arc(radius, (t) => pointOnCircle([0, 0], radius, TOP + 2 * Math.PI * t))];
 }
 
 /** Tip at the top, an arc below; the sides meet the arc tangentially. */
-function teardropSegments(radius: number): Segment[] {
+function teardropSegments(radius: number): Piece[] {
   const tip: Point = [0, -radius];
   const bodyCenter: Point = [0, radius * TEARDROP_BODY_OFFSET];
   const bodyRadius = radius * TEARDROP_BODY_RADIUS;
@@ -123,14 +132,14 @@ function teardropSegments(radius: number): Segment[] {
   const arcEnd = TOP + 2 * Math.PI - tangentAngle;
   const onBody = (angle: number) => pointOnCircle(bodyCenter, bodyRadius, angle);
   return [
-    straightLine(tip, onBody(arcStart)),
-    (t) => onBody(arcStart + (arcEnd - arcStart) * t),
-    straightLine(onBody(arcEnd), tip),
+    line(straightLine(tip, onBody(arcStart))),
+    arc(bodyRadius, (t) => onBody(arcStart + (arcEnd - arcStart) * t)),
+    line(straightLine(onBody(arcEnd), tip)),
   ];
 }
 
 /** Two equal arcs that meet in one corner on the left and one on the right. */
-function lensSegments(radius: number): Segment[] {
+function lensSegments(radius: number): Piece[] {
   const halfHeight = radius * LENS_HALF_HEIGHT;
   const arcRadius = (radius ** 2 + halfHeight ** 2) / (2 * halfHeight);
   const centerOffset = arcRadius - halfHeight;
@@ -139,15 +148,15 @@ function lensSegments(radius: number): Segment[] {
   const upperArc = (angle: number): Point => pointOnCircle([0, centerOffset], arcRadius, -angle);
   const mirror = ([x, y]: Point): Point => [x, -y];
   return [
-    (t) => upperArc(Math.PI - cornerAngle - span * t),
-    (t) => mirror(upperArc(cornerAngle + span * t)),
+    arc(arcRadius, (t) => upperArc(Math.PI - cornerAngle - span * t)),
+    arc(arcRadius, (t) => mirror(upperArc(cornerAngle + span * t))),
   ];
 }
 
 /** Regular polygon with a corner at the top; the square stands on an edge. */
-function polygonSegments(corners: number, radius: number): Segment[] {
+function polygonSegments(corners: number, radius: number): Piece[] {
   const vertices = polygonVertices(corners, radius);
-  return vertices.map((vertex, k) => straightLine(vertex, at(vertices, (k + 1) % corners)));
+  return vertices.map((vertex, k) => line(straightLine(vertex, at(vertices, (k + 1) % corners))));
 }
 
 /** Corners of the regular polygon around (0, 0), clockwise from the top; the square is turned to stand on an edge. */
@@ -156,7 +165,7 @@ function polygonVertices(corners: number, radius: number): Point[] {
   return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + rotation + (2 * Math.PI * k) / corners));
 }
 
-function segmentsFor(type: ShapeType, radius: number): Segment[] {
+function segmentsFor(type: ShapeType, radius: number): Piece[] {
   switch (type) {
     case 0: return circleSegments(radius);
     case 1: return teardropSegments(radius);
@@ -169,12 +178,14 @@ function segmentsFor(type: ShapeType, radius: number): Segment[] {
 
 interface SampledSegment {
   points: Point[];
+  /** Radius of the circle the segment is an arc of; null for a straight segment. */
+  arcRadius: number | null;
   /** Distance along the segment from its start to each point. */
   distances: number[];
   length: number;
 }
 
-function sample(segment: Segment): SampledSegment {
+function sample({ at: segment, arcRadius }: Piece): SampledSegment {
   const points: Point[] = [];
   const distances: number[] = [];
   for (let i = 0; i <= SAMPLES_PER_SEGMENT; i++) {
@@ -183,7 +194,7 @@ function sample(segment: Segment): SampledSegment {
     distances.push(previous ? at(distances, i - 1) + Math.hypot(point[0] - previous[0], point[1] - previous[1]) : 0);
     points.push(point);
   }
-  return { points, distances, length: at(distances, SAMPLES_PER_SEGMENT) };
+  return { points, arcRadius, distances, length: at(distances, SAMPLES_PER_SEGMENT) };
 }
 
 /** Point at the given distance from the start, plus the normal to the outline at that point. */
@@ -250,6 +261,28 @@ function toPathData(points: Point[]): string {
   return 'M' + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') + 'Z';
 }
 
+/**
+ * Path data of the plain outline: a line to each corner and every arc as two SVG arcs of half its span (an
+ * arc command cannot draw a full circle), so a circle takes a few bytes instead of hundreds of points.
+ */
+function plainPathData(segments: SampledSegment[], [shiftX, shiftY]: Point): string {
+  const point = ([x, y]: Point): string => `${formatNumber(x + shiftX)},${formatNumber(y + shiftY)}`;
+  const quarter = SAMPLES_PER_SEGMENT / 4;
+  const commands = segments.map(({ points, arcRadius }, index) => {
+    const end = at(points, SAMPLES_PER_SEGMENT);
+    if (arcRadius === null) return index === segments.length - 1 ? '' : `L${point(end)}`;
+    const radius = formatNumber(arcRadius);
+    const half = (from: number): string => {
+      const [a, b, c] = [at(points, from), at(points, from + quarter), at(points, from + 2 * quarter)];
+      // In SVG's y-down coordinates a positive turn from a over b to c runs clockwise: sweep flag 1.
+      const clockwise = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0 ? 1 : 0;
+      return `A${radius},${radius} 0 0 ${clockwise} ${point(c)}`;
+    };
+    return half(0) + half(2 * quarter);
+  });
+  return `M${point(at(at(segments, 0).points, 0))}${commands.join('')}Z`;
+}
+
 // ---------- Cache ----------
 // Outlines are built around (0, 0); center and rotation go into the transform. So the geometry
 // depends only on type and radius, the path only on type, radius and whether the line is wavy.
@@ -285,15 +318,10 @@ function outline(type: ShapeType, radius: number, style: LineStyle): { d: string
   let entry = outlineCache.get(key);
   if (!entry) {
     const { segments, shift: [shiftX, shiftY], length } = geometry(type, radius);
-    const points: Point[] = [];
-    for (const segment of segments) {
-      if (wave === 'plain') {
-        points.push(...segment.points.slice(0, -1)); // the end point is the start of the next segment
-      } else {
-        points.push(...wavyPoints(segment, WAVE_SETTINGS[wave]));
-      }
-    }
-    entry = { d: toPathData(points.map(([x, y]) => [x + shiftX, y + shiftY])), length };
+    const d = wave === 'plain'
+      ? plainPathData(segments, [shiftX, shiftY])
+      : toPathData(segments.flatMap((segment) => wavyPoints(segment, WAVE_SETTINGS[wave])).map(([x, y]): Point => [x + shiftX, y + shiftY]));
+    entry = { d, length };
     outlineCache.set(key, entry);
   }
   return entry;
@@ -330,6 +358,13 @@ function dashArray(style: DashedStyle, px: number, contourLength: number): strin
 }
 
 // ---------- Drawing ----------
+// Corners are mitered by SVG's default join; its default miter limit of 4 keeps every corner drawn here sharp,
+// down to 29°, and the sharpest are 60° (triangle and its spiral), so neither is written out.
+
+/** Moves an outline built around (0, 0) to its center and turns it; a turn of 0 is left out to keep the SVG short. */
+function placement([x, y]: Point, rotation: number): string {
+  return rotation === 0 ? `translate(${x} ${y})` : `translate(${x} ${y}) rotate(${rotation})`;
+}
 
 /**
  * The shape as an SVG path. `center` is the middle of the shape's extent. A copy of the path can serve
@@ -351,9 +386,7 @@ export function outlineOf(shape: Shape): SvgElement {
     fill,
     stroke: LINE_COLOR,
     'stroke-width': String(lineStyle === 'dotted' ? px + DOT_EXTRA_WIDTH : px),
-    'stroke-linejoin': 'miter',
-    'stroke-miterlimit': '10',
-    transform: `translate(${center[0]} ${center[1]}) rotate(${rotation})`,
+    transform: placement(center, rotation),
   };
   if (isDashed(lineStyle)) {
     attributes['stroke-dasharray'] = dashArray(lineStyle, px, length);
@@ -483,14 +516,14 @@ export function spiralOf(spiral: Spiral): SvgElement {
   const { center, lineStyle = 'solid', strokeWidth = 'thin', rotation = 0 } = spiral;
   const px = strokePx(strokeWidth);
   const strokes = strokesOf(spiralPoints(spiral));
-  const common = { fill: 'none', stroke: LINE_COLOR, 'stroke-linejoin': 'miter', 'stroke-miterlimit': '10' };
+  const common = { fill: 'none', stroke: LINE_COLOR };
   const node = (tag: string, attributes: Record<string, string>): SvgElement => element(tag, { ...common, ...attributes });
   const group = (children: SvgElement[]): SvgElement =>
-    element('g', { transform: `translate(${center[0]} ${center[1]}) rotate(${rotation})` }, children);
+    element('g', { transform: placement(center, rotation) }, children);
 
   if (lineStyle === 'solid' || isWavy(lineStyle)) {
     const points: Point[] = strokes.flatMap(([start, end]) =>
-      lineStyle === 'solid' ? [start] : wavyPoints(sample(straightLine(start, end)), WAVE_SETTINGS[lineStyle]),
+      lineStyle === 'solid' ? [start] : wavyPoints(sample(line(straightLine(start, end))), WAVE_SETTINGS[lineStyle]),
     );
     points.push(at(strokes, strokes.length - 1)[1]);
     return group([
