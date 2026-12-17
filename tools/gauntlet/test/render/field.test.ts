@@ -59,15 +59,14 @@ describe('field', () => {
     const sectored: Element = { ...SHAPE, radius: 30, lineStyle: 'solid', sectors: 3, sectorStart: 2 };
     const [, drawn] = elementsOf(drawField([SHAPE, sectored], [], [0, 0], CONTEXT));
     const shape: Shape = { type: 5, center: [50, 50], radius: 30, fill: GRAY, lineStyle: 'solid', strokeWidth: 'medium', rotation: 45 };
-    assert.deepEqual(drawn, sectorFillOf(shape, { sectors: 3, sectorStart: 2 }, 'm-4-1'));
+    assert.deepEqual(drawn, sectorFillOf(shape, { sectors: 3, sectorStart: 2, pieces: 8 }, 'm-4-1'));
   });
 
-  it('counts sector pieces from the top of the field, whatever the rotation of the shape', () => {
+  it('divides into the k pieces of the element, eighths when a stored definition names none (D-02)', () => {
     const sectored: Element = { ...SHAPE, type: 'circle', radius: 30, lineStyle: 'solid', sectors: 1, sectorStart: 0 };
-    const [turned] = elementsOf(drawField([sectored], [], [0, 0], CONTEXT));
-    const [upright] = elementsOf(drawField([{ ...sectored, rotation: 0 }], [], [0, 0], CONTEXT));
-    const pieces = (node: typeof turned) => node?.children[1]?.children[0];
-    assert.deepEqual(pieces(turned), pieces(upright));
+    const pieceCount = (element: Element): number => elementsOf(drawField([element], [], [0, 0], CONTEXT))[0]?.children[1]?.children[0]?.children.length ?? 0;
+    assert.equal(pieceCount({ ...sectored, sectorPieces: 5 }), 5);
+    assert.equal(pieceCount(sectored), 8);
   });
 
   it('draws the halo on every element that carries it, and on nothing else (H1)', () => {

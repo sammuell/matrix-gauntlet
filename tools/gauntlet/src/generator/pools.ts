@@ -8,6 +8,8 @@ import { SCATTERS } from '../countPlaces.ts';
 export const COUNT_PLACES_NOISE = 'countPlaces';
 /** One random line style per field and option, in place of the constant style. */
 export const LINE_STYLE_NOISE = 'lineStyle';
+/** Where the filled pieces of a sectors layer start, at random; its cycle is the layer's division k. */
+export const SECTOR_POSITION_NOISE = 'sectorPosition';
 /** Line style noise needs a choice of styles, or it would be a constant. */
 export const MIN_NOISE_LINE_STYLES = 2;
 
@@ -59,7 +61,7 @@ export const NOISE_KINDS: readonly NoiseKind[] = [
   { name: 'rotationPerField', carrier: 'rotation', rotation: true, needs: null, kind: { type: 'cyclic', size: 8 }, attribute: 'rotation' },
   { name: 'size', carrier: 'size', rotation: false, needs: null, kind: { type: 'ordinal', min: 1, max: SIZE_GRADES }, attribute: null },
   { name: 'type', carrier: 'type', rotation: false, needs: null, kind: { type: 'nominal', values: BASE_SHAPES }, attribute: null },
-  { name: 'sectorPosition', carrier: null, rotation: false, needs: 'sectors', kind: { type: 'cyclic', size: 8 }, attribute: null },
+  { name: SECTOR_POSITION_NOISE, carrier: null, rotation: false, needs: 'sectors', kind: { type: 'cyclic', size: 8 }, attribute: null },
   // Its values are the styles every element of the puzzle has room for (blueprint.fittingLineStyles), not this list.
   { name: LINE_STYLE_NOISE, carrier: 'lineStyle', rotation: false, needs: null, kind: { type: 'nominal', values: [] }, attribute: null },
   { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: 'count', kind: { type: 'nominal', values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null },

@@ -8,6 +8,7 @@ import { fieldClass, type FieldClass } from './matrix.ts';
 import type { Puzzle } from './model.ts';
 import { findRule } from './rules/index.ts';
 import { startsAtBottom } from './countPlaces.ts';
+import { EVEN_SECTOR_PIECES } from './legibility.ts';
 
 /** Where the "?" sits: A (bottom right, the easiest) to E (the first field, an inverse problem). */
 export const FIELD_CLASS_DIFFICULTY: Readonly<Record<FieldClass, number>> = { A: 0, B: 1, C: 2, D: 3, E: 4 };
@@ -23,6 +24,12 @@ export const HIDDEN_FIELD_OPERATION_DIFFICULTY = 6;
 
 /** A count that fills from a bottom corner is read against the reading direction. */
 export const BOTTOM_UP_FILL_DIFFICULTY = 0.5;
+
+/**
+ * A division neither into halves, quarters or eighths nor through the corners of the figure (SF11): its pieces have
+ * no symmetry to count by.
+ */
+export const UNEVEN_DIVISION_DIFFICULTY = 0.5;
 
 /** A constant line style other than solid makes every shape a little harder to recognize. */
 export const LINE_STYLE_DIFFICULTY = 0.5;
@@ -65,6 +72,10 @@ function hiddenFieldDifficulty(puzzle: Puzzle): number {
   return needsCompleteLine(puzzle) ? HIDDEN_FIELD_OPERATION_DIFFICULTY : HIDDEN_FIELD_DIFFICULTY;
 }
 
+function unevenDivisions(puzzle: Puzzle): number {
+  return puzzle.features.filter(({ sectorFill }) => sectorFill !== undefined && !sectorFill.throughCorners && !EVEN_SECTOR_PIECES.includes(sectorFill.pieces)).length;
+}
+
 function bottomUpFills(puzzle: Puzzle): number {
   return puzzle.features.filter((feature) => feature.placement !== undefined && startsAtBottom(feature.placement)).length;
 }
@@ -78,6 +89,7 @@ export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
     { name: 'hidden field', value: hiddenFieldDifficulty(puzzle) },
     { name: 'noise', value: noise * NOISE_FEATURE_DIFFICULTY },
     { name: 'fill order', value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
+    { name: 'sector division', value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
     { name: 'line style', value: (puzzle.lineStyle ?? SOLID) === SOLID ? 0 : LINE_STYLE_DIFFICULTY },
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };

@@ -33,8 +33,12 @@ const MIN_THICK_DASHED_RADIUS = 26;
 const MIN_WAVY_RADIUS = 26;
 /** Heptagon and octagon below 20 px are indistinguishable from the hexagon and the circle. */
 const MIN_MANY_CORNERS_RADIUS = 20;
-/** Sectors below 20 px are too thin to count. */
+/** Sectors below 20 px are too thin to count; 8 pieces are the narrowest a shape is divided into, so this covers every k. */
 const MIN_SECTORS_RADIUS = 20;
+/** A shape is divided into 2 to 8 pieces: fewer is no division, more pieces are too narrow to count at 20 px. */
+export const SECTOR_PIECES = { min: 2, max: 8 } as const;
+/** Halves, quarters and eighths: read by symmetry on any shape, so they never weigh as an uneven division (SF11). */
+export const EVEN_SECTOR_PIECES: readonly number[] = [2, 4, 8];
 /**
  * A dot is counted, never recognized, so the 7 px minimum does not apply; below 3 px it vanishes beside the frame
  * and the stroke widths.

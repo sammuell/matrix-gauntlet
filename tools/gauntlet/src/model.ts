@@ -36,6 +36,16 @@ export interface Feature {
   readonly values: Matrix<number>;
   /** How a count layer places its elements: dice or a fill order. Absent for every other feature. */
   readonly placement?: CountPlacement;
+  /** How a sectors layer divides its figure, which no value carries. Absent for every other feature. */
+  readonly sectorFill?: SectorSetup;
+}
+
+/** The division of a sectors layer, constant in the layer (SF2, SF12). */
+export interface SectorSetup {
+  /** The division k: pieces of equal angle. */
+  readonly pieces: number;
+  /** Whether the dividing lines run through the corners of the figure's polygon, one piece per edge. */
+  readonly throughCorners: boolean;
 }
 
 /** Values of one option, by feature name. */
@@ -148,7 +158,22 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
   if (variants !== null && variants < 1) problems.add(`${path}.variants`, 'expected at least 1 plausible value');
   const placement = object['placement'];
   if (placement !== undefined && !isCountPlacement(placement)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(', ')}`);
-  return { name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values, ...(isCountPlacement(placement) ? { placement } : {}) };
+  const sectorFill = readSectorSetup(object['sectorFill'], `${path}.sectorFill`, problems);
+  return {
+    name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values,
+    ...(isCountPlacement(placement) ? { placement } : {}),
+    ...(sectorFill === undefined ? {} : { sectorFill }),
+  };
+}
+
+function readSectorSetup(value: unknown, path: string, problems: ProblemList): SectorSetup | undefined {
+  if (value === undefined) return undefined;
+  const object = readObject(value, path, problems);
+  if (object === undefined) return undefined;
+  const pieces = readInteger(object['pieces'], `${path}.pieces`, problems);
+  const throughCorners = object['throughCorners'];
+  if (typeof throughCorners !== 'boolean') problems.add(`${path}.throughCorners`, 'expected true or false');
+  return pieces === undefined || typeof throughCorners !== 'boolean' ? undefined : { pieces, throughCorners };
 }
 
 /** Records whether a nominal feature with the value `empty` shows it in the matrix (docs/rules.md, card "Latin and Distribute Three"). */

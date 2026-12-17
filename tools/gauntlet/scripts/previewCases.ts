@@ -64,6 +64,7 @@ const TYPE_ROW = 'distributeThree/row@type';
 const SIDES = 'sideSum/row@sides';
 const NOR = 'setOperation(op=nor)/row@places:corners4';
 const SPIRAL_ROW = 'progression(start=free,step=1)/row@spiral';
+const SECTORS_ROW = 'progression(start=free,step=1)/row@sectors';
 
 const dots = some('count dots', (element) => element.type === 'dot');
 const region = (name: string) => some(`the ${name} region`, (element) => element.region === name);
@@ -75,6 +76,10 @@ const line = (direction: string, test: (from: readonly number[], to: readonly nu
 const noise = (name: string) => all(`${name} noise`, (printed) => printed.solution.noise === name);
 const lineStyle = (style: string) => some(`${style} lines`, (element) => element.lineStyle === style);
 const spiral = some('a spiral', (element) => element.strokes !== undefined);
+const pieces = (count: number, shape?: string) =>
+  some(`${count} pieces${shape === undefined ? '' : ` through the corners of a ${shape}`}`, (element) => element.sectorPieces === count && (shape === undefined || element.type === shape));
+const sectorCase = (title: string, level: number, count: number, shows: GeneratedCase['shows'], extra: readonly string[] = []): GeneratedCase =>
+  generated(title, ['--level', String(level), '--seed', '1', '--layer', SECTORS_ROW, ...extra, '--sector-pieces', String(count)], shows);
 
 /** How far above its minimum radius an element may be and still show that minimum. */
 const NEAR_MINIMUM = 3;
@@ -96,8 +101,8 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     title: 'Minimum radii (A-01)',
     cases: [
       generated('7 px', ['--level', '3', '--seed', '10'], atMinimum('a shape near 7 px', 7)),
-      generated('dashed, 16 px', ['--level', '5', '--seed', '2', '--line-style', 'shortDash'], atMinimum('a dashed shape near 16 px', 16, (element) => element.lineStyle === 'shortDash')),
-      generated('dotted, 16 px', ['--level', '4', '--seed', '10', '--line-style', 'dotted'], atMinimum('a dotted shape near 16 px', 16, (element) => element.lineStyle === 'dotted')),
+      generated('dashed, 16 px', ['--level', '5', '--seed', '4', '--line-style', 'shortDash'], atMinimum('a dashed shape near 16 px', 16, (element) => element.lineStyle === 'shortDash')),
+      generated('dotted, 16 px', ['--level', '4', '--seed', '5', '--line-style', 'dotted'], atMinimum('a dotted shape near 16 px', 16, (element) => element.lineStyle === 'dotted')),
       generated('thick, 16 px', ['--level', '9', '--seed', '3'], atMinimum('a thick shape near 16 px', 16, (element) => element.strokeWidth === 'thick')),
       generated('wavy, 26 px', ['--level', '3', '--seed', '2', '--line-style', 'wavy'], atMinimum('a wavy shape near 26 px', 26, (element) => element.lineStyle === 'wavy')),
       generated('zigzag, 26 px', ['--level', '3', '--seed', '2', '--line-style', 'zigzag'], atMinimum('a zigzag shape near 26 px', 26, (element) => element.lineStyle === 'zigzag')),
@@ -174,8 +179,20 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     title: 'Halo (M-01, H1)',
     note: 'An element on a filled area of an earlier layer has a halo in the surface color, so it stays apart from that area; a plain nesting, separate regions, white figures, separations, dividing lines and frames have none.',
     cases: [
-      generated('black count dots on a black sector fill', ['--level', '9', '--seed', '15'], sameColorOverlap('haloed black dots on black sectors', (below, above) => (below.sectors ?? 0) > 0 && above.region === 'inner' && above.fill === 'black' && above.halo === true)),
-      generated('inner figure and spiral on a sector-filled outer figure', ['--level', '10', '--seed', '18'], sameColorOverlap('a haloed figure on a sector fill', (below, above) => below.sectors !== undefined && above.halo === true)),
+      generated('black count dots on a black sector fill', ['--level', '9', '--seed', '5'], sameColorOverlap('haloed black dots on black sectors', (below, above) => (below.sectors ?? 0) > 0 && above.region === 'inner' && above.fill === 'black' && above.halo === true)),
+      generated('inner figure and spiral on a sector-filled outer figure', ['--level', '10', '--seed', '2'], sameColorOverlap('a haloed figure on a sector fill', (below, above) => below.sectors !== undefined && above.halo === true)),
+    ],
+  },
+  {
+    title: 'Sector division (D-02)',
+    note: 'Below level IV a triangle is divided through its corners, any other shape into halves, quarters or eighths; from level IV into any 2–8 pieces. The pieces turn with the shape; piece 0 starts at its top, or at its first corner clockwise from the top.',
+    cases: [
+      sectorCase('triangle, level II', 2, 3, pieces(3, 'triangle')),
+      // Halves leave 3 values, too few for the wrong values of a single layer: a count layer gives the options theirs.
+      sectorCase('halves, level III, with a count layer', 3, 2, pieces(2), ['--layer', COUNT_ROW]),
+      sectorCase('quarters, level II', 2, 4, pieces(4)),
+      sectorCase('5 pieces, level V', 5, 5, pieces(5)),
+      sectorCase('7 pieces, level V', 5, 7, pieces(7)),
     ],
   },
   {

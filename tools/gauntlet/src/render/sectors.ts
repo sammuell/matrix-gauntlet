@@ -2,20 +2,23 @@
 // clipped by the outline, with thin dividing lines that show on filled pieces too, and the outline drawn on top
 // (docs/drawing.md).
 import { LINE_COLOR, WHITE } from './colors.ts';
-import { STROKE_WIDTH, circumcenter, outlineOf, type Point, type Shape } from './shapes.ts';
+import { SECTOR_PIECES } from '../legibility.ts';
+import { STROKE_WIDTH, circumcenter, firstCornerTurn, outlineOf, type Point, type Shape } from './shapes.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
 
 export interface SectorFill {
-  /** Pieces filled black, 0 to PIECES: at 0 the figure shows only its dividing lines. */
+  /** Pieces filled black, 0 to `pieces`: at 0 the figure shows only its dividing lines. */
   sectors: number;
-  /** First filled piece, counted clockwise from the top, 0 to PIECES − 1. */
+  /** First filled piece, counted clockwise from piece 0, 0 to `pieces` − 1. */
   sectorStart: number;
+  /** The division k: pieces of equal angle, 2 to 8. */
+  pieces: number;
 }
 
-/** The scene counts sectors in eighths of a cycle. */
-const PIECES = 8;
-const PIECE_ANGLE = (2 * Math.PI) / PIECES;
 const TOP = -Math.PI / 2;
+const DEGREES = 180;
+/** Polygons whose corners can carry the dividing lines: triangle to octagon. */
+const POLYGON_CORNERS = { min: 3, max: 8 } as const;
 /**
  * How far a piece reaches, in radii: past the outline even when it is wavy or a rotated triangle
  * reaches 1.15 radii, so the clip and not the piece gives the edge.
@@ -25,18 +28,30 @@ const PIECE_REACH = 2;
 const pointData = ([x, y]: Point): string => `${formatNumber(x)},${formatNumber(y)}`;
 
 /** Checks the fill; throws, since definitions are read from JSON. */
-function checkFill({ sectors, sectorStart }: SectorFill): void {
-  if (!(Number.isInteger(sectors) && sectors >= 0 && sectors <= PIECES)) {
-    throw new Error(`A sector fill fills 0 to ${PIECES} pieces, not ${String(sectors)}`);
+function checkFill({ sectors, sectorStart, pieces }: SectorFill): void {
+  if (!(Number.isInteger(pieces) && pieces >= SECTOR_PIECES.min && pieces <= SECTOR_PIECES.max)) {
+    throw new Error(`A shape is divided into ${SECTOR_PIECES.min} to ${SECTOR_PIECES.max} pieces, not ${String(pieces)}`);
   }
-  if (!(Number.isInteger(sectorStart) && sectorStart >= 0 && sectorStart < PIECES)) {
-    throw new Error(`Sector start is a piece from 0 to ${PIECES - 1}, not ${String(sectorStart)}`);
+  if (!(Number.isInteger(sectors) && sectors >= 0 && sectors <= pieces)) {
+    throw new Error(`A sector fill fills 0 to ${pieces} pieces, not ${String(sectors)}`);
+  }
+  if (!(Number.isInteger(sectorStart) && sectorStart >= 0 && sectorStart < pieces)) {
+    throw new Error(`Sector start is a piece from 0 to ${pieces - 1}, not ${String(sectorStart)}`);
   }
 }
 
 /** Whether a piece lies within `sectors` pieces from `sectorStart`, wrapping around past the last one. */
-function isFilled(piece: number, { sectors, sectorStart }: SectorFill): boolean {
-  return (piece - sectorStart + PIECES) % PIECES < sectors;
+function isFilled(piece: number, { sectors, sectorStart, pieces }: SectorFill): boolean {
+  return (piece - sectorStart + pieces) % pieces < sectors;
+}
+
+/**
+ * Where piece 0 starts, in radians: the pieces turn with the shape (SF4); when k equals the corners of a polygon, the
+ * dividing lines run through the corners and piece 0 starts at the first corner clockwise from the top (SF12).
+ */
+function firstBoundary(shape: Shape, pieces: number): number {
+  const throughCorners = shape.type === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
+  return TOP + ((shape.rotation ?? 0) * Math.PI) / DEGREES + (throughCorners ? firstCornerTurn(pieces) : 0);
 }
 
 /**
@@ -45,20 +60,23 @@ function isFilled(piece: number, { sectors, sectorStart }: SectorFill): boolean 
  */
 export function sectorFillOf(shape: Shape, fill: SectorFill, clipId: string): SvgElement {
   checkFill(fill);
+  const { pieces: count } = fill;
   const center = circumcenter(shape);
   const reach = shape.radius * PIECE_REACH;
+  const start = firstBoundary(shape, count);
+  const angle = (2 * Math.PI) / count;
   const boundary = (index: number): Point => [
-    center[0] + reach * Math.cos(TOP + index * PIECE_ANGLE),
-    center[1] + reach * Math.sin(TOP + index * PIECE_ANGLE),
+    center[0] + reach * Math.cos(start + index * angle),
+    center[1] + reach * Math.sin(start + index * angle),
   ];
-  const indexes = Array.from({ length: PIECES }, (_, index) => index);
+  const indexes = Array.from({ length: count }, (_, index) => index);
 
   const pieces = indexes.map((index) => element('path', {
     d: `M${pointData(center)}L${pointData(boundary(index))}L${pointData(boundary(index + 1))}Z`,
     fill: isFilled(index, fill) ? LINE_COLOR : WHITE,
   }));
   // A line between two filled pieces would vanish in the text color, so it takes the surface color there.
-  const betweenFilled = (index: number): boolean => isFilled(index, fill) && isFilled((index + PIECES - 1) % PIECES, fill);
+  const betweenFilled = (index: number): boolean => isFilled(index, fill) && isFilled((index + count - 1) % count, fill);
   const linesIn = (color: string, lines: readonly number[]): SvgElement[] => (lines.length === 0 ? [] : [element('path', {
     d: lines.map((index) => `M${pointData(center)}L${pointData(boundary(index))}`).join(''),
     stroke: color,

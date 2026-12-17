@@ -17,6 +17,7 @@ import { DIVISIONS, isLayoutName, type Division } from '../layouts.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
+import { SECTOR_PIECES } from '../legibility.ts';
 
 export interface RawPins {
   readonly layers: readonly string[];
@@ -34,6 +35,8 @@ export interface RawPins {
   readonly separation?: string;
   /** "horizontal", "vertical", "diagonal" or "antiDiagonal". */
   readonly division?: string;
+  /** The division k of every sectors layer, "2" to "8". */
+  readonly sectorPieces?: string;
 }
 
 const MAX_LAYERS = 3;
@@ -93,7 +96,14 @@ export function parsePins(raw: RawPins): Pins {
     ...(raw.regions === undefined ? {} : { regions: parseRegions(raw.regions) }),
     ...(raw.separation === undefined ? {} : { separation: parseSeparation(raw.separation) }),
     ...(raw.division === undefined ? {} : { division: parseDivision(raw.division) }),
+    ...(raw.sectorPieces === undefined ? {} : { sectorPieces: parseSectorPieces(raw.sectorPieces) }),
   };
+}
+
+function parseSectorPieces(text: string): number {
+  const pieces = Number(text);
+  const fits = Number.isInteger(pieces) && pieces >= SECTOR_PIECES.min && pieces <= SECTOR_PIECES.max;
+  return fits ? pieces : fail(`--sector-pieces "${text}": use ${SECTOR_PIECES.min} to ${SECTOR_PIECES.max}`);
 }
 
 function parseDivision(text: string): Division {

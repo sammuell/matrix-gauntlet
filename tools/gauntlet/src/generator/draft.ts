@@ -13,13 +13,13 @@ import type { Rule } from '../rules/types.ts';
 import { findRule } from '../rules/index.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { carrierNamed, type Carrier } from './carriers.ts';
-import { LINE_STYLE_NOISE, NOISE_KINDS, type NoiseKind } from './pools.ts';
+import { LINE_STYLE_NOISE, NOISE_KINDS, SECTOR_POSITION_NOISE, type NoiseKind } from './pools.ts';
 import type { Random } from './random.ts';
 import { drawLayerValues, drawValue } from './values.ts';
 
 export const NOISE_FEATURE = 'noise';
 const NOISE_TRIES = 100;
-const MAX_WRONG_VALUES = 3;
+export const MAX_WRONG_VALUES = 3;
 const MAX_VARIANTS_BEFORE_NULL = 4;
 
 /** The name of a layer's feature: its carrier, numbered when two layers share one. */
@@ -33,7 +33,9 @@ export function featureNames(layers: readonly LayerBlueprint[]): readonly string
 /** The values a layer may take: those of its carrier, a spiral's no more strokes than its radius leaves a hole for (GF1). */
 export function kindOfLayer(lineStyles: readonly string[], layer: LayerBlueprint): FeatureKind {
   const kind = carrierOf(layer).kindOf({ lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
-  return layer.maxStrokes === null || kind.type !== 'ordinal' ? kind : { ...kind, max: Math.min(kind.max, layer.maxStrokes) };
+  // A spiral shows at most the strokes its radius leaves a hole for; a sectors layer fills at most its k pieces.
+  const most = layer.maxStrokes ?? layer.sectorFill?.pieces ?? null;
+  return most === null || kind.type !== 'ordinal' ? kind : { ...kind, max: Math.min(kind.max, most) };
 }
 
 export function carrierOf(layer: LayerBlueprint): Carrier {
@@ -54,15 +56,21 @@ export function drawFeatures(random: Random, blueprint: Blueprint): readonly Fea
     if (values === undefined) return undefined;
     const variants = domainOf(kind).length < MAX_VARIANTS_BEFORE_NULL ? domainOf(kind).length : null;
     const placement = layer.placement === null ? {} : { placement: layer.placement };
-    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: 'layer', rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement });
+    const sectorFill = layer.sectorFill === null ? {} : { sectorFill: layer.sectorFill };
+    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: 'layer', rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement, ...sectorFill });
   }
   const noise = drawNoiseFeature(random, blueprint);
   return noise === undefined ? layers : [...layers, noise];
 }
 
-/** Line style noise draws from the styles every element has room for; every other noise from its own list. */
+/**
+ * Line style noise draws from the styles every element has room for; sector position noise from the pieces of the sectors
+ * layer; every other noise from its own list.
+ */
 function noiseKindOf(blueprint: Blueprint, kind: NoiseKind): FeatureKind {
-  return kind.name === LINE_STYLE_NOISE ? { type: 'nominal', values: blueprint.fittingLineStyles } : kind.kind;
+  if (kind.name === LINE_STYLE_NOISE) return { type: 'nominal', values: blueprint.fittingLineStyles };
+  const pieces = blueprint.layers.find((layer) => layer.sectorFill !== null)?.sectorFill?.pieces;
+  return kind.name === SECTOR_POSITION_NOISE && pieces !== undefined ? { type: 'cyclic', size: pieces } : kind.kind;
 }
 
 function drawNoiseFeature(random: Random, blueprint: Blueprint): Feature | undefined {

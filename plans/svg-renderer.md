@@ -243,7 +243,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 ### Part D: sector fill features
 
 - [x] **D-01 Grill Part D** — decide the open questions of Part D and write them into the decision log.
-- [ ] **D-02 Division k** — scene value `division` 2–8, renderer draws k pieces, pieces turn with the shape, k = corners through the corners. Needs D-01.
+- [x] **D-02 Division k** — scene value `division` 2–8, renderer draws k pieces, pieces turn with the shape, k = corners through the corners. Needs D-01.
 - [ ] **D-03 Start piece as a carrier** — rules on `sectorStart` (constant, Latin, progression with wrap-around). Needs D-01.
 - [ ] **D-04 Fill direction** — clockwise / counterclockwise per layer in the blueprint, pin. Needs D-01.
 - [ ] **D-05 Pattern** — parked (SF1); not part of Part D.

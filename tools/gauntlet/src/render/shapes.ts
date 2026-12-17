@@ -101,6 +101,7 @@ const LENS_HALF_HEIGHT = 0.5;
 // ---------- Shape geometry ----------
 
 const TOP = -Math.PI / 2;
+const SQUARE_CORNERS = 4;
 
 /** Item at an index the code knows to exist; throws instead of going on with undefined. */
 function at<T>(items: readonly T[], index: number): T {
@@ -161,8 +162,12 @@ function polygonSegments(corners: number, radius: number): Piece[] {
 
 /** Corners of the regular polygon around (0, 0), clockwise from the top; the square is turned to stand on an edge. */
 function polygonVertices(corners: number, radius: number): Point[] {
-  const rotation = corners === 4 ? Math.PI / 4 : 0;
-  return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + rotation + (2 * Math.PI * k) / corners));
+  return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + firstCornerTurn(corners) + (2 * Math.PI * k) / corners));
+}
+
+/** How far the first corner of a regular polygon lies clockwise from the top, in radians: the square stands on an edge. */
+export function firstCornerTurn(corners: number): number {
+  return corners === SQUARE_CORNERS ? Math.PI / 4 : 0;
 }
 
 function segmentsFor(type: ShapeType, radius: number): Piece[] {

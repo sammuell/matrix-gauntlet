@@ -9,8 +9,9 @@ const SQUARE: Shape = { type: 4, center: [50, 50], radius: 30 };
 const CLIP_ID = 'm-clip-1';
 
 const childrenOf = (node: SvgElement | undefined): SvgElement[] => node?.children ?? [];
-const partsOf = (shape: Shape, sectors: number, sectorStart: number) => {
-  const [clip, clipped, outline] = sectorFillOf(shape, { sectors, sectorStart }, CLIP_ID).children;
+const EIGHTHS = 8;
+const partsOf = (shape: Shape, sectors: number, sectorStart: number, division = EIGHTHS) => {
+  const [clip, clipped, outline] = sectorFillOf(shape, { sectors, sectorStart, pieces: division }, CLIP_ID).children;
   const [pieces, dividingLines] = childrenOf(clipped);
   return { clip, clipped, pieces: childrenOf(pieces), dividingLines, outline };
 };
@@ -111,9 +112,34 @@ const linesIn = (color: string, sectors: number, sectorStart: number): number[] 
     assert.equal(dividingLines?.tag, 'g');
   });
 
-  it('refuses filled sectors outside 0–8 and a start outside 0–7, since definitions are read from JSON', () => {
+  it('refuses filled sectors outside 0–k and a start outside 0–k−1, since definitions are read from JSON', () => {
     for (const [sectors, sectorStart] of [[-1, 0], [9, 0], [2.5, 0], [3, 8], [3, -1], [3, 1.5]] as const) {
-      assert.throws(() => sectorFillOf(SQUARE, { sectors, sectorStart }, CLIP_ID), /sector/i, `${sectors} from ${sectorStart}`);
+      assert.throws(() => sectorFillOf(SQUARE, { sectors, sectorStart, pieces: EIGHTHS }, CLIP_ID), /sector/i, `${sectors} from ${sectorStart}`);
     }
+    assert.throws(() => sectorFillOf(SQUARE, { sectors: 4, sectorStart: 0, pieces: 3 }, CLIP_ID), /sector/i);
+    assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 3, pieces: 3 }, CLIP_ID), /sector/i);
+  });
+
+  it('divides the shape into k pieces, 2 to 8 (D-02)', () => {
+    for (const pieces of [2, 3, 5, 7]) assert.equal(partsOf(SQUARE, 1, 0, pieces).pieces.length, pieces);
+    for (const pieces of [1, 9, 2.5]) assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 0, pieces }, CLIP_ID), /pieces/, String(pieces));
+  });
+
+  /** The direction of the first boundary of piece 0, in degrees clockwise from the top. */
+  const startAngle = (shape: Shape, pieces: number): number => {
+    const [center, start] = cornersOf(partsOf(shape, 1, 0, pieces).pieces[0]) as [Point, Point];
+    return Math.round(((Math.atan2(start[1] - center[1], start[0] - center[0]) * 180) / Math.PI + 90 + 360) % 360);
+  };
+
+  it('turns the pieces with the shape: piece 0 starts at the top of the shape (SF4)', () => {
+    assert.equal(startAngle({ type: 0, center: [50, 50], radius: 30, rotation: 90 }, 3), 90);
+    assert.equal(startAngle({ type: 0, center: [50, 50], radius: 30 }, 3), 0);
+  });
+
+  it('runs the dividing lines through the corners when k equals them, piece 0 from the first corner clockwise from the top (SF12)', () => {
+    assert.equal(startAngle(SQUARE, 4), 45);
+    assert.equal(startAngle({ type: 5, center: [50, 50], radius: 30 }, 5), 0);
+    assert.equal(startAngle({ type: 4, center: [50, 50], radius: 30, rotation: 90 }, 4), 135);
+    assert.equal(startAngle(SQUARE, 5), 0);
   });
 });

@@ -519,7 +519,7 @@ describe('scene of a sectors layer', () => {
     const outerOf = (picture: Picture | null): Element | undefined => (picture ?? []).find((element) => element.region === 'outer');
     const figures = [...scene.fields.flat(), ...scene.options].map(outerOf).filter((figure) => figure !== undefined);
     assert.ok(figures.every((figure) => figure.sectors !== undefined));
-    assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [3, 2, 0, 7, 2, 7, 0, 3]);
+    assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [0, 5, 0, 1, 5, 1, 4, 4]);
   });
 });
 
@@ -537,8 +537,8 @@ describe('halo (decision H1)', () => {
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
   });
 
-  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/36; X/18 finds no puzzle in time since HF3)', () => {
-    const pictures = scenePictures(10, 36);
+  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/28; X/36 draws another puzzle since D-02)', () => {
+    const pictures = scenePictures(10, 28);
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'whole'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);

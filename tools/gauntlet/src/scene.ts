@@ -29,8 +29,10 @@ export interface Element {
   readonly rotation: number;
   /** Sectors filled, when the figure is divided into sectors. */
   readonly sectors?: number;
-  /** Where the filled sectors start, in eighths of a cycle. */
+  /** The first filled piece, counted clockwise from piece 0. */
   readonly sectorStart?: number;
+  /** The division k: the pieces of equal angle the figure is divided into; 8 when absent. */
+  readonly sectorPieces?: number;
   /** Strokes of a spiral, counted from the outer end: stroke 1 is the outermost, more strokes wind inward. */
   readonly strokes?: number;
   /** Drawn with a halo in the surface color, because it lies on a filled area of an earlier layer (decision H1). */

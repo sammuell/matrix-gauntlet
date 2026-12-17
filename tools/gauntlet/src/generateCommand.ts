@@ -18,7 +18,7 @@ const USAGE = [
   '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
   '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)  --line-style <style> (constant)',
   '    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)',
-  '    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)',
+  '    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)  --sector-pieces 2…8 (division of every sectors layer)',
   '    --seed N  --state <file>',
 ].join('\n');
 
@@ -32,7 +32,19 @@ interface Options {
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--question', '--hidden', '--fill-order', '--line-style', '--regions', '--separation', '--division'];
+/** The pins that take one value, by flag. */
+const SINGLE_PINS: Readonly<Record<string, Exclude<keyof RawPins, 'layers'>>> = {
+  '--question': 'question',
+  '--hidden': 'hidden',
+  '--fill-order': 'fillOrder',
+  '--line-style': 'lineStyle',
+  '--regions': 'regions',
+  '--separation': 'separation',
+  '--division': 'division',
+  '--sector-pieces': 'sectorPieces',
+};
+
+const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', ...Object.keys(SINGLE_PINS)];
 
 function parse(argv: readonly string[]): Options {
   const values = new Map<string, string[]>();
@@ -50,19 +62,16 @@ function parse(argv: readonly string[]): Options {
   if (after !== undefined && after !== 'wrong') throw new UsageError(`--after takes "wrong", got "${after}"`);
   const seed = one('--seed') === undefined ? undefined : Number(one('--seed'));
   if (seed !== undefined && !Number.isInteger(seed)) throw new UsageError(`--seed must be an integer, got "${one('--seed')}"`);
-  const question = one('--question');
-  const hidden = one('--hidden');
-  const fillOrder = one('--fill-order');
-  const lineStyle = one('--line-style');
-  const regions = one('--regions');
-  const separation = one('--separation');
-  const division = one('--division');
+  const singles = Object.entries(SINGLE_PINS).flatMap(([flag, key]) => {
+    const value = one(flag);
+    return value === undefined ? [] : [[key, value] as const];
+  });
   return {
     level,
     afterWrong: after === 'wrong',
     seed,
     state: one('--state'),
-    pins: { layers: values.get('--layer') ?? [], ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }), ...(lineStyle === undefined ? {} : { lineStyle }), ...(regions === undefined ? {} : { regions }), ...(separation === undefined ? {} : { separation }), ...(division === undefined ? {} : { division }) },
+    pins: { layers: values.get('--layer') ?? [], ...Object.fromEntries(singles) },
   };
 }
 

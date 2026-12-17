@@ -14,7 +14,7 @@ import type { Arrangement } from './structures.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
-import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
+import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, SECTOR_POSITION_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Point, Region, RegionDirection, RegionPosition, Scene, Separation } from '../scene.ts';
 import { needsVisiblePlaces } from './constraints.ts';
@@ -29,6 +29,7 @@ import {
   NO_FILL,
   OUTER_GRADE,
   OUTER_SHAPES,
+  SECTOR_PIECES,
   SPIRAL_FULL_RADIUS,
   SPIRAL_STROKE_CAPS,
   spiralHoldsInnerFigure,
@@ -49,6 +50,8 @@ interface Figure {
   divided: boolean;
   sectors: number;
   sectorStart: number;
+  /** The division k of the figure's sectors layer. */
+  sectorPieces: number;
   strokes: number;
   /** The shape of the outer figure of a nesting: one with room in the middle (src/legibility.ts). */
   outerType: string;
@@ -212,6 +215,7 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
     case 'sectors':
       figure.divided = true;
       figure.sectors = value;
+      figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
       break;
     case 'corners':
       figure.type = CORNER_SHAPES[value] ?? CORNER_SHAPES[0];
@@ -255,7 +259,7 @@ function applyNoise(figures: readonly Figure[], noise: string | null, kind: Feat
     else if (noise === 'size' && figure.region !== 'outer') figure.size = value;
     else if (noise === 'type' && figure.region !== 'outer') figure.type = formatValue(kind, value);
     else if (noise === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
-    else if (noise === 'sectorPosition') figure.sectorStart = value;
+    else if (noise === SECTOR_POSITION_NOISE) figure.sectorStart = value;
   }
 }
 
@@ -281,7 +285,7 @@ function elementsOf(drawn: Figure, box: Box): Picture {
     lineStyle: figure.lineStyle,
     strokeWidth: figure.strokeWidth,
     rotation: figure.rotation,
-    ...(figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {}),
+    ...(figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart, sectorPieces: figure.sectorPieces } : {}),
     ...(figure.strokes > 0 ? { strokes: figure.strokes } : {}),
     ...(figure.halo ? { halo: true } : {}),
   };
@@ -411,7 +415,7 @@ export function figureMates(room: Room, layer: number): Room['layers'] {
   return room.layers.filter((_other, other) => figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
 }
 
-function regionOfLayer(room: Room, layer: number): Region {
+export function regionOfLayer(room: Room, layer: number): Region {
   return regionsOf(room.arrangement, room.layers.length)[figureIndex(room.arrangement, layer)] ?? 'whole';
 }
 
@@ -495,14 +499,24 @@ function isBand(region: Region): region is RegionPosition {
   return region === 'start' || region === 'middle' || region === 'end';
 }
 
-function rotates(blueprint: Blueprint): boolean {
+function rotates(blueprint: Pick<Blueprint, 'layers' | 'noise'>): boolean {
   return blueprint.layers.some((layer) => layer.carrier === ROTATION) || NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise);
+}
+
+/** The shapes the figure of a puzzle may take: oriented ones when something turns it, so every turn shows. */
+export function baseShapesOf(blueprint: Pick<Blueprint, 'layers' | 'noise'>): readonly string[] {
+  return rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES;
+}
+
+/** The shapes the outer figure of a nesting may take. */
+export function outerShapesOf(blueprint: Pick<Blueprint, 'layers' | 'noise'>): readonly string[] {
+  return rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES;
 }
 
 function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
   return {
     region: 'whole',
-    type: random.pick(rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES),
+    type: blueprint.shape ?? random.pick(baseShapesOf(blueprint)),
     size: BASE_GRADE,
     fill: blueprint.arrangement === 'overlay' ? NO_FILL : random.pick(FILLS),
     lineStyle: blueprint.lineStyle,
@@ -512,6 +526,8 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     halo: false,
     sectors: 0,
     sectorStart: 0,
+    // Only a sectors layer divides the figure, and it sets its own division.
+    sectorPieces: SECTOR_PIECES.max,
     strokes: 0,
     spiralType: '',
     mostStrokes: 0,
@@ -538,7 +554,7 @@ function mostStrokes(blueprint: Blueprint, puzzle: Puzzle): number {
 
 export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): Scene {
   const drawn = drawBaseFigure(random, blueprint);
-  const outerType = blueprint.arrangement === 'nesting' ? random.pick(rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES) : '';
+  const outerType = blueprint.arrangement === 'nesting' ? (blueprint.outerShape ?? random.pick(outerShapesOf(blueprint))) : '';
   const most = mostStrokes(blueprint, puzzle);
   const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
   const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);

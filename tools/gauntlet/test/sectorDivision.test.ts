@@ -1,0 +1,134 @@
+/** The division k of a sectors layer (D-02, SF2–SF5, SF11, SF12). */
+
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { drawBlueprint } from '../src/generator/blueprint.ts';
+import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
+import { parsePins, type RawPins } from '../src/generator/pins.ts';
+import { randomFrom } from '../src/generator/random.ts';
+import { drawScene } from '../src/generator/scene.ts';
+import { DrawError } from '../src/generator/drawError.ts';
+import { generate } from '../src/generator/generate.ts';
+import { puzzleDifficulty, UNEVEN_DIVISION_DIFFICULTY } from '../src/difficulty.ts';
+import { NOISE_KINDS } from '../src/generator/pools.ts';
+import type { Level } from '../src/level.ts';
+import type { Feature, Puzzle } from '../src/model.ts';
+
+const SECTORS = 'progression(start=free,step=1)/row@sectors';
+const SEEDS = 40;
+const BLUEPRINT_SEEDS = 150;
+const POLYGON_CORNERS: Readonly<Record<string, number>> = { triangle: 3, square: 4, pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8 };
+
+/** A blueprint with a pinned sectors layer, its values and its scene; seeds without values are left out, as the generator draws again. */
+function drawn(level: Level, seed: number, raw: Partial<RawPins> = {}) {
+  const blueprint = drawBlueprint({ level, seed, pins: parsePins({ layers: [SECTORS], ...raw }) }, randomFrom(seed));
+  const features = drawFeatures(randomFrom(seed), blueprint) ?? [];
+  const scene = features.length === 0 ? null : drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+  return { blueprint, features, scene, elements: [...(scene?.fields.flat() ?? []).flatMap((picture) => picture ?? []), ...(scene?.options.flat() ?? [])] };
+}
+
+const seeds = Array.from({ length: SEEDS }, (_unused, seed) => seed);
+
+describe('division k of a sectors layer (D-02)', () => {
+  it('divides into the corners of a polygon on levels I–III, else into halves, quarters or eighths (SF12)', () => {
+    const seen = new Set<number>();
+    for (const seed of seeds) {
+      const { blueprint, elements } = drawn(2, seed);
+      const pieces = blueprint.layers[0]?.sectorFill?.pieces;
+      assert.ok(pieces !== undefined);
+      seen.add(pieces);
+      for (const element of elements) {
+        assert.equal(element.sectorPieces, pieces, `seed ${seed}`);
+        const corners = POLYGON_CORNERS[element.type];
+        assert.equal(pieces, corners ?? pieces, `a ${element.type} is divided through its corners, seed ${seed}`);
+        if (corners === undefined) assert.ok([2, 4, 8].includes(pieces), `seed ${seed}: ${pieces}`);
+      }
+    }
+    assert.ok(seen.size > 1, [...seen].join(','));
+  });
+
+  it('never halves the figure of a single layer: its 3 values leave 2 wrong ones, and a single layer gives 3 (docs/options.md)', () => {
+    for (const seed of seeds) assert.notEqual(drawn(2, seed).blueprint.layers[0]?.sectorFill?.pieces, 2, `seed ${seed}`);
+  });
+
+  it('divides into any 2–8 pieces from level IV (SF11)', () => {
+    const seen = new Set(seeds.map((seed) => drawn(5, seed).blueprint.layers[0]?.sectorFill?.pieces));
+    for (const pieces of seen) assert.ok(pieces !== null && pieces !== undefined && pieces >= 2 && pieces <= 8);
+    assert.ok([...seen].some((pieces) => pieces === 5 || pieces === 6 || pieces === 7), [...seen].join(','));
+  });
+
+  it('fills 0 to k pieces: the sectors of every field and option stay within the division', () => {
+    for (const seed of seeds) {
+      const { blueprint, features, elements } = drawn(5, seed);
+      if (features.length === 0) continue;
+      const pieces = blueprint.layers[0]?.sectorFill?.pieces ?? 0;
+      assert.deepEqual(features[0]?.kind, { type: 'ordinal', min: 0, max: pieces });
+      for (const element of elements) assert.ok((element.sectors ?? 0) <= pieces);
+    }
+  });
+
+  it('takes the division from --sector-pieces', () => {
+    for (const seed of seeds.slice(0, 10)) assert.equal(drawn(6, seed, { sectorPieces: '7' }).blueprint.layers[0]?.sectorFill?.pieces, 7);
+    for (const seed of seeds.slice(0, 10)) {
+      const { elements } = drawn(2, seed, { sectorPieces: '3' });
+      for (const element of elements) assert.equal(element.type, 'triangle');
+    }
+    assert.throws(() => drawn(2, 0, { sectorPieces: '5' }), DrawError);
+    assert.throws(() => parsePins({ layers: [SECTORS], sectorPieces: '9' }), /--sector-pieces "9"/);
+  });
+
+  it('marks on the feature whether the dividing lines run through the corners', () => {
+    for (const seed of seeds) {
+      const { features, elements: [element] } = drawn(2, seed);
+      if (element === undefined) continue;
+      assert.deepEqual(features[0]?.sectorFill?.throughCorners, element.type === 'triangle', `seed ${seed}`);
+    }
+  });
+
+  it('never turns a sectors figure: no rotation noise, no rotation rule in its figure (SF5)', () => {
+    let seen = 0;
+    for (const level of [6, 8, 10] as const) {
+      for (const seed of Array.from({ length: BLUEPRINT_SEEDS }, (_unused, index) => index)) {
+        const blueprint = drawBlueprint({ level, seed }, randomFrom(seed));
+        if (!blueprint.layers.some((layer) => layer.carrier === 'sectors')) continue;
+        seen++;
+        const rotating = NOISE_KINDS.filter((kind) => kind.rotation).map((kind) => kind.name);
+        assert.ok(blueprint.noise === null || !rotating.includes(blueprint.noise), `level ${level} seed ${seed}: ${blueprint.noise}`);
+        if (blueprint.arrangement === 'bundle') assert.ok(!blueprint.layers.some((layer) => layer.carrier === 'rotation'), `level ${level} seed ${seed}`);
+      }
+    }
+    assert.ok(seen > 0);
+  });
+
+  it('draws the start of sector position noise within the division', () => {
+    let seen = 0;
+    for (const seed of seeds) {
+      const { blueprint } = drawn(6, seed);
+      const pieces = blueprint.layers[0]?.sectorFill?.pieces ?? 0;
+      // Noise that happens to form a pattern is dropped, as the generator does.
+      const noise = drawFeatures(randomFrom(seed), { ...blueprint, noise: 'sectorPosition' })?.find((feature) => feature.role === 'noise');
+      if (noise === undefined) continue;
+      seen++;
+      assert.deepEqual(noise.kind, { type: 'cyclic', size: pieces });
+    }
+    assert.ok(seen > 0);
+  });
+});
+
+describe('difficulty of the division (SF11)', () => {
+  const puzzleWith = (sectorFill: Feature['sectorFill']): Puzzle => {
+    const { puzzle } = generate({ level: 4, seed: 1, history: null, avoid: {} });
+    const [first, ...rest] = puzzle.features;
+    assert.ok(first);
+    return { ...puzzle, features: [{ ...first, ...(sectorFill === undefined ? {} : { sectorFill }) }, ...rest] };
+  };
+  const division = (puzzle: Puzzle) => puzzleDifficulty(puzzle).parts.find((part) => part.name === 'sector division')?.value;
+
+  it('weighs 0.5 for a division neither even nor through the corners', () => {
+    assert.equal(UNEVEN_DIVISION_DIFFICULTY, 0.5);
+    assert.equal(division(puzzleWith({ pieces: 5, throughCorners: false })), 0.5);
+    assert.equal(division(puzzleWith({ pieces: 5, throughCorners: true })), 0);
+    assert.equal(division(puzzleWith({ pieces: 4, throughCorners: false })), 0);
+    assert.equal(division(puzzleWith(undefined)), 0);
+  });
+});

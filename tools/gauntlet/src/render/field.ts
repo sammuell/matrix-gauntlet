@@ -50,8 +50,7 @@ function elementOf(drawn: Element, id: string, context: FieldContext): SvgElemen
     return spiralOf({ ...spiral, corners: type as SpiralCorners, strokes: drawn.strokes, gap: context.spiralGap });
   }
   if (drawn.sectors !== undefined) {
-    // Pieces are counted from the top of the field: sectorStart alone places the fill, the rotation turns the outline.
-    return sectorFillOf(shape, { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0 }, id);
+    return sectorFillOf(shape, { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0, pieces: drawn.sectorPieces ?? EIGHTHS }, id);
   }
   return outlineOf(shape);
 }
@@ -72,6 +71,8 @@ function fillOf(name: string): string {
 /** Size of a field and of an option in px: drawn at this size and never scaled, so every limit holds. */
 export const FIELD_SIZE = 100;
 const FRAME_WIDTH = 2.5;
+/** Definitions written before the division k (D-02) divide every shape into eighths. */
+const EIGHTHS = 8;
 
 /** The frame of a field, drawn inside it, so an option stays exactly FIELD_SIZE wide. */
 export function frame(): SvgElement {

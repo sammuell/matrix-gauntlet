@@ -20,8 +20,10 @@ import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
-import { BASE_GRADE, figureMates, legibleBaseGrade, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
-import { kindOfLayer } from './draft.ts';
+import { BASE_GRADE, baseShapesOf, figureMates, legibleBaseGrade, outerShapesOf, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
+import { ALL_SECTOR_PIECES, divisionPossible, divisionsFor, runsThroughCorners, SECTORS } from './sectorDivision.ts';
+import type { SectorSetup } from '../model.ts';
+import { kindOfLayer, MAX_WRONG_VALUES } from './draft.ts';
 import { drawLayerValues } from './values.ts';
 import { randomFrom } from './random.ts';
 import { findRule } from '../rules/index.ts';
@@ -57,6 +59,8 @@ export interface LayerBlueprint {
   readonly baseGrade: number;
   /** The most strokes a spiral layer may show at its radius (GF1); null for every other carrier. */
   readonly maxStrokes: number | null;
+  /** How a sectors layer divides its figure (D-02); null for every other carrier. */
+  readonly sectorFill: SectorSetup | null;
 }
 
 /** What makes the puzzle new on its level: a rule type or a structure. */
@@ -89,6 +93,10 @@ export interface Blueprint {
   readonly fittingLineStyles: readonly string[];
   /** The gap between the turns of every spiral of the puzzle, as render derives it (GF4). */
   readonly spiralGap: number;
+  /** The shape of the figure, fixed here when a sectors layer divides it by its corners or not (SF12); else null and drawn by the scene. */
+  readonly shape: string | null;
+  /** The shape of the outer figure of a nesting, fixed here for the same reason; else null. */
+  readonly outerShape: string | null;
 }
 
 /** A layer fixed by the caller: a rule and the carrier it runs on. */
@@ -111,6 +119,8 @@ export interface Pins {
   readonly separation?: PlaceDisplay;
   /** The direction of the dividing line of side as sign. */
   readonly division?: Division;
+  /** The division k of every sectors layer. */
+  readonly sectorPieces?: number;
 }
 
 /** What the previous puzzle rules out for this one. */
@@ -126,7 +136,11 @@ export interface DrawRequest {
   readonly avoid?: Avoid;
 }
 
-const MAX_ATTEMPTS = 200;
+/**
+ * Level X accepts few drafts of layers; since D-02 a sectors rule that finds no values on any division is rejected here
+ * rather than later, so some seeds need more than 200 attempts.
+ */
+const MAX_ATTEMPTS = 400;
 /** Layouts of 4 to 6 places stay below this; 8 and 9 places do not. */
 const MAX_VALUES_ON_SHARED_LINE = 64;
 const MAX_LAYERS = 3;
@@ -161,6 +175,7 @@ function layerOf(candidate: Candidate): LayerBlueprint {
     dots: false,
     baseGrade: BASE_GRADE,
     maxStrokes: null,
+    sectorFill: null,
   };
 }
 
@@ -250,6 +265,70 @@ function withSpiralStrokes(attempt: Attempt, room: LayerRoom): readonly LayerBlu
 }
 
 /**
+ * Whether a layer's rule finds values on k pieces, by a trial draw, and whether they are enough for the options: a single
+ * layer gives every option a wrong value of its own (docs/options.md), so halves with their 3 values cannot.
+ */
+function fitsPieces(attempt: Attempt, room: LayerRoom, layer: LayerBlueprint, pieces: number): boolean {
+  const divided = { ...layer, sectorFill: { pieces, throughCorners: false } };
+  const kind = kindOfLayer(attempt.draw.lineStyles, divided);
+  if (room.layers.length === 1 && domainOf(kind).length <= MAX_WRONG_VALUES) return false;
+  const rule = findRule(kind, layer.rule, carrierNamed(layer.carrier)?.attribute ?? null);
+  return rule !== undefined && drawLayerValues(randomFrom(TRIAL_SEED), kind, rule) !== undefined;
+}
+
+/** The shape of a layer's figure if it stays the same in every field: no shape rule in the figure, no type noise on it. */
+function constantShape(room: LayerRoom, layer: number, shapes: { readonly shape: string; readonly outerShape: string | null }): string | null {
+  const outer = regionOfLayer(room, layer) === 'outer';
+  if (figureMates(room, layer).some((mate) => carrierNamed(mate.carrier)?.writes === SHAPE)) return null;
+  // Type noise leaves the outer figure alone (scene.ts, applyNoise).
+  if (outer) return shapes.outerShape;
+  return room.noise === 'type' ? null : shapes.shape;
+}
+
+interface Divided {
+  readonly layers: readonly LayerBlueprint[];
+  readonly shape: string | null;
+  readonly outerShape: string | null;
+}
+
+/**
+ * The division k of every sectors layer (D-02) and the shapes it depends on: below level IV a constant polygon is divided
+ * through its corners, any other shape by symmetry; from IV any k (SF11, SF12). Only k on which the rule finds values;
+ * undefined when no shape leaves every sectors layer such a k, so the blueprint is drawn again.
+ */
+function withSectorDivision(attempt: Attempt, room: LayerRoom, pinned: number | undefined): Divided | undefined {
+  const sectored = room.layers.flatMap((layer, index) => (layer.carrier === SECTORS ? [index] : []));
+  if (sectored.length === 0) return { layers: room.layers, shape: null, outerShape: null };
+  const { random, level } = attempt;
+  const baseShapes = baseShapesOf(room);
+  if (pinned !== undefined && !divisionPossible(level, pinned, baseShapes)) {
+    throw new DrawError(`--sector-pieces ${pinned}: level ${level} divides into ${divisionsFor(level, null).join(', ')} pieces or through the corners of a polygon`);
+  }
+  const fitting = new Map(sectored.map((index) => {
+    const layer = room.layers[index];
+    return [index, ALL_SECTOR_PIECES.filter((pieces) => layer !== undefined && (pinned === undefined || pieces === pinned) && fitsPieces(attempt, room, layer, pieces))];
+  }));
+  const outerShapes = room.arrangement === 'nesting' ? outerShapesOf(room) : [null];
+  const choices = baseShapes.flatMap((shape) => outerShapes.map((outerShape) => {
+    const shapes = { shape, outerShape };
+    const perLayer = sectored.map((index) => {
+      const constant = constantShape(room, index, shapes);
+      return { index, constant, pieces: divisionsFor(level, constant).filter((pieces) => fitting.get(index)?.includes(pieces)) };
+    });
+    return { shapes, perLayer };
+  })).filter(({ perLayer }) => perLayer.every(({ pieces }) => pieces.length > 0));
+  if (choices.length === 0) return undefined;
+  const { shapes, perLayer } = random.pick(choices);
+  const layers = [...room.layers];
+  for (const { index, constant, pieces } of perLayer) {
+    const layer = layers[index];
+    const drawnPieces = random.pick(pieces);
+    if (layer !== undefined) layers[index] = { ...layer, sectorFill: { pieces: drawnPieces, throughCorners: runsThroughCorners(drawnPieces, constant) } };
+  }
+  return { layers, ...shapes };
+}
+
+/**
  * The directions the regions of separate layers may run in (R3): those in which every layer keeping its shape has a
  * grade that reaches the minimum radius, since a band offers more room along its long side (scene.ts, placesIn). Count
  * turns into dots and a spiral sizes itself, so neither limits the direction.
@@ -306,8 +385,13 @@ interface Attempt {
 }
 
 /** A rotation shows only on a shape that shows every step, so no other layer of its figure may change the shape. */
-function changesRotatedShape(a: Carrier, b: Carrier): boolean {
-  return (a.name === ROTATION && b.writes === SHAPE) || (b.name === ROTATION && a.writes === SHAPE);
+/**
+ * Rotation shows only on a shape that keeps its type, and never turns a sectors figure: the start piece carries every
+ * change of the fill's position (SF5).
+ */
+function clashesWithRotation(a: Carrier, b: Carrier): boolean {
+  const clashes = (carrier: Carrier): boolean => carrier.writes === SHAPE || carrier.name === SECTORS;
+  return (a.name === ROTATION && clashes(b)) || (b.name === ROTATION && clashes(a));
 }
 
 /**
@@ -331,7 +415,7 @@ function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[],
   if (inner && carrier.name === 'position') return false;
   if (arrangement === 'bundle' || arrangement === 'nesting') {
     if (!carrier.shapeFeature || chosen.some((other) => other.carrier.writes === carrier.writes)) return false;
-    if (arrangement === 'bundle' && chosen.some((other) => changesRotatedShape(other.carrier, carrier))) return false;
+    if (arrangement === 'bundle' && chosen.some((other) => clashesWithRotation(other.carrier, carrier))) return false;
     // A counted feature stays solid, so it cannot share a figure with a line style rule.
     const mixesCountAndStyle = chosen.some((other) => (other.carrier.counted && carrier.name === 'lineStyle') || (carrier.counted && other.carrier.name === 'lineStyle'));
     return arrangement === 'nesting' || !mixesCountAndStyle;
@@ -432,7 +516,7 @@ function drawNoise(attempt: Attempt, arrangement: Arrangement, candidates: reado
     (kind) =>
       (kind.carrier === null || !used.has(kind.carrier)) &&
       (kind.needs === null || used.has(kind.needs)) &&
-      !(kind.rotation && (rotates || shapeChanges)) &&
+      !(kind.rotation && (rotates || shapeChanges || used.has(SECTORS))) &&
       !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges || overlaid)) &&
       !(kind.name === 'size' && (innerCount || spiral || overlaid)) &&
       !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES),
@@ -477,8 +561,11 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
   const graded = withBaseGrades(attempt, { ...quiet, layers: dotted, noise });
   if (graded === undefined) return undefined;
-  const layers = withSpiralStrokes(attempt, { ...quiet, layers: graded, noise });
-  if (layers === undefined) return undefined;
+  const stroked = withSpiralStrokes(attempt, { ...quiet, layers: graded, noise });
+  if (stroked === undefined) return undefined;
+  const divided = withSectorDivision(attempt, { ...quiet, layers: stroked, noise }, pins?.sectorPieces);
+  if (divided === undefined) return undefined;
+  const { layers, shape, outerShape } = divided;
   const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { ...quiet, layers, noise });
   return {
     seed,
@@ -494,6 +581,8 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     lineStyle: pins?.lineStyle ?? (noise === LINE_STYLE_NOISE ? SOLID : random.pick(fitting)),
     fittingLineStyles: fitting,
     spiralGap: spiralGapOfPuzzle,
+    shape,
+    outerShape,
     regions,
     division,
     placesShownBy: rules.some((rule) => needsVisiblePlaces(rule.id)) ? (pins?.separation ?? random.pick(PLACE_DISPLAYS)) : null,
