@@ -217,6 +217,13 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       figure.sectors = value;
       figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
       break;
+    case 'sectorStart':
+      // The count stays as the layer drew it; the rule turns where the fill starts (SF7, SF8).
+      figure.divided = true;
+      figure.sectors = layer.sectorFill?.filled ?? figure.sectors;
+      figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
+      figure.sectorStart = value;
+      break;
     case 'corners':
       figure.type = CORNER_SHAPES[value] ?? CORNER_SHAPES[0];
       break;

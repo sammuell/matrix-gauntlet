@@ -33,8 +33,11 @@ export function featureNames(layers: readonly LayerBlueprint[]): readonly string
 /** The values a layer may take: those of its carrier, a spiral's no more strokes than its radius leaves a hole for (GF1). */
 export function kindOfLayer(lineStyles: readonly string[], layer: LayerBlueprint): FeatureKind {
   const kind = carrierOf(layer).kindOf({ lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
-  // A spiral shows at most the strokes its radius leaves a hole for; a sectors layer fills at most its k pieces.
-  const most = layer.maxStrokes ?? layer.sectorFill?.pieces ?? null;
+  // A spiral shows at most the strokes its radius leaves a hole for; a sectors layer fills at most its k pieces, and
+  // its start piece cycles through them.
+  const pieces = layer.sectorFill?.pieces ?? null;
+  if (kind.type === 'cyclic' && pieces !== null) return { ...kind, size: pieces };
+  const most = layer.maxStrokes ?? pieces;
   return most === null || kind.type !== 'ordinal' ? kind : { ...kind, max: Math.min(kind.max, most) };
 }
 

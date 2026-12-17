@@ -6,8 +6,6 @@ import { CORNER_SHAPES } from './pools.ts';
 
 /** From level IV a shape may be divided into any 2–8 pieces; below, only by symmetry or through its corners (SF11). */
 export const ANY_DIVISION_FROM_LEVEL: Level = 4;
-/** The carrier whose figure is divided into pieces. */
-export const SECTORS = 'sectors';
 
 /** On the corner scale a shape's index is its number of corners; polygons start at the triangle. */
 const FIRST_POLYGON = 3;

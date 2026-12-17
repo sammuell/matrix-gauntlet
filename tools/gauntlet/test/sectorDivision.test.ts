@@ -118,7 +118,8 @@ describe('division k of a sectors layer (D-02)', () => {
 describe('difficulty of the division (SF11)', () => {
   const puzzleWith = (sectorFill: Feature['sectorFill']): Puzzle => {
     const { puzzle } = generate({ level: 4, seed: 1, history: null, avoid: {} });
-    const [first, ...rest] = puzzle.features;
+    const plain = puzzle.features.map(({ sectorFill: _drawn, ...feature }) => feature);
+    const [first, ...rest] = plain;
     assert.ok(first);
     return { ...puzzle, features: [{ ...first, ...(sectorFill === undefined ? {} : { sectorFill }) }, ...rest] };
   };

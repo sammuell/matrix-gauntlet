@@ -46,6 +46,8 @@ export interface SectorSetup {
   readonly pieces: number;
   /** Whether the dividing lines run through the corners of the figure's polygon, one piece per edge. */
   readonly throughCorners: boolean;
+  /** The filled pieces of a start-piece layer, 1 to k − 1 in every field (SF7); absent on a count layer. */
+  readonly filled?: number;
 }
 
 /** Values of one option, by feature name. */
@@ -173,7 +175,8 @@ function readSectorSetup(value: unknown, path: string, problems: ProblemList): S
   const pieces = readInteger(object['pieces'], `${path}.pieces`, problems);
   const throughCorners = object['throughCorners'];
   if (typeof throughCorners !== 'boolean') problems.add(`${path}.throughCorners`, 'expected true or false');
-  return pieces === undefined || typeof throughCorners !== 'boolean' ? undefined : { pieces, throughCorners };
+  const filled = object['filled'] === undefined ? undefined : readInteger(object['filled'], `${path}.filled`, problems);
+  return pieces === undefined || typeof throughCorners !== 'boolean' ? undefined : { pieces, throughCorners, ...(filled === undefined ? {} : { filled }) };
 }
 
 /** Records whether a nominal feature with the value `empty` shows it in the matrix (docs/rules.md, card "Latin and Distribute Three"). */

@@ -78,6 +78,11 @@ const lineStyle = (style: string) => some(`${style} lines`, (element) => element
 const spiral = some('a spiral', (element) => element.strokes !== undefined);
 const pieces = (count: number, shape?: string) =>
   some(`${count} pieces${shape === undefined ? '' : ` through the corners of a ${shape}`}`, (element) => element.sectorPieces === count && (shape === undefined || element.type === shape));
+/** A fill of one count that turns: every divided element fills as many pieces, starting at more than one piece. */
+const turningFill = all('a fill of one count, starting at different pieces', (printed) => {
+  const divided = elementsOf(printed).filter((element) => element.sectorStart !== undefined);
+  return new Set(divided.map((element) => element.sectors)).size === 1 && new Set(divided.map((element) => element.sectorStart)).size > 1;
+});
 const sectorCase = (title: string, level: number, count: number, shows: GeneratedCase['shows'], extra: readonly string[] = []): GeneratedCase =>
   generated(title, ['--level', String(level), '--seed', '1', '--layer', SECTORS_ROW, ...extra, '--sector-pieces', String(count)], shows);
 
@@ -101,12 +106,12 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     title: 'Minimum radii (A-01)',
     cases: [
       generated('7 px', ['--level', '3', '--seed', '10'], atMinimum('a shape near 7 px', 7)),
-      generated('dashed, 16 px', ['--level', '5', '--seed', '4', '--line-style', 'shortDash'], atMinimum('a dashed shape near 16 px', 16, (element) => element.lineStyle === 'shortDash')),
-      generated('dotted, 16 px', ['--level', '4', '--seed', '5', '--line-style', 'dotted'], atMinimum('a dotted shape near 16 px', 16, (element) => element.lineStyle === 'dotted')),
+      generated('dashed, 16 px', ['--level', '5', '--seed', '1', '--line-style', 'shortDash'], atMinimum('a dashed shape near 16 px', 16, (element) => element.lineStyle === 'shortDash')),
+      generated('dotted, 16 px', ['--level', '4', '--seed', '11', '--line-style', 'dotted'], atMinimum('a dotted shape near 16 px', 16, (element) => element.lineStyle === 'dotted')),
       generated('thick, 16 px', ['--level', '9', '--seed', '3'], atMinimum('a thick shape near 16 px', 16, (element) => element.strokeWidth === 'thick')),
       generated('wavy, 26 px', ['--level', '3', '--seed', '2', '--line-style', 'wavy'], atMinimum('a wavy shape near 26 px', 26, (element) => element.lineStyle === 'wavy')),
       generated('zigzag, 26 px', ['--level', '3', '--seed', '2', '--line-style', 'zigzag'], atMinimum('a zigzag shape near 26 px', 26, (element) => element.lineStyle === 'zigzag')),
-      generated('heptagon or octagon, 20 px', ['--level', '3', '--seed', '1'], atMinimum('a heptagon or octagon near 20 px', 20, (element) => element.type === 'heptagon' || element.type === 'octagon')),
+      generated('heptagon or octagon, 20 px', ['--level', '3', '--seed', '2'], atMinimum('a heptagon or octagon near 20 px', 20, (element) => element.type === 'heptagon' || element.type === 'octagon')),
       generated('sectors, 20 px', ['--level', '3', '--seed', '7'], atMinimum('sectors near 20 px', 20, (element) => (element.sectors ?? 0) > 0)),
     ],
   },
@@ -140,7 +145,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     cases: [
       generated('constant dash-dot', ['--level', '3', '--seed', '1', '--line-style', 'dashDot'], lineStyle('dashDot')),
       generated('constant wavy', ['--level', '3', '--seed', '2', '--line-style', 'wavy'], lineStyle('wavy')),
-      generated('line style as noise', ['--level', '6', '--seed', '34'], noise('lineStyle')),
+      generated('line style as noise', ['--level', '6', '--seed', '86'], noise('lineStyle')),
     ],
   },
   {
@@ -193,6 +198,14 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
       sectorCase('quarters, level II', 2, 4, pieces(4)),
       sectorCase('5 pieces, level V', 5, 5, pieces(5)),
       sectorCase('7 pieces, level V', 5, 7, pieces(7)),
+    ],
+  },
+  {
+    title: 'Start piece (D-03)',
+    note: 'A start-piece rule keeps the count of filled pieces (1 to k − 1) and moves where the fill starts; a step is at most half the pieces.',
+    cases: [
+      generated('turning, level II', ['--level', '2', '--seed', '1', '--layer', 'progression(across=1,down=1)/matrix@sectorStart'], turningFill),
+      generated('Distribute Three on 6 pieces, level V', ['--level', '5', '--seed', '1', '--layer', 'distributeThree/row@sectorStart', '--sector-pieces', '6'], both(turningFill, pieces(6))),
     ],
   },
   {

@@ -20,7 +20,7 @@ node gauntlet.mjs generate --level N [--after wrong]
     it does not know.
   - `scene`: per field (`null` on the "?" and the hidden field) and per option the elements with `region`, `place`,
     `center` and `radius` in px of a 100 × 100 field, size grade, `type` (`dot` for a count drawn as dots), `fill`,
-    `lineStyle`, `strokeWidth`, `rotation`, and `sectors`, `sectorStart` or `strokes` (counted from the outer end)
+    `lineStyle`, `strokeWidth`, `rotation`, and `sectors`, `sectorStart`, `sectorPieces` (the division k) or `strokes` (counted from the outer end)
     where they apply; and `separations`, what the rules need drawn besides the elements: the dividing line of side
     as sign, or the places of a set operation that fills empty places as guide lines or faint dots. No anchor.
   - The scene is the one the `legibility` check passed: every element reaches the minimum radius of its shape
@@ -89,7 +89,7 @@ All commands: `node gauntlet.mjs <command>`.
 | `verify <puzzle.json>` | checks a puzzle (see above) |
 | `level <N>` | layers, field classes, line styles, hidden field and noise of level N, and the rule types it names as new |
 | `diff <A> <B>` | what changes from level A to level B |
-| `explain <rule id> [--carrier x]` | every contribution to the level, type and difficulty of a rule, and the winner; carriers: `corners`, `rotation`, `movement`, `spiral`, `empty` |
+| `explain <rule id> [--carrier x]` | every contribution to the level, type and difficulty of a rule, and the winner; carriers: `corners`, `rotation`, `movement`, `spiral`, `sectorStart`, `empty` |
 | `matrix` | the table of weights below |
 | `difficulty <puzzle.json>` | the parts and the sum of a puzzle's difficulty |
 
@@ -153,6 +153,7 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | carrier | carrier = rotation (progression) | II | rotation | 1 | yes |
 | carrier | carrier = movement (progression) | IV | movement | 3 | yes |
 | carrier | carrier = spiral (progression) | II | spiral | 1 | yes |
+| carrier | carrier = sectorStart (progression) | II | rotation | 1 | yes |
 | carrier | carrier = empty (latin) | V | emptyValue | 3 | yes |
 | carrier | carrier = empty (distributeThree) | V | emptyValue | 3 | yes |
 | scope | scope = row | I | row | 0 | yes |
@@ -201,7 +202,8 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 Attributes name the drawn property where a check or a rule level depends on it: `corners` (number of corners of a
 shape: no arithmetic), `size` (4 grades, only ±1, no arithmetic), `rotation` (angle of a shape: as a layer a progression is a
 rotation; as noise it is checked against turning rules), `spiral` (strokes of a spiral with one end, at most ±2),
-`movement` (position of one of two moving elements). `gauntlet.mjs explain <rule id> --carrier <attribute>` shows what
+`movement` (position of one of two moving elements), `sectorStart` (first filled piece of a sector fill: as a layer a
+progression is a rotation). `gauntlet.mjs explain <rule id> --carrier <attribute>` shows what
 each adds to level and difficulty. Without an attribute a feature is only its kind.
 
 An optional `variants` on a layer gives its number of plausible values, solution included, when it is below 4. The

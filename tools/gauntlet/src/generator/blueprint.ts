@@ -14,19 +14,20 @@ import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { hiddenPositions, needsVisiblePlaces, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
-import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SHAPE, type Carrier } from './carriers.ts';
+import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SECTOR_FILL, SHAPE, type Carrier } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
 import { BASE_GRADE, baseShapesOf, figureMates, legibleBaseGrade, outerShapesOf, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
-import { ALL_SECTOR_PIECES, divisionPossible, divisionsFor, runsThroughCorners, SECTORS } from './sectorDivision.ts';
+import { ALL_SECTOR_PIECES, divisionPossible, divisionsFor, runsThroughCorners } from './sectorDivision.ts';
 import type { SectorSetup } from '../model.ts';
 import { kindOfLayer, MAX_WRONG_VALUES } from './draft.ts';
 import { drawLayerValues } from './values.ts';
 import { randomFrom } from './random.ts';
 import { findRule } from '../rules/index.ts';
+import { parseRuleId } from '../rules/id.ts';
 import { DIVISIONS, type Division } from '../layouts.ts';
 
 /** The room of the elements, with the layers as the blueprint has them so far. */
@@ -148,6 +149,8 @@ const MAX_LAYERS = 3;
 const DICE_CHANCE = 0.5;
 /** The carrier whose strokes wind from the outer end. */
 const SPIRAL = 'spiral';
+/** The carrier of the first filled piece of a sector fill. */
+const SECTOR_START = 'sectorStart';
 const SOLID = 'solid';
 const THICKEST = STROKE_WIDTHS[STROKE_WIDTHS.length - 1] ?? BASE_STROKE_WIDTH;
 const PLAIN_SHAPE = BASE_SHAPES[0] ?? 'circle';
@@ -225,7 +228,7 @@ function figureMinimum(attempt: Attempt, room: LayerRoom, layer: number): number
       type: carriers.includes('corners') ? MOST_CORNERS : PLAIN_SHAPE,
       lineStyle,
       strokeWidth: carriers.includes('strokeWidth') ? THICKEST : BASE_STROKE_WIDTH,
-      sectors: carriers.includes('sectors') ? 1 : 0,
+      sectors: figureMates(room, layer).some(dividesFigure) ? 1 : 0,
     });
   return Math.max(...styles.map(worst));
 }
@@ -264,6 +267,24 @@ function withSpiralStrokes(attempt: Attempt, room: LayerRoom): readonly LayerBlu
   return fits ? layers : undefined;
 }
 
+/** A sectors or start-piece layer: it divides its figure into k pieces. */
+function dividesFigure(layer: Pick<LayerBlueprint, 'carrier'>): boolean {
+  return carrierNamed(layer.carrier)?.writes === SECTOR_FILL;
+}
+
+/** The parameters of a progression that step per field: one step, or the steps across and down. */
+const STEP_PARAMS: readonly string[] = ['step', 'across', 'down'];
+
+/** A start-piece rule steps at most half the pieces: past that, the other way round is shorter (SF7). */
+function stepFits(layer: Pick<LayerBlueprint, 'carrier' | 'rule'>, pieces: number): boolean {
+  if (layer.carrier !== SECTOR_START) return true;
+  const { params } = parseRuleId(layer.rule);
+  return STEP_PARAMS.every((name) => {
+    const step = params[name];
+    return typeof step !== 'number' || Math.abs(step) <= Math.floor(pieces / 2);
+  });
+}
+
 /**
  * Whether a layer's rule finds values on k pieces, by a trial draw, and whether they are enough for the options: a single
  * layer gives every option a wrong value of its own (docs/options.md), so halves with their 3 values cannot.
@@ -272,6 +293,7 @@ function fitsPieces(attempt: Attempt, room: LayerRoom, layer: LayerBlueprint, pi
   const divided = { ...layer, sectorFill: { pieces, throughCorners: false } };
   const kind = kindOfLayer(attempt.draw.lineStyles, divided);
   if (room.layers.length === 1 && domainOf(kind).length <= MAX_WRONG_VALUES) return false;
+  if (!stepFits(layer, pieces)) return false;
   const rule = findRule(kind, layer.rule, carrierNamed(layer.carrier)?.attribute ?? null);
   return rule !== undefined && drawLayerValues(randomFrom(TRIAL_SEED), kind, rule) !== undefined;
 }
@@ -283,6 +305,11 @@ function constantShape(room: LayerRoom, layer: number, shapes: { readonly shape:
   // Type noise leaves the outer figure alone (scene.ts, applyNoise).
   if (outer) return shapes.outerShape;
   return room.noise === 'type' ? null : shapes.shape;
+}
+
+/** The constant count of a start-piece layer: 1 to k − 1, since an empty or a full figure hides where the fill starts (SF7). */
+function drawFilled(random: Random, pieces: number): number {
+  return 1 + random.int(pieces - 1);
 }
 
 interface Divided {
@@ -297,7 +324,7 @@ interface Divided {
  * undefined when no shape leaves every sectors layer such a k, so the blueprint is drawn again.
  */
 function withSectorDivision(attempt: Attempt, room: LayerRoom, pinned: number | undefined): Divided | undefined {
-  const sectored = room.layers.flatMap((layer, index) => (layer.carrier === SECTORS ? [index] : []));
+  const sectored = room.layers.flatMap((layer, index) => (dividesFigure(layer) ? [index] : []));
   if (sectored.length === 0) return { layers: room.layers, shape: null, outerShape: null };
   const { random, level } = attempt;
   const baseShapes = baseShapesOf(room);
@@ -323,7 +350,8 @@ function withSectorDivision(attempt: Attempt, room: LayerRoom, pinned: number | 
   for (const { index, constant, pieces } of perLayer) {
     const layer = layers[index];
     const drawnPieces = random.pick(pieces);
-    if (layer !== undefined) layers[index] = { ...layer, sectorFill: { pieces: drawnPieces, throughCorners: runsThroughCorners(drawnPieces, constant) } };
+    const filled = layer?.carrier === SECTOR_START ? { filled: drawFilled(random, drawnPieces) } : {};
+    if (layer !== undefined) layers[index] = { ...layer, sectorFill: { pieces: drawnPieces, throughCorners: runsThroughCorners(drawnPieces, constant), ...filled } };
   }
   return { layers, ...shapes };
 }
@@ -390,7 +418,7 @@ interface Attempt {
  * change of the fill's position (SF5).
  */
 function clashesWithRotation(a: Carrier, b: Carrier): boolean {
-  const clashes = (carrier: Carrier): boolean => carrier.writes === SHAPE || carrier.name === SECTORS;
+  const clashes = (carrier: Carrier): boolean => carrier.writes === SHAPE || carrier.writes === SECTOR_FILL;
   return (a.name === ROTATION && clashes(b)) || (b.name === ROTATION && clashes(a));
 }
 
@@ -506,6 +534,7 @@ function drawNoise(attempt: Attempt, arrangement: Arrangement, candidates: reado
   const used = new Set(candidates.map((candidate) => candidate.carrier.name));
   const rotates = candidates.some(({ rule }) => rule.id.family === 'symmetryStep' || (typeof rule.id.params['post'] === 'string' && rule.id.params['post'] !== 'complement'));
   const shapeChanges = candidates.some(({ carrier }) => carrier.writes === SHAPE);
+  const divided = candidates.some(({ carrier }) => carrier.writes === SECTOR_FILL);
   // An inner count keeps grades 3–4: at the lower grades its 2×2 places fall below 7 px.
   const innerCount = candidates.some(({ carrier, layout }) => carrier.name === 'count' && layout === INNER_COUNT_LAYOUT);
   // A spiral is always as large as its region (counted from the outer end), so size noise would not show on it.
@@ -516,7 +545,7 @@ function drawNoise(attempt: Attempt, arrangement: Arrangement, candidates: reado
     (kind) =>
       (kind.carrier === null || !used.has(kind.carrier)) &&
       (kind.needs === null || used.has(kind.needs)) &&
-      !(kind.rotation && (rotates || shapeChanges || used.has(SECTORS))) &&
+      !(kind.rotation && (rotates || shapeChanges || divided)) &&
       !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges || overlaid)) &&
       !(kind.name === 'size' && (innerCount || spiral || overlaid)) &&
       !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES),
