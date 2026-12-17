@@ -3,7 +3,8 @@
  * A runtime guard: the generator draws again on a violation; a puzzle file without a scene is skipped.
  */
 
-import { isConfusable, isLegibleSize, minimumRadius, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
+import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, minimumRadius, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
+import { STROKE_WIDTH } from '../render/shapes.ts';
 import type { Element, Picture } from '../scene.ts';
 import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';
@@ -22,6 +23,9 @@ function pictures(context: CheckContext): readonly Located[] {
   );
   return [...fields, ...scene.options.map((picture, index) => ({ where: `option ${optionLetter(index)}`, picture }))];
 }
+
+/** Sector pieces are filled black (src/render/sectors.ts). */
+const SECTOR_COLOR = 'black';
 
 function describe(element: Element): string {
   return `${element.lineStyle} ${element.strokeWidth} ${element.type}`;
@@ -57,8 +61,46 @@ function nestingProblem(picture: Picture): string | null {
   return null;
 }
 
+/** The color of the element's filled area, if it has one: sector pieces are filled black, a spiral is lines only. */
+function filledColor(element: Element): string | null {
+  if (isSpiral(element)) return null;
+  if ((element.sectors ?? 0) > 0) return SECTOR_COLOR;
+  return element.fill === OUTER_FILL ? null : element.fill;
+}
+
+/** How far an element's ink reaches past its circumcircle: half its outline, none for a dot. */
+function strokeReach(element: Element): number {
+  if (element.type === DOT) return 0;
+  return (STROKE_WIDTH[element.strokeWidth as keyof typeof STROKE_WIDTH] ?? 0) / 2;
+}
+
+/**
+ * Whether two elements are places of one layer's figure: the scene does not say which layer an element belongs to,
+ * but a layer places copies of one figure, and those stand apart by the layout's spacing, not by a halo.
+ */
+function sameFigure(a: Element, b: Element): boolean {
+  return a.place !== null && b.place !== null && a.region === b.region && a.type === b.type && a.size === b.size;
+}
+
+function meet(lower: Element, upper: Element): boolean {
+  const distance = Math.hypot(lower.center[0] - upper.center[0], lower.center[1] - upper.center[1]);
+  return distance < lower.radius + strokeReach(lower) + upper.radius + strokeReach(upper) + HALO_WIDTH;
+}
+
+/**
+ * A safety net for the generator's halo rule (decision H1): an element on a filled area of an earlier element in
+ * the color of that area merges into it unless it has a halo.
+ */
+function haloProblems(picture: Picture): readonly (string | null)[] {
+  return picture.map((upper, index) => {
+    if (upper.halo === true) return null;
+    const lower = picture.slice(0, index).find((below) => filledColor(below) === upper.fill && !sameFigure(below, upper) && meet(below, upper));
+    return lower === undefined ? null : `a ${upper.fill} ${upper.type} on the ${upper.fill} ${lower.type} below it has no halo and merges into it`;
+  });
+}
+
 function problemsIn({ where, picture }: Located): readonly Finding[] {
-  const problems = [...picture.map(elementProblem), nestingProblem(picture)];
+  const problems = [...picture.map(elementProblem), nestingProblem(picture), ...haloProblems(picture)];
   return problems.flatMap((problem) => (problem === null ? [] : [finding('legibility', 'error', where, problem)]));
 }
 

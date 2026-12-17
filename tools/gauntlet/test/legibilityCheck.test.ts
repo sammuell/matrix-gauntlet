@@ -77,4 +77,33 @@ describe('legibility check', () => {
     assert.deepEqual(errorsOn(sceneWith([], options('heptagon', 30))), []);
     assert.deepEqual(errorsOn(sceneWith([], options('square', 20))), []);
   });
+
+  it('rejects an element on a same-colored filled area of an earlier element without a halo (H1)', () => {
+    const sectors = element({ radius: 40, type: 'heptagon', sectors: 4, sectorStart: 0 });
+    const dot = element({ type: 'dot', radius: 5, fill: 'black', center: [60, 40], strokeWidth: 'thin' });
+    const [message] = errorsOn(sceneWith([sectors, dot]));
+    assert.match(message ?? '', /field 1,1/);
+    assert.match(message ?? '', /halo/);
+    assert.deepEqual(errorsOn(sceneWith([sectors, { ...dot, halo: true }])), []);
+  });
+
+  it('rejects a black figure on a black figure without a halo, and accepts what lies apart, is white or is on a spiral', () => {
+    const black = element({ radius: 20, fill: 'black', center: [30, 50] });
+    assert.equal(errorsOn(sceneWith([black, { ...black, type: 'square', center: [50, 50] }])).length, 1);
+    assert.deepEqual(errorsOn(sceneWith([black, { ...black, center: [80, 50], radius: 7 }])), []);
+    assert.deepEqual(errorsOn(sceneWith([black, { ...black, center: [50, 50], fill: 'white' }])), []);
+    assert.deepEqual(errorsOn(sceneWith([element({ radius: 45, strokes: 3, type: 'square', fill: 'black' }), { ...black, center: [50, 50] }])), []);
+  });
+
+  it('lets the placed elements of one layer stand close together: only an earlier layer needs a halo between', () => {
+    const dot = element({ type: 'dot', radius: 5, fill: 'black', size: 4, place: 'grid3x3:0', center: [20, 20] });
+    assert.deepEqual(errorsOn(sceneWith([dot, { ...dot, place: 'grid3x3:1', center: [31, 20] }])), []);
+  });
+
+  it('counts strokes and the halo width when telling whether two elements meet', () => {
+    // Circumcircles 1 px apart: the medium strokes (1.25 px each side) and the halo width (2 px) close the gap.
+    const black = element({ radius: 20, fill: 'black', center: [20, 50], strokeWidth: 'medium' });
+    assert.equal(errorsOn(sceneWith([black, { ...black, center: [61, 50] }])).length, 1);
+    assert.deepEqual(errorsOn(sceneWith([black, { ...black, center: [70, 50] }])), []);
+  });
 });
