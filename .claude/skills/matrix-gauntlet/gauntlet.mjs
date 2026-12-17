@@ -4,7 +4,7 @@
 import { randomInt } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join as join2 } from "node:path";
 
 // src/matrix.ts
 var INDICES = [0, 1, 2];
@@ -15,31 +15,31 @@ function toIndex(value) {
   if (wrapped === 0 || wrapped === 1 || wrapped === 2) return wrapped;
   throw new RangeError(`Not an index: ${value}`);
 }
-function positionAt(scope, line, step) {
+function positionAt(scope, line2, step) {
   switch (scope) {
     case "row":
-      return { row: line, column: step };
+      return { row: line2, column: step };
     case "column":
-      return { row: step, column: line };
+      return { row: step, column: line2 };
     case "diagonal":
-      return { row: step, column: toIndex(line + step) };
+      return { row: step, column: toIndex(line2 + step) };
     case "antiDiagonal":
-      return { row: step, column: toIndex(2 - line - step) };
+      return { row: step, column: toIndex(2 - line2 - step) };
   }
 }
-function lineAt(scope, line) {
-  return [positionAt(scope, line, 0), positionAt(scope, line, 1), positionAt(scope, line, 2)];
+function lineAt(scope, line2) {
+  return [positionAt(scope, line2, 0), positionAt(scope, line2, 1), positionAt(scope, line2, 2)];
 }
 function linesOf(scope) {
-  return INDICES.map((line) => lineAt(scope, line));
+  return INDICES.map((line2) => lineAt(scope, line2));
 }
 function samePosition(a, b) {
   return a.row === b.row && a.column === b.column;
 }
 function locate(scope, position) {
-  for (const line of INDICES) {
-    const step = lineAt(scope, line).findIndex((candidate) => samePosition(candidate, position));
-    if (step >= 0) return { line, step: toIndex(step) };
+  for (const line2 of INDICES) {
+    const step = lineAt(scope, line2).findIndex((candidate) => samePosition(candidate, position));
+    if (step >= 0) return { line: line2, step: toIndex(step) };
   }
   throw new RangeError(`Position ${position.row},${position.column} lies on no ${scope}`);
 }
@@ -72,15 +72,15 @@ function matrixFrom(valueOf) {
     (_value, position) => valueOf(position)
   );
 }
-function lineValues(matrix, line) {
-  return [valueAt(matrix, line[0]), valueAt(matrix, line[1]), valueAt(matrix, line[2])];
+function lineValues(matrix, line2) {
+  return [valueAt(matrix, line2[0]), valueAt(matrix, line2[1]), valueAt(matrix, line2[2])];
 }
 var SCOPE_WORDS = { row: "row", column: "column", diagonal: "diagonal", antiDiagonal: "anti-diagonal" };
 function scopeWord(scope) {
   return SCOPE_WORDS[scope];
 }
-function isOnLine(line, position) {
-  return line.some((other) => samePosition(other, position));
+function isOnLine(line2, position) {
+  return line2.some((other) => samePosition(other, position));
 }
 
 // src/level.ts
@@ -330,14 +330,20 @@ function parseParam(pair, text) {
 function identify(spec, scope) {
   const id = { family: spec.family, params: spec.params ?? {}, scope };
   const contributions = inDeclaredOrder([...spec.contributions, scopeContribution(scope)]);
+  const operation = spec.operation ?? "none";
   return {
     id,
     key: formatRuleId(id),
     descriptionLength: spec.descriptionLength + SCOPE_EXTRA_DESCRIPTION_LENGTH[scope],
     contributions,
     ...summarize(contributions),
-    operation: spec.operation ?? "none"
+    operation,
+    needsCompleteLine: spec.needsCompleteLine ?? operation !== "none"
   };
+}
+var DISTRIBUTE_THREE = "distributeThree";
+function needsVisibleSolutionLine(rule) {
+  return rule.needsCompleteLine || rule.id.family === DISTRIBUTE_THREE;
 }
 function onCarrier(rule, added) {
   if (added.length === 0) return rule;
@@ -356,7 +362,7 @@ function inEveryScope(spec, holds, third = null) {
 var LINE_SCOPES = ["row", "column", "diagonal", "antiDiagonal"];
 function ruleHolds(rule, matrix) {
   if (rule.form === "matrix") return rule.holds(matrix);
-  return linesOf(rule.scope).every((line) => rule.holds(...lineValues(matrix, line)));
+  return linesOf(rule.scope).every((line2) => rule.holds(...lineValues(matrix, line2)));
 }
 
 // src/rules/arithmetic.ts
@@ -394,7 +400,7 @@ function absoluteDifference(offset) {
   return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
 }
 function constantSum(sum) {
-  const spec = { family: "constantSum", params: { sum }, ...ARITHMETIC.constantSum, contributions: [FAMILIES.constantSum] };
+  const spec = { family: "constantSum", params: { sum }, ...ARITHMETIC.constantSum, contributions: [FAMILIES.constantSum], needsCompleteLine: true };
   return inEveryScope(spec, (a, b, c) => a + b + c === sum, (a, b) => sum - a - b);
 }
 
@@ -424,9 +430,9 @@ function sameSet(a, b) {
   return [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
 }
 function isDistributed(matrix, scope) {
-  const [first, ...rest2] = linesOf(scope).map((line) => lineValues(matrix, line));
+  const [first, ...rest2] = linesOf(scope).map((line2) => lineValues(matrix, line2));
   if (first === void 0 || new Set(first).size !== 3) return false;
-  return rest2.every((line) => sameSet(line, first));
+  return rest2.every((line2) => sameSet(line2, first));
 }
 
 // src/rules/scale.ts
@@ -492,9 +498,9 @@ function stepByLine(first, change, scope, wrap) {
     spec,
     scope,
     false,
-    (matrix) => linesOf(scope).every((line, index) => {
+    (matrix) => linesOf(scope).every((line2, index) => {
       const step = first + index * change;
-      const [a, b, c] = lineValues(matrix, line);
+      const [a, b, c] = lineValues(matrix, line2);
       return wrap(a + step) === b && wrap(b + step) === c;
     })
   );
@@ -885,18 +891,18 @@ var GRID_SIDE = 3;
 function isCountPlacement(value) {
   return COUNT_PLACEMENTS.includes(value);
 }
-function startsAtBottom(placement) {
-  return placement.startsWith("bottom");
+function startsAtBottom(placement2) {
+  return placement2.startsWith("bottom");
 }
 function fillSequence(order, side) {
-  const line = Array.from({ length: side }, (_unused, index) => index);
-  const rows = order.startsWith("top") ? line : [...line].reverse();
-  const columns2 = order.includes("Left") ? line : [...line].reverse();
+  const line2 = Array.from({ length: side }, (_unused, index) => index);
+  const rows = order.startsWith("top") ? line2 : [...line2].reverse();
+  const columns2 = order.includes("Left") ? line2 : [...line2].reverse();
   const byRow = order.endsWith("ByRow");
   return (byRow ? rows : columns2).flatMap((outer) => (byRow ? columns2 : rows).map((inner) => byRow ? outer * side + inner : inner * side + outer));
 }
-function placesOf(placement, count, side = GRID_SIDE) {
-  if (placement !== DICE_PLACEMENT) return fillSequence(placement, side).slice(0, count);
+function placesOf(placement2, count, side = GRID_SIDE) {
+  if (placement2 !== DICE_PLACEMENT) return fillSequence(placement2, side).slice(0, count);
   if (side !== GRID_SIDE) throw new RangeError("Dice patterns need the 3\xD73 grid");
   const places = DICE[count];
   if (places === void 0) throw new RangeError(`No dice pattern for a count of ${count}`);
@@ -931,6 +937,7 @@ function scatteredPlaces(scatter, count, side = GRID_SIDE) {
 // src/difficulty.ts
 var FIELD_CLASS_DIFFICULTY = { A: 0, B: 1, C: 2, D: 3, E: 4 };
 var HIDDEN_FIELD_DIFFICULTY = 3;
+var HIDDEN_FIELD_OPERATION_DIFFICULTY = 6;
 var BOTTOM_UP_FILL_DIFFICULTY = 0.5;
 var LINE_STYLE_DIFFICULTY = 0.5;
 var SOLID = "solid";
@@ -942,6 +949,15 @@ function layerParts(puzzle) {
     unsupported: rated.filter(({ rule }) => rule === void 0).map(({ feature }) => feature.name)
   };
 }
+function needsCompleteLine(puzzle) {
+  return puzzle.features.some(
+    (feature) => feature.role === "layer" && feature.rule !== null && (findRule(feature.kind, feature.rule, feature.attribute)?.needsCompleteLine ?? false)
+  );
+}
+function hiddenFieldDifficulty(puzzle) {
+  if (puzzle.hidden.length === 0) return 0;
+  return needsCompleteLine(puzzle) ? HIDDEN_FIELD_OPERATION_DIFFICULTY : HIDDEN_FIELD_DIFFICULTY;
+}
 function bottomUpFills(puzzle) {
   return puzzle.features.filter((feature) => feature.placement !== void 0 && startsAtBottom(feature.placement)).length;
 }
@@ -951,12 +967,48 @@ function puzzleDifficulty(puzzle) {
   const parts = [
     ...layers.parts,
     { name: "field class", value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
-    { name: "hidden field", value: puzzle.hidden.length > 0 ? HIDDEN_FIELD_DIFFICULTY : 0 },
+    { name: "hidden field", value: hiddenFieldDifficulty(puzzle) },
     { name: "noise", value: noise2 * NOISE_FEATURE_DIFFICULTY },
     { name: "fill order", value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
     { name: "line style", value: (puzzle.lineStyle ?? SOLID) === SOLID ? 0 : LINE_STYLE_DIFFICULTY }
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };
+}
+
+// src/definition.ts
+var DEFINITION_FORMAT = 1;
+var MATRIX_SIDE = 3;
+var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var isIndex = (value) => Number.isInteger(value) && value >= 0 && value < MATRIX_SIDE;
+function formatProblem(format) {
+  if (format === void 0) return `missing format: the definition must carry "format": ${DEFINITION_FORMAT}`;
+  return format === DEFINITION_FORMAT ? null : `unknown format ${String(format)}`;
+}
+function readDefinition(text) {
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return "The puzzle definition is not JSON";
+  }
+  if (!isObject(parsed)) return "The puzzle definition is not a JSON object";
+  const { format, scene, question } = parsed;
+  const unreadable = formatProblem(format);
+  if (unreadable !== null) return unreadable;
+  const sceneProblem = problemOfScene(scene);
+  if (sceneProblem !== null) return sceneProblem;
+  if (!isObject(question) || !isIndex(question["row"]) || !isIndex(question["column"])) return "The question needs a row and a column from 0 to 2";
+  return { scene, question: { row: question["row"], column: question["column"] } };
+}
+function problemOfScene(scene) {
+  if (!isObject(scene)) return "The definition has no scene";
+  const { fields, options: options2, separations } = scene;
+  const isPicture = (picture) => Array.isArray(picture) && picture.every(isObject);
+  const isRow = (row) => Array.isArray(row) && row.length === MATRIX_SIDE && row.every((field) => field === null || isPicture(field));
+  if (!Array.isArray(fields) || fields.length !== MATRIX_SIDE || !fields.every(isRow)) return "The scene needs 3 rows of 3 fields, each a list of elements or null";
+  if (!Array.isArray(options2) || options2.length === 0 || !options2.every(isPicture)) return "The scene needs a list of options, each a list of elements";
+  if (!Array.isArray(separations) || !separations.every(isObject)) return "The scene needs a list of separations";
+  return null;
 }
 
 // src/reader.ts
@@ -969,11 +1021,11 @@ var ProblemList = class {
     return this.problems;
   }
 };
-function isObject(value) {
+function isObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function readObject(value, path, problems) {
-  if (isObject(value)) return value;
+  if (isObject2(value)) return value;
   problems.add(path, "expected an object");
   return void 0;
 }
@@ -1091,9 +1143,9 @@ function readFeature(value, path, problems) {
   const variants = object["variants"] === void 0 ? null : readInteger(object["variants"], `${path}.variants`, problems);
   if (attribute === void 0 || values === void 0 || variants === void 0) return void 0;
   if (variants !== null && variants < 1) problems.add(`${path}.variants`, "expected at least 1 plausible value");
-  const placement = object["placement"];
-  if (placement !== void 0 && !isCountPlacement(placement)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(", ")}`);
-  return { name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values, ...isCountPlacement(placement) ? { placement } : {} };
+  const placement2 = object["placement"];
+  if (placement2 !== void 0 && !isCountPlacement(placement2)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(", ")}`);
+  return { name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values, ...isCountPlacement(placement2) ? { placement: placement2 } : {} };
 }
 function markEmptyUse(kind, values) {
   if (kind.type !== "nominal") return kind;
@@ -1247,14 +1299,14 @@ function readOption(value, features, path, problems) {
   return complete.length === entries.length ? new Map(complete) : void 0;
 }
 function readAnswer(value, options2, problems) {
-  const isIndex = typeof value === "number" && Number.isInteger(value) && value >= 0;
-  if (isIndex && (options2 === void 0 || value < options2.length)) return value;
+  const isIndex2 = typeof value === "number" && Number.isInteger(value) && value >= 0;
+  if (isIndex2 && (options2 === void 0 || value < options2.length)) return value;
   problems.add("answer", "expected an option index");
   return void 0;
 }
 function readHistory(value, problems) {
   if (value === void 0 || value === null) return null;
-  if (!isObject(value)) {
+  if (!isObject2(value)) {
     problems.add("history", "expected an object");
     return void 0;
   }
@@ -1266,8 +1318,17 @@ function readHistory(value, problems) {
 
 // src/readPuzzle.ts
 function readPuzzle2(io, file) {
+  return readWith(io, file, (parsed) => loadPuzzle(parsed));
+}
+function readVersionedPuzzle(io, file) {
+  return readWith(io, file, (parsed) => {
+    const problem = formatProblem(typeof parsed === "object" && parsed !== null ? parsed.format : void 0);
+    return problem ?? loadPuzzle(parsed);
+  });
+}
+function readWith(io, file, load) {
   try {
-    return loadPuzzle(JSON.parse(io.readFile(file)));
+    return load(JSON.parse(io.readFile(file)));
   } catch (error) {
     if (error instanceof PuzzleFormatError) return error.message;
     return `Cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`;
@@ -1280,8 +1341,8 @@ function columns(rows) {
   return rows.map((row) => row.map((cell, index) => cell.padEnd(widths[index] ?? 0)).join("  ").trimEnd()).join("\n");
 }
 function markdownTable(header, rows) {
-  const line = (cells) => `| ${cells.join(" | ")} |`;
-  return [line(header), line(header.map(() => "---")), ...rows.map(line)].join("\n");
+  const line2 = (cells) => `| ${cells.join(" | ")} |`;
+  return [line2(header), line2(header.map(() => "---")), ...rows.map(line2)].join("\n");
 }
 function leafJson(value, indent = "") {
   const isPrimitive = (item) => item === null || typeof item !== "object";
@@ -1514,6 +1575,7 @@ function puzzleRows() {
   return [
     ...Object.entries(FIELD_CLASS_DIFFICULTY).map(([fieldClass2, value]) => part(`field class ${fieldClass2}`, value)),
     part("hidden field", HIDDEN_FIELD_DIFFICULTY),
+    part("hidden field with an operation", HIDDEN_FIELD_OPERATION_DIFFICULTY),
     part("noise feature", NOISE_FEATURE_DIFFICULTY)
   ];
 }
@@ -1727,8 +1789,8 @@ function describeDomain(kind) {
 // src/solve.ts
 var MAX_ASSIGNMENTS = 2e6;
 var SearchTooLargeError = class extends Error {
-  constructor(view, rule, assignments2) {
-    super(`Too many unknown fields to try ${rule} on ${view}: ${assignments2} assignments`);
+  constructor(view2, rule, assignments2) {
+    super(`Too many unknown fields to try ${rule} on ${view2}: ${assignments2} assignments`);
     this.name = "SearchTooLargeError";
   }
 };
@@ -1738,41 +1800,41 @@ function unknownPositions(puzzle, options2 = {}) {
     (position) => samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position)) || extra.some((other) => samePosition(other, position))
   );
 }
-function candidates(puzzle, view, options2 = {}) {
-  return rulesFor(view.kind, view.attribute).flatMap((rule) => {
-    const solutions = solveRule(puzzle, view, rule, options2);
-    return solutions === null ? [] : [{ rule, view, descriptionLength: rule.descriptionLength + view.extraDescriptionLength, solutions }];
+function candidates(puzzle, view2, options2 = {}) {
+  return rulesFor(view2.kind, view2.attribute).flatMap((rule) => {
+    const solutions = solveRule(puzzle, view2, rule, options2);
+    return solutions === null ? [] : [{ rule, view: view2, descriptionLength: rule.descriptionLength + view2.extraDescriptionLength, solutions }];
   });
 }
-function solveRule(puzzle, view, rule, options2 = {}) {
+function solveRule(puzzle, view2, rule, options2 = {}) {
   const unknown = unknownPositions(puzzle, options2);
   const firstOnly = options2.firstOnly ?? false;
-  const solutions = rule.form === "line" ? solveLines(view, rule, unknown, puzzle.question, firstOnly) : solveMatrix(view, rule, unknown, puzzle.question, firstOnly);
+  const solutions = rule.form === "line" ? solveLines(view2, rule, unknown, puzzle.question, firstOnly) : solveMatrix(view2, rule, unknown, puzzle.question, firstOnly);
   return solutions.size === 0 ? null : solutions;
 }
 function isUnknown(unknown, position) {
   return unknown.some((other) => samePosition(other, position));
 }
-function solveLines(view, rule, unknown, question, firstOnly) {
+function solveLines(view2, rule, unknown, question, firstOnly) {
   const solutions = /* @__PURE__ */ new Set();
-  for (const line of linesOf(rule.scope)) {
-    const questionStep = line.findIndex((position) => samePosition(position, question));
-    const found = completionsOf(view, rule, line, unknown, questionStep >= 0 && !firstOnly);
+  for (const line2 of linesOf(rule.scope)) {
+    const questionStep = line2.findIndex((position) => samePosition(position, question));
+    const found = completionsOf(view2, rule, line2, unknown, questionStep >= 0 && !firstOnly);
     if (found.length === 0) return /* @__PURE__ */ new Set();
     if (questionStep >= 0) found.forEach((values) => solutions.add(values[questionStep] ?? Number.NaN));
   }
   return solutions;
 }
-function completionsOf(view, rule, line, unknown, all) {
-  const known = line.map((position) => isUnknown(unknown, position) ? null : valueAt(view.values, position));
-  const domain = domainOf(view.kind);
+function completionsOf(view2, rule, line2, unknown, all) {
+  const known = line2.map((position) => isUnknown(unknown, position) ? null : valueAt(view2.values, position));
+  const domain = domainOf(view2.kind);
   const inDomain = new Set(domain);
   const computeThird = rule.third !== null && known[2] === null;
   const searched = computeThird ? [0, 1] : [0, 1, 2];
   const free = searched.filter((step) => known[step] === null);
   const results = [];
   const cases = domain.length ** free.length;
-  if (cases > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, cases);
+  if (cases > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view2.name, rule.key, cases);
   if (free.length > 2) throw new RangeError('A line has at most two unknown fields: the "?" and one hidden field');
   const [firstFree, secondFree] = free;
   const choices = (step) => step === void 0 ? [null] : domain;
@@ -1799,20 +1861,20 @@ function* assignments(domain, count) {
     for (const rest2 of assignments(domain, count - 1)) yield [value, ...rest2];
   }
 }
-function valuePool(view, rule, unknown) {
-  const domain = domainOf(view.kind);
+function valuePool(view2, rule, unknown) {
+  const domain = domainOf(view2.kind);
   if (!rule.symbolic) return domain;
-  const known = new Set(ALL_POSITIONS.filter((position) => !isUnknown(unknown, position)).map((position) => valueAt(view.values, position)));
+  const known = new Set(ALL_POSITIONS.filter((position) => !isUnknown(unknown, position)).map((position) => valueAt(view2.values, position)));
   const fresh = domain.filter((value) => !known.has(value)).slice(0, unknown.length);
   return [...known, ...fresh];
 }
-function solveMatrix(view, rule, unknown, question, firstOnly) {
-  const pool = valuePool(view, rule, unknown);
+function solveMatrix(view2, rule, unknown, question, firstOnly) {
+  const pool = valuePool(view2, rule, unknown);
   const total = pool.length ** unknown.length;
-  if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
+  if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view2.name, rule.key, total);
   const solutions = /* @__PURE__ */ new Set();
   for (const assignment of assignments(pool, unknown.length)) {
-    const matrix = fill(view.values, unknown, assignment);
+    const matrix = fill(view2.values, unknown, assignment);
     if (!rule.holds(matrix)) continue;
     solutions.add(valueAt(matrix, question));
     if (firstOnly) break;
@@ -1845,17 +1907,17 @@ function contextOver(puzzle, margin, views, candidateCache, memo, scene) {
     ruled: puzzle.features.filter((feature) => feature.role !== "noise"),
     solutionOption,
     scene,
-    viewsOfFeature: (feature) => views.filter((view) => view.sources.length === 1 && view.sources[0] === feature.name),
+    viewsOfFeature: (feature) => views.filter((view2) => view2.sources.length === 1 && view2.sources[0] === feature.name),
     baseView: featureView,
-    candidatesOf(view) {
-      const cached = candidateCache.get(view.name);
+    candidatesOf(view2) {
+      const cached = candidateCache.get(view2.name);
       if (cached !== void 0) return cached;
-      const list = candidates(puzzle, view);
-      candidateCache.set(view.name, list);
+      const list = candidates(puzzle, view2);
+      candidateCache.set(view2.name, list);
       return list;
     },
     intendedRule: (feature) => feature.rule === null ? void 0 : findRule(feature.kind, feature.rule, feature.attribute),
-    truthOf: (view) => valueAt(view.values, puzzle.question),
+    truthOf: (view2) => valueAt(view2.values, puzzle.question),
     solutionValue: (feature) => optionValue(solutionOption, feature.name),
     withOptions: (options2, answer) => contextOver({ ...puzzle, options: options2, answer }, margin, views, candidateCache, memo, null),
     withScene: (drawn) => contextOver(puzzle, margin, views, candidateCache, memo, drawn),
@@ -1873,6 +1935,7 @@ var CHECK_NAMES = [
   "intendedRule",
   "uniqueSolution",
   "options",
+  "decomposition",
   "everyRuleNeeded",
   "noMajority",
   "noCenter",
@@ -1923,31 +1986,69 @@ var bounds = {
   ]
 };
 
+// src/checks/pictures.ts
+function pictures(context) {
+  const scene = context.scene;
+  if (scene === null) return [];
+  const fields = scene.fields.flatMap(
+    (row, rowIndex) => row.flatMap((picture, column) => picture === null ? [] : [{ kind: "field", where: `field ${rowIndex + 1},${column + 1}`, picture }])
+  );
+  return [...fields, ...scene.options.map((picture, index) => ({ kind: "option", where: `option ${optionLetter(index)}`, picture }))];
+}
+
+// src/checks/decomposition.ts
+function look(element2) {
+  return JSON.stringify(Object.entries(element2).sort(([a], [b]) => a.localeCompare(b)));
+}
+function view(picture) {
+  return JSON.stringify([...new Set(picture.map(look))].sort());
+}
+function coincidences({ kind, where, picture }) {
+  const looks = picture.map(look);
+  const repeated = picture.filter((_element, index) => looks.indexOf(looks[index] ?? "") < index);
+  return repeated.map(
+    (element2) => finding("decomposition", "error", where, `two layers draw the same ${element2.type} on ${element2.place ?? "the middle"}, so the ${kind} splits into its layers in several ways`)
+  );
+}
+function sameLooking(options2) {
+  return options2.flatMap((option, index) => {
+    const twin = options2.slice(0, index).find((earlier) => view(earlier.picture) === view(option.picture));
+    return twin === void 0 ? [] : [finding("decomposition", "error", option.where, `${twin.where} and ${option.where} look the same`)];
+  });
+}
+var decomposition = {
+  name: "decomposition",
+  run: (context) => {
+    const located = pictures(context);
+    return [...located.flatMap(coincidences), ...sameLooking(located.filter(({ kind }) => kind === "option"))];
+  }
+};
+
 // src/checks/distractors.ts
 var MISTAKE_DESCRIPTION_LENGTH_SLACK = 2;
 var FITTED_FAMILIES = ["constantSum"];
 function questionLine(context, rule) {
-  return linesOf(rule.scope).find((line) => isOnLine(line, context.puzzle.question));
+  return linesOf(rule.scope).find((line2) => isOnLine(line2, context.puzzle.question));
 }
 function suggestedByVisibleLine(context, layer, rule) {
   if (!FITTED_FAMILIES.includes(rule.id.family)) return true;
   const { hidden, question } = context.puzzle;
   return linesOf(rule.scope).some(
-    (line) => !isOnLine(line, question) && !hidden.some((position) => isOnLine(line, position)) && rule.holds(...lineValues(layer.values, line))
+    (line2) => !isOnLine(line2, question) && !hidden.some((position) => isOnLine(line2, position)) && rule.holds(...lineValues(layer.values, line2))
   );
 }
 function explanations(context, layer, budget) {
   return context.shared(`explanations:${layer.name}:${budget}`, () => explainValues(context, layer, budget));
 }
 function explainValues(context, layer, budget) {
-  const view = context.baseView(layer);
+  const view2 = context.baseView(layer);
   const lineRules = rulesFor(layer.kind, layer.attribute).filter((rule) => rule.form === "line" && rule.descriptionLength <= budget).sort((a, b) => a.descriptionLength - b.descriptionLength);
   const found = /* @__PURE__ */ new Map();
   for (const rule of lineRules) {
-    const line = questionLine(context, rule);
-    if (line === void 0 || !suggestedByVisibleLine(context, layer, rule)) continue;
-    const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
-    for (const value of solveRule(context.puzzle, view, rule, { unknown }) ?? []) if (!found.has(value)) found.set(value, rule);
+    const line2 = questionLine(context, rule);
+    if (line2 === void 0 || !suggestedByVisibleLine(context, layer, rule)) continue;
+    const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line2, position));
+    for (const value of solveRule(context.puzzle, view2, rule, { unknown }) ?? []) if (!found.has(value)) found.set(value, rule);
   }
   return found;
 }
@@ -2002,25 +2103,30 @@ function countProblems(context) {
   const { hidden } = context.puzzle;
   return hidden.length > 1 ? [finding("hiddenFields", "error", null, `a puzzle has at most one hidden field, found ${hidden.length}`)] : [];
 }
-function hasHidden(context, line) {
-  return context.puzzle.hidden.some((position) => isOnLine(line, position));
+function hasHidden(context, line2) {
+  return context.puzzle.hidden.some((position) => isOnLine(line2, position));
 }
-function operationProblems(context, layer) {
+function lineProblems(context, layer) {
   const rule = context.intendedRule(layer);
-  if (rule === void 0 || rule.form !== "line" || rule.operation === "none" || context.puzzle.hidden.length === 0) return [];
-  const lines = linesOf(rule.scope);
+  const scope = rule?.id.scope;
+  if (rule === void 0 || scope === void 0 || scope === "matrix" || context.puzzle.hidden.length === 0) return [];
+  const lines = linesOf(scope);
   const question = context.puzzle.question;
-  const word = scopeWord(rule.scope);
+  const word = scopeWord(scope);
   const problems = [];
-  if (!lines.some((line) => !hasHidden(context, line) && !isOnLine(line, question))) problems.push(`${rule.key} needs a fully visible ${word}`);
-  if (lines.some((line) => isOnLine(line, question) && hasHidden(context, line))) problems.push(`the ${word} with the "?" has another hidden field`);
+  if (rule.needsCompleteLine && !lines.some((line2) => !hasHidden(context, line2) && !isOnLine(line2, question))) {
+    problems.push(`${rule.key} needs a fully visible ${word}`);
+  }
+  if (needsVisibleSolutionLine(rule) && lines.some((line2) => isOnLine(line2, question) && hasHidden(context, line2))) {
+    problems.push(`the ${word} with the "?" has another hidden field`);
+  }
   return problems.map((problem) => finding("hiddenFields", "error", layer.name, problem));
 }
 var hiddenFields = {
   name: "hiddenFields",
   run: (context) => [
     ...countProblems(context),
-    ...context.layers.flatMap((layer) => operationProblems(context, layer))
+    ...context.layers.flatMap((layer) => lineProblems(context, layer))
   ]
 };
 
@@ -2108,6 +2214,7 @@ var MIN_WAVY_RADIUS = 26;
 var MIN_MANY_CORNERS_RADIUS = 20;
 var MIN_SECTORS_RADIUS = 20;
 var MIN_DOT_RADIUS = 3;
+var HALO_WIDTH = 1;
 var DOT = "dot";
 var DOT_FILL = "black";
 var DOT_GRADE = 4;
@@ -2137,9 +2244,12 @@ function countAsDots(smallestRadius2) {
   return smallestRadius2 < MIN_RADIUS;
 }
 var COUNTED_LINE_STYLE = SOLID2;
-var SPIRAL_MAX_STROKES = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
+var SPIRAL_STROKE_CAPS = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
 var SPIRAL_GAP = 6;
 var SPIRAL_WAVE_GAP = 8;
+var SPIRAL_GAPS = [SPIRAL_GAP, SPIRAL_WAVE_GAP];
+var SPIRAL_MAX_EXTENT = 90;
+var SPIRAL_FULL_RADIUS = SPIRAL_MAX_EXTENT / 2;
 var SPIRAL_INNER_CLEARANCE = 4;
 var SPIRAL_FORBIDDEN_STYLES = ["shortDash"];
 var SPIRAL_DOTTED_SHAPES = ["triangle", "square"];
@@ -2165,7 +2275,15 @@ function spiralHoleRadius(type, outerRadius, strokes, gap) {
   const corners = CORNERS[type] ?? 0;
   return outerRadius * Math.cos(Math.PI / corners) - gap * strokes / corners;
 }
+function spiralMaxStrokes(type, radius, gap) {
+  const cap = SPIRAL_STROKE_CAPS[type] ?? 0;
+  if (SPIRAL_HOLELESS_SHAPES.includes(type)) return radius >= SPIRAL_FULL_RADIUS ? cap : 0;
+  const corners = CORNERS[type] ?? 0;
+  const roomy = Math.floor((radius * Math.cos(Math.PI / corners) - gap) * corners / gap);
+  return Math.max(0, Math.min(cap, roomy));
+}
 var OUTER_SHAPES = ["circle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
+var NO_FILL = "none";
 var OUTER_FILL = "white";
 var OUTER_GRADE = 4;
 var INNER_SHARE = 0.6;
@@ -2175,8 +2293,8 @@ function outerShapeAllowed(type) {
 var CONFUSION_RADIUS = 26;
 var CONFUSION_CORNERS = 6;
 var CORNERS = { circle: 0, triangle: 3, square: 4, pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8 };
-function isConfusable(a, b, look) {
-  if (look.lineStyle === SOLID2 && look.radius >= CONFUSION_RADIUS) return false;
+function isConfusable(a, b, look2) {
+  if (look2.lineStyle === SOLID2 && look2.radius >= CONFUSION_RADIUS) return false;
   const [first, second] = [CORNERS[a], CORNERS[b]];
   if (first === void 0 || second === void 0 || first === second) return false;
   const [fewer, more] = first < second ? [first, second] : [second, first];
@@ -2184,34 +2302,445 @@ function isConfusable(a, b, look) {
   return fewer === 0 || fewer >= CONFUSION_CORNERS && more - fewer === 1;
 }
 
+// src/generator/pools.ts
+var COUNT_PLACES_NOISE = "countPlaces";
+var LINE_STYLE_NOISE = "lineStyle";
+var MIN_NOISE_LINE_STYLES = 2;
+var STROKE_WIDTHS = ["thin", "medium", "thick"];
+var BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
+var FILLS = ["black", "white", "gray"];
+var CORNER_SHAPES = ["circle", "teardrop", "lens", "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
+var BASE_SHAPES = ["circle", "teardrop", "lens", "triangle"];
+var LAYOUTS2 = PLACE_LAYOUT_NAMES;
+var SIZE_GRADES = 4;
+var ROTATION_STEPS = 8;
+function gcd(a, b) {
+  return b === 0 ? a : gcd(b, a % b);
+}
+function distinctRotations(type) {
+  const corners = CORNER_SHAPES.indexOf(type);
+  if (corners < 0) throw new RangeError(`No rotations known for shape ${type}; a shape off the corner scale needs its own count`);
+  if (corners === 0) return 1;
+  return ROTATION_STEPS / gcd(ROTATION_STEPS, corners);
+}
+var NOISE_KINDS = [
+  { name: "rotationPerShape", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
+  { name: "rotationPerField", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
+  { name: "size", carrier: "size", rotation: false, needs: null, kind: { type: "ordinal", min: 1, max: SIZE_GRADES }, attribute: null },
+  { name: "type", carrier: "type", rotation: false, needs: null, kind: { type: "nominal", values: BASE_SHAPES }, attribute: null },
+  { name: "sectorPosition", carrier: null, rotation: false, needs: "sectors", kind: { type: "cyclic", size: 8 }, attribute: null },
+  // Its values are the styles every element of the puzzle has room for (blueprint.fittingLineStyles), not this list.
+  { name: LINE_STYLE_NOISE, carrier: "lineStyle", rotation: false, needs: null, kind: { type: "nominal", values: [] }, attribute: null },
+  { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: "count", kind: { type: "nominal", values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null }
+];
+
+// src/render/colors.ts
+var LINE_COLOR = "var(--text-primary, #1f1e1d)";
+var WHITE = "var(--surface-1, #fff)";
+var GUIDE_COLOR = "var(--border-strong, #888)";
+var GRAY = "#888780";
+var FILL_COLORS = { black: LINE_COLOR, white: WHITE, gray: GRAY, none: "none" };
+
+// src/render/svg.ts
+var DECIMALS = 1;
+var ROUNDING = 10 ** DECIMALS;
+var ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+function element(tag, attributes = {}, children = []) {
+  return { tag, attributes, children };
+}
+function formatNumber(value) {
+  if (!Number.isFinite(value)) throw new Error(`Cannot write ${value} into an SVG`);
+  const rounded = Math.round(value * ROUNDING) / ROUNDING;
+  return String(rounded === 0 ? 0 : rounded);
+}
+function escape(text) {
+  return text.replace(/[&<>"]/g, (character) => ESCAPES[character] ?? character);
+}
+function formatValue2(value) {
+  return typeof value === "number" ? formatNumber(value) : value;
+}
+function attributesOf(node) {
+  return Object.keys(node.attributes).sort().map((name) => ` ${name}="${escape(formatValue2(node.attributes[name]))}"`).join("");
+}
+function serialize(node) {
+  const open = `<${node.tag}${attributesOf(node)}`;
+  if (node.children.length === 0) return `${open}/>`;
+  return `${open}>${node.children.map(serialize).join("")}</${node.tag}>`;
+}
+var SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+function svgRoot(width, height, children) {
+  return element("svg", { xmlns: SVG_NAMESPACE, width, height, viewBox: `0 0 ${width} ${height}` }, children);
+}
+var INHERITED = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap"];
+function groupOf(children) {
+  const shared = INHERITED.filter((name) => {
+    const value = children[0]?.attributes[name];
+    return value !== void 0 && children.every((child) => child.attributes[name] === value);
+  });
+  const attributes = Object.fromEntries(shared.map((name) => [name, children[0]?.attributes[name]]));
+  const trimmed = children.map((child) => ({
+    ...child,
+    attributes: Object.fromEntries(Object.entries(child.attributes).filter(([name]) => !shared.includes(name)))
+  }));
+  return element("g", attributes, trimmed);
+}
+
+// src/render/shapes.ts
+var line = (at2) => ({ at: at2, arcRadius: null });
+var arc = (radius, at2) => ({ at: at2, arcRadius: radius });
+var STROKE_WIDTH = { thin: 1, medium: 2.5, thick: 4.5 };
+var DOT2 = 0.01;
+var DASH_SETTINGS = {
+  longDash: { pattern: [10, 4], scalesWithStroke: false },
+  shortDash: { pattern: [3, 9], scalesWithStroke: false },
+  dashDot: { pattern: [9, 4, DOT2, 4], scalesWithStroke: true },
+  dotted: { pattern: [DOT2, 4.5], scalesWithStroke: true }
+};
+var STYLES_WITH_ROUND_CAPS = ["dashDot", "dotted"];
+var DOT_EXTRA_WIDTH = 0.5;
+var SINE = (phase) => Math.sin(2 * Math.PI * phase);
+var ZIGZAG_OFFSETS = [0, 1, 0, -1];
+var ZIGZAG = (phase) => ZIGZAG_OFFSETS[Math.round(phase * ZIGZAG_OFFSETS.length) % ZIGZAG_OFFSETS.length];
+var WAVE_SETTINGS = {
+  wavy: { wavelength: 16, samplesPerWave: 24, profile: SINE },
+  zigzag: { wavelength: 8, samplesPerWave: 4, profile: ZIGZAG }
+};
+var WAVE_AMPLITUDE = 2;
+var SAMPLES_PER_SEGMENT = 200;
+var TEARDROP_BODY_OFFSET = 0.25;
+var TEARDROP_BODY_RADIUS = 0.7;
+var LENS_HALF_HEIGHT = 0.5;
+var TOP = -Math.PI / 2;
+function at(items, index) {
+  const item = items[index];
+  if (item === void 0) throw new Error(`No item at index ${index}`);
+  return item;
+}
+function pointOnCircle(center, radius, angle) {
+  return [center[0] + radius * Math.cos(angle), center[1] + radius * Math.sin(angle)];
+}
+function straightLine(from, to) {
+  return (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+}
+function circleSegments(radius) {
+  return [arc(radius, (t) => pointOnCircle([0, 0], radius, TOP + 2 * Math.PI * t))];
+}
+function teardropSegments(radius) {
+  const tip = [0, -radius];
+  const bodyCenter = [0, radius * TEARDROP_BODY_OFFSET];
+  const bodyRadius = radius * TEARDROP_BODY_RADIUS;
+  const tipToCenter = bodyCenter[1] - tip[1];
+  const tangentAngle = Math.acos(bodyRadius / tipToCenter);
+  const arcStart = TOP + tangentAngle;
+  const arcEnd = TOP + 2 * Math.PI - tangentAngle;
+  const onBody = (angle) => pointOnCircle(bodyCenter, bodyRadius, angle);
+  return [
+    line(straightLine(tip, onBody(arcStart))),
+    arc(bodyRadius, (t) => onBody(arcStart + (arcEnd - arcStart) * t)),
+    line(straightLine(onBody(arcEnd), tip))
+  ];
+}
+function lensSegments(radius) {
+  const halfHeight = radius * LENS_HALF_HEIGHT;
+  const arcRadius = (radius ** 2 + halfHeight ** 2) / (2 * halfHeight);
+  const centerOffset = arcRadius - halfHeight;
+  const cornerAngle = Math.asin(centerOffset / arcRadius);
+  const span = Math.PI - 2 * cornerAngle;
+  const upperArc = (angle) => pointOnCircle([0, centerOffset], arcRadius, -angle);
+  const mirror = ([x, y]) => [x, -y];
+  return [
+    arc(arcRadius, (t) => upperArc(Math.PI - cornerAngle - span * t)),
+    arc(arcRadius, (t) => mirror(upperArc(cornerAngle + span * t)))
+  ];
+}
+function polygonSegments(corners, radius) {
+  const vertices = polygonVertices(corners, radius);
+  return vertices.map((vertex, k) => line(straightLine(vertex, at(vertices, (k + 1) % corners))));
+}
+function polygonVertices(corners, radius) {
+  const rotation = corners === 4 ? Math.PI / 4 : 0;
+  return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + rotation + 2 * Math.PI * k / corners));
+}
+function segmentsFor(type, radius) {
+  switch (type) {
+    case 0:
+      return circleSegments(radius);
+    case 1:
+      return teardropSegments(radius);
+    case 2:
+      return lensSegments(radius);
+    default:
+      return polygonSegments(type, radius);
+  }
+}
+function sample({ at: segment, arcRadius }) {
+  const points = [];
+  const distances = [];
+  for (let i = 0; i <= SAMPLES_PER_SEGMENT; i++) {
+    const point = segment(i / SAMPLES_PER_SEGMENT);
+    const previous = points[i - 1];
+    distances.push(previous ? at(distances, i - 1) + Math.hypot(point[0] - previous[0], point[1] - previous[1]) : 0);
+    points.push(point);
+  }
+  return { points, arcRadius, distances, length: at(distances, SAMPLES_PER_SEGMENT) };
+}
+function pointAtDistance(segment, distance2) {
+  const { points, distances } = segment;
+  let i = 1;
+  while (i < SAMPLES_PER_SEGMENT && at(distances, i) < distance2) i++;
+  const [from, to] = [at(points, i - 1), at(points, i)];
+  const [fromDistance, toDistance] = [at(distances, i - 1), at(distances, i)];
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const stepLength = Math.hypot(dx, dy) || 1;
+  const progress = (distance2 - fromDistance) / (toDistance - fromDistance || 1);
+  return {
+    point: [from[0] + dx * progress, from[1] + dy * progress],
+    normal: [-dy / stepLength, dx / stepLength]
+  };
+}
+function wavyPoints(segment, settings) {
+  const waveCount = Math.max(1, Math.round(segment.length / settings.wavelength));
+  const stepCount = waveCount * settings.samplesPerWave;
+  const points = [];
+  for (let step = 0; step < stepCount; step++) {
+    const { point, normal } = pointAtDistance(segment, step / stepCount * segment.length);
+    const phase = step % settings.samplesPerWave / settings.samplesPerWave;
+    const offset = WAVE_AMPLITUDE * settings.profile(phase);
+    points.push([point[0] + normal[0] * offset, point[1] + normal[1] * offset]);
+  }
+  return points;
+}
+function isWavy(style) {
+  return style in WAVE_SETTINGS;
+}
+function isDashed(style) {
+  return style in DASH_SETTINGS;
+}
+function isKnownStyle(style) {
+  return style === "solid" || style in DASH_SETTINGS || style in WAVE_SETTINGS;
+}
+function centeringShift(segments) {
+  const points = segments.flatMap((segment) => segment.points);
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  return [-(Math.min(...xs) + Math.max(...xs)) / 2, -(Math.min(...ys) + Math.max(...ys)) / 2];
+}
+function toPathData(points) {
+  return "M" + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join("L") + "Z";
+}
+function plainPathData(segments, [shiftX, shiftY]) {
+  const point = ([x, y]) => `${formatNumber(x + shiftX)},${formatNumber(y + shiftY)}`;
+  const quarter = SAMPLES_PER_SEGMENT / 4;
+  const commands = segments.map(({ points, arcRadius }, index) => {
+    const end = at(points, SAMPLES_PER_SEGMENT);
+    if (arcRadius === null) return index === segments.length - 1 ? "" : `L${point(end)}`;
+    const radius = formatNumber(arcRadius);
+    const half = (from) => {
+      const [a, b, c] = [at(points, from), at(points, from + quarter), at(points, from + 2 * quarter)];
+      const clockwise = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0 ? 1 : 0;
+      return `A${radius},${radius} 0 0 ${clockwise} ${point(c)}`;
+    };
+    return half(0) + half(2 * quarter);
+  });
+  return `M${point(at(at(segments, 0).points, 0))}${commands.join("")}Z`;
+}
+var geometryCache = /* @__PURE__ */ new Map();
+var outlineCache = /* @__PURE__ */ new Map();
+function geometry(type, radius) {
+  const key = `${type}|${radius}`;
+  let entry = geometryCache.get(key);
+  if (!entry) {
+    const segments = segmentsFor(type, radius).map(sample);
+    const length = segments.reduce((sum, segment) => sum + segment.length, 0);
+    entry = { segments, shift: centeringShift(segments), length };
+    geometryCache.set(key, entry);
+  }
+  return entry;
+}
+function outline(type, radius, style) {
+  const wave = isWavy(style) ? style : "plain";
+  const key = `${type}|${radius}|${wave}`;
+  let entry = outlineCache.get(key);
+  if (!entry) {
+    const { segments, shift: [shiftX, shiftY], length } = geometry(type, radius);
+    const d = wave === "plain" ? plainPathData(segments, [shiftX, shiftY]) : toPathData(segments.flatMap((segment) => wavyPoints(segment, WAVE_SETTINGS[wave])).map(([x, y]) => [x + shiftX, y + shiftY]));
+    entry = { d, length };
+    outlineCache.set(key, entry);
+  }
+  return entry;
+}
+function strokePx(strokeWidth) {
+  if (!Object.prototype.hasOwnProperty.call(STROKE_WIDTH, strokeWidth)) {
+    throw new Error(`Unknown stroke width: ${String(strokeWidth)} (use thin, medium or thick)`);
+  }
+  return STROKE_WIDTH[strokeWidth];
+}
+function patternScale(px2) {
+  return 1 + (px2 - STROKE_WIDTH.thin) / (STROKE_WIDTH.thick - STROKE_WIDTH.thin);
+}
+function fitToLength(pattern, contourLength) {
+  const repeatLength = pattern.reduce((sum, value) => sum + value, 0);
+  const repeats = Math.max(1, Math.round(contourLength / repeatLength));
+  const stretch = contourLength / repeats / repeatLength;
+  return pattern.map((value) => value * stretch);
+}
+function dashArray(style, px2, contourLength) {
+  const { pattern, scalesWithStroke } = DASH_SETTINGS[style];
+  const scale = scalesWithStroke ? patternScale(px2) : 1;
+  const scaled = pattern.map((value) => value === DOT2 ? DOT2 : value * scale);
+  return fitToLength(scaled, contourLength).map((value) => value.toFixed(2)).join(" ");
+}
+function placement([x, y], rotation) {
+  return rotation === 0 ? `translate(${x} ${y})` : `translate(${x} ${y}) rotate(${rotation})`;
+}
+function outlineOf(shape) {
+  const {
+    type,
+    center,
+    radius,
+    lineStyle = "solid",
+    strokeWidth = "thin",
+    fill: fill2 = WHITE,
+    rotation = 0
+  } = shape;
+  const px2 = strokePx(strokeWidth);
+  const { d, length } = outline(type, radius, lineStyle);
+  const attributes = {
+    d,
+    fill: fill2,
+    stroke: LINE_COLOR,
+    "stroke-width": String(lineStyle === "dotted" ? px2 + DOT_EXTRA_WIDTH : px2),
+    transform: placement(center, rotation)
+  };
+  if (isDashed(lineStyle)) {
+    attributes["stroke-dasharray"] = dashArray(lineStyle, px2, length);
+  }
+  if (STYLES_WITH_ROUND_CAPS.includes(lineStyle)) {
+    attributes["stroke-linecap"] = "round";
+  }
+  return element("path", attributes);
+}
+function circumcenter(shape) {
+  const { type, center, radius, rotation = 0 } = shape;
+  const [shiftX, shiftY] = geometry(type, radius).shift;
+  const angle = rotation * Math.PI / 180;
+  return [
+    center[0] + shiftX * Math.cos(angle) - shiftY * Math.sin(angle),
+    center[1] + shiftX * Math.sin(angle) + shiftY * Math.cos(angle)
+  ];
+}
+function spiralGapOf(elements) {
+  return spiralGap([...elements].filter((element2) => element2.strokes !== void 0).map((element2) => element2.lineStyle));
+}
+function checkSpiral(spiral) {
+  const { corners, radius, strokes, gap, lineStyle = "solid", strokeWidth = "thin" } = spiral;
+  const type = CORNER_SHAPES[corners];
+  if (type === void 0 || SPIRAL_STROKE_CAPS[type] === void 0) throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
+  if (!SPIRAL_GAPS.includes(gap)) throw new Error(`The gap between the turns of a spiral is ${SPIRAL_GAPS.join(" or ")} px, not ${String(gap)}`);
+  if (!(isKnownStyle(lineStyle) && spiralLineStyleAllowed(type, lineStyle))) throw new Error(`A ${type} spiral cannot be ${String(lineStyle)}`);
+  if (gap < spiralGap([lineStyle])) throw new Error(`A ${lineStyle} spiral needs a gap of ${spiralGap([lineStyle])} px between the turns`);
+  if (!spiralStrokeWidthAllowed(lineStyle, strokeWidth)) throw new Error(`A ${lineStyle} spiral cannot be ${String(strokeWidth)}`);
+  const maxStrokes = spiralMaxStrokes(type, radius, gap);
+  if (!(Number.isInteger(strokes) && strokes >= 1 && strokes <= maxStrokes)) {
+    throw new Error(`${String(strokes)} strokes: a ${type} spiral of radius ${radius} has 1 to ${maxStrokes}`);
+  }
+  return type;
+}
+function spiralPoints(spiral) {
+  const { corners, radius, strokes, gap } = spiral;
+  const type = checkSpiral(spiral);
+  const [shiftX, shiftY] = geometry(corners, radius).shift;
+  const outer = polygonVertices(corners, radius).map(([x, y]) => [x + shiftX, y + shiftY]);
+  const xs = outer.map(([x]) => x);
+  const ys = outer.map(([, y]) => y);
+  if (Math.max(...xs) - Math.min(...xs) > SPIRAL_MAX_EXTENT || Math.max(...ys) - Math.min(...ys) > SPIRAL_MAX_EXTENT) {
+    throw new Error(`A ${type} spiral of radius ${radius} is wider than ${SPIRAL_MAX_EXTENT} px`);
+  }
+  const directions = strokesOf([...outer, at(outer, 0)]).map(([[x1, y1], [x2, y2]]) => {
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    return [(x2 - x1) / length, (y2 - y1) / length];
+  });
+  const side = Math.hypot(at(outer, 1)[0] - at(outer, 0)[0], at(outer, 1)[1] - at(outer, 0)[1]);
+  const shrink = 2 * gap * Math.tan(Math.PI / corners) / corners;
+  const points = [at(outer, 0)];
+  for (let stroke = 0; stroke < strokes; stroke++) {
+    const [x, y] = at(points, stroke);
+    const [dx, dy] = at(directions, stroke % corners);
+    const length = side - stroke * shrink;
+    points.push([x + dx * length, y + dy * length]);
+  }
+  return points;
+}
+function strokeDashArray(style, px2, strokeLength) {
+  const { pattern, scalesWithStroke } = DASH_SETTINGS[style];
+  const scale = scalesWithStroke ? patternScale(px2) : 1;
+  const scaled = pattern.map((value) => value === DOT2 ? DOT2 : value * scale);
+  const firstDash = at(scaled, 0);
+  const repeatLength = scaled.reduce((sum, value) => sum + value, 0);
+  const repeats = Math.max(1, Math.round((strokeLength - firstDash) / repeatLength));
+  const stretch = strokeLength / (repeats * repeatLength + firstDash);
+  const array = [];
+  for (let r = 0; r < repeats; r++) array.push(...scaled.map((value) => value * stretch));
+  array.push(firstDash * stretch, strokeLength);
+  return array.map((value) => value.toFixed(2)).join(" ");
+}
+function spiralOf(spiral) {
+  const { center, lineStyle = "solid", strokeWidth = "thin", rotation = 0 } = spiral;
+  const px2 = strokePx(strokeWidth);
+  const strokes = strokesOf(spiralPoints(spiral));
+  const common = { fill: "none", stroke: LINE_COLOR };
+  const node = (tag, attributes) => element(tag, { ...common, ...attributes });
+  const group = (children) => element("g", { transform: placement(center, rotation) }, children);
+  if (lineStyle === "solid" || isWavy(lineStyle)) {
+    const points = strokes.flatMap(
+      ([start, end]) => lineStyle === "solid" ? [start] : wavyPoints(sample(line(straightLine(start, end))), WAVE_SETTINGS[lineStyle])
+    );
+    points.push(at(strokes, strokes.length - 1)[1]);
+    return group([
+      node("polyline", { points: points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "), "stroke-width": String(px2) })
+    ]);
+  }
+  if (!isDashed(lineStyle)) throw new Error(`Unknown line style ${String(lineStyle)}`);
+  const width = String(lineStyle === "dotted" ? px2 + DOT_EXTRA_WIDTH : px2);
+  return group(strokes.map(([[x1, y1], [x2, y2]]) => node("line", {
+    x1: x1.toFixed(1),
+    y1: y1.toFixed(1),
+    x2: x2.toFixed(1),
+    y2: y2.toFixed(1),
+    "stroke-width": width,
+    "stroke-dasharray": strokeDashArray(lineStyle, px2, Math.hypot(x2 - x1, y2 - y1)),
+    "stroke-linecap": STYLES_WITH_ROUND_CAPS.includes(lineStyle) ? "round" : "butt"
+  })));
+}
+function strokesOf(points) {
+  return points.slice(1).map((end, k) => [at(points, k), end]);
+}
+
 // src/checks/legibility.ts
-function pictures(context) {
-  const scene = context.scene;
-  if (scene === null) return [];
-  const fields = scene.fields.flatMap(
-    (row, rowIndex) => row.flatMap((picture, column) => picture === null ? [] : [{ where: `field ${rowIndex + 1},${column + 1}`, picture }])
-  );
-  return [...fields, ...scene.options.map((picture, index) => ({ where: `option ${optionLetter(index)}`, picture }))];
+var SECTOR_COLOR = "black";
+function describe(element2) {
+  return `${element2.lineStyle} ${element2.strokeWidth} ${element2.type}`;
 }
-function describe(element) {
-  return `${element.lineStyle} ${element.strokeWidth} ${element.type}`;
+function isSpiral(element2) {
+  return element2.strokes !== void 0;
 }
-function isSpiral(element) {
-  return element.strokes !== void 0;
-}
-function spiralProblem(element) {
-  if (!spiralLineStyleAllowed(element.type, element.lineStyle)) return `${element.lineStyle} hides the strokes of a ${element.type} spiral`;
-  if (!spiralStrokeWidthAllowed(element.lineStyle, element.strokeWidth)) return `${element.strokeWidth} ${element.lineStyle} turns of a spiral touch`;
+function spiralProblem(element2, gap) {
+  if (!spiralLineStyleAllowed(element2.type, element2.lineStyle)) return `${element2.lineStyle} hides the strokes of a ${element2.type} spiral`;
+  if (!spiralStrokeWidthAllowed(element2.lineStyle, element2.strokeWidth)) return `${element2.strokeWidth} ${element2.lineStyle} turns of a spiral touch`;
+  const most = spiralMaxStrokes(element2.type, element2.radius, gap);
+  const strokes = element2.strokes ?? 0;
+  if (strokes > most) return `${strokes} strokes on a ${element2.type} spiral of radius ${element2.radius} leave no hole: at most ${most}`;
   return null;
 }
-function elementProblem(element) {
-  if (isSpiral(element)) return spiralProblem(element);
-  if (isLegibleSize(element)) return null;
-  return `${describe(element)} at ${element.radius} px is below its minimum of ${minimumRadius(element)} px`;
+function elementProblem(element2, gap) {
+  if (isSpiral(element2)) return spiralProblem(element2, gap);
+  if (isLegibleSize(element2)) return null;
+  return `${describe(element2)} at ${element2.radius} px is below its minimum of ${minimumRadius(element2)} px`;
 }
 function nestingProblem(picture) {
-  if (!picture.some((element) => element.region === "inner")) return null;
-  const outer = picture.filter((element) => element.region === "outer");
+  if (!picture.some((element2) => element2.region === "inner")) return null;
+  const outer = picture.filter((element2) => element2.region === "outer");
   if (outer.length > 1) return `${outer.length} outer figures: the inner figure sits in only one`;
   const [shape] = outer;
   if (shape === void 0) return null;
@@ -2220,13 +2749,36 @@ function nestingProblem(picture) {
   if (shape.fill !== OUTER_FILL) return `a ${shape.fill} outer figure hides the inner figure`;
   return null;
 }
-function problemsIn({ where, picture }) {
-  const problems = [...picture.map(elementProblem), nestingProblem(picture)];
+function filledColor(element2) {
+  if (isSpiral(element2)) return null;
+  if ((element2.sectors ?? 0) > 0) return SECTOR_COLOR;
+  return element2.fill === OUTER_FILL || element2.fill === NO_FILL ? null : element2.fill;
+}
+function strokeReach(element2) {
+  if (element2.type === DOT) return 0;
+  return (STROKE_WIDTH[element2.strokeWidth] ?? 0) / 2;
+}
+function sameFigure(a, b) {
+  return a.place !== null && b.place !== null && a.region === b.region && a.type === b.type && a.size === b.size;
+}
+function meet(lower, upper) {
+  const distance2 = Math.hypot(lower.center[0] - upper.center[0], lower.center[1] - upper.center[1]);
+  return distance2 < lower.radius + strokeReach(lower) + upper.radius + strokeReach(upper) + HALO_WIDTH;
+}
+function haloProblems(picture) {
+  return picture.map((upper, index) => {
+    if (upper.halo === true) return null;
+    const lower = picture.slice(0, index).find((below) => filledColor(below) === upper.fill && !sameFigure(below, upper) && meet(below, upper));
+    return lower === void 0 ? null : `a ${upper.fill} ${upper.type} on the ${upper.fill} ${lower.type} below it has no halo and merges into it`;
+  });
+}
+function problemsIn({ where, picture }, gap) {
+  const problems = [...picture.map((element2) => elementProblem(element2, gap)), nestingProblem(picture), ...haloProblems(picture)];
   return problems.flatMap((problem) => problem === null ? [] : [finding("legibility", "error", where, problem)]);
 }
 function typeDifferences(a, b) {
   if (a.length !== b.length) return null;
-  const pairs = a.map((element, index) => [element, b[index]]);
+  const pairs = a.map((element2, index) => [element2, b[index]]);
   const differs = (x, y) => y === void 0 || JSON.stringify({ ...x, type: "" }) !== JSON.stringify({ ...y, type: "" });
   if (pairs.some(([x, y]) => differs(x, y))) return null;
   return pairs.flatMap(([x, y]) => y === void 0 || x.type === y.type ? [] : [[x, y]]);
@@ -2243,7 +2795,11 @@ function confusions(context) {
 }
 var legibility = {
   name: "legibility",
-  run: (context) => [...pictures(context).flatMap(problemsIn), ...confusions(context)]
+  run: (context) => {
+    const located = pictures(context);
+    const gap = spiralGapOf(located.flatMap(({ picture }) => picture));
+    return [...located.flatMap((entry) => problemsIn(entry, gap)), ...confusions(context)];
+  }
 };
 
 // src/checks/noCenter.ts
@@ -2306,8 +2862,8 @@ function linePattern(feature, values) {
 }
 function linePatterns(feature) {
   return LINE_SCOPES.flatMap(
-    (scope) => linesOf(scope).flatMap((line, index) => {
-      const pattern = linePattern(feature, lineValues(feature.values, line));
+    (scope) => linesOf(scope).flatMap((line2, index) => {
+      const pattern = linePattern(feature, lineValues(feature.values, line2));
       return pattern === null ? [] : [finding("noise", "error", feature.name, `noise forms ${pattern} in ${scopeWord(scope)} ${index + 1}`)];
     })
   );
@@ -2439,7 +2995,7 @@ var questionPosition = {
 var VISIBLE_LINE_SCOPES = ["row", "column"];
 function fullyVisibleLines(context, scope) {
   const { hidden, question } = context.puzzle;
-  return linesOf(scope).filter((line) => !isOnLine(line, question) && !hidden.some((position) => isOnLine(line, position)));
+  return linesOf(scope).filter((line2) => !isOnLine(line2, question) && !hidden.some((position) => isOnLine(line2, position)));
 }
 function judgesSingleLines(rule) {
   const scope = rule.id.scope;
@@ -2448,15 +3004,15 @@ function judgesSingleLines(rule) {
 function excludedByPartlyHiddenLine(context, layer) {
   const intended = context.intendedRule(layer);
   if (intended === void 0) return true;
-  const view = context.baseView(layer);
+  const view2 = context.baseView(layer);
   const budget = intended.descriptionLength + context.margin;
-  const consistent = new Set(context.candidatesOf(view).map((candidate) => candidate.rule.key));
+  const consistent = new Set(context.candidatesOf(view2).map((candidate) => candidate.rule.key));
   return rulesFor(layer.kind, layer.attribute).some((rule) => {
     if (rule.key === intended.key || rule.descriptionLength > budget || consistent.has(rule.key) || !judgesSingleLines(rule)) return false;
     const scope = VISIBLE_LINE_SCOPES.find((candidate) => candidate === rule.id.scope) ?? "row";
-    return fullyVisibleLines(context, scope).some((line) => {
-      const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
-      return solveRule(context.puzzle, view, rule, { unknown, firstOnly: true }) !== null;
+    return fullyVisibleLines(context, scope).some((line2) => {
+      const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line2, position));
+      return solveRule(context.puzzle, view2, rule, { unknown, firstOnly: true }) !== null;
     });
   });
 }
@@ -2490,9 +3046,9 @@ function sameFunction(kind, first, second) {
 }
 
 // src/checks/shortcut.ts
-function keptOptions(context, layer, view, candidate) {
+function keptOptions(context, layer, view2, candidate) {
   const others = context.layers.filter((other) => other !== layer).map((other) => ({ view: context.baseView(other), allowed: /* @__PURE__ */ new Set([context.solutionValue(other)]) }));
-  return eliminate(context.puzzle, [{ view, allowed: candidate.solutions }, ...others]);
+  return eliminate(context.puzzle, [{ view: view2, allowed: candidate.solutions }, ...others]);
 }
 function isBetter(candidate, known) {
   if (known === void 0) return true;
@@ -2503,15 +3059,15 @@ function easierCandidates(context, layer) {
   const intended = context.intendedRule(layer);
   if (intended === void 0) return [];
   return context.viewsOfFeature(layer).flatMap(
-    (view) => context.candidatesOf(view).filter((candidate) => candidate.rule.toolkit && candidate.rule.difficulty < intended.difficulty).filter((candidate) => !(view.extraDescriptionLength === 0 && sameFunction(layer.kind, candidate.rule, intended))).map((candidate) => ({ view, candidate }))
+    (view2) => context.candidatesOf(view2).filter((candidate) => candidate.rule.toolkit && candidate.rule.difficulty < intended.difficulty).filter((candidate) => !(view2.extraDescriptionLength === 0 && sameFunction(layer.kind, candidate.rule, intended))).map((candidate) => ({ view: view2, candidate }))
   );
 }
 function shortcutsFor(context, layer) {
   const found = /* @__PURE__ */ new Map();
-  for (const { view, candidate } of easierCandidates(context, layer)) {
-    const kept = keptOptions(context, layer, view, candidate);
-    const key = `${view.name}:${kept.join()}`;
-    if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view, candidate, kept });
+  for (const { view: view2, candidate } of easierCandidates(context, layer)) {
+    const kept = keptOptions(context, layer, view2, candidate);
+    const key = `${view2.name}:${kept.join()}`;
+    if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view: view2, candidate, kept });
   }
   return [...found.values()];
 }
@@ -2521,17 +3077,17 @@ function hardestLayers(context) {
   return difficulties.filter(({ difficulty }) => difficulty === hardest).map(({ layer }) => layer);
 }
 function report(context, shortcut2, stillNeeded) {
-  const { view, candidate, kept } = shortcut2;
+  const { view: view2, candidate, kept } = shortcut2;
   const rule = `${candidate.rule.key} (difficulty ${candidate.rule.difficulty})`;
   if (kept.length === 1) {
     const leads = `${rule} alone leads to option ${optionLetter(context.puzzle.answer)}`;
-    if (stillNeeded.length === 0) return finding("shortcut", "error", view.name, leads);
+    if (stillNeeded.length === 0) return finding("shortcut", "error", view2.name, leads);
     const names = stillNeeded.map((layer) => layer.name).join(" and ");
-    return finding("shortcut", "warning", view.name, `${leads}; ${names} still needs the hardest rule`);
+    return finding("shortcut", "warning", view2.name, `${leads}; ${names} still needs the hardest rule`);
   }
   const blockers = kept.filter((index) => index !== context.puzzle.answer).map(optionLetter);
   const verb = blockers.length === 1 ? "blocks" : "block";
-  return finding("shortcut", "info", view.name, `${rule} leaves options ${kept.map(optionLetter).join(", ")}; ${blockers.join(", ")} ${verb} the shortcut`);
+  return finding("shortcut", "info", view2.name, `${rule} leaves options ${kept.map(optionLetter).join(", ")}; ${blockers.join(", ")} ${verb} the shortcut`);
 }
 function run(context) {
   const found = context.layers.map((layer) => ({ layer, shortcuts: shortcutsFor(context, layer) }));
@@ -2562,8 +3118,8 @@ function fits(table, digits, arrangement) {
   }
   return true;
 }
-function isFull(line, unknown) {
-  return !line.some((position) => unknown.some((other) => samePosition(other, position)));
+function isFull(line2, unknown) {
+  return !line2.some((position) => unknown.some((other) => samePosition(other, position)));
 }
 function questionValues(context, feature, size, arrangement) {
   const { puzzle } = context;
@@ -2571,21 +3127,21 @@ function questionValues(context, feature, size, arrangement) {
   const unknown = unknownPositions(puzzle);
   const lines = linesOf(arrangement.scope);
   const table = /* @__PURE__ */ new Map();
-  for (const line of lines.filter((candidate) => isFull(candidate, unknown))) {
-    if (!fits(table, digitsOf(lineValues(feature.values, line)), arrangement)) return null;
+  for (const line2 of lines.filter((candidate) => isFull(candidate, unknown))) {
+    if (!fits(table, digitsOf(lineValues(feature.values, line2)), arrangement)) return null;
   }
-  const questionLine2 = lines.find((line) => line.some((position) => samePosition(position, puzzle.question)));
+  const questionLine2 = lines.find((line2) => line2.some((position) => samePosition(position, puzzle.question)));
   if (questionLine2 === void 0) return null;
   return completions(context, feature, questionLine2, unknown, size, table, arrangement);
 }
-function completions(context, feature, line, unknown, size, table, arrangement) {
-  const open = line.flatMap((position, step) => unknown.some((other) => samePosition(other, position)) ? [step] : []);
+function completions(context, feature, line2, unknown, size, table, arrangement) {
+  const open = line2.flatMap((position, step) => unknown.some((other) => samePosition(other, position)) ? [step] : []);
   const domain = SYMBOL_BASE ** size;
   const total = domain ** open.length;
   if (total > MAX_COMPLETIONS) throw new SearchTooLargeError(feature.name, "everyCase", total);
-  const questionStep = line.findIndex((position) => samePosition(position, context.puzzle.question));
+  const questionStep = line2.findIndex((position) => samePosition(position, context.puzzle.question));
   const found = /* @__PURE__ */ new Set();
-  const values = [...lineValues(feature.values, line)];
+  const values = [...lineValues(feature.values, line2)];
   for (let index = 0; index < total; index++) {
     open.forEach((step, slot) => values[step] = Math.floor(index / domain ** slot) % domain);
     if (fits(new Map(table), values.map((value) => toDigits(value, size)), arrangement)) found.add(values[questionStep] ?? 0);
@@ -2601,8 +3157,8 @@ function optionsShowing(context, feature, value) {
 function missingCases(context, feature, scope, size) {
   const unknown = unknownPositions(context.puzzle);
   const pairs = /* @__PURE__ */ new Set();
-  for (const line of linesOf(scope).filter((candidate) => isFull(candidate, unknown))) {
-    const [first, second] = lineValues(feature.values, line).map((value) => toDigits(value, size));
+  for (const line2 of linesOf(scope).filter((candidate) => isFull(candidate, unknown))) {
+    const [first, second] = lineValues(feature.values, line2).map((value) => toDigits(value, size));
     first?.forEach((digit, place) => pairs.add(`${digit}${second?.[place] ?? 0}`));
   }
   return REQUIRED_CASES.filter((alternatives) => !alternatives.some((pair) => pairs.has(pair))).map((alternatives) => {
@@ -2627,8 +3183,8 @@ function sideCases(context, feature) {
   if (feature.kind.type !== "sides" || intended === void 0 || intended.form !== "line") return [];
   if (!SIDE_FAMILIES.includes(intended.id.family)) return [];
   const unknown = unknownPositions(context.puzzle);
-  const cancels = linesOf(intended.scope).filter((line) => isFull(line, unknown)).some((line) => {
-    const [first = 0, second = 0, third = 0] = lineValues(feature.values, line);
+  const cancels = linesOf(intended.scope).filter((line2) => isFull(line2, unknown)).some((line2) => {
+    const [first = 0, second = 0, third = 0] = lineValues(feature.values, line2);
     return Math.abs(third) < Math.abs(first) + Math.abs(second);
   });
   return cancels ? [] : [finding("everyCase", "error", feature.name, `the full ${intended.scope}s never show elements canceling`)];
@@ -2664,15 +3220,15 @@ var everyCase = {
 // src/checks/uniqueSolution.ts
 function alternativesFor(context, feature, intendedKey, budget) {
   const found = /* @__PURE__ */ new Map();
-  for (const view of context.viewsOfFeature(feature)) {
-    const truth = context.truthOf(view);
-    for (const candidate of context.candidatesOf(view)) {
-      const isIntended = view.extraDescriptionLength === 0 && candidate.rule.key === intendedKey;
+  for (const view2 of context.viewsOfFeature(feature)) {
+    const truth = context.truthOf(view2);
+    for (const candidate of context.candidatesOf(view2)) {
+      const isIntended = view2.extraDescriptionLength === 0 && candidate.rule.key === intendedKey;
       if (isIntended || candidate.descriptionLength > budget) continue;
       for (const value of candidate.solutions) {
-        const key = `${view.name}=${value}`;
+        const key = `${view2.name}=${value}`;
         const known = found.get(key);
-        if (value !== truth && (known === void 0 || candidate.descriptionLength < known.candidate.descriptionLength)) found.set(key, { view, value, candidate });
+        if (value !== truth && (known === void 0 || candidate.descriptionLength < known.candidate.descriptionLength)) found.set(key, { view: view2, value, candidate });
       }
     }
   }
@@ -2686,12 +3242,12 @@ function optionsReached(context, alternative) {
   });
 }
 function report2(context, alternative, budget) {
-  const { view, value, candidate } = alternative;
+  const { view: view2, value, candidate } = alternative;
   const reached = optionsReached(context, alternative);
-  const gives = `${candidate.rule.key} gives ${formatValue(view.kind, value)} instead of ${formatValue(view.kind, context.truthOf(view))}`;
+  const gives = `${candidate.rule.key} gives ${formatValue(view2.kind, value)} instead of ${formatValue(view2.kind, context.truthOf(view2))}`;
   const length = `description length ${candidate.descriptionLength}, budget ${budget}`;
-  if (reached.length === 0) return finding("uniqueSolution", "warning", view.name, `${gives} (${length}); no option shows it`);
-  return finding("uniqueSolution", "error", view.name, `${gives} (${length}) and leads to option ${reached.map(optionLetter).join(", ")}`);
+  if (reached.length === 0) return finding("uniqueSolution", "warning", view2.name, `${gives} (${length}); no option shows it`);
+  return finding("uniqueSolution", "error", view2.name, `${gives} (${length}) and leads to option ${reached.map(optionLetter).join(", ")}`);
 }
 function checkFeature3(context, feature) {
   const intended = context.intendedRule(feature);
@@ -2711,6 +3267,7 @@ var CHECKS = [
   intendedRule,
   uniqueSolution,
   options,
+  decomposition,
   everyRuleNeeded,
   noMajority,
   noCenter,
@@ -2748,10 +3305,9 @@ function allowsQuestionAt(rule, position, level) {
 function questionPositions(rules, level) {
   return ALL_POSITIONS.filter((position) => rules.every((rule) => allowsQuestionAt(rule, position, level)));
 }
-function operationLines(rules, question) {
+function solutionLines(rules, question) {
   return rules.flatMap((rule) => {
-    const needsLine = rule.form === "line" ? rule.operation !== "none" : rule.id.family === "distributeThree";
-    if (!needsLine || rule.id.scope === "matrix") return [];
+    if (!needsVisibleSolutionLine(rule) || rule.id.scope === "matrix") return [];
     return [lineAt(rule.id.scope, positionOnLine(rule.id.scope, question))];
   });
 }
@@ -2760,14 +3316,14 @@ function positionOnLine(scope, question) {
   if (scope === "column") return question.column;
   return 0;
 }
-function hiddenPositions(rules, question, placement) {
-  const blocked = operationLines(rules, question);
+function hiddenPositions(rules, question, placement2) {
+  const blocked = solutionLines(rules, question);
   return ALL_POSITIONS.filter((position) => {
     if (samePosition(position, question)) return false;
-    if (blocked.some((line) => isOnLine(line, position))) return false;
+    if (blocked.some((line2) => isOnLine(line2, position))) return false;
     const sharesLine2 = position.row === question.row || position.column === question.column;
-    if (placement === "sharesLine") return sharesLine2;
-    if (placement === "offLine") return !sharesLine2;
+    if (placement2 === "sharesLine") return sharesLine2;
+    if (placement2 === "offLine") return !sharesLine2;
     return true;
   });
 }
@@ -2777,38 +3333,6 @@ function needsVisiblePlaces(id) {
   const { op, post } = id.params;
   return typeof op === "string" && fillsEmptyPlaces(op) || post === "complement";
 }
-
-// src/generator/pools.ts
-var COUNT_PLACES_NOISE = "countPlaces";
-var LINE_STYLE_NOISE = "lineStyle";
-var MIN_NOISE_LINE_STYLES = 2;
-var STROKE_WIDTHS = ["thin", "medium", "thick"];
-var BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
-var FILLS = ["black", "white", "gray"];
-var CORNER_SHAPES = ["circle", "teardrop", "lens", "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
-var BASE_SHAPES = ["circle", "teardrop", "lens", "triangle"];
-var LAYOUTS2 = PLACE_LAYOUT_NAMES;
-var SIZE_GRADES = 4;
-var ROTATION_STEPS = 8;
-function gcd(a, b) {
-  return b === 0 ? a : gcd(b, a % b);
-}
-function distinctRotations(type) {
-  const corners = CORNER_SHAPES.indexOf(type);
-  if (corners < 0) throw new RangeError(`No rotations known for shape ${type}; a shape off the corner scale needs its own count`);
-  if (corners === 0) return 1;
-  return ROTATION_STEPS / gcd(ROTATION_STEPS, corners);
-}
-var NOISE_KINDS = [
-  { name: "rotationPerShape", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
-  { name: "rotationPerField", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
-  { name: "size", carrier: "size", rotation: false, needs: null, kind: { type: "ordinal", min: 1, max: SIZE_GRADES }, attribute: null },
-  { name: "type", carrier: "type", rotation: false, needs: null, kind: { type: "nominal", values: BASE_SHAPES }, attribute: null },
-  { name: "sectorPosition", carrier: null, rotation: false, needs: "sectors", kind: { type: "cyclic", size: 8 }, attribute: null },
-  // Its values are the styles every element of the puzzle has room for (blueprint.fittingLineStyles), not this list.
-  { name: LINE_STYLE_NOISE, carrier: "lineStyle", rotation: false, needs: null, kind: { type: "nominal", values: [] }, attribute: null },
-  { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: "count", kind: { type: "nominal", values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null }
-];
 
 // src/generator/carriers.ts
 var UNORDERED = ["constant", "latin", "distributeThree", "allDifferent"];
@@ -2949,10 +3473,10 @@ function parsePosition(text, pin) {
 }
 function resolveLayer(text) {
   const pin = `--layer "${text}"`;
-  const at = text.lastIndexOf("@");
-  if (at < 0) fail(`${pin}: expected "<rule id>@<carrier>"`);
-  const id = text.slice(0, at);
-  const [carrierName = "", option] = text.slice(at + 1).split(":");
+  const at2 = text.lastIndexOf("@");
+  if (at2 < 0) fail(`${pin}: expected "<rule id>@<carrier>"`);
+  const id = text.slice(0, at2);
+  const [carrierName = "", option] = text.slice(at2 + 1).split(":");
   const carrier2 = carrierNamed(carrierName) ?? fail(`${pin}: unknown carrier "${carrierName}"; carriers: ${CARRIERS.map((entry) => entry.name).join(", ")}`);
   const withEmpty = option === EMPTY_VALUE;
   if (withEmpty && !carrier2.canBeEmpty) fail(`${pin}: carrier ${carrier2.name} has no empty value`);
@@ -3022,7 +3546,8 @@ function checkPins(pins, level) {
 
 // src/generator/scene.ts
 var DEGREES_PER_STEP = 45;
-var SPIRAL_TYPES = Object.keys(SPIRAL_MAX_STROKES);
+var SPIRAL_TYPES = Object.keys(SPIRAL_STROKE_CAPS);
+var SPIRAL_CARRIER = "spiral";
 var ORIENTED_SHAPES = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 var OUTER_ORIENTED_SHAPES = OUTER_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 var SYMBOL_FILLS = ["black", "white"];
@@ -3075,7 +3600,7 @@ function placesIn(box, set) {
 }
 var BASE_GRADE = 3;
 var SMALLEST_GRADE = 1;
-var SIZE_GRADES_FROM_BASE = Array.from({ length: SIZE_GRADES - BASE_GRADE + 1 }, (_unused, index) => BASE_GRADE + index);
+var SIZE_GRADES_FROM_BASE = gradesFrom(BASE_GRADE);
 function regionsOf(arrangement, count) {
   if (arrangement === "nesting") return ["outer", "inner"];
   if (arrangement !== "separate") return Array.from({ length: count }, () => "whole");
@@ -3115,6 +3640,7 @@ function applyValue(figure, layer, kind, value) {
       break;
     }
     case "sectors":
+      figure.divided = true;
       figure.sectors = value;
       break;
     case "corners":
@@ -3148,13 +3674,14 @@ function applyValue(figure, layer, kind, value) {
 }
 function applyNoise(figures, noise2, kind, value) {
   if (noise2 === null || kind === void 0) return;
-  for (const figure of figures.filter((each) => !each.dots)) {
+  for (const figure of figures) {
+    if (noise2 === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
+    if (figure.dots) continue;
     if (noise2 === "rotationPerShape" || noise2 === "rotationPerField") figure.rotation = value * DEGREES_PER_STEP;
     else if (noise2 === "size" && figure.region !== "outer") figure.size = value;
     else if (noise2 === "type" && figure.region !== "outer") figure.type = formatValue(kind, value);
     else if (noise2 === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
     else if (noise2 === "sectorPosition") figure.sectorStart = value;
-    else if (noise2 === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
   }
 }
 function symbolFill(figure, index) {
@@ -3162,7 +3689,7 @@ function symbolFill(figure, index) {
   return digit === void 0 ? {} : { fill: SYMBOL_FILLS[digit - 1] ?? figure.fill };
 }
 function asDot(figure) {
-  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: "solid", strokeWidth: STROKE_WIDTHS[0], rotation: 0, sectors: 0 };
+  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: "solid", strokeWidth: STROKE_WIDTHS[0], rotation: 0, divided: false, sectors: 0, halo: false };
 }
 function elementsOf(drawn, box) {
   if (drawn.empty) return [];
@@ -3175,8 +3702,9 @@ function elementsOf(drawn, box) {
     lineStyle: figure.lineStyle,
     strokeWidth: figure.strokeWidth,
     rotation: figure.rotation,
-    ...figure.sectors > 0 ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {},
-    ...figure.strokes > 0 ? { strokes: figure.strokes } : {}
+    ...figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {},
+    ...figure.strokes > 0 ? { strokes: figure.strokes } : {},
+    ...figure.halo ? { halo: true } : {}
   };
   if (figure.places !== null) {
     const { layout, indexes } = figure.places;
@@ -3189,23 +3717,36 @@ function elementsOf(drawn, box) {
 function radiusIn(figure, place) {
   return figure.strokes > 0 ? px(place / 2) : radiusOf(figure.size, place);
 }
-function innerBox(outer, mostStrokes2) {
+function innerBox(outer, mostStrokes2, gap) {
   const shape = outer[0];
   if (shape === void 0) return WHOLE;
-  const hole = shape.strokes === void 0 ? null : spiralHoleRadius(shape.type, shape.radius, mostStrokes2, spiralGap([shape.lineStyle]));
+  const hole = shape.strokes === void 0 ? null : spiralHoleRadius(shape.type, shape.radius, mostStrokes2, gap);
   return boxAround(shape.center, hole === null ? 2 * shape.radius * INNER_SHARE : 2 * spiralInnerRoom(hole));
 }
 function boxAround(center, side) {
   return { x: center[0] - side / 2, y: center[1] - side / 2, width: side, height: side };
 }
-function pictureOf(puzzle, blueprint, base, valueOf) {
+function overlayLooks(random, blueprint) {
+  if (blueprint.arrangement !== "overlay") return [];
+  const types = rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES;
+  const looks = [];
+  for (const layer of blueprint.layers) {
+    const free = types.flatMap((type) => gradesFrom(layer.baseGrade).map((size) => ({ type, size }))).filter((look2) => !looks.some((taken) => taken.type === look2.type && taken.size === look2.size));
+    looks.push(random.pick(free));
+  }
+  return looks;
+}
+function gradesFrom(grade) {
+  return Array.from({ length: SIZE_GRADES - grade + 1 }, (_unused, index) => grade + index);
+}
+function pictureOf(puzzle, blueprint, base, looks, valueOf) {
   const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== void 0);
   const regions = regionsOf(blueprint.arrangement, layers.length);
   const figures = [];
   for (const [index, feature] of layers.entries()) {
     const slot = figureIndex(blueprint.arrangement, index);
     const layer = blueprint.layers[index];
-    figures[slot] ??= figureIn(regions[slot] ?? "whole", base, layer?.baseGrade ?? BASE_GRADE);
+    figures[slot] ??= { ...figureIn(regions[slot] ?? "whole", base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot] };
     const figure = figures[slot];
     if (figure === void 0 || layer === void 0) continue;
     applyValue(figure, layer, feature.kind, valueOf(feature.name));
@@ -3213,13 +3754,29 @@ function pictureOf(puzzle, blueprint, base, valueOf) {
   }
   const noise2 = puzzle.features.find((feature) => feature.role === "noise");
   applyNoise(figures, blueprint.noise, noise2?.kind, noise2 === void 0 ? 0 : valueOf(noise2.name));
+  haloed(figures, blueprint);
   const count = regions.filter(isBand).length;
   const drawn = [];
   for (const figure of figures) {
-    const box = figure.region === "inner" ? innerBox(drawn.filter((element) => element.region === "outer"), figure.mostStrokes) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
+    const box = figure.region === "inner" ? innerBox(drawn.filter((element2) => element2.region === "outer"), figure.mostStrokes, blueprint.spiralGap) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
+}
+var UNFILLED = ["white", NO_FILL];
+function liesOn(upper, lower) {
+  return upper === "whole" || upper === lower || upper === "inner" && lower === "outer";
+}
+function hasFilledArea(figure, carriers) {
+  if (figure.strokes > 0) return false;
+  return figure.divided || figure.dots || !UNFILLED.includes(figure.fill) || carriers.includes("fill");
+}
+function haloed(figures, blueprint) {
+  const carriersOf = (slot) => blueprint.layers.flatMap((layer, index) => figureIndex(blueprint.arrangement, index) === slot ? [layer.carrier] : []);
+  for (const [slot, figure] of figures.entries()) {
+    if (figure === void 0) continue;
+    figure.halo = figures.slice(0, slot).some((lower, index) => lower !== void 0 && liesOn(figure.region, lower.region) && hasFilledArea(lower, carriersOf(index)));
+  }
 }
 function figureMates(room, layer) {
   return room.layers.filter((_other, other) => figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
@@ -3254,12 +3811,19 @@ function smallestBoxOf(room, layer) {
   const region = regionOfLayer(room, layer);
   if (region !== "inner") return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length, room.regions ?? DEFAULT_DIRECTION);
   const center = [MARGIN + USABLE / 2, MARGIN + USABLE / 2];
-  if (room.layers[0]?.carrier === "spiral") return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2)));
-  return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: "", lineStyle: COUNTED_LINE_STYLE }], 0);
+  if (room.layers[0]?.carrier === SPIRAL_CARRIER) return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2, room.spiralGap)));
+  return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: "" }], 0, room.spiralGap);
 }
-function smallestSpiralHole(outerRadius) {
-  const holes = SPIRAL_TYPES.filter(spiralHoldsInnerFigure).map((type) => spiralHoleRadius(type, outerRadius, SPIRAL_MAX_STROKES[type] ?? 0, spiralGap([COUNTED_LINE_STYLE])));
+function smallestSpiralHole(outerRadius, gap) {
+  const holes = SPIRAL_TYPES.filter(spiralHoldsInnerFigure).map((type) => spiralHoleRadius(type, outerRadius, spiralMaxStrokes(type, outerRadius, gap), gap));
   return Math.min(...holes);
+}
+function spiralRadius(room, layer) {
+  return px(placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size / 2);
+}
+function spiralStrokesAt(room, layer) {
+  const radius = spiralRadius(room, layer);
+  return Math.max(...SPIRAL_TYPES.map((type) => spiralMaxStrokes(type, radius, room.spiralGap)));
 }
 function smallestRadius(room, layer) {
   return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size);
@@ -3281,10 +3845,12 @@ function drawBaseFigure(random, blueprint) {
     region: "whole",
     type: random.pick(rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES),
     size: BASE_GRADE,
-    fill: random.pick(FILLS),
+    fill: blueprint.arrangement === "overlay" ? NO_FILL : random.pick(FILLS),
     lineStyle: blueprint.lineStyle,
     strokeWidth: BASE_STROKE_WIDTH,
     rotation: 0,
+    divided: false,
+    halo: false,
     sectors: 0,
     sectorStart: 0,
     strokes: 0,
@@ -3299,28 +3865,31 @@ function drawBaseFigure(random, blueprint) {
     symbols: null
   };
 }
-function spiralTypeFor(type, mostStrokes2) {
-  const fitting = SPIRAL_TYPES.filter((spiral) => (SPIRAL_MAX_STROKES[spiral] ?? 0) >= mostStrokes2);
+function spiralTypeFor(type, mostStrokes2, radius, gap) {
+  const fitting = SPIRAL_TYPES.filter((spiral) => spiralMaxStrokes(spiral, radius, gap) >= mostStrokes2);
   return [type, "square"].find((spiral) => fitting.includes(spiral)) ?? fitting[0] ?? type;
 }
 function mostStrokes(blueprint, puzzle) {
-  const spirals = puzzle.features.filter((_feature, index) => blueprint.layers[index]?.carrier === "spiral");
+  const spirals = puzzle.features.filter((_feature, index) => blueprint.layers[index]?.carrier === SPIRAL_CARRIER);
   return Math.max(0, ...spirals.flatMap((feature) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]));
 }
 function drawScene(random, blueprint, puzzle) {
   const drawn = drawBaseFigure(random, blueprint);
   const outerType = blueprint.arrangement === "nesting" ? random.pick(rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES) : "";
   const most = mostStrokes(blueprint, puzzle);
-  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most), mostStrokes: most };
+  const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
+  const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);
+  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius, blueprint.spiralGap), mostStrokes: most };
+  const looks = overlayLooks(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const fieldPicture = (position) => {
     if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
-    return pictureOf(puzzle, blueprint, base, (name) => {
+    return pictureOf(puzzle, blueprint, base, looks, (name) => {
       const feature = featureByName.get(name);
       return feature === void 0 ? 0 : valueAt(feature.values, position);
     });
   };
-  const optionPicture = (option) => pictureOf(puzzle, blueprint, base, (name) => option.get(name) ?? 0);
+  const optionPicture = (option) => pictureOf(puzzle, blueprint, base, looks, (name) => option.get(name) ?? 0);
   const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
   return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
 }
@@ -3362,306 +3931,6 @@ function separationsOf(blueprint) {
   return separations;
 }
 
-// src/generator/structures.ts
-var STRUCTURES = [
-  { name: "secondLayer", level: 3 },
-  { name: "differentDirections", level: 4 },
-  { name: "featureBundle", level: 4 },
-  { name: "nesting", level: 6 },
-  { name: "overlay", level: 7 }
-];
-var ARRANGEMENT_LEVELS = { separate: 3, bundle: 4, nesting: 6, overlay: 7 };
-var FORCED_ARRANGEMENT = {
-  secondLayer: "separate",
-  featureBundle: "bundle",
-  nesting: "nesting",
-  overlay: "overlay"
-};
-var THREE_FEATURE_BUNDLE_FROM_LEVEL = 6;
-
-// src/generator/blueprint.ts
-var MAX_ATTEMPTS = 200;
-var MAX_VALUES_ON_SHARED_LINE = 64;
-var MAX_LAYERS2 = 3;
-var DICE_CHANCE = 0.5;
-var SPIRAL = "spiral";
-var SOLID3 = "solid";
-var THICKEST = STROKE_WIDTHS[STROKE_WIDTHS.length - 1] ?? BASE_STROKE_WIDTH;
-var PLAIN_SHAPE = BASE_SHAPES[0] ?? "circle";
-var MOST_CORNERS = CORNER_SHAPES[CORNER_SHAPES.length - 1] ?? PLAIN_SHAPE;
-var COUNT_PLACES_CHANCE = 0.5;
-function directionOf(rule) {
-  return rule.id.scope === "matrix" ? "both" : rule.id.scope;
-}
-function layerOf(candidate) {
-  const { rule } = candidate;
-  return {
-    rule: rule.key,
-    family: rule.id.family,
-    carrier: candidate.carrier.name,
-    layout: candidate.layout,
-    withEmpty: candidate.withEmpty,
-    direction: directionOf(rule),
-    level: rule.level,
-    type: rule.type,
-    difficulty: rule.difficulty,
-    placement: null,
-    dots: false,
-    baseGrade: BASE_GRADE
-  };
-}
-function withCountDots(room) {
-  return room.layers.map((layer, index) => layer.carrier === "count" && countAsDots(smallestRadius(room, index)) ? { ...layer, dots: true } : layer);
-}
-function withPlacement(attempt, layer, pinned) {
-  if (layer.carrier !== "count") return layer;
-  const { random, level } = attempt;
-  const fillOnly = layer.layout === INNER_COUNT_LAYOUT;
-  const placement = pinned ?? (!fillOnly && (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
-  return { ...layer, placement };
-}
-function fittingLineStyles(attempt, room) {
-  const { layers } = room;
-  if (layers.some((layer) => layer.carrier === "lineStyle")) return [SOLID3];
-  if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return [COUNTED_LINE_STYLE];
-  const drawn = layers.flatMap((layer, index) => layer.dots ? [] : [smallestRadius(room, index)]);
-  const widest = layers.some((layer) => layer.carrier === "strokeWidth") ? THICKEST : BASE_STROKE_WIDTH;
-  return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
-}
-function figureMinimum(attempt, room, layer) {
-  const carriers = figureMates(room, layer).map((mate) => mate.carrier);
-  const styles = carriers.includes("lineStyle") ? attempt.draw.lineStyles : [SOLID3];
-  const worst = (lineStyle) => minimumRadius({
-    type: carriers.includes("corners") ? MOST_CORNERS : PLAIN_SHAPE,
-    lineStyle,
-    strokeWidth: carriers.includes("strokeWidth") ? THICKEST : BASE_STROKE_WIDTH,
-    sectors: carriers.includes("sectors") ? 1 : 0
-  });
-  return Math.max(...styles.map(worst));
-}
-function baseGradeOf(attempt, room, layer) {
-  const { dots, carrier: carrier2 } = room.layers[layer] ?? { dots: false, carrier: "" };
-  return dots || carrier2 === SPIRAL ? BASE_GRADE : legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer));
-}
-function withBaseGrades(attempt, room) {
-  const grades = room.layers.map((_layer, index) => baseGradeOf(attempt, room, index));
-  if (grades.includes(null)) return void 0;
-  return room.layers.map((layer, index) => ({ ...layer, baseGrade: grades[index] ?? BASE_GRADE }));
-}
-function fittingRegions(attempt, room) {
-  const limits = (layer) => layer.carrier !== "count";
-  return REGION_DIRECTIONS.filter((regions) => room.layers.every((layer, index) => !limits(layer) || baseGradeOf(attempt, { ...room, regions }, index) !== null));
-}
-function drawRegions(attempt, room, pinned) {
-  if (room.arrangement !== "separate") return null;
-  const fitting = fittingRegions(attempt, room);
-  if (pinned !== void 0) return fitting.includes(pinned) ? pinned : void 0;
-  return fitting.length === 0 ? void 0 : attempt.random.pick(fitting);
-}
-function dotsCarryOnlyCount(arrangement, layers, noise2) {
-  if (!layers.some((layer) => layer.dots)) return true;
-  if (arrangement === "bundle") return false;
-  if (noise2 === COUNT_PLACES_NOISE) return layers.some((layer) => layer.carrier === "count" && !layer.dots);
-  return noise2 === null || layers.some((layer) => !layer.dots);
-}
-function spiralKeepsFullSize(arrangement, layers) {
-  const carriers = layers.map((layer) => layer.carrier);
-  if (arrangement === "nesting") return !(carriers[0] === SPIRAL && carriers[1] === "count");
-  return arrangement !== "bundle" || !(carriers.includes(SPIRAL) && carriers.includes("size"));
-}
-function noveltiesAt(level, drawable) {
-  return [
-    ...newGroups(level).filter(drawable).map((name) => ({ kind: "rule", name })),
-    ...STRUCTURES.filter((structure) => structure.level === level).map((structure) => ({ kind: "structure", name: structure.name }))
-  ];
-}
-function changesRotatedShape(a, b) {
-  return a.name === ROTATION && b.writes === SHAPE || b.name === ROTATION && a.writes === SHAPE;
-}
-var OUTER_FIXED = ["count", "position", "fill", "size", "type", "corners"];
-function fitsArrangement(arrangement, chosen, candidate) {
-  const { carrier: carrier2 } = candidate;
-  const inner = arrangement === "nesting" && chosen.length === 1;
-  if (carrier2.name === "count" && candidate.layout === INNER_COUNT_LAYOUT !== inner) return false;
-  if (arrangement === "nesting" && chosen.length === 0 && OUTER_FIXED.includes(carrier2.name)) return false;
-  if (inner && carrier2.name === "position") return false;
-  if (arrangement === "bundle" || arrangement === "nesting") {
-    if (!carrier2.shapeFeature || chosen.some((other) => other.carrier.writes === carrier2.writes)) return false;
-    if (arrangement === "bundle" && chosen.some((other) => changesRotatedShape(other.carrier, carrier2))) return false;
-    const mixesCountAndStyle = chosen.some((other) => other.carrier.counted && carrier2.name === "lineStyle" || carrier2.counted && other.carrier.name === "lineStyle");
-    return arrangement === "nesting" || !mixesCountAndStyle;
-  }
-  if (arrangement === "overlay") return !carrier2.shapeFeature && chosen.every((other) => other.layout === candidate.layout);
-  return carrier2.shapeFeature ? chosen.every((other) => other.carrier.name !== carrier2.name) : true;
-}
-function fitsDirection(level, novelty, chosen, candidate) {
-  const first = chosen[0];
-  if (first === void 0) return true;
-  if (level === 3) return first.rule.id.scope === candidate.rule.id.scope;
-  if (novelty?.name === "differentDirections") return chosen.every((other) => other.rule.id.scope !== candidate.rule.id.scope);
-  return true;
-}
-function drawLayer(attempt, group, arrangement, novelty, chosen) {
-  const { random, avoid, level } = attempt;
-  const fits2 = attempt.poolOf(group).filter(
-    (candidate) => !avoid.types?.has(candidate.rule.type) && fitsArrangement(arrangement, chosen, candidate) && fitsDirection(level, novelty, chosen, candidate)
-  );
-  if (fits2.length === 0) return void 0;
-  const family = random.pick([...new Set(fits2.map((candidate) => candidate.rule.id.family))]);
-  const ofFamily = fits2.filter((candidate) => candidate.rule.id.family === family);
-  const carrier2 = random.pick([...new Set(ofFamily.map((candidate) => candidate.carrier.name))]);
-  return random.pick(ofFamily.filter((candidate) => candidate.carrier.name === carrier2));
-}
-function pickArrangement(attempt, novelty) {
-  const forced = novelty?.kind === "structure" ? FORCED_ARRANGEMENT[novelty.name] : void 0;
-  if (forced !== void 0) return forced;
-  if (attempt.draw.layers === 1) return "single";
-  const unlocked = Object.keys(ARRANGEMENT_LEVELS).filter((name) => ARRANGEMENT_LEVELS[name] <= attempt.level);
-  return attempt.random.pick(unlocked);
-}
-function layerCount(attempt, arrangement) {
-  const { random, level, draw } = attempt;
-  if (arrangement === "bundle" && level >= THREE_FEATURE_BUNDLE_FROM_LEVEL && draw.layers < MAX_LAYERS2) return random.pick([draw.layers, MAX_LAYERS2]);
-  return draw.layers;
-}
-function hasCandidate(attempt, group) {
-  return attempt.poolOf(group).some((candidate) => !attempt.avoid.types?.has(candidate.rule.type));
-}
-function earlierGroupsOf(attempt) {
-  return earlierGroups(attempt.level).filter((group) => hasCandidate(attempt, group));
-}
-function drawLayers(attempt, novelty, arrangement, count) {
-  const { random } = attempt;
-  const chosen = [];
-  if (novelty?.kind === "rule") {
-    const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
-    if (first === void 0) return void 0;
-    chosen.push(first);
-  }
-  const earlier = earlierGroupsOf(attempt);
-  if (chosen.length < count && earlier.length === 0) return void 0;
-  while (chosen.length < count) {
-    const group = random.pick(earlier);
-    const next = drawLayer(attempt, group, arrangement, novelty, chosen);
-    if (next === void 0) return void 0;
-    chosen.push(next);
-  }
-  return chosen;
-}
-function drawQuestion(attempt, rules, pinned, hidden) {
-  const { random, level, avoid } = attempt;
-  const allowed = questionPositions(rules, level).filter((position) => hidden === void 0 || hidden === null || !samePosition(position, hidden));
-  const weighted = allowed.filter((position) => fieldWeight(level, fieldClass(position)) > 0);
-  const pool = weighted.length > 0 || !pinned ? weighted : allowed;
-  const fresh = pool.filter((position) => avoid.question === void 0 || !samePosition(position, avoid.question));
-  const candidates2 = fresh.length > 0 ? fresh : pool;
-  if (candidates2.length === 0) return void 0;
-  return random.pickWeighted(candidates2, (position) => pinned && weighted.length === 0 ? 1 : fieldWeight(level, fieldClass(position)));
-}
-function drawNoise(attempt, candidates2, lineStyles) {
-  const used = new Set(candidates2.map((candidate) => candidate.carrier.name));
-  const rotates2 = candidates2.some(({ rule }) => rule.id.family === "symmetryStep" || typeof rule.id.params["post"] === "string" && rule.id.params["post"] !== "complement");
-  const shapeChanges = candidates2.some(({ carrier: carrier2 }) => carrier2.writes === SHAPE);
-  const innerCount = candidates2.some(({ carrier: carrier2, layout }) => carrier2.name === "count" && layout === INNER_COUNT_LAYOUT);
-  const spiral = used.has(SPIRAL);
-  const kinds = NOISE_KINDS.filter(
-    (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges)) && !(kind.name === "type" && (used.has(ROTATION) || shapeChanges)) && !(kind.name === "size" && (innerCount || spiral)) && !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES)
-  );
-  if (kinds.length === 0) return null;
-  const countPlaces = kinds.find((kind) => kind.name === COUNT_PLACES_NOISE);
-  if (countPlaces !== void 0 && attempt.random.chance(COUNT_PLACES_CHANCE)) return countPlaces.name;
-  const others = kinds.filter((kind) => kind !== countPlaces);
-  return attempt.random.pick(others.length > 0 ? others : kinds).name;
-}
-function build(attempt, seed, pins) {
-  const { random, level, draw } = attempt;
-  const pinned = pins !== void 0 && pins.layers.length > 0;
-  const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
-  const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
-  const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
-  const arrangement = pinned ? pinnedCount > 1 ? "separate" : "single" : pickArrangement(attempt, novelty);
-  const count = pinned ? pinnedCount : layerCount(attempt, arrangement);
-  const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
-  const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
-  if (drawn === void 0) return void 0;
-  const rules = drawn.map((candidate) => candidate.rule);
-  const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
-  if (question === void 0) return void 0;
-  const hidden = pins?.hidden !== void 0 ? pins.hidden : drawHidden(attempt, rules, question);
-  if (pins?.hidden === void 0 && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return void 0;
-  const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
-  const division = placed.some((layer) => layer.carrier === "sides") ? pins?.division ?? random.pick(DIVISIONS) : null;
-  const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null }, pins?.regions);
-  if (regions === void 0) return void 0;
-  const quiet = { arrangement, layers: placed, noise: null, division, regions };
-  const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
-  const noise2 = drawNoiseIfAny(attempt, drawn, hidden !== null, noiseStyles);
-  const dotted = withCountDots({ ...quiet, noise: noise2 });
-  if (!dotsCarryOnlyCount(arrangement, dotted, noise2) || !spiralKeepsFullSize(arrangement, dotted)) return void 0;
-  const layers = withBaseGrades(attempt, { arrangement, layers: dotted, noise: noise2, division, regions });
-  if (layers === void 0) return void 0;
-  const fitting = noise2 === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { arrangement, layers, noise: noise2, division, regions });
-  return {
-    seed,
-    level,
-    novelty,
-    arrangement,
-    layers,
-    question,
-    fieldClass: fieldClass(question),
-    hidden,
-    noise: noise2,
-    lineStyles: draw.lineStyles,
-    lineStyle: pins?.lineStyle ?? (noise2 === LINE_STYLE_NOISE ? SOLID3 : random.pick(fitting)),
-    fittingLineStyles: fitting,
-    regions,
-    division,
-    placesShownBy: rules.some((rule) => needsVisiblePlaces(rule.id)) ? pins?.separation ?? random.pick(PLACE_DISPLAYS) : null
-  };
-}
-function drawRemaining(attempt, fixed, arrangement, count) {
-  const chosen = [...fixed];
-  const earlier = earlierGroupsOf(attempt);
-  if (chosen.length < count && earlier.length === 0) {
-    throw new DrawError(`--layer: level ${attempt.level} draws ${count} layers, but no rule is left to add to the pinned ones`);
-  }
-  while (chosen.length < count) {
-    const next = drawLayer(attempt, attempt.random.pick(earlier), arrangement, null, chosen);
-    if (next === void 0) return void 0;
-    chosen.push(next);
-  }
-  return chosen;
-}
-function sharesLine(a, b) {
-  return a.row === b.row || a.column === b.column;
-}
-function isCostly(attempt, candidate) {
-  const kind = candidate.carrier.kindOf({ lineStyles: attempt.draw.lineStyles, layout: candidate.layout, withEmpty: candidate.withEmpty });
-  return domainOf(kind).length > MAX_VALUES_ON_SHARED_LINE;
-}
-function drawHidden(attempt, rules, question) {
-  const { random, draw } = attempt;
-  if (draw.hidden === "never" || draw.hidden === "maybe" && !random.chance(OPTIONAL_FEATURE_CHANCE)) return null;
-  const positions = hiddenPositions(rules, question, draw.hiddenPlacement);
-  return positions.length === 0 ? null : random.pick(positions);
-}
-function drawNoiseIfAny(attempt, candidates2, hasHidden2, lineStyles) {
-  const { draw, random } = attempt;
-  if (!draw.noise || draw.noiseExcludesHidden && hasHidden2 || !random.chance(OPTIONAL_FEATURE_CHANCE)) return null;
-  return drawNoise(attempt, candidates2, lineStyles);
-}
-function drawBlueprint(request, random) {
-  const { level, seed, pins, avoid = {} } = request;
-  if (pins !== void 0) checkPins(pins, level);
-  const draw = levelDraw(level);
-  const attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid };
-  for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
-    const blueprint = build(attempt, seed, pins);
-    if (blueprint !== void 0) return blueprint;
-  }
-  throw new DrawError(`No blueprint for level ${level} after ${MAX_ATTEMPTS} attempts${pins === void 0 ? "" : "; check the pins against each other"}`);
-}
-
 // src/generator/values.ts
 var MAX_TRIES = 60;
 function drawValue(random, kind) {
@@ -3693,7 +3962,7 @@ function drawLineRule(random, kind, rule) {
   const domain = new Set(domainOf(kind));
   const values = /* @__PURE__ */ new Map();
   const key = (position) => `${position.row},${position.column}`;
-  for (const line of linesOf(rule.scope)) {
+  for (const line2 of linesOf(rule.scope)) {
     let done = false;
     for (let attempt = 0; attempt < MAX_TRIES && !done; attempt++) {
       const first = drawValue(random, kind);
@@ -3704,7 +3973,7 @@ function drawLineRule(random, kind, rule) {
       if (fits2.length === 0) continue;
       const second = random.pick(fits2);
       const third = rule.third?.(first, second) ?? Number.NaN;
-      [first, second, third].forEach((value, index) => values.set(key(line[index] ?? line[0]), value));
+      [first, second, third].forEach((value, index) => values.set(key(line2[index] ?? line2[0]), value));
       done = true;
     }
     if (!done) return void 0;
@@ -3749,12 +4018,12 @@ function drawStepByLine(random, kind, rule) {
   const wrap = wrapFor(kind);
   const lines = linesOf(rule.id.scope === "column" ? "column" : "row");
   const values = /* @__PURE__ */ new Map();
-  for (const [index, line] of lines.entries()) {
+  for (const [index, line2] of lines.entries()) {
     const step = first + index * change;
     const starts = domainOf(kind).filter((start2) => [0, 1, 2].every((offset) => domain.has(wrap(start2 + offset * step))));
     if (starts.length === 0) return void 0;
     const start = random.pick(starts);
-    line.forEach((position, offset) => values.set(`${position.row},${position.column}`, wrap(start + offset * step)));
+    line2.forEach((position, offset) => values.set(`${position.row},${position.column}`, wrap(start + offset * step)));
   }
   const matrix = matrixFrom((position) => values.get(`${position.row},${position.column}`) ?? 0);
   return rule.holds(matrix) ? matrix : void 0;
@@ -3802,9 +4071,9 @@ function featureNames(layers) {
     return before === 0 ? layer.carrier : `${layer.carrier}${before + 1}`;
   });
 }
-function kindOfLayer(blueprint, layer) {
-  const carrier2 = carrierOf(layer);
-  return carrier2.kindOf({ lineStyles: blueprint.lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
+function kindOfLayer(lineStyles, layer) {
+  const kind = carrierOf(layer).kindOf({ lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
+  return layer.maxStrokes === null || kind.type !== "ordinal" ? kind : { ...kind, max: Math.min(kind.max, layer.maxStrokes) };
 }
 function carrierOf(layer) {
   const carrier2 = carrierNamed(layer.carrier);
@@ -3815,14 +4084,14 @@ function drawFeatures(random, blueprint) {
   const names = featureNames(blueprint.layers);
   const layers = [];
   for (const [index, layer] of blueprint.layers.entries()) {
-    const kind = kindOfLayer(blueprint, layer);
+    const kind = kindOfLayer(blueprint.lineStyles, layer);
     const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
     if (rule === void 0) return void 0;
     const values = drawLayerValues(random, kind, rule);
     if (values === void 0) return void 0;
     const variants = domainOf(kind).length < MAX_VARIANTS_BEFORE_NULL ? domainOf(kind).length : null;
-    const placement = layer.placement === null ? {} : { placement: layer.placement };
-    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: "layer", rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement });
+    const placement2 = layer.placement === null ? {} : { placement: layer.placement };
+    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: "layer", rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement2 });
   }
   const noise2 = drawNoiseFeature(random, blueprint);
   return noise2 === void 0 ? layers : [...layers, noise2];
@@ -3863,7 +4132,7 @@ function judge(context, layer, intended) {
       const option = /* @__PURE__ */ new Map([[layer.name, value]]);
       return {
         forbidden: alternatives.some((alternative) => alternative.view.valueOfOption(option) === alternative.value),
-        blocks: easier.flatMap(({ view, candidate }, index) => candidate.solutions.has(view.valueOfOption(option)) ? [index] : [])
+        blocks: easier.flatMap(({ view: view2, candidate }, index) => candidate.solutions.has(view2.valueOfOption(option)) ? [index] : [])
       };
     }
   };
@@ -3988,6 +4257,336 @@ function randomFrom(seed) {
   };
 }
 
+// src/generator/structures.ts
+var STRUCTURES = [
+  { name: "secondLayer", level: 3 },
+  { name: "differentDirections", level: 4 },
+  { name: "featureBundle", level: 4 },
+  { name: "nesting", level: 6 },
+  { name: "overlay", level: 7 }
+];
+var ARRANGEMENT_LEVELS = { separate: 3, bundle: 4, nesting: 6, overlay: 7 };
+var FORCED_ARRANGEMENT = {
+  secondLayer: "separate",
+  featureBundle: "bundle",
+  nesting: "nesting",
+  overlay: "overlay"
+};
+var THREE_FEATURE_BUNDLE_FROM_LEVEL = 6;
+
+// src/generator/blueprint.ts
+var MAX_ATTEMPTS = 200;
+var MAX_VALUES_ON_SHARED_LINE = 64;
+var MAX_LAYERS2 = 3;
+var DICE_CHANCE = 0.5;
+var SPIRAL = "spiral";
+var SOLID3 = "solid";
+var THICKEST = STROKE_WIDTHS[STROKE_WIDTHS.length - 1] ?? BASE_STROKE_WIDTH;
+var PLAIN_SHAPE = BASE_SHAPES[0] ?? "circle";
+var MOST_CORNERS = CORNER_SHAPES[CORNER_SHAPES.length - 1] ?? PLAIN_SHAPE;
+var COUNT_PLACES_CHANCE = 0.5;
+function directionOf(rule) {
+  return rule.id.scope === "matrix" ? "both" : rule.id.scope;
+}
+function layerOf(candidate) {
+  const { rule } = candidate;
+  return {
+    rule: rule.key,
+    family: rule.id.family,
+    carrier: candidate.carrier.name,
+    layout: candidate.layout,
+    withEmpty: candidate.withEmpty,
+    direction: directionOf(rule),
+    level: rule.level,
+    type: rule.type,
+    difficulty: rule.difficulty,
+    placement: null,
+    dots: false,
+    baseGrade: BASE_GRADE,
+    maxStrokes: null
+  };
+}
+function withCountDots(room) {
+  return room.layers.map((layer, index) => layer.carrier === "count" && countAsDots(smallestRadius(room, index)) ? { ...layer, dots: true } : layer);
+}
+function withPlacement(attempt, layer, pinned) {
+  if (layer.carrier !== "count") return layer;
+  const { random, level } = attempt;
+  const fillOnly = layer.layout === INNER_COUNT_LAYOUT;
+  const placement2 = pinned ?? (!fillOnly && (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
+  return { ...layer, placement: placement2 };
+}
+function fittingLineStyles(attempt, room) {
+  const { layers } = room;
+  if (layers.some((layer) => layer.carrier === "lineStyle")) return [SOLID3];
+  if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return [COUNTED_LINE_STYLE];
+  const drawn = layers.flatMap((layer, index) => layer.dots ? [] : [smallestRadius(room, index)]);
+  const widest = layers.some((layer) => layer.carrier === "strokeWidth") ? THICKEST : BASE_STROKE_WIDTH;
+  return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
+}
+function figureMinimum(attempt, room, layer) {
+  const carriers = figureMates(room, layer).map((mate) => mate.carrier);
+  const styles = carriers.includes("lineStyle") ? attempt.draw.lineStyles : [SOLID3];
+  const worst = (lineStyle) => minimumRadius({
+    type: carriers.includes("corners") ? MOST_CORNERS : PLAIN_SHAPE,
+    lineStyle,
+    strokeWidth: carriers.includes("strokeWidth") ? THICKEST : BASE_STROKE_WIDTH,
+    sectors: carriers.includes("sectors") ? 1 : 0
+  });
+  return Math.max(...styles.map(worst));
+}
+function baseGradeOf(attempt, room, layer) {
+  const { dots, carrier: carrier2 } = room.layers[layer] ?? { dots: false, carrier: "" };
+  return dots || carrier2 === SPIRAL ? BASE_GRADE : legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer));
+}
+function withBaseGrades(attempt, room) {
+  const grades = room.layers.map((_layer, index) => baseGradeOf(attempt, room, index));
+  if (grades.includes(null)) return void 0;
+  return room.layers.map((layer, index) => ({ ...layer, baseGrade: grades[index] ?? BASE_GRADE }));
+}
+var TRIAL_SEED = 0;
+function withSpiralStrokes(attempt, room) {
+  const layers = room.layers.map((layer, index) => layer.carrier === SPIRAL ? { ...layer, maxStrokes: spiralStrokesAt(room, index) } : layer);
+  const fits2 = layers.every((layer) => {
+    if (layer.maxStrokes === null) return true;
+    const kind = kindOfLayer(attempt.draw.lineStyles, layer);
+    const rule = findRule(kind, layer.rule, carrierNamed(layer.carrier)?.attribute ?? null);
+    return rule !== void 0 && drawLayerValues(randomFrom(TRIAL_SEED), kind, rule) !== void 0;
+  });
+  return fits2 ? layers : void 0;
+}
+function fittingRegions(attempt, room) {
+  const limits = (layer) => layer.carrier !== "count";
+  return REGION_DIRECTIONS.filter((regions) => room.layers.every((layer, index) => !limits(layer) || baseGradeOf(attempt, { ...room, regions }, index) !== null));
+}
+function drawRegions(attempt, room, pinned) {
+  if (room.arrangement !== "separate") return null;
+  const fitting = fittingRegions(attempt, room);
+  if (pinned !== void 0) return fitting.includes(pinned) ? pinned : void 0;
+  return fitting.length === 0 ? void 0 : attempt.random.pick(fitting);
+}
+function dotsCarryOnlyCount(arrangement, layers, noise2) {
+  if (!layers.some((layer) => layer.dots)) return true;
+  if (arrangement === "bundle") return false;
+  if (noise2 === COUNT_PLACES_NOISE) return true;
+  return noise2 === null || layers.some((layer) => !layer.dots);
+}
+function spiralKeepsFullSize(arrangement, layers) {
+  const carriers = layers.map((layer) => layer.carrier);
+  if (arrangement === "nesting") return !(carriers[0] === SPIRAL && carriers[1] === "count");
+  return arrangement !== "bundle" || !(carriers.includes(SPIRAL) && carriers.includes("size"));
+}
+function noveltiesAt(level, drawable) {
+  return [
+    ...newGroups(level).filter(drawable).map((name) => ({ kind: "rule", name })),
+    ...STRUCTURES.filter((structure) => structure.level === level).map((structure) => ({ kind: "structure", name: structure.name }))
+  ];
+}
+function changesRotatedShape(a, b) {
+  return a.name === ROTATION && b.writes === SHAPE || b.name === ROTATION && a.writes === SHAPE;
+}
+var OUTER_FIXED = ["count", "position", "fill", "size", "type", "corners"];
+var OVERLAID_CARRIERS = ["places", "sides"];
+function fitsArrangement(arrangement, chosen, candidate) {
+  const { carrier: carrier2 } = candidate;
+  const inner = arrangement === "nesting" && chosen.length === 1;
+  if (carrier2.name === "count" && candidate.layout === INNER_COUNT_LAYOUT !== inner) return false;
+  if (arrangement === "nesting" && chosen.length === 0 && OUTER_FIXED.includes(carrier2.name)) return false;
+  if (inner && carrier2.name === "position") return false;
+  if (arrangement === "bundle" || arrangement === "nesting") {
+    if (!carrier2.shapeFeature || chosen.some((other) => other.carrier.writes === carrier2.writes)) return false;
+    if (arrangement === "bundle" && chosen.some((other) => changesRotatedShape(other.carrier, carrier2))) return false;
+    const mixesCountAndStyle = chosen.some((other) => other.carrier.counted && carrier2.name === "lineStyle" || carrier2.counted && other.carrier.name === "lineStyle");
+    return arrangement === "nesting" || !mixesCountAndStyle;
+  }
+  if (arrangement === "overlay") return OVERLAID_CARRIERS.includes(carrier2.name) && chosen.every((other) => other.layout === candidate.layout);
+  return carrier2.shapeFeature ? chosen.every((other) => other.carrier.name !== carrier2.name) : true;
+}
+function fitsDirection(level, novelty, chosen, candidate) {
+  const first = chosen[0];
+  if (first === void 0) return true;
+  if (level === 3) return first.rule.id.scope === candidate.rule.id.scope;
+  if (novelty?.name === "differentDirections") return chosen.every((other) => other.rule.id.scope !== candidate.rule.id.scope);
+  return true;
+}
+function drawLayer(attempt, group, arrangement, novelty, chosen) {
+  const { random, avoid, level } = attempt;
+  const fits2 = attempt.poolOf(group).filter(
+    (candidate) => !avoid.types?.has(candidate.rule.type) && fitsArrangement(arrangement, chosen, candidate) && fitsDirection(level, novelty, chosen, candidate)
+  );
+  if (fits2.length === 0) return void 0;
+  const family = random.pick([...new Set(fits2.map((candidate) => candidate.rule.id.family))]);
+  const ofFamily = fits2.filter((candidate) => candidate.rule.id.family === family);
+  const carrier2 = random.pick([...new Set(ofFamily.map((candidate) => candidate.carrier.name))]);
+  return random.pick(ofFamily.filter((candidate) => candidate.carrier.name === carrier2));
+}
+function pickArrangement(attempt, novelty) {
+  const forced = novelty?.kind === "structure" ? FORCED_ARRANGEMENT[novelty.name] : void 0;
+  if (forced !== void 0) return forced;
+  if (attempt.draw.layers === 1) return "single";
+  const unlocked = Object.keys(ARRANGEMENT_LEVELS).filter((name) => ARRANGEMENT_LEVELS[name] <= attempt.level);
+  return attempt.random.pick(unlocked);
+}
+function layerCount(attempt, arrangement) {
+  const { random, level, draw } = attempt;
+  if (arrangement === "bundle" && level >= THREE_FEATURE_BUNDLE_FROM_LEVEL && draw.layers < MAX_LAYERS2) return random.pick([draw.layers, MAX_LAYERS2]);
+  return draw.layers;
+}
+function hasCandidate(attempt, group) {
+  return attempt.poolOf(group).some((candidate) => !attempt.avoid.types?.has(candidate.rule.type));
+}
+function earlierGroupsOf(attempt) {
+  return earlierGroups(attempt.level).filter((group) => hasCandidate(attempt, group));
+}
+function drawLayers(attempt, novelty, arrangement, count) {
+  const { random } = attempt;
+  const chosen = [];
+  if (novelty?.kind === "rule") {
+    const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
+    if (first === void 0) return void 0;
+    chosen.push(first);
+  }
+  const earlier = earlierGroupsOf(attempt);
+  if (chosen.length < count && earlier.length === 0) return void 0;
+  while (chosen.length < count) {
+    const group = random.pick(earlier);
+    const next = drawLayer(attempt, group, arrangement, novelty, chosen);
+    if (next === void 0) return void 0;
+    chosen.push(next);
+  }
+  return chosen;
+}
+function drawQuestion(attempt, rules, pinned, hidden) {
+  const { random, level, avoid } = attempt;
+  const allowed = questionPositions(rules, level).filter((position) => hidden === void 0 || hidden === null || !samePosition(position, hidden));
+  const weighted = allowed.filter((position) => fieldWeight(level, fieldClass(position)) > 0);
+  const pool = weighted.length > 0 || !pinned ? weighted : allowed;
+  const fresh = pool.filter((position) => avoid.question === void 0 || !samePosition(position, avoid.question));
+  const candidates2 = fresh.length > 0 ? fresh : pool;
+  if (candidates2.length === 0) return void 0;
+  return random.pickWeighted(candidates2, (position) => pinned && weighted.length === 0 ? 1 : fieldWeight(level, fieldClass(position)));
+}
+function drawNoise(attempt, arrangement, candidates2, lineStyles) {
+  const used = new Set(candidates2.map((candidate) => candidate.carrier.name));
+  const rotates2 = candidates2.some(({ rule }) => rule.id.family === "symmetryStep" || typeof rule.id.params["post"] === "string" && rule.id.params["post"] !== "complement");
+  const shapeChanges = candidates2.some(({ carrier: carrier2 }) => carrier2.writes === SHAPE);
+  const innerCount = candidates2.some(({ carrier: carrier2, layout }) => carrier2.name === "count" && layout === INNER_COUNT_LAYOUT);
+  const spiral = used.has(SPIRAL);
+  const overlaid = arrangement === "overlay";
+  const kinds = NOISE_KINDS.filter(
+    (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges)) && !(kind.name === "type" && (used.has(ROTATION) || shapeChanges || overlaid)) && !(kind.name === "size" && (innerCount || spiral || overlaid)) && !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES)
+  );
+  if (kinds.length === 0) return null;
+  const countPlaces = kinds.find((kind) => kind.name === COUNT_PLACES_NOISE);
+  if (countPlaces !== void 0 && attempt.random.chance(COUNT_PLACES_CHANCE)) return countPlaces.name;
+  const others = kinds.filter((kind) => kind !== countPlaces);
+  return attempt.random.pick(others.length > 0 ? others : kinds).name;
+}
+function build(attempt, seed, pins) {
+  const { random, level, draw } = attempt;
+  const pinned = pins !== void 0 && pins.layers.length > 0;
+  const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
+  const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
+  const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
+  const arrangement = pinned ? pinnedCount > 1 ? "separate" : "single" : pickArrangement(attempt, novelty);
+  const count = pinned ? pinnedCount : layerCount(attempt, arrangement);
+  const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
+  const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
+  if (drawn === void 0) return void 0;
+  const rules = drawn.map((candidate) => candidate.rule);
+  const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
+  if (question === void 0) return void 0;
+  const hidden = pins?.hidden !== void 0 ? pins.hidden : drawHidden(attempt, rules, question);
+  if (pins?.hidden === void 0 && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return void 0;
+  const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  const division = placed.some((layer) => layer.carrier === "sides") ? drawDivision(attempt, arrangement, pins) : null;
+  if (division === void 0) return void 0;
+  const spiralGapOfPuzzle = spiralGap([pins?.lineStyle ?? COUNTED_LINE_STYLE]);
+  const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null, spiralGap: spiralGapOfPuzzle }, pins?.regions);
+  if (regions === void 0) return void 0;
+  const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
+  const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
+  const noise2 = drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
+  const dotted = withCountDots({ ...quiet, noise: noise2 });
+  if (!dotsCarryOnlyCount(arrangement, dotted, noise2) || !spiralKeepsFullSize(arrangement, dotted)) return void 0;
+  const graded = withBaseGrades(attempt, { ...quiet, layers: dotted, noise: noise2 });
+  if (graded === void 0) return void 0;
+  const layers = withSpiralStrokes(attempt, { ...quiet, layers: graded, noise: noise2 });
+  if (layers === void 0) return void 0;
+  const fitting = noise2 === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { ...quiet, layers, noise: noise2 });
+  return {
+    seed,
+    level,
+    novelty,
+    arrangement,
+    layers,
+    question,
+    fieldClass: fieldClass(question),
+    hidden,
+    noise: noise2,
+    lineStyles: draw.lineStyles,
+    lineStyle: pins?.lineStyle ?? (noise2 === LINE_STYLE_NOISE ? SOLID3 : random.pick(fitting)),
+    fittingLineStyles: fitting,
+    spiralGap: spiralGapOfPuzzle,
+    regions,
+    division,
+    placesShownBy: rules.some((rule) => needsVisiblePlaces(rule.id)) ? pins?.separation ?? random.pick(PLACE_DISPLAYS) : null
+  };
+}
+function drawRemaining(attempt, fixed, arrangement, count) {
+  const chosen = [...fixed];
+  const earlier = earlierGroupsOf(attempt);
+  if (chosen.length < count && earlier.length === 0) {
+    throw new DrawError(`--layer: level ${attempt.level} draws ${count} layers, but no rule is left to add to the pinned ones`);
+  }
+  while (chosen.length < count) {
+    const next = drawLayer(attempt, attempt.random.pick(earlier), arrangement, null, chosen);
+    if (next === void 0) return void 0;
+    chosen.push(next);
+  }
+  return chosen;
+}
+function sharesLine(a, b) {
+  return a.row === b.row || a.column === b.column;
+}
+function isCostly(attempt, candidate) {
+  const kind = candidate.carrier.kindOf({ lineStyles: attempt.draw.lineStyles, layout: candidate.layout, withEmpty: candidate.withEmpty });
+  return domainOf(kind).length > MAX_VALUES_ON_SHARED_LINE;
+}
+function drawHidden(attempt, rules, question) {
+  const { random, draw } = attempt;
+  if (draw.hidden === "never" || draw.hidden === "maybe" && !random.chance(OPTIONAL_FEATURE_CHANCE)) return null;
+  const positions = hiddenPositions(rules, question, draw.hiddenPlacement);
+  return positions.length === 0 ? null : random.pick(positions);
+}
+function drawNoiseIfAny(attempt, arrangement, candidates2, hasHidden2, lineStyles) {
+  const { draw, random } = attempt;
+  if (!draw.noise || draw.noiseExcludesHidden && hasHidden2 || !random.chance(OPTIONAL_FEATURE_CHANCE)) return null;
+  return drawNoise(attempt, arrangement, candidates2, lineStyles);
+}
+var DIAGONAL_DIVISIONS = ["diagonal", "antiDiagonal"];
+var WHOLE_FIELD_ARRANGEMENTS = ["single", "overlay"];
+function drawDivision(attempt, arrangement, pins) {
+  const wholeField = WHOLE_FIELD_ARRANGEMENTS.includes(arrangement);
+  const pinned = pins?.division;
+  if (pinned !== void 0 && !wholeField && DIAGONAL_DIVISIONS.includes(pinned)) {
+    if (pins !== void 0 && pins.layers.length > 0) throw new DrawError(`--division ${pinned}: a diagonal division needs the whole field, but side as sign shares it with other layers`);
+    return void 0;
+  }
+  return pinned ?? attempt.random.pick(wholeField ? DIVISIONS : DIVISIONS.filter((division) => !DIAGONAL_DIVISIONS.includes(division)));
+}
+function drawBlueprint(request, random) {
+  const { level, seed, pins, avoid = {} } = request;
+  if (pins !== void 0) checkPins(pins, level);
+  const draw = levelDraw(level);
+  const attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid };
+  for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
+    const blueprint = build(attempt, seed, pins);
+    if (blueprint !== void 0) return blueprint;
+  }
+  throw new DrawError(`No blueprint for level ${level} after ${MAX_ATTEMPTS} attempts${pins === void 0 ? "" : "; check the pins against each other"}`);
+}
+
 // src/generator/generate.ts
 var OPTION_ATTEMPTS = 20;
 var VALUE_ATTEMPTS = 10;
@@ -4082,17 +4681,17 @@ function lineScopeOf(rule) {
   const scope = rule?.id.scope;
   return scope === "matrix" ? void 0 : scope;
 }
-function holdsOnLine(rule, layer, line) {
-  return rule.form === "matrix" || rule.holds(...lineValues(layer.values, line));
+function holdsOnLine(rule, layer, line2) {
+  return rule.form === "matrix" || rule.holds(...lineValues(layer.values, line2));
 }
 function lineOfQuestion(context, layer) {
   const scope = lineScopeOf(context.intendedRule(layer)) ?? "row";
-  return linesOf(scope).find((line) => isOnLine(line, context.puzzle.question)) ?? linesOf("row")[0] ?? [];
+  return linesOf(scope).find((line2) => isOnLine(line2, context.puzzle.question)) ?? linesOf("row")[0] ?? [];
 }
 function layerFacts(context, blueprint, layer, index) {
   const spec = blueprint.layers[index];
-  const line = lineOfQuestion(context, layer);
-  const values = line.map((position) => formatValue(layer.kind, samePosition(position, context.puzzle.question) ? context.solutionValue(layer) : valueOfAt(layer, position)));
+  const line2 = lineOfQuestion(context, layer);
+  const values = line2.map((position) => formatValue(layer.kind, samePosition(position, context.puzzle.question) ? context.solutionValue(layer) : valueOfAt(layer, position)));
   return {
     feature: layer.name,
     rule: spec?.rule ?? "",
@@ -4114,7 +4713,7 @@ function hiddenFacts(context, position) {
     const rule = context.intendedRule(layer);
     const scope = lineScopeOf(rule);
     visibleLines[layer.name] = rule === void 0 || scope === void 0 ? [] : linesOf(scope).flatMap(
-      (line, index) => isOnLine(line, position) || isOnLine(line, context.puzzle.question) || !holdsOnLine(rule, layer, line) ? [] : [`${scopeWord(scope)} ${index + 1}`]
+      (line2, index) => isOnLine(line2, position) || isOnLine(line2, context.puzzle.question) || !holdsOnLine(rule, layer, line2) ? [] : [`${scopeWord(scope)} ${index + 1}`]
     );
   }
   return { position, content, visibleLines };
@@ -4151,7 +4750,7 @@ function historyOf(last) {
     rules: puzzle.features.flatMap((feature) => feature.rule === null ? [] : [formatRuleId(feature.rule)])
   };
 }
-function serialize(last) {
+function serialize2(last) {
   const { puzzle } = last;
   const stored = {
     level: puzzle.level,
@@ -4272,9 +4871,12 @@ ${USAGE}`);
     }
     const { blueprint, puzzle, scene, findings } = generated;
     const solution = solutionBlock(puzzle, blueprint);
-    io.writeFile(file, serialize({ puzzle, novelty: blueprint.novelty }));
+    io.writeFile(file, serialize2({ puzzle, novelty: blueprint.novelty }));
     const warnings = findings.filter((finding2) => finding2.severity === "warning").map((finding2) => `${finding2.check}: ${finding2.message}`);
-    io.print(leafJson({ seed, level, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes }));
+    const printed = leafJson({ format: DEFINITION_FORMAT, seed, level, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes });
+    io.writeFile(io.puzzleFile, `${printed}
+`);
+    io.print(printed);
     return 0;
   } catch (error) {
     if (error instanceof GenerateFailure) {
@@ -4289,13 +4891,274 @@ ${USAGE}`);
   }
 }
 
+// src/renderCommand.ts
+import { join } from "node:path";
+
+// src/render/renderPuzzle.ts
+import { createHash } from "node:crypto";
+
+// src/render/halo.ts
+var REGION_MARGIN = "-50%";
+var REGION_SIZE = "200%";
+function haloFilter(id) {
+  return element("filter", { id, x: REGION_MARGIN, y: REGION_MARGIN, width: REGION_SIZE, height: REGION_SIZE }, [
+    element("feMorphology", { in: "SourceAlpha", operator: "dilate", radius: HALO_WIDTH, result: "grown" }),
+    element("feFlood", { "flood-color": WHITE }),
+    element("feComposite", { in2: "grown", operator: "in" }),
+    element("feMerge", {}, [element("feMergeNode"), element("feMergeNode", { in: "SourceGraphic" })])
+  ]);
+}
+function withHalo(node, haloId) {
+  return { ...node, attributes: { ...node.attributes, filter: `url(#${haloId})` } };
+}
+
+// src/render/sectors.ts
+var PIECES = 8;
+var PIECE_ANGLE = 2 * Math.PI / PIECES;
+var TOP2 = -Math.PI / 2;
+var PIECE_REACH = 2;
+var pointData = ([x, y]) => `${formatNumber(x)},${formatNumber(y)}`;
+function checkFill({ sectors, sectorStart }) {
+  if (!(Number.isInteger(sectors) && sectors >= 0 && sectors <= PIECES)) {
+    throw new Error(`A sector fill fills 0 to ${PIECES} pieces, not ${String(sectors)}`);
+  }
+  if (!(Number.isInteger(sectorStart) && sectorStart >= 0 && sectorStart < PIECES)) {
+    throw new Error(`Sector start is a piece from 0 to ${PIECES - 1}, not ${String(sectorStart)}`);
+  }
+}
+function isFilled(piece, { sectors, sectorStart }) {
+  return (piece - sectorStart + PIECES) % PIECES < sectors;
+}
+function sectorFillOf(shape, fill2, clipId) {
+  checkFill(fill2);
+  const center = circumcenter(shape);
+  const reach = shape.radius * PIECE_REACH;
+  const boundary = (index) => [
+    center[0] + reach * Math.cos(TOP2 + index * PIECE_ANGLE),
+    center[1] + reach * Math.sin(TOP2 + index * PIECE_ANGLE)
+  ];
+  const indexes = Array.from({ length: PIECES }, (_, index) => index);
+  const pieces = indexes.map((index) => element("path", {
+    d: `M${pointData(center)}L${pointData(boundary(index))}L${pointData(boundary(index + 1))}Z`,
+    fill: isFilled(index, fill2) ? LINE_COLOR : WHITE
+  }));
+  const betweenFilled = (index) => isFilled(index, fill2) && isFilled((index + PIECES - 1) % PIECES, fill2);
+  const linesIn = (color, lines) => lines.length === 0 ? [] : [element("path", {
+    d: lines.map((index) => `M${pointData(center)}L${pointData(boundary(index))}`).join(""),
+    stroke: color
+  })];
+  const dividingLines = element("g", { fill: "none", "stroke-width": STROKE_WIDTH.thin }, [
+    ...linesIn(LINE_COLOR, indexes.filter((index) => !betweenFilled(index))),
+    ...linesIn(WHITE, indexes.filter(betweenFilled))
+  ]);
+  const outline2 = outlineOf(shape);
+  const clip = element("clipPath", { id: clipId }, [
+    element("path", { d: String(outline2.attributes["d"]), transform: String(outline2.attributes["transform"]) })
+  ]);
+  const clipped = element("g", { "clip-path": `url(#${clipId})` }, [element("g", {}, pieces), dividingLines]);
+  return element("g", {}, [clip, clipped, { ...outline2, attributes: { ...outline2.attributes, fill: "none" } }]);
+}
+
+// src/render/separations.ts
+var DIVIDING_LINE_WIDTH = STROKE_WIDTH.medium;
+var GUIDE_LINE_WIDTH = STROKE_WIDTH.thin;
+var FAINT_DOT_RADIUS = 1.5;
+var pointData2 = ([x, y]) => `${formatNumber(x)},${formatNumber(y)}`;
+function separationOf(separation) {
+  switch (separation.kind) {
+    case "line": {
+      const { from: [x1, y1], to: [x2, y2] } = separation;
+      return element("line", { x1, y1, x2, y2, stroke: GUIDE_COLOR, "stroke-width": DIVIDING_LINE_WIDTH });
+    }
+    case "guideLines":
+      return element("path", {
+        d: separation.lines.map(([from, to]) => `M${pointData2(from)}L${pointData2(to)}`).join(""),
+        fill: "none",
+        stroke: GUIDE_COLOR,
+        "stroke-width": GUIDE_LINE_WIDTH
+      });
+    case "faintDots":
+      return element("g", { fill: GUIDE_COLOR }, separation.centers.map(([cx, cy]) => element("circle", { cx, cy, r: FAINT_DOT_RADIUS })));
+  }
+}
+
+// src/render/field.ts
+function drawField(elements, separations, [x, y], context) {
+  return element("g", { transform: `translate(${x} ${y})` }, [
+    ...separations.map(separationOf),
+    groupOf(elements.map((drawn, index) => {
+      const node = elementOf(drawn, `${context.idPrefix}${index}`, context);
+      return drawn.halo === true ? withHalo(node, context.haloId) : node;
+    }))
+  ]);
+}
+function elementOf(drawn, id, context) {
+  const fill2 = fillOf(drawn.fill);
+  if (drawn.type === DOT) {
+    const [cx, cy] = drawn.center;
+    return element("circle", { cx, cy, r: drawn.radius, fill: fill2 });
+  }
+  const shape = {
+    type: cornersOf(drawn.type),
+    center: [drawn.center[0], drawn.center[1]],
+    radius: drawn.radius,
+    fill: fill2,
+    lineStyle: drawn.lineStyle,
+    strokeWidth: drawn.strokeWidth,
+    rotation: drawn.rotation
+  };
+  if (drawn.strokes !== void 0) {
+    const { type, fill: _unfilled, ...spiral } = shape;
+    return spiralOf({ ...spiral, corners: type, strokes: drawn.strokes, gap: context.spiralGap });
+  }
+  if (drawn.sectors !== void 0) {
+    return sectorFillOf(shape, { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0 }, id);
+  }
+  return outlineOf(shape);
+}
+function cornersOf(type) {
+  const corners = CORNER_SHAPES.indexOf(type);
+  if (corners < 0) throw new Error(`Unknown shape ${type}`);
+  return corners;
+}
+function fillOf(name) {
+  const color = FILL_COLORS[name];
+  if (color === void 0) throw new Error(`Unknown fill ${name}`);
+  return color;
+}
+var FIELD_SIZE = 100;
+var FRAME_WIDTH = 2.5;
+function frame() {
+  const inset = FRAME_WIDTH / 2;
+  const side = FIELD_SIZE - FRAME_WIDTH;
+  return element("rect", { x: inset, y: inset, width: side, height: side, fill: "none", stroke: GUIDE_COLOR, "stroke-width": FRAME_WIDTH });
+}
+function needsHalo(pictures2) {
+  return pictures2.some((picture) => (picture ?? []).some((drawn) => drawn.halo === true));
+}
+
+// src/render/matrix.ts
+var FIELDS_ACROSS = 3;
+var MIDDLE2 = FIELD_SIZE / 2;
+var QUESTION_HOOK = "M-9,-9A9,9 0 1 1 6.4,-2.6L0,3V7";
+var QUESTION_DOT = [0, 15];
+var QUESTION_STROKE = 5;
+var QUESTION_DOT_RADIUS = 3.5;
+var HATCHING_SPACING = 8;
+var HATCHING_ANGLE = 45;
+var HATCHING_WIDTH = 1;
+function drawMatrix(scene, question, matrixContext) {
+  const hatchingId = `${matrixContext.idPrefix}hatching`;
+  const haloId = `${matrixContext.idPrefix}halo`;
+  const context = { ...matrixContext, haloId };
+  let hidden = false;
+  const fields = scene.fields.flatMap((row, rowIndex) => row.map((picture, column) => {
+    const index = rowIndex * FIELDS_ACROSS + column;
+    const corner = [column * FIELD_SIZE, rowIndex * FIELD_SIZE];
+    const translate = `translate(${corner[0]} ${corner[1]})`;
+    if (picture !== null) {
+      const drawn = drawField(picture, scene.separations, corner, { ...context, idPrefix: `${context.idPrefix}${index}-` });
+      return { ...drawn, children: [...drawn.children, frame()] };
+    }
+    if (rowIndex === question.row && column === question.column) return element("g", { transform: translate }, [questionMark(), frame()]);
+    hidden = true;
+    return element("g", { transform: translate }, [
+      element("rect", { x: 0, y: 0, width: FIELD_SIZE, height: FIELD_SIZE, fill: `url(#${hatchingId})` }),
+      frame()
+    ]);
+  }));
+  const size = FIELDS_ACROSS * FIELD_SIZE;
+  const defs = [...needsHalo(scene.fields.flat()) ? [haloFilter(haloId)] : [], ...hidden ? [hatching(hatchingId)] : []];
+  return svgRoot(size, size, [...defs.length > 0 ? [element("defs", {}, defs)] : [], ...fields]);
+}
+function questionMark() {
+  const [cx, cy] = QUESTION_DOT;
+  return element("g", { "data-question": "", transform: `translate(${MIDDLE2} ${MIDDLE2})`, fill: LINE_COLOR }, [
+    element("path", { d: QUESTION_HOOK, fill: "none", stroke: LINE_COLOR, "stroke-width": QUESTION_STROKE, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+    element("circle", { cx, cy, r: QUESTION_DOT_RADIUS })
+  ]);
+}
+function hatching(id) {
+  return element("pattern", {
+    id,
+    patternUnits: "userSpaceOnUse",
+    width: HATCHING_SPACING,
+    height: HATCHING_SPACING,
+    patternTransform: `rotate(${HATCHING_ANGLE})`
+  }, [element("line", { x1: 0, y1: 0, x2: 0, y2: HATCHING_SPACING, stroke: GUIDE_COLOR, "stroke-width": HATCHING_WIDTH })]);
+}
+
+// src/render/renderPuzzle.ts
+var MATRIX_ID_PREFIX = "m-";
+var FIRST_LETTER = "A".charCodeAt(0);
+var PUZZLE_ID_DIGITS = 8;
+function puzzleIdPrefix(scene, question) {
+  const hash = createHash("sha256").update(JSON.stringify({ scene, question })).digest("hex");
+  return `p${hash.slice(0, PUZZLE_ID_DIGITS)}-`;
+}
+function renderPuzzle({ scene, question }) {
+  const pictures2 = [...scene.fields.flat(), ...scene.options].flatMap((picture) => picture ?? []);
+  const spiralGap2 = spiralGapOf(pictures2);
+  const puzzle = puzzleIdPrefix(scene, question);
+  return {
+    matrix: serialize(drawMatrix(scene, question, { idPrefix: `${puzzle}${MATRIX_ID_PREFIX}`, spiralGap: spiralGap2 })),
+    options: scene.options.map((picture, index) => {
+      const letter = String.fromCharCode(FIRST_LETTER + index);
+      const idPrefix = `${puzzle}${letter.toLowerCase()}-`;
+      const haloId = `${idPrefix}halo`;
+      const field = drawField(picture, scene.separations, [0, 0], { idPrefix, spiralGap: spiralGap2, haloId });
+      const defs = needsHalo([picture]) ? [element("defs", {}, [haloFilter(haloId)])] : [];
+      return { letter, svg: serialize(svgRoot(FIELD_SIZE, FIELD_SIZE, [...defs, { ...field, children: [...field.children, frame()] }])) };
+    })
+  };
+}
+
+// src/renderCommand.ts
+var USAGE2 = [
+  "Usage: node gauntlet.mjs render [<puzzle.json>]",
+  "  without a file: the puzzle generate printed last",
+  '  prints {"matrix": {file, svg}, "options": [{letter, file, svg}, \u2026]}; the files are for preview only'
+].join("\n");
+var FAILURE = 1;
+function renderCommand(argv, io) {
+  if (argv.length > 1 || argv.some((argument) => argument.startsWith("--"))) {
+    io.print(USAGE2);
+    return FAILURE;
+  }
+  const file = argv[0] ?? io.puzzleFile;
+  let text;
+  try {
+    text = io.readFile(file);
+  } catch {
+    io.print(`Cannot read ${file}: run generate first, or name a puzzle file`);
+    return FAILURE;
+  }
+  const definition = readDefinition(text);
+  if (typeof definition === "string") {
+    io.print(definition);
+    return FAILURE;
+  }
+  let rendered;
+  try {
+    rendered = renderPuzzle(definition);
+  } catch (error) {
+    io.print(error instanceof Error ? error.message : String(error));
+    return FAILURE;
+  }
+  const matrix = { file: join(io.svgFolder, "matrix.svg"), svg: rendered.matrix };
+  const options2 = rendered.options.map(({ letter, svg }) => ({ letter, file: join(io.svgFolder, `option-${letter}.svg`), svg }));
+  for (const { file: path, svg } of [matrix, ...options2]) io.writeFile(path, svg);
+  io.print(JSON.stringify({ matrix, options: options2 }, null, 2));
+  return 0;
+}
+
 // src/tryCommand.ts
-var USAGE2 = "Usage: node gauntlet.mjs try <rule id>@<feature> [--state <file>]";
+var USAGE3 = "Usage: node gauntlet.mjs try <rule id>@<feature> [--state <file>]";
 var MARGIN3 = 1;
 function tryCommand(argv, io) {
   const [idea, flag, stateArgument, ...extra] = argv;
   if (idea === void 0 || extra.length > 0 || flag !== void 0 && (flag !== "--state" || stateArgument === void 0)) {
-    io.print(USAGE2);
+    io.print(USAGE3);
     return 1;
   }
   let text;
@@ -4310,34 +5173,34 @@ function tryCommand(argv, io) {
     io.print("no previous puzzle; run `generate` first");
     return 1;
   }
-  const at = idea.lastIndexOf("@");
+  const at2 = idea.lastIndexOf("@");
   const context = createContext(last.puzzle, MARGIN3);
-  const feature = at < 0 ? void 0 : context.puzzle.features.find((candidate) => candidate.name === idea.slice(at + 1));
+  const feature = at2 < 0 ? void 0 : context.puzzle.features.find((candidate) => candidate.name === idea.slice(at2 + 1));
   if (feature === void 0) {
-    io.print(`${USAGE2}
+    io.print(`${USAGE3}
 features of the previous puzzle: ${context.puzzle.features.map((candidate) => candidate.name).join(", ")}`);
     return 1;
   }
   let rule;
   try {
-    rule = findRule(feature.kind, idea.slice(0, at), feature.attribute);
+    rule = findRule(feature.kind, idea.slice(0, at2), feature.attribute);
   } catch {
     rule = void 0;
   }
   if (rule === void 0) {
-    io.print(`not verifiable: "${idea.slice(0, at)}" is not a rule of this tool for feature ${feature.name}`);
+    io.print(`not verifiable: "${idea.slice(0, at2)}" is not a rule of this tool for feature ${feature.name}`);
     return 0;
   }
   const lines = [];
   if (rule.form === "line") {
     const { hidden, question } = context.puzzle;
-    const visible = linesOf(rule.scope).flatMap((line, index) => isOnLine(line, question) || hidden.some((position) => isOnLine(line, position)) ? [] : [{ line, index }]);
-    const broken = visible.find(({ line }) => !rule.holds(...lineValues(feature.values, line)));
+    const visible = linesOf(rule.scope).flatMap((line2, index) => isOnLine(line2, question) || hidden.some((position) => isOnLine(line2, position)) ? [] : [{ line: line2, index }]);
+    const broken = visible.find(({ line: line2 }) => !rule.holds(...lineValues(feature.values, line2)));
     lines.push(broken === void 0 ? `holds: yes, on every visible line` : `holds: no, breaks on ${scopeWord(rule.scope)} ${broken.index + 1}`);
   } else {
     lines.push("holds: judged on the whole matrix by the value below");
   }
-  const unknownLine = rule.form === "line" ? ALL_POSITIONS.filter((position) => !linesOf(rule.scope).some((line) => isOnLine(line, context.puzzle.question) && isOnLine(line, position))) : [];
+  const unknownLine = rule.form === "line" ? ALL_POSITIONS.filter((position) => !linesOf(rule.scope).some((line2) => isOnLine(line2, context.puzzle.question) && isOnLine(line2, position))) : [];
   const solutions = solveRule(context.puzzle, context.baseView(feature), rule, rule.form === "line" ? { unknown: unknownLine } : {});
   if (solutions === null) {
     lines.push('value for "?": none, the rule contradicts the visible fields');
@@ -4441,8 +5304,8 @@ function widgetData(puzzle) {
 
 // src/verifyCommand.ts
 var DEFAULT_MARGIN = 1;
-var FAILURE = 1;
-var USAGE3 = [
+var FAILURE2 = 1;
+var USAGE4 = [
   "Usage: node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
   "  --margin n         how much longer an alternative rule may be and still count (default 1)",
   "  --json             print the findings as JSON",
@@ -4473,18 +5336,18 @@ function verifyCommand(argv, io) {
   if (typeof parsed === "string") {
     io.print(`${parsed}
 
-${USAGE3}`);
-    return FAILURE;
+${USAGE4}`);
+    return FAILURE2;
   }
-  const puzzle = readPuzzle2(io, parsed.file);
+  const puzzle = readVersionedPuzzle(io, parsed.file);
   if (typeof puzzle === "string") {
     io.print(puzzle);
-    return FAILURE;
+    return FAILURE2;
   }
   const findings = runChecks(puzzle, parsed.margin);
   const exitCode = exitCodeOf(findings);
   io.print(parsed.json ? formatJson(findings) : formatText(findings));
-  if (parsed.widgetOut !== null && exitCode !== FAILURE) io.writeFile(parsed.widgetOut, `${JSON.stringify(widgetData(puzzle), null, 2)}
+  if (parsed.widgetOut !== null && exitCode !== FAILURE2) io.writeFile(parsed.widgetOut, `${JSON.stringify(widgetData(puzzle), null, 2)}
 `);
   return exitCode;
 }
@@ -4497,10 +5360,11 @@ var COMMANDS = {
   explain: { summary: "explain <rule id> [--carrier x]  contributions, level, type and difficulty of a rule", run: explainCommand },
   matrix: { summary: "matrix                           every weight of the rule specs and of the puzzle", run: matrixCommand },
   generate: { summary: "generate --level N [--after wrong]  one complete puzzle: scene, solution block, difficulty", run: generateCommand },
+  render: { summary: "render [<puzzle.json>]           the matrix and the options of a puzzle as SVG", run: renderCommand },
   try: { summary: "try <rule id>@<feature>          would this idea have solved the previous puzzle?", run: tryCommand },
   difficulty: { summary: "difficulty <puzzle.json>         the parts and the sum of a puzzle's difficulty", run: difficultyCommand }
 };
-var USAGE4 = [
+var USAGE5 = [
   "Usage: node gauntlet.mjs <command> [arguments]",
   "Commands:",
   ...Object.values(COMMANDS).map((command) => `  ${command.summary}`)
@@ -4509,7 +5373,7 @@ function run2(argv, io) {
   const [name, ...rest2] = argv;
   const command = name === void 0 ? void 0 : COMMANDS[name];
   if (command === void 0) {
-    io.print(USAGE4);
+    io.print(USAGE5);
     return 1;
   }
   return command.run(rest2, io);
@@ -4524,6 +5388,8 @@ process.exitCode = run2(process.argv.slice(2), {
   },
   print: (text) => process.stdout.write(`${text}
 `),
-  stateFile: join(tmpdir(), "matrix-gauntlet", "last.json"),
+  stateFile: join2(tmpdir(), "matrix-gauntlet", "last.json"),
+  puzzleFile: join2(tmpdir(), "matrix-gauntlet", "puzzle.json"),
+  svgFolder: join2(tmpdir(), "matrix-gauntlet", "svg"),
   newSeed: () => randomInt(1, 2 ** 31)
 });

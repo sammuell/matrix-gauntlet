@@ -42,7 +42,7 @@ All sizes derive from a few base values. Pixels always mean the drawn shape, the
 - Field: 100 px, with a 5 px margin on each side; that leaves a usable area of 90 px. Frame 2.5 px.
 - Box: the whole usable area, a region of separate layers (90 × 45 or 45 × 90 px for two, 90 × 30 or 30 × 90 px for three), or the inside of a nesting (a square of 0.6 times the outer radius on each side of the center, 48.6 px).
 - Place size P: the places of a layout fill the box per axis, each axis cut into as many cells as the layout has places along it; P is twice the room around a place, to its nearest neighbor, to the edge of the box and to a dividing line. One place in the whole field is 90 px; 4 corners or 2×2 grid 45 px; 3×3 grid 30 px. In a 90 × 45 band, 2 × 2 places are 22.5 px, but 3 × 3 only 15 px: the narrow axis decides. The diagonal places of side as sign lie one step of 0.37 of the box apart along the line and from it (diagonal from corner to corner of the box), which makes them 23.3 px in the whole field.
-- Stroke width: thin, medium, thick; the values are set by `shapes.js` in the skill.
+- Stroke width: thin, medium, thick; the values are set by `STROKE_WIDTH` in `src/render/shapes.ts`.
 - Fixed sizes: draw matrix and options at a fixed pixel size and on the same scale, never scale them, so that all limits apply everywhere. The matrix is thus 300 px wide.
 
 **Size of a shape**
@@ -75,7 +75,7 @@ All sizes derive from a few base values. Pixels always mean the drawn shape, the
   | hexagon | 15 | 14 px | 31 px, 28 px (gap 8: 26 px, 24 px) | yes |
 
   A longer first stroke makes the hole larger, up to the longest one that still fits the field. The triangle's hole is too small for an inner figure.
-- Drawing: `drawSpiral()` in `shapes.js` in the skill, which also refuses everything this block forbids; see the skill's `references/drawing.md`.
+- Drawing: `spiralOf()` in `src/render/shapes.ts`, which also refuses everything this block forbids.
 - Inner figure: sits on the center of the hole, `spiralHole()`, and stays at least 4 px inside the hole radius, `spiralHoleRadius()`, of the most strokes any field or option shows, since that hole is the smallest; otherwise the rules of nesting and of the minimum radius apply. A count inside a spiral would fall below the minimum even at grade 4, so it never sits there.
 - Line style: solid, long dash, dash-dot, wavy, zigzag and, on the triangle and the square only, dotted. Short dash never: its dashes vanish on short strokes. Dashes are fitted to every stroke on its own, so that each stroke starts and ends with a dash (or a dot) and the corners stay closed. Waves are fitted the same way: every stroke carries a whole number of waves and starts and ends on the line, so the corners stay sharp.
 - Waves and the gap: the waves of neighboring turns come within gap − 2 · 2 px of each other (gap minus twice the wave amplitude). At a gap of 6 px that is 2 px, too tight even for thin strokes; so wavy and zigzag need the gap of 8 px, which leaves 4 px, enough for thin (3 px of white) and medium (1.5 px), not for thick. A puzzle in which any field or option is wavy or zigzag uses the gap of 8 px for all of them.

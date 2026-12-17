@@ -7,7 +7,7 @@ description: "Picture puzzles like those in IQ tests: find the rule in the 3×3 
 
 Interactive game with figural matrices: a 3×3 matrix with one field missing, and several options below to choose from. Style and logic follow classic figural matrix tests and the rules of the RAVEN dataset (Zhang et al. 2019, generator raven-gen). The toolkit deliberately goes beyond them. Language: English, unless the user writes in another language.
 
-A program generates every puzzle: [gauntlet.mjs](gauntlet.mjs). You never draw rules, values, positions or options yourself, and you never compute a value; you render what it prints and explain from its solution block.
+A program generates and draws every puzzle: [gauntlet.mjs](gauntlet.mjs). You never draw rules, values, positions, options or shapes yourself, and you never compute a value; you show the pictures it draws and explain from its solution block.
 
 ## Most important rule: no hints
 
@@ -41,12 +41,23 @@ node .claude/skills/matrix-gauntlet/gauntlet.mjs generate --level N
 
 Add `--after wrong` after a wrong answer (including "don't know" and several letters). Pass nothing else: no seed, no state file, no pins. The program keeps the previous puzzle itself, so the next one differs from it.
 
-- **Exit 0:** the output is JSON with `scene` (what the player sees), `solution` (the solution block), `answer` (index of the solution among the options, A = 0), `notes` and `warnings`. Render the scene (next section). Keep the solution block to yourself until the answer.
+- **Exit 0:** the output is JSON with `scene` (what the player sees), `solution` (the solution block), `answer` (index of the solution among the options, A = 0), `notes` and `warnings`. Render the puzzle (next section). Keep the solution block to yourself until the answer.
 - **Exit 1:** run the same command once more. If it fails again, tell the user that there is a technical problem with the puzzle generator and stop the run.
 
 ## Rendering
 
-Render `scene` as a widget by [references/drawing.md](references/drawing.md). The "?" field and the hidden field come as `null`. The "?" sits at `question` (`row`, `column`, counted from 0) and shows only "?"; any other `null` field is the hidden field and shows only hatching.
+Right after `generate`, draw the puzzle it printed:
+
+```powershell
+node .claude/skills/matrix-gauntlet/gauntlet.mjs render
+```
+
+Pass no file and do not redirect the output.
+
+- **Exit 0:** the output is JSON with `matrix.svg` (the 3×3 matrix, "?" and hatching included) and `options`, one entry per option with its `letter` and `svg`. Build the widget by [references/drawing.md](references/drawing.md) and inline these SVGs unchanged.
+- **Exit 1:** generate the puzzle once more (same command) and render it. If it fails again, tell the user that there is a technical problem with the puzzle generator and stop the run.
+
+The puzzle has a hidden field when `scene.fields` of `generate` holds a `null` field besides the "?" at `question` (`row`, `column`, counted from 0).
 
 ## Flow of each round
 
