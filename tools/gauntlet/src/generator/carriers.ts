@@ -42,7 +42,7 @@ const PLACEMENT = 'placement';
 const MIN_STYLES_FOR_RULE = 3;
 /** Count sits on the 3×3 grid of its box: places twice as large as a band across, so the elements stay readable. */
 export const COUNT_LAYOUT: LayoutName = 'grid3x3';
-/** An inner figure has room for a 2×2 grid only: its 3×3 places would fall below 8 px (src/legibility.ts). */
+/** An inner figure has room for a 2×2 grid only: its 3×3 places would fall below 7 px (src/legibility.ts). */
 export const INNER_COUNT_LAYOUT: LayoutName = 'grid2x2';
 const COUNT_LAYOUTS: readonly LayoutName[] = [COUNT_LAYOUT, INNER_COUNT_LAYOUT];
 

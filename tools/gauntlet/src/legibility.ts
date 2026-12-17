@@ -18,8 +18,11 @@ export interface SizedShape extends Shape {
   readonly radius: number;
 }
 
-/** Below 8 px a shape is a speck: a triangle at 8 px is about 14 px wide, the least whose shape still shows. */
-export const MIN_RADIUS = 8;
+/**
+ * Below 7 px a shape is a speck: a triangle at 7 px is about 12 px wide, the least whose shape still shows. 7, not 8
+ * (P6, lowered 2026-12-17), so that side as sign still fits the band of a separate layer.
+ */
+export const MIN_RADIUS = 7;
 /** A thick outline fills a small shape until it reads as a blot. */
 const MIN_THICK_RADIUS = 16;
 /** Dashes and dots need room for a few of them per side, or the outline reads as a few loose marks. */
@@ -33,7 +36,7 @@ const MIN_MANY_CORNERS_RADIUS = 20;
 /** Sectors below 20 px are too thin to count. */
 const MIN_SECTORS_RADIUS = 20;
 /**
- * A dot is counted, never recognized, so the 8 px minimum does not apply; below 3 px it vanishes beside the frame
+ * A dot is counted, never recognized, so the 7 px minimum does not apply; below 3 px it vanishes beside the frame
  * and the stroke widths.
  */
 export const MIN_DOT_RADIUS = 3;
@@ -75,7 +78,7 @@ export function lineStylesThatFit(pool: readonly string[], smallestRadius: numbe
 }
 
 /**
- * A count element is counted, not recognized: where its shape would fall below the 8 px minimum it is drawn as a dot,
+ * A count element is counted, not recognized: where its shape would fall below the 7 px minimum it is drawn as a dot,
  * so count keeps its layouts and grades even in small regions.
  */
 export function countAsDots(smallestRadius: number): boolean {

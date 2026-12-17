@@ -37,9 +37,9 @@ function assertLimit(limit: number, element: Parameters<typeof minimumRadius>[0]
 }
 
 describe('legibility limits', () => {
-  it('gives every shape at least 8 px', () => {
-    assertLimit(8, shape());
-    assertLimit(8, shape({ type: 'triangle', strokeWidth: 'medium' }));
+  it('gives every shape at least 7 px', () => {
+    assertLimit(7, shape());
+    assertLimit(7, shape({ type: 'triangle', strokeWidth: 'medium' }));
   });
 
   it('gives a thick solid shape 16 px', () => {
@@ -72,9 +72,9 @@ describe('legibility limits', () => {
     assert.equal(MIN_DOT_RADIUS, 3);
   });
 
-  it('draws a count element as a dot when it would be below 8 px', () => {
-    assert.equal(countAsDots(8), false);
-    assert.equal(countAsDots(8 - PX), true);
+  it('draws a count element as a dot when it would be below 7 px', () => {
+    assert.equal(countAsDots(7), false);
+    assert.equal(countAsDots(7 - PX), true);
   });
 });
 

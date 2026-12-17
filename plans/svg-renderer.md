@@ -25,15 +25,15 @@ Each step is its own commit, test first ([[tdd-clean-code]]).
 ### A.1 Legibility limits in one module
 
 - **`src/legibility.ts` holds every drawing limit** (P4), with the numbers; `docs/drawing.md` keeps the reasons and points to the module:
-  - minimum radius: **8 px for every shape** (P6, a triangle at 8 px is about 14 px wide); dashed and dotted 16, thick dashed 26; wavy and zigzag 26; thick solid 16; heptagon, octagon, sector fill 20;
+  - minimum radius: **7 px for every shape** (P6, a triangle at 7 px is about 12 px wide; lowered from 8 on 2026-12-17); dashed and dotted 16, thick dashed 26; wavy and zigzag 26; thick solid 16; heptagon, octagon, sector fill 20;
   - spiral: gaps 6 / 8 px and when 8 applies (decision Q6), maximum strokes per shape (`SPIRAL_MAX_STROKES` moves here from `scene.ts`), allowed line styles (no short dash; dotted only on triangle and square), stroke widths for wavy and zigzag (thin, medium), extent 90 px, inner figure at least 4 px inside the hole radius, triangle hole too small for an inner figure;
   - nesting: outer shapes circle, square, pentagon to octagon; outer figure single, white, size grade 4; inner share 0.6 r (A.2);
   - counted carriers stay solid; confusion limit for options that differ only in shape;
-  - counted dots (C7): below 8 px a count element is drawn as a dot, so its shape needs no recognizing (A.3).
-- **Every legibility rule explains itself in code** (L1): each limit in `legibility.ts` and each place that applies one (a filter, a fallback such as count dots below 8 px, a forbidden combination) carries a comment saying why it exists, i.e. what would become unreadable without it. Such rules will keep growing; the comment is what keeps them from being removed as arbitrary.
+  - counted dots (C7): below 7 px a count element is drawn as a dot, so its shape needs no recognizing (A.3).
+- **Every legibility rule explains itself in code** (L1): each limit in `legibility.ts` and each place that applies one (a filter, a fallback such as count dots below 7 px, a forbidden combination) carries a comment saying why it exists, i.e. what would become unreadable without it. Such rules will keep growing; the comment is what keeps them from being removed as arbitrary.
 - **Users:** the blueprint (worst-case filters, restricting grades, layouts and values), `scene.ts`, the renderer's shape and spiral code (today's throws in `shapes.ts` read their numbers from here), and a **verifier check `legibility`** (error).
 - **Runtime guard** (T1): `generate` runs `legibility` on every draft like every verifier check and draws again on a violation. It needs the scene, so it runs after `drawScene`; `verify` on puzzle files without a scene skips it.
-- Size grades in tight places: in regions of separate layers and inner figures, the generator allows only the size grades that reach 8 px, or avoids the layout there. Count is the exception: it never loses grades or layouts but turns into dots (C7–C9); in the whole field the 3×3 count grid keeps shapes only at grades 3–4 (grade 2 is 7.9 px).
+- Size grades in tight places: in regions of separate layers and inner figures, the generator allows only the size grades that reach 7 px, or avoids the layout there. Count is the exception: it never loses grades or layouts but turns into dots (C7–C9); in the whole field the 3×3 count grid keeps shapes at grades 2–4 (grade 2 is 7.9 px, grade 1 is 6 px).
 
 ### A.2 Nesting
 
@@ -49,9 +49,9 @@ Each step is its own commit, test first ([[tdd-clean-code]]).
 ### A.3 Count on a 3×3 grid
 
 - **Every `count` layer sits on the 3×3 grid of its box** (C1); "across" is dropped as a count layout (`bandOf` in `scene.ts`). Place size at least doubles: whole field 15 → 30 px, 45 px region 7.5 → 15 px.
-- **Count stays allowed in separate layers** (C7), needed for coupled puzzles. Room there: two regions place 15 px (radius ≤ 6.75), three regions place 10 px (radius ≤ 4.5), below the 8 px minimum. **When a count element would be below 8 px it is a dot**: the shape of a counted element need not be recognized, only counted, so the 8 px minimum does not apply to dots.
+- **Count stays allowed in separate layers** (C7), needed for coupled puzzles. Room there: two regions place 15 px (radius ≤ 6.75), three regions place 10 px (radius ≤ 4.5), below the 7 px minimum. **When a count element would be below 7 px it is a dot**: the shape of a counted element need not be recognized, only counted, so the 7 px minimum does not apply to dots.
 - **A dot** (C8): filled circle in the text color, solid, fixed radius = the place's grade-4 radius (6.75 px in two regions, 4.5 px in three); minimum dot radius 3 px (`legibility.ts`). New scene element type `dot` (already a place value in `docs/drawing.md`, not yet in code). A dot layer carries only `count`: no feature bundle, no type, fill, size or line-style rule or noise, no constant line style (A.4). Coupling across layers still works, e.g. dots in one region = corners of the shape in the other.
-- **Dots or shapes per layer** (C9): decided in the blueprint by worst case, like the line-style filter (A.4): if any field or option could put a count element below 8 px, the whole layer is dots in every field and option, else shapes everywhere. Never mixed. In the whole field a count layer whose size can reach grade 1–2 is dots; one at a fixed grade 3–4 keeps shapes. The stored definition carries the choice.
+- **Dots or shapes per layer** (C9): decided in the blueprint by worst case, like the line-style filter (A.4): if any field or option could put a count element below 7 px, the whole layer is dots in every field and option, else shapes everywhere. Never mixed. In the whole field a count layer whose size can reach grade 1 is dots; one at grades 2–4 keeps shapes. The stored definition carries the choice.
 - **Range 1–9** (C3): `count` becomes `ordinal(1, 9)`. Candidate pools, verifier results and `test/golden/ruleSets.json` change; rerun corpus and gate.
 - **Placement** (C2, C4, C5, C6):
   - I–III: dice patterns (1–6 as on a die, 7 = H shape, 8 = all but the middle, 9 = all nine);
@@ -81,7 +81,7 @@ Each step is its own commit, test first ([[tdd-clean-code]]).
   - set operations that fill empty places (NOT, NOR, XNOR, complement): the places are shown;
   - everything else: only the field frame.
 - **Places shown by guide lines or faint dots, 50/50 per puzzle** (A2), in the blueprint, no difficulty. Guide lines are horizontal and vertical lines through the place centers, from the first place to the last (no rays): grid3x3 and ring8 3 + 3 lines, grid2x2 and corners4 2 + 2, edges4 the middle cross. Faint dots: one small gray dot on every place, under the elements.
-- **Side as sign in four divisions** (A3), as `docs/rules.md` already says: vertical, horizontal and both diagonals, drawn uniformly per puzzle, in the blueprint. New layouts beside `halves6`: left/right of a vertical line, and both sides of a diagonal (one geometry, mirrored). Places parallel to the line, the same number on each side; diagonal places are checked against 8 px.
+- **Side as sign in four divisions** (A3), as `docs/rules.md` already says: vertical, horizontal and both diagonals, drawn uniformly per puzzle, in the blueprint. New layouts beside `halves6`: left/right of a vertical line, and both sides of a diagonal (one geometry, mirrored). Places parallel to the line, the same number on each side; diagonal places are checked against 7 px.
 - The generator output names the separation (line and its direction, or places with guides or dots) instead of `anchor`.
 
 ### A.7 Spiral from the outer end
@@ -164,12 +164,12 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **A-01 Legibility module** — `src/legibility.ts` with every limit of A.1 (radii, spiral, nesting, counted carriers, count dots, confusion), each with a why-comment (L1); one unit test per limit (smallest case that passes, largest that fails).
 - [ ] **A-02 Legibility guard** — verifier check `legibility` (error) on the scene, run by `generate` after `drawScene`, draft drawn again on a violation; `verify` without a scene skips it. Needs A-01.
   - Split (2026-12-17): wired into `generate`, the guard rejected 239 of 377 of today's puzzles (63%; the 8 px solid minimum hits count across) and the gate failed from VI. So the check lands first, inert without a scene; `generate` runs it once A-03, A-04 and A-07b keep the gate green. The box is ticked with the wiring.
-- [ ] **A-03 Size grades by room** — generator allows only grades that reach 8 px in regions of separate layers and inner figures, or avoids the layout; count excepted (dots, A-07b). Needs A-01.
+- [ ] **A-03 Size grades by room** — generator allows only grades that reach 7 px in regions of separate layers and inner figures, or avoids the layout; count excepted (dots, A-07b). Needs A-01.
 - [x] **A-04 Nesting outer figure** — single, in the middle, white, grade 4; no `position`/`count`, fill rule or size rule/noise on it. Needs A-01.
 - [x] **A-05 Nesting inner share** — 0.6 r instead of 0.45; no `position` on the inner figure; inner spiral scaled to the inner box. Needs A-04.
 - [x] **A-06 Count on 3×3** — every `count` layer on the 3×3 grid of its box; across dropped (`bandOf`).
 - [x] **A-07 Count range 1–9** — `ordinal(1, 9)`; refresh `test/golden/ruleSets.json`, corpus and gate. Needs A-06.
-- [x] **A-07b Count dots** — blueprint makes a count layer dots when its worst case is below 8 px (C7, C8, C9); dot layer carries only count; why-comment (L1). Needs A-01, A-06.
+- [x] **A-07b Count dots** — blueprint makes a count layer dots when its worst case is below 7 px (C7, C8, C9); dot layer carries only count; why-comment (L1). Needs A-01, A-06.
 - [x] **A-08 Dice patterns** — 1–9 (7 = H, 8 = all but the middle, 9 = all); only placement on I–III. Needs A-06.
 - [x] **A-09 Fill orders** — from IV dice or fill 50/50, 8 fill orders, drawn once per layer in the blueprint, reaching `Puzzle`; pin `--fill-order`. Needs A-08.
 - [x] **A-10 Bottom-up difficulty** — part `fill order`, `BOTTOM_UP_FILL_DIFFICULTY = 0.5`. Needs A-09.
@@ -206,7 +206,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [ ] **C-10 render command** — `renderCommand.ts`: file argument or default file, SVG text and paths in stdout, files in `<tmp>/matrix-gauntlet/svg/`, exit 1 on bad input. Needs C-08, C-09, C-09b.
 - [ ] **C-11 Golden SVGs** — `scripts/writeGolden.ts` with a fixed seed per level; test compares. Needs C-10.
 - [ ] **C-12 Preview page** — `scripts/preview.ts`: golden puzzles at full size, light and dark; replaces `tools/shapes/scripts/preview.js`. Needs C-11.
-- [ ] **C-12b Preview of every plan change** — the preview page (successor of `tools/shapes/preview.html`) gets one section per change of this plan: minimum radii from `legibility.ts` (8 px and per style), count dots in two and three regions, dice patterns 1–9, the 8 fill orders, random count places, nesting (outer grade 4, inner 0.6 r, inner 2×2 count, inner spiral), constant line style and line-style noise, region directions and positions, separations (dividing line in four divisions, guide lines, faint dots), spiral from the outer end incl. two ends, "?" path, hatching, light and dark. Every case is generated: fixed seed plus pins, then `render` (M2). Needs C-12.
+- [ ] **C-12b Preview of every plan change** — the preview page (successor of `tools/shapes/preview.html`) gets one section per change of this plan: minimum radii from `legibility.ts` (7 px and per style), count dots in two and three regions, dice patterns 1–9, the 8 fill orders, random count places, nesting (outer grade 4, inner 0.6 r, inner 2×2 count, inner spiral), constant line style and line-style noise, region directions and positions, separations (dividing line in four divisions, guide lines, faint dots), spiral from the outer end incl. two ends, "?" path, hatching, light and dark. Every case is generated: fixed seed plus pins, then `render` (M2). Needs C-12.
 - [ ] **C-13 Smoke** — `scripts/smoke.js` runs `render` after each `generate`. Needs C-10.
 - [ ] **C-14 Skill rendering** — SKILL.md "Rendering" runs `render` and inlines the SVGs unchanged; `references/drawing.md` reduced to presentation; `shapes.js` deleted from the skill. Needs C-10.
 - [ ] **C-15 Clean up** — `tools/shapes` removed, its README notes in `docs/drawing.md`, README command list updated. Needs C-14.
@@ -239,7 +239,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | C5 | all 8 fill orders; bottom-up adds difficulty | 2026-12-16 |
 | C6 | bottom-up fill: 0.5, from IV | 2026-12-16 |
 | C3 | count range 1–9 | 2026-12-16 |
-| C7 | count allowed in separate layers; below 8 px the count element is a dot | 2026-12-16 |
+| C7 | count allowed in separate layers; below the minimum radius (now 7 px) the count element is a dot | 2026-12-16 |
 | C8 | dot: filled, solid, grade-4 radius, min 3 px; dot layer carries only count | 2026-12-16 |
 | C9 | dots or shapes per layer, by worst case in the blueprint | 2026-12-16 |
 | G1 | one branch per part (A, B, C); plan committed on `main` first | 2026-12-16 |
@@ -249,7 +249,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | Q7 | "?" as a fixed path, not text | 2026-12-16 |
 | V1 | definition carries `format: 1`; unknown formats rejected | 2026-12-16 |
 | L1 | every legibility rule carries a why-comment in code | 2026-12-16 |
-| P6 | 8 px minimum radius for every shape | 2026-12-16 |
+| P6 | 7 px minimum radius for every shape (8 px on 2026-12-16, lowered so side as sign fits the band of a separate layer) | 2026-12-17 |
 | P4 | one `legibility.ts` with every limit, used by generator and verifier | 2026-12-16 |
 | T1 | `legibility` check stays as a runtime guard | 2026-12-16 |
 | N1 | outer figure single, in the middle, white | 2026-12-16 |

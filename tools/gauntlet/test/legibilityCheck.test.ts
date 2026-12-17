@@ -38,7 +38,7 @@ describe('legibility check', () => {
   });
 
   it('rejects an element of an option below its minimum radius', () => {
-    const [message] = errorsOn(sceneWith([], [[], [element({ radius: 7.9 })]]));
+    const [message] = errorsOn(sceneWith([], [[], [element({ radius: 6.9 })]]));
     assert.match(message ?? '', /option B/);
   });
 

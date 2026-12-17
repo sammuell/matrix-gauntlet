@@ -178,7 +178,7 @@ describe('line style filter', () => {
         const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
         if (blueprint.lineStyle !== 'solid') styled++;
         for (const element of scene.fields.flat().flatMap((picture) => picture ?? [])) {
-          // Solid shapes below 8 px are the size grades' problem (A-03), not the line style's.
+          // Solid shapes below 7 px are the size grades' problem (A-03), not the line style's.
           if (element.type === 'dot' || element.strokes !== undefined || element.lineStyle === 'solid') continue;
           const room = minimumRadius({ type: 'circle', lineStyle: element.lineStyle, strokeWidth: element.strokeWidth });
           assert.ok(element.radius >= room, `level ${level} seed ${seed}: ${element.lineStyle} ${element.strokeWidth} at ${element.radius} px`);

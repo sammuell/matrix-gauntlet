@@ -196,7 +196,7 @@ function dotsCarryOnlyCount(arrangement: Arrangement, layers: readonly LayerBlue
 
 /**
  * A spiral is as large as its region whatever its strokes, so a size rule cannot share its figure; and the hole of an
- * outer spiral leaves its 2×2 places too small for an inner count, under 8 px even at the largest grade.
+ * outer spiral leaves its 2×2 places too small for an inner count, under 7 px even at the largest grade.
  */
 function spiralKeepsFullSize(arrangement: Arrangement, layers: readonly LayerBlueprint[]): boolean {
   const carriers = layers.map((layer) => layer.carrier);
@@ -334,7 +334,7 @@ function drawNoise(attempt: Attempt, candidates: readonly Candidate[], lineStyle
   const used = new Set(candidates.map((candidate) => candidate.carrier.name));
   const rotates = candidates.some(({ rule }) => rule.id.family === 'symmetryStep' || (typeof rule.id.params['post'] === 'string' && rule.id.params['post'] !== 'complement'));
   const shapeChanges = candidates.some(({ carrier }) => carrier.writes === SHAPE);
-  // An inner count keeps grades 3–4: at the lower grades its 2×2 places fall below 8 px.
+  // An inner count keeps grades 3–4: at the lower grades its 2×2 places fall below 7 px.
   const innerCount = candidates.some(({ carrier, layout }) => carrier.name === 'count' && layout === INNER_COUNT_LAYOUT);
   // A spiral is always as large as its region (counted from the outer end), so size noise would not show on it.
   const spiral = used.has(SPIRAL);

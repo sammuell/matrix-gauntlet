@@ -228,7 +228,7 @@ describe('nesting', () => {
     assert.deepEqual(carrierNamed('count')?.kindOf({ lineStyles: [], layout: 'grid2x2', withEmpty: false }), { type: 'ordinal', min: 1, max: 4 });
   });
 
-  it('puts no position rule on the inner figure, whose ring places would fall below 8 px', () => {
+  it('puts no position rule on the inner figure, whose ring places would fall below 7 px', () => {
     for (const blueprint of [...blueprints(6, 300), ...blueprints(9, 200)]) {
       if (blueprint.arrangement === 'nesting') assert.notEqual(blueprint.layers[1]?.carrier, 'position');
     }
