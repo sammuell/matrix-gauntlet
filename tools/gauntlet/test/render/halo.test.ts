@@ -19,6 +19,10 @@ describe('halo', () => {
     assert.deepEqual(composite?.attributes, { in2: 'grown', operator: 'in' });
   });
 
+  it('is 1 px wide, so neighboring spiral turns stay apart (H1)', () => {
+    assert.equal(HALO_WIDTH, 1);
+  });
+
   it('draws the shape itself unchanged on top of its halo, so its edges stay sharp', () => {
     assert.deepEqual(merge?.children.map((node) => node.attributes['in']), [undefined, 'SourceGraphic']);
   });

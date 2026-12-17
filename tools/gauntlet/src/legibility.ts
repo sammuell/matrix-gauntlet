@@ -42,10 +42,10 @@ const MIN_SECTORS_RADIUS = 20;
 export const MIN_DOT_RADIUS = 3;
 /**
  * An element on a filled area of an earlier layer is drawn with a halo of this width in the surface color: without
- * it, same-colored elements merge, e.g. black count dots on a black sector fill (M-01, IX/15). 2 px parts them and
- * stays below the thinnest gap between neighboring places.
+ * it, same-colored elements merge, e.g. black count dots on a black sector fill (M-01, IX/15). 1 px parts them; at
+ * 2 px the halos of neighboring spiral turns merged into one white area at a gap of 6 (H1).
  */
-export const HALO_WIDTH = 2;
+export const HALO_WIDTH = 1;
 export const DOT = 'dot';
 /** A dot is filled in the text color: an outline at that size would read as a speck of the same color anyway. */
 export const DOT_FILL = 'black';
