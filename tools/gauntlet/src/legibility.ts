@@ -160,6 +160,11 @@ export function spiralHoleRadius(type: string, outerRadius: number, strokes: num
 
 /** These leave at least 0.7 r free around the center; triangle, lens and teardrop are too narrow for an inner figure. */
 export const OUTER_SHAPES: readonly string[] = ['circle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'];
+/**
+ * Overlaid layers draw bare outlines (decision O1): a filled shape, or a white one drawn later, would hide what another
+ * layer draws on the same place.
+ */
+export const NO_FILL = 'none';
 /** White, so an inner figure of any fill shows on it; black on black was invisible. */
 export const OUTER_FILL = 'white';
 /** The largest grade, so the inner figure gets the most room. */

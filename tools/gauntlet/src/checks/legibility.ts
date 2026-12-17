@@ -3,7 +3,7 @@
  * A runtime guard: the generator draws again on a violation; a puzzle file without a scene is skipped.
  */
 
-import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, minimumRadius, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
+import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
 import { STROKE_WIDTH } from '../render/shapes.ts';
 import type { Element, Picture } from '../scene.ts';
 import type { CheckContext } from './context.ts';
@@ -51,7 +51,7 @@ function nestingProblem(picture: Picture): string | null {
 function filledColor(element: Element): string | null {
   if (isSpiral(element)) return null;
   if ((element.sectors ?? 0) > 0) return SECTOR_COLOR;
-  return element.fill === OUTER_FILL ? null : element.fill;
+  return element.fill === OUTER_FILL || element.fill === NO_FILL ? null : element.fill;
 }
 
 /** How far an element's ink reaches past its circumcircle: half its outline, none for a dot. */

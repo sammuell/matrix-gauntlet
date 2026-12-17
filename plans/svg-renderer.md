@@ -251,7 +251,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 
 ### Overlaid layers (M-01 finding, VII/1)
 
-- [ ] **O-01 Outlines only** — no fill rule and no fill noise on an overlaid layer; the overlay figure is white (O1).
+- [x] **O-01 Outlines only** — overlaid elements carry `fill: none` and render as bare outlines; overlay carriers are places and sides, never symbols (O1). Golden VII and X drawn anew.
 - [x] **O-02 One look per overlaid layer** — each overlaid layer draws its own pair of shape and size grade (`overlayLooks`), unique among the overlaid layers; no type or size noise on an overlay (O2).
 - [x] **O-03 Unique decomposition** — check `decomposition`: drawn options pairwise distinct, no two equal elements on one place of a field or option; the generator draws again on a violation (O3). The old VII/1 scene is a fixture (`test/fixtures/scenes/level-07-seed-1-overlay.json`); golden VII and X drawn anew, both had overlay coincidences.
 - [ ] **O-04 Docs** — `docs/drawing.md` (overlaid = union, coincidence welcome), `docs/rules.md` "Overlaid layers with coincidences", `docs/options.md` distractor "coincidence not taken into account" follow O1–O3. Needs O-01 … O-03.
@@ -317,7 +317,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | Q4 | options drawn like a field, separation included | 2026-12-16 |
 | Q5 | widget built by the LLM | 2026-12-16 |
 | H1 | halo flag set by the generator per layer rule, 1 px wide; legibility check as safety net; budget 64 KB | 2026-12-17 |
-| O1 | overlaid layers draw outlines only: no fill rule, no fill noise (a filled shape covers or merges with what lies on the same place) | 2026-12-17 |
+| O1 | overlaid layers draw bare outlines with no fill (`fill: none`), not white: a filled shape, or a white one drawn later, would hide what another layer draws on the same place; no fill rule, no fill noise; symbols, which tell their values by fill, are never overlaid, so overlay carriers are places and sides | 2026-12-17 |
 | O2 | overlaid layers never share both shape and size: each layer's pair of shape type and size grade is unique among the overlaid layers, any grade allowed, so three overlaid layers stay possible; each element belongs to its layer by its look; coincidence as camouflage dropped; no type or size noise on overlaid layers, which would give every layer the same | 2026-12-17 |
 | O3 | verifier checks unique decomposition as safety net: drawn options pairwise distinct, each field and option splits into its layers in one way only; the draft is drawn again on a violation | 2026-12-17 |
 | SF1 | Part D scope: division k (D.1), start piece as carrier (D.2), fill direction (D.3); pattern (D.4) parked | 2026-12-17 |

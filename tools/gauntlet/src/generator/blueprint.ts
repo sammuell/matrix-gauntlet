@@ -289,6 +289,9 @@ function changesRotatedShape(a: Carrier, b: Carrier): boolean {
  */
 const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'type', 'corners'];
 
+/** Overlaid layers draw bare outlines (O1), so symbols, which tell their values by fill, are never overlaid. */
+const OVERLAID_CARRIERS: readonly string[] = ['places', 'sides'];
+
 /** Whether a candidate fits next to the layers already chosen, given how the layers are arranged. */
 function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[], candidate: Candidate): boolean {
   const { carrier } = candidate;
@@ -305,7 +308,7 @@ function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[],
     const mixesCountAndStyle = chosen.some((other) => (other.carrier.counted && carrier.name === 'lineStyle') || (carrier.counted && other.carrier.name === 'lineStyle'));
     return arrangement === 'nesting' || !mixesCountAndStyle;
   }
-  if (arrangement === 'overlay') return !carrier.shapeFeature && chosen.every((other) => other.layout === candidate.layout);
+  if (arrangement === 'overlay') return OVERLAID_CARRIERS.includes(carrier.name) && chosen.every((other) => other.layout === candidate.layout);
   return carrier.shapeFeature ? chosen.every((other) => other.carrier.name !== carrier.name) : true;
 }
 

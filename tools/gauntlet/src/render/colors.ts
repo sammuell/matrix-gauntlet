@@ -13,4 +13,4 @@ export const GUIDE_COLOR = 'var(--border-strong, #888)';
 export const GRAY = '#888780';
 
 /** The scene's fill names and the colors they are drawn in. */
-export const FILL_COLORS: Readonly<Record<string, string>> = { black: LINE_COLOR, white: WHITE, gray: GRAY };
+export const FILL_COLORS: Readonly<Record<string, string>> = { black: LINE_COLOR, white: WHITE, gray: GRAY, none: 'none' };

@@ -129,6 +129,10 @@ function overlayScenes(level: Level, seeds: number): readonly { readonly layers:
 describe('overlay', () => {
   const scenes = [...overlayScenes(7, 200), ...overlayScenes(10, 200)];
 
+  it('draws outlines without fill, since a filled or white shape would hide what lies under it on the same place (O1)', () => {
+    for (const { pictures } of scenes) assert.deepEqual([...new Set(pictures.flat().map((element) => element.fill))], ['none']);
+  });
+
   it('gives each overlaid layer its own pair of shape and size, so every element belongs to one layer (O2)', () => {
     assert.ok(scenes.length > 10);
     assert.ok(scenes.some(({ layers }) => layers === 3));

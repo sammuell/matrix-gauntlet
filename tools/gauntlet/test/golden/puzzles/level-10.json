@@ -10,157 +10,157 @@
       [
         null,
         [
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:1","center":[50,27.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:5","center":[80,72.5],"radius":10.3}
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:1","center":[50,27.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5}
         ],
         [
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:4","center":[50,72.5],"radius":10.3}
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5}
         ]
       ],
       [
         [
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:5","center":[80,72.5],"radius":10.3}
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5}
         ],
         [
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:1","center":[50,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3}
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:1","center":[50,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5}
         ],
         [
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:1","center":[50,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:5","center":[80,72.5],"radius":10.3}
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:1","center":[50,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5}
         ]
       ],
       [
         [
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:1","center":[50,27.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3}
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:1","center":[50,27.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5}
         ],
         [
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:1","center":[50,27.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:1","center":[50,27.5],"radius":13.5},
-          {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-          {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:5","center":[80,72.5],"radius":10.3}
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:1","center":[50,27.5],"radius":10.3},
+          {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:1","center":[50,27.5],"radius":10.3},
+          {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+          {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5}
         ],
         null
       ]
     ],
     "options": [
       [
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3}
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5}
       ],
       [
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3}
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5}
       ],
       [
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3}
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5}
       ],
       [
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:5","center":[80,72.5],"radius":10.3}
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5}
       ],
       [
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:5","center":[80,72.5],"radius":10.3}
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5}
       ],
       [
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:5","center":[80,72.5],"radius":10.3}
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5}
       ],
       [
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:3","center":[20,72.5],"radius":10.3}
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":10.3},
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:3","center":[20,72.5],"radius":13.5}
       ],
       [
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":13.5},
-        {"region":"whole","type":"circle","size":4,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:4","center":[50,72.5],"radius":13.5},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:0","center":[20,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:2","center":[80,27.5],"radius":10.3},
-        {"region":"whole","type":"lens","size":3,"fill":"black","lineStyle":"solid","strokeWidth":"medium","rotation":0,"halo":true,"place":"halves6:5","center":[80,72.5],"radius":10.3}
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"teardrop","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":10.3},
+        {"region":"whole","type":"triangle","size":3,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:4","center":[50,72.5],"radius":10.3},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:0","center":[20,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:2","center":[80,27.5],"radius":13.5},
+        {"region":"whole","type":"lens","size":4,"fill":"none","lineStyle":"solid","strokeWidth":"medium","rotation":0,"place":"halves6:5","center":[80,72.5],"radius":13.5}
       ]
     ],
     "separations": [

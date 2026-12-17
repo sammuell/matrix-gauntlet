@@ -9,10 +9,10 @@ import type { Element, Picture } from '../../src/scene.ts';
 
 /** A guard against runaway output: the LLM copies every byte of matrix and options into the chat (decision H1). */
 const SIZE_BUDGET = 64 * 1024;
-/** Two seeds per level that generate; level 10 finds no puzzle within the time limit for seeds 1–4. */
+/** Two seeds per level that generate well within the time limit; on level 10 seeds 4 and 6 find no puzzle in time. */
 const SAMPLES = [
   [1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2], [4, 1], [4, 2], [5, 1], [5, 2],
-  [6, 1], [6, 2], [7, 1], [7, 2], [8, 1], [8, 2], [9, 1], [9, 2], [10, 5], [10, 6],
+  [6, 1], [6, 2], [7, 1], [7, 2], [8, 1], [8, 2], [9, 1], [9, 2], [10, 7], [10, 8],
 ] as const;
 
 const CIRCLE: Element = {

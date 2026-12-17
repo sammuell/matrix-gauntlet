@@ -169,6 +169,12 @@ describe('arrangement', () => {
     assert.ok(blueprints(7, 300).some((blueprint) => blueprint.arrangement === 'overlay'));
   });
 
+  it('overlays only places and sides: symbols tell their values by fill, which an overlay has none of (O1)', () => {
+    const overlays = [...blueprints(7, 300), ...blueprints(10, 300)].filter((blueprint) => blueprint.arrangement === 'overlay');
+    assert.ok(overlays.length > 20);
+    for (const blueprint of overlays) for (const layer of blueprint.layers) assert.ok(['places', 'sides'].includes(layer.carrier), layer.carrier);
+  });
+
   it('keeps the features of a bundle apart and gives a bundle of three from level VI', () => {
     for (const blueprint of blueprints(6, 300)) {
       if (blueprint.arrangement !== 'bundle') continue;

@@ -79,6 +79,11 @@ describe('field', () => {
     assert.equal(field.children[0]?.attributes['filter'], undefined);
   });
 
+  it('draws an element without fill as a bare outline (O1)', () => {
+    const [drawn] = elementsOf(drawField([{ ...SHAPE, fill: 'none' }], [], [0, 0], CONTEXT));
+    assert.deepEqual(drawn, outlineOf({ type: 5, center: [50, 50], radius: 20, fill: 'none', lineStyle: 'dashDot', strokeWidth: 'medium', rotation: 45 }));
+  });
+
   it('refuses an unknown shape or fill, since definitions are read from JSON', () => {
     assert.throws(() => drawField([{ ...SHAPE, type: 'star' }], [], [0, 0], CONTEXT), /star/);
     assert.throws(() => drawField([{ ...SHAPE, fill: 'red' }], [], [0, 0], CONTEXT), /red/);

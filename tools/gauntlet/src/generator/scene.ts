@@ -27,6 +27,7 @@ import {
   DOT_GRADE,
   INNER_SHARE,
   OUTER_FILL,
+  NO_FILL,
   OUTER_GRADE,
   OUTER_SHAPES,
   SPIRAL_MAX_STROKES,
@@ -359,8 +360,8 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: re
   return drawn;
 }
 
-/** The fill that leaves a figure's area empty. */
-const UNFILLED = 'white';
+/** The fills that leave a figure's area empty. */
+const UNFILLED: readonly string[] = ['white', NO_FILL];
 
 /** Whether a figure drawn in `upper` lies on one drawn in `lower`: the whole field covers every region, inner lies in outer. */
 function liesOn(upper: Region, lower: Region): boolean {
@@ -373,7 +374,7 @@ function liesOn(upper: Region, lower: Region): boolean {
  */
 function hasFilledArea(figure: Figure, carriers: readonly string[]): boolean {
   if (figure.strokes > 0) return false;
-  return figure.divided || figure.dots || figure.fill !== UNFILLED || carriers.includes('fill');
+  return figure.divided || figure.dots || !UNFILLED.includes(figure.fill) || carriers.includes('fill');
 }
 
 /**
@@ -488,7 +489,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     region: 'whole',
     type: random.pick(rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES),
     size: BASE_GRADE,
-    fill: random.pick(FILLS),
+    fill: blueprint.arrangement === 'overlay' ? NO_FILL : random.pick(FILLS),
     lineStyle: blueprint.lineStyle,
     strokeWidth: BASE_STROKE_WIDTH,
     rotation: 0,
