@@ -20,6 +20,7 @@ export function fakeIo(files: Readonly<Record<string, string>>): Io & { readonly
     },
     stateFile: 'last.json',
     puzzleFile: 'puzzle.json',
+    svgFolder: 'svg',
     newSeed: () => 1,
   };
   return io;

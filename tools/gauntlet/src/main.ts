@@ -15,5 +15,6 @@ process.exitCode = run(process.argv.slice(2), {
   print: (text) => process.stdout.write(`${text}\n`),
   stateFile: join(tmpdir(), 'matrix-gauntlet', 'last.json'),
   puzzleFile: join(tmpdir(), 'matrix-gauntlet', 'puzzle.json'),
+  svgFolder: join(tmpdir(), 'matrix-gauntlet', 'svg'),
   newSeed: () => randomInt(1, 2 ** 31),
 });

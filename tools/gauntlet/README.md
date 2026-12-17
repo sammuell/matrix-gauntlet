@@ -59,6 +59,20 @@ node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file
 - `--widget-out`: the data for the widget, without the hidden field, the "?", the rules and the solution. Written only
   when no check fails.
 
+## Render
+
+```
+node gauntlet.mjs render [<puzzle.json>]
+```
+
+- Draws a puzzle definition: without a file the one `generate` printed last (`os.tmpdir()/matrix-gauntlet/puzzle.json`).
+  Only `scene` and `question` are read, so the picture never depends on the answer or the solution.
+- Exit 0: JSON `{"matrix": {"file", "svg"}, "options": [{"letter", "file", "svg"}, …]}`. The matrix is 300 × 300 px,
+  every option 100 × 100 px, drawn like a field; the SVGs are static, colors are CSS variables with a light fallback,
+  ids carry a prefix per SVG (`m-`, `a-`, `b-`, …). The files in `os.tmpdir()/matrix-gauntlet/svg/` are for preview.
+- Exit 1: no readable file, no or an unknown `format`, or an element that cannot be drawn; the message names it.
+- Code: `src/render/` (`renderPuzzle.ts` and the modules it draws with), `src/renderCommand.ts`.
+
 ## Commands
 
 All commands: `node gauntlet.mjs <command>`.
@@ -66,6 +80,7 @@ All commands: `node gauntlet.mjs <command>`.
 | Command | What it does |
 |---|---|
 | `generate --level N [--after wrong]` | a complete, checked puzzle (see above) |
+| `render [<puzzle.json>]` | the matrix and the options as SVG (see above) |
 | `try <rule id>@<feature>` | checks an idea against the previous puzzle |
 | `verify <puzzle.json>` | checks a puzzle (see above) |
 | `level <N>` | layers, field classes, line styles, hidden field and noise of level N, and the rule types it names as new |
