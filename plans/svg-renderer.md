@@ -249,6 +249,13 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [ ] **D-05 Pattern** — parked (SF1); not part of Part D.
 - [ ] **D-06 Docs** — `docs/drawing.md`, `docs/rules.md` match the generator. Needs D-02 … D-05.
 
+### Overlaid layers (M-01 finding, VII/1)
+
+- [ ] **O-01 Outlines only** — no fill rule and no fill noise on an overlaid layer; the overlay figure is white (O1).
+- [ ] **O-02 One size per overlaid layer** — overlaid layers never share a grade; each element belongs to its layer by size; the smallest grade reaches 7 px or the layout is not overlaid (O2).
+- [ ] **O-03 Unique decomposition** — verifier check: drawn options pairwise distinct, each field and option splits into its layers in one way only; the generator draws again on a violation (O3). Golden VII/1 becomes a fixture.
+- [ ] **O-04 Docs** — `docs/drawing.md` (overlaid = union, coincidence welcome), `docs/rules.md` "Overlaid layers with coincidences", `docs/options.md` distractor "coincidence not taken into account" follow O1–O3. Needs O-01 … O-03.
+
 ### Manual checks
 
 - [ ] **M-01** — after C-12b, on the renderer's preview page with golden puzzles and the visual-check seeds: every case of the visual checks (IV/7, VI/2, IX/2, IX/3, IX/7, IX/18, X/7) readable at full size.
@@ -310,6 +317,9 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | Q4 | options drawn like a field, separation included | 2026-12-16 |
 | Q5 | widget built by the LLM | 2026-12-16 |
 | H1 | halo flag set by the generator per layer rule, 1 px wide; legibility check as safety net; budget 64 KB | 2026-12-17 |
+| O1 | overlaid layers draw outlines only: no fill rule, no fill noise (a filled shape covers or merges with what lies on the same place) | 2026-12-17 |
+| O2 | overlaid layers never share a size: on a shared place two concentric outlines, each element belongs to its layer by size; coincidence as camouflage dropped; the small size reaches 7 px, else the layout is not overlaid | 2026-12-17 |
+| O3 | verifier checks unique decomposition as safety net: drawn options pairwise distinct, each field and option splits into its layers in one way only; the draft is drawn again on a violation | 2026-12-17 |
 | SF1 | Part D scope: division k (D.1), start piece as carrier (D.2), fill direction (D.3); pattern (D.4) parked | 2026-12-17 |
 | SF2 | division k constant per layer, drawn in the blueprint; not a carrier, not noise (varying k turns counts into fractions); pin `--sector-pieces` | 2026-12-17 |
 | SF3 | k independent of the shape: any 2–8 on any shape (type may change within the layer) | 2026-12-17 |
