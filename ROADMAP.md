@@ -13,7 +13,7 @@ The generator only draws families that `tools/gauntlet` implements (rule specs i
 | Coupling between features | V | one feature determines another; candidate search over feature pairs |
 | Hidden features: intersections, total corners | V | counted attributes derived from the drawn shapes |
 | Hidden features: enclosed areas, free line ends | VI | the same |
-| Overlay with coincidence | VII | overlaid layers on the same places; equal elements merge into one |
+| Overlaid symbols as two shapes | VII | symbols drawn as two different outline shapes (e.g. triangle = 1, circle = 2) instead of black/white fill, so a symbols layer can be overlaid; distractors for the shape mix-up |
 | Different operations per kind of element | VIII | one operation per element kind within one layer |
 | Occlusion | IX | an element disappears when it lands on another one |
 

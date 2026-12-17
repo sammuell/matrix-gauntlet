@@ -124,7 +124,7 @@ NOR and XNOR need a fixed, visible set of places (shown by guide lines or faint 
 ## Later rules
 
 Variants:
-- Overlaid layers with coincidences (see "Place model" in [drawing.md](drawing.md))
+- Overlaid symbols, drawn as two outline shapes instead of black and white (see "Place model" in [drawing.md](drawing.md): overlaid layers have no fill)
 - Operation + post-processing: e.g. AND, then mirror top-bottom
 - Inverse problem: the "?" on field 1 or 2 of an invertible operation (see [question.md](question.md))
 - Different operations per kind of element in the same field (e.g. rays XOR, dots AND)
