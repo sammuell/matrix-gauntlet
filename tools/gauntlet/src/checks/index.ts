@@ -1,6 +1,7 @@
 /** All checks, in the order of the skill's verification list. */
 
 import { bounds } from './bounds.ts';
+import { decomposition } from './decomposition.ts';
 import { distractors } from './distractors.ts';
 import { everyRuleNeeded } from './everyRuleNeeded.ts';
 import { hiddenFields } from './hiddenFields.ts';
@@ -29,6 +30,7 @@ export const CHECKS: readonly Check[] = [
   intendedRule,
   uniqueSolution,
   options,
+  decomposition,
   everyRuleNeeded,
   noMajority,
   noCenter,

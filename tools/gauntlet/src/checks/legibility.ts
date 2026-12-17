@@ -8,21 +8,7 @@ import { STROKE_WIDTH } from '../render/shapes.ts';
 import type { Element, Picture } from '../scene.ts';
 import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';
-
-interface Located {
-  /** "field 1,2" or "option B". */
-  readonly where: string;
-  readonly picture: Picture;
-}
-
-function pictures(context: CheckContext): readonly Located[] {
-  const scene = context.scene;
-  if (scene === null) return [];
-  const fields = scene.fields.flatMap((row, rowIndex) =>
-    row.flatMap((picture, column) => (picture === null ? [] : [{ where: `field ${rowIndex + 1},${column + 1}`, picture }])),
-  );
-  return [...fields, ...scene.options.map((picture, index) => ({ where: `option ${optionLetter(index)}`, picture }))];
-}
+import { pictures, type Located } from './pictures.ts';
 
 /** Sector pieces are filled black (src/render/sectors.ts). */
 const SECTOR_COLOR = 'black';

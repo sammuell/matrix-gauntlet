@@ -253,7 +253,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 
 - [ ] **O-01 Outlines only** — no fill rule and no fill noise on an overlaid layer; the overlay figure is white (O1).
 - [x] **O-02 One look per overlaid layer** — each overlaid layer draws its own pair of shape and size grade (`overlayLooks`), unique among the overlaid layers; no type or size noise on an overlay (O2).
-- [ ] **O-03 Unique decomposition** — verifier check: drawn options pairwise distinct, each field and option splits into its layers in one way only; the generator draws again on a violation (O3). Golden VII/1 becomes a fixture.
+- [x] **O-03 Unique decomposition** — check `decomposition`: drawn options pairwise distinct, no two equal elements on one place of a field or option; the generator draws again on a violation (O3). The old VII/1 scene is a fixture (`test/fixtures/scenes/level-07-seed-1-overlay.json`); golden VII and X drawn anew, both had overlay coincidences.
 - [ ] **O-04 Docs** — `docs/drawing.md` (overlaid = union, coincidence welcome), `docs/rules.md` "Overlaid layers with coincidences", `docs/options.md` distractor "coincidence not taken into account" follow O1–O3. Needs O-01 … O-03.
 
 ### Manual checks

@@ -8,6 +8,7 @@ export const CHECK_NAMES = [
   'intendedRule',
   'uniqueSolution',
   'options',
+  'decomposition',
   'everyRuleNeeded',
   'noMajority',
   'noCenter',
