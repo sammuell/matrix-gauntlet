@@ -265,6 +265,7 @@ Generator findings from the preview build (M-01), fixes on this branch:
 - [ ] **G-03 Diagonal division only in the whole field** — the blueprint draws `diagonal` / `antiDiagonal` only when side as sign has the whole field (single layer or overlaid); in a band the 8 places reach at most 5.3 px (90×45) (GF5).
 - [ ] **G-04 Count-places noise on dots** — allowed on a dot layer: random places are an arrangement, not a feature of the dot (GF6).
 - [ ] **G-05 `verify` checks the format** — missing or unknown `format` rejected, exit 1 (V2).
+- [ ] **G-06 Replay docs** — `tools/gauntlet/README.md`: `generate --seed N` reads the saved history, so a second run can differ; a replay passes a fresh `--state` file (GF9).
 
 ### Manual checks
 
@@ -333,6 +334,8 @@ Generator findings from the preview build (M-01), fixes on this branch:
 | GF5 | diagonal divisions only when side as sign has the whole field; a band layout for diagonals is a later idea | 2026-12-17 |
 | GF6 | count-places noise allowed on dot layers | 2026-12-17 |
 | GF7 | level X generation time (about 20% of seeds over 10 s): accepted for now | 2026-12-17 |
+| GF8 | a whole-field spiral may lie over a nesting (the halo keeps it readable) | 2026-12-17 |
+| GF9 | replays depend on the saved history by design; documented, not changed | 2026-12-17 |
 | V2 | `verify` also rejects a missing or unknown `format` (C-09b said so; only `render` did) | 2026-12-17 |
 | O1 | overlaid layers draw bare outlines with no fill (`fill: none`), not white: a filled shape, or a white one drawn later, would hide what another layer draws on the same place; no fill rule, no fill noise; symbols, which tell their values by fill, are never overlaid, so overlay carriers are places and sides | 2026-12-17 |
 | O2 | overlaid layers never share both shape and size: each layer's pair of shape type and size grade is unique among the overlaid layers, any grade allowed, so three overlaid layers stay possible; each element belongs to its layer by its look; coincidence as camouflage dropped; no type or size noise on overlaid layers, which would give every layer the same | 2026-12-17 |
