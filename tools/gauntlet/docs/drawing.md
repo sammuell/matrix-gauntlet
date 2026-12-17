@@ -82,3 +82,8 @@ All sizes derive from a few base values. Pixels always mean the drawn shape, the
 - Stroke width: thin, medium or thick (wavy and zigzag: thin or medium), only where the width carries a rule, as in "Stroke width" above. Without a rule on the line style or the stroke width, the spiral is solid and thin.
 
 - Confusion: line styles other than solid may make shapes harder to recognize; that is intended. But if the solution and a wrong option differ only in the shape, the two must not show circle and polygon with 6 or more corners, or two polygons with 6 or more corners and neighboring corner counts, when the line style is not solid or the radius is below 26 px.
+
+## Where the drawing lives
+
+- The outlines (circle, teardrop, lens, polygons, every line style and stroke width), the polygon spirals and the sector fill are drawn by `src/render/`, DOM-free, and tested there; `render` turns a stored puzzle into SVG and the skill only inlines it. The geometry once lived in a package of its own that built a script for the skill; it merged into `src/render/shapes.ts` unchanged, outlines within 0.12 px.
+- `pnpm preview` writes `preview.html` to check every combination by eye; golden SVGs in `test/golden/svg/` catch any accidental change of a drawing.

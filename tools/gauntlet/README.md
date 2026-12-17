@@ -171,7 +171,10 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 ## Development
 
 - `pnpm build`: strict type check, tests, compile to `gauntlet.mjs`, smoke run of the compiled file on every
-  fixture (`test/fixtures/valid` exits 0, `invalid` 1, `unsupported` 2)
+  fixture (`test/fixtures/valid` exits 0, `invalid` 1, `unsupported` 2) and `generate` plus `render` on every level
+- `pnpm preview`: writes `preview.html` with the golden puzzles and the visual-check cases; open it in a browser to
+  check by eye, in light and dark mode
+- `scripts/writeGolden.ts`: rewrites the golden files after a wanted change of a rule set or a drawing
 - `pnpm test`: `node --test` runs the TypeScript directly (Node 24 strips the types itself)
 - `pnpm gate`: the generator gate (`test/gate.ts`), seeds per level that must give a verified puzzle within the time
   limit; it takes about 2 minutes, so `pnpm test` and `pnpm build` leave it out

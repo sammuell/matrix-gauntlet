@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { runChecks } from '../src/checks/index.ts';
 import { createContext } from '../src/checks/context.ts';
@@ -153,13 +152,6 @@ describe('generate', () => {
       assert.equal(gap, 8);
       for (const element of spirals) assert.ok((element.strokes ?? 0) <= spiralMaxStrokes(element.type, element.radius, gap), `${element.strokes} strokes on a ${element.type} spiral of radius ${element.radius}, seed ${seed}`);
     }
-  });
-
-  it('caps the strokes of each spiral shape as drawSpiral() in shapes.js does', () => {
-    const shapes = readFileSync(new URL('../../shapes/src/shapes.ts', import.meta.url), 'utf8');
-    const caps = /SPIRAL_MAX_STROKES[^=]*=\s*\{([^}]*)\}/.exec(shapes)?.[1] ?? '';
-    const byCorners = Object.fromEntries([...caps.matchAll(/(\d+):\s*(\d+)/g)].map(([, corners, strokes]) => [Number(corners), Number(strokes)]));
-    assert.deepEqual(SPIRAL_STROKE_CAPS, { triangle: byCorners[3], square: byCorners[4], pentagon: byCorners[5], hexagon: byCorners[6] });
   });
 
   it('names for every option the layers it gets correct and the layers it misses', () => {
