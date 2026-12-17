@@ -247,7 +247,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **D-03 Start piece as a carrier** — rules on `sectorStart` (constant, Latin, progression with wrap-around). Needs D-01.
 - [x] **D-04 Fill direction** — clockwise / counterclockwise per layer in the blueprint, pin. Needs D-01.
 - [ ] **D-05 Pattern** — parked (SF1); not part of Part D.
-- [ ] **D-06 Docs** — `docs/drawing.md`, `docs/rules.md` match the generator. Needs D-02 … D-05.
+- [x] **D-06 Docs** — `docs/drawing.md`, `docs/rules.md` match the generator. Needs D-02 … D-05.
 
 ### Overlaid layers (M-01 finding, VII/1)
 

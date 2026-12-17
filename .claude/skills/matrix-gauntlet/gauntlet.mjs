@@ -235,7 +235,9 @@ var CARRIER_ENTRIES = {
   /** The position of one of two moving elements: movement is level IV. */
   movement: { progression: { level: 4, group: "movement", difficulty: 3 } },
   /** Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. */
-  spiral: { progression: { level: 2, group: "spiral", difficulty: 1 } }
+  spiral: { progression: { level: 2, group: "spiral", difficulty: 1 } },
+  /** The first filled piece of a sector fill: a fill that turns is a rotation, level II (SF9). */
+  sectorStart: { progression: { level: 2, group: "rotation", difficulty: 1 } }
 };
 var EMPTY_VALUE_ENTRIES = {
   latin: { level: 5, group: "emptyValue", difficulty: 3 },
@@ -934,13 +936,114 @@ function scatteredPlaces(scatter, count, side = GRID_SIDE) {
   return order.slice(0, count);
 }
 
+// src/legibility.ts
+var MIN_RADIUS = 7;
+var MIN_THICK_RADIUS = 16;
+var MIN_DASHED_RADIUS = 16;
+var MIN_THICK_DASHED_RADIUS = 26;
+var MIN_WAVY_RADIUS = 26;
+var MIN_MANY_CORNERS_RADIUS = 20;
+var MIN_SECTORS_RADIUS = 20;
+var SECTOR_PIECES = { min: 2, max: 8 };
+var EVEN_SECTOR_PIECES = [2, 4, 8];
+var MIN_DOT_RADIUS = 3;
+var HALO_WIDTH = 1;
+var DOT = "dot";
+var DOT_FILL = "black";
+var DOT_GRADE = 4;
+var THICK = "thick";
+var SOLID = "solid";
+var DASHED_STYLES = ["longDash", "shortDash", "dashDot", "dotted"];
+var WAVY_STYLES = ["wavy", "zigzag"];
+var MANY_CORNERS = ["heptagon", "octagon"];
+function minimumRadius(shape) {
+  if (shape.type === DOT) return MIN_DOT_RADIUS;
+  const thick = shape.strokeWidth === THICK;
+  const limits = [MIN_RADIUS];
+  if (thick) limits.push(MIN_THICK_RADIUS);
+  if (DASHED_STYLES.includes(shape.lineStyle)) limits.push(thick ? MIN_THICK_DASHED_RADIUS : MIN_DASHED_RADIUS);
+  if (WAVY_STYLES.includes(shape.lineStyle)) limits.push(MIN_WAVY_RADIUS);
+  if (MANY_CORNERS.includes(shape.type)) limits.push(MIN_MANY_CORNERS_RADIUS);
+  if ((shape.sectors ?? 0) > 0) limits.push(MIN_SECTORS_RADIUS);
+  return Math.max(...limits);
+}
+function isLegibleSize(shape) {
+  return shape.radius >= minimumRadius(shape);
+}
+function lineStylesThatFit(pool, smallestRadius2, widestStroke) {
+  return pool.filter((lineStyle) => lineStyle === SOLID || minimumRadius({ type: "circle", lineStyle, strokeWidth: widestStroke }) <= smallestRadius2);
+}
+function countAsDots(smallestRadius2) {
+  return smallestRadius2 < MIN_RADIUS;
+}
+var COUNTED_LINE_STYLE = SOLID;
+var SPIRAL_STROKE_CAPS = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
+var SPIRAL_GAP = 6;
+var SPIRAL_WAVE_GAP = 8;
+var SPIRAL_GAPS = [SPIRAL_GAP, SPIRAL_WAVE_GAP];
+var SPIRAL_MAX_EXTENT = 90;
+var SPIRAL_FULL_RADIUS = SPIRAL_MAX_EXTENT / 2;
+var SPIRAL_INNER_CLEARANCE = 4;
+var SPIRAL_FORBIDDEN_STYLES = ["shortDash"];
+var SPIRAL_DOTTED_SHAPES = ["triangle", "square"];
+var SPIRAL_WAVY_STROKE_WIDTHS = ["thin", "medium"];
+var SPIRAL_HOLELESS_SHAPES = ["triangle"];
+function spiralGap(lineStyles) {
+  return [...lineStyles].some((style) => WAVY_STYLES.includes(style)) ? SPIRAL_WAVE_GAP : SPIRAL_GAP;
+}
+function spiralLineStyleAllowed(type, lineStyle) {
+  if (SPIRAL_FORBIDDEN_STYLES.includes(lineStyle)) return false;
+  return lineStyle !== "dotted" || SPIRAL_DOTTED_SHAPES.includes(type);
+}
+function spiralStrokeWidthAllowed(lineStyle, strokeWidth) {
+  return !WAVY_STYLES.includes(lineStyle) || SPIRAL_WAVY_STROKE_WIDTHS.includes(strokeWidth);
+}
+function spiralHoldsInnerFigure(type) {
+  return !SPIRAL_HOLELESS_SHAPES.includes(type);
+}
+function spiralInnerRoom(holeRadius) {
+  return holeRadius - SPIRAL_INNER_CLEARANCE;
+}
+function spiralHoleRadius(type, outerRadius, strokes, gap) {
+  const corners = CORNERS[type] ?? 0;
+  return outerRadius * Math.cos(Math.PI / corners) - gap * strokes / corners;
+}
+function spiralMaxStrokes(type, radius, gap) {
+  const cap = SPIRAL_STROKE_CAPS[type] ?? 0;
+  if (SPIRAL_HOLELESS_SHAPES.includes(type)) return radius >= SPIRAL_FULL_RADIUS ? cap : 0;
+  const corners = CORNERS[type] ?? 0;
+  const roomy = Math.floor((radius * Math.cos(Math.PI / corners) - gap) * corners / gap);
+  return Math.max(0, Math.min(cap, roomy));
+}
+var OUTER_SHAPES = ["circle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
+var NO_FILL = "none";
+var OUTER_FILL = "white";
+var OUTER_GRADE = 4;
+var INNER_SHARE = 0.6;
+function outerShapeAllowed(type) {
+  return OUTER_SHAPES.includes(type);
+}
+var CONFUSION_RADIUS = 26;
+var CONFUSION_CORNERS = 6;
+var CORNERS = { circle: 0, triangle: 3, square: 4, pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8 };
+function isConfusable(a, b, look2) {
+  if (look2.lineStyle === SOLID && look2.radius >= CONFUSION_RADIUS) return false;
+  const [first, second] = [CORNERS[a], CORNERS[b]];
+  if (first === void 0 || second === void 0 || first === second) return false;
+  const [fewer, more] = first < second ? [first, second] : [second, first];
+  if (more < CONFUSION_CORNERS) return false;
+  return fewer === 0 || fewer >= CONFUSION_CORNERS && more - fewer === 1;
+}
+
 // src/difficulty.ts
 var FIELD_CLASS_DIFFICULTY = { A: 0, B: 1, C: 2, D: 3, E: 4 };
 var HIDDEN_FIELD_DIFFICULTY = 3;
 var HIDDEN_FIELD_OPERATION_DIFFICULTY = 6;
 var BOTTOM_UP_FILL_DIFFICULTY = 0.5;
+var UNEVEN_DIVISION_DIFFICULTY = 0.5;
+var COUNTERCLOCKWISE_FILL_DIFFICULTY = 0.5;
 var LINE_STYLE_DIFFICULTY = 0.5;
-var SOLID = "solid";
+var SOLID2 = "solid";
 var NOISE_FEATURE_DIFFICULTY = 1;
 function layerParts(puzzle) {
   const rated = puzzle.features.filter((feature) => feature.role === "layer" && feature.rule !== null).map((feature) => ({ feature, rule: findRule(feature.kind, feature.rule ?? "", feature.attribute) }));
@@ -958,6 +1061,12 @@ function hiddenFieldDifficulty(puzzle) {
   if (puzzle.hidden.length === 0) return 0;
   return needsCompleteLine(puzzle) ? HIDDEN_FIELD_OPERATION_DIFFICULTY : HIDDEN_FIELD_DIFFICULTY;
 }
+function unevenDivisions(puzzle) {
+  return puzzle.features.filter(({ sectorFill }) => sectorFill !== void 0 && !sectorFill.throughCorners && !EVEN_SECTOR_PIECES.includes(sectorFill.pieces)).length;
+}
+function counterclockwiseCounts(puzzle) {
+  return puzzle.features.filter(({ sectorFill }) => sectorFill !== void 0 && sectorFill.filled === void 0 && sectorFill.direction === "counterclockwise").length;
+}
 function bottomUpFills(puzzle) {
   return puzzle.features.filter((feature) => feature.placement !== void 0 && startsAtBottom(feature.placement)).length;
 }
@@ -970,7 +1079,9 @@ function puzzleDifficulty(puzzle) {
     { name: "hidden field", value: hiddenFieldDifficulty(puzzle) },
     { name: "noise", value: noise2 * NOISE_FEATURE_DIFFICULTY },
     { name: "fill order", value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
-    { name: "line style", value: (puzzle.lineStyle ?? SOLID) === SOLID ? 0 : LINE_STYLE_DIFFICULTY }
+    { name: "sector division", value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
+    { name: "sector direction", value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },
+    { name: "line style", value: (puzzle.lineStyle ?? SOLID2) === SOLID2 ? 0 : LINE_STYLE_DIFFICULTY }
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };
 }
@@ -1009,6 +1120,14 @@ function problemOfScene(scene) {
   if (!Array.isArray(options2) || options2.length === 0 || !options2.every(isPicture)) return "The scene needs a list of options, each a list of elements";
   if (!Array.isArray(separations) || !separations.every(isObject)) return "The scene needs a list of separations";
   return null;
+}
+
+// src/scene.ts
+var REGION_DIRECTIONS = ["topToBottom", "leftToRight"];
+var PLACE_DISPLAYS = ["guideLines", "faintDots"];
+var SECTOR_DIRECTIONS = ["clockwise", "counterclockwise"];
+function isSectorDirection(value) {
+  return SECTOR_DIRECTIONS.some((direction) => direction === value);
 }
 
 // src/reader.ts
@@ -1064,6 +1183,7 @@ function readEach(value, path, problems, read) {
 }
 
 // src/model.ts
+var CLOCKWISE = "clockwise";
 var PuzzleFormatError = class extends Error {
   problems;
   constructor(problems) {
@@ -1145,7 +1265,31 @@ function readFeature(value, path, problems) {
   if (variants !== null && variants < 1) problems.add(`${path}.variants`, "expected at least 1 plausible value");
   const placement2 = object["placement"];
   if (placement2 !== void 0 && !isCountPlacement(placement2)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(", ")}`);
-  return { name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values, ...isCountPlacement(placement2) ? { placement: placement2 } : {} };
+  const sectorFill = readSectorSetup(object["sectorFill"], `${path}.sectorFill`, problems);
+  return {
+    name,
+    kind: markEmptyUse(kind, values),
+    role,
+    rule,
+    attribute,
+    variants,
+    values,
+    ...isCountPlacement(placement2) ? { placement: placement2 } : {},
+    ...sectorFill === void 0 ? {} : { sectorFill }
+  };
+}
+function readSectorSetup(value, path, problems) {
+  if (value === void 0) return void 0;
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  const pieces = readInteger(object["pieces"], `${path}.pieces`, problems);
+  const throughCorners = object["throughCorners"];
+  if (typeof throughCorners !== "boolean") problems.add(`${path}.throughCorners`, "expected true or false");
+  const filled = object["filled"] === void 0 ? void 0 : readInteger(object["filled"], `${path}.filled`, problems);
+  const direction = object["direction"] ?? CLOCKWISE;
+  if (!isSectorDirection(direction)) problems.add(`${path}.direction`, `expected one of ${SECTOR_DIRECTIONS.join(", ")}`);
+  if (pieces === void 0 || typeof throughCorners !== "boolean" || !isSectorDirection(direction)) return void 0;
+  return { pieces, throughCorners, direction, ...filled === void 0 ? {} : { filled } };
 }
 function markEmptyUse(kind, values) {
   if (kind.type !== "nominal") return kind;
@@ -2205,106 +2349,10 @@ var intendedRule = {
   run: (context) => context.ruled.flatMap((feature) => checkFeature(context, feature))
 };
 
-// src/legibility.ts
-var MIN_RADIUS = 7;
-var MIN_THICK_RADIUS = 16;
-var MIN_DASHED_RADIUS = 16;
-var MIN_THICK_DASHED_RADIUS = 26;
-var MIN_WAVY_RADIUS = 26;
-var MIN_MANY_CORNERS_RADIUS = 20;
-var MIN_SECTORS_RADIUS = 20;
-var MIN_DOT_RADIUS = 3;
-var HALO_WIDTH = 1;
-var DOT = "dot";
-var DOT_FILL = "black";
-var DOT_GRADE = 4;
-var THICK = "thick";
-var SOLID2 = "solid";
-var DASHED_STYLES = ["longDash", "shortDash", "dashDot", "dotted"];
-var WAVY_STYLES = ["wavy", "zigzag"];
-var MANY_CORNERS = ["heptagon", "octagon"];
-function minimumRadius(shape) {
-  if (shape.type === DOT) return MIN_DOT_RADIUS;
-  const thick = shape.strokeWidth === THICK;
-  const limits = [MIN_RADIUS];
-  if (thick) limits.push(MIN_THICK_RADIUS);
-  if (DASHED_STYLES.includes(shape.lineStyle)) limits.push(thick ? MIN_THICK_DASHED_RADIUS : MIN_DASHED_RADIUS);
-  if (WAVY_STYLES.includes(shape.lineStyle)) limits.push(MIN_WAVY_RADIUS);
-  if (MANY_CORNERS.includes(shape.type)) limits.push(MIN_MANY_CORNERS_RADIUS);
-  if ((shape.sectors ?? 0) > 0) limits.push(MIN_SECTORS_RADIUS);
-  return Math.max(...limits);
-}
-function isLegibleSize(shape) {
-  return shape.radius >= minimumRadius(shape);
-}
-function lineStylesThatFit(pool, smallestRadius2, widestStroke) {
-  return pool.filter((lineStyle) => lineStyle === SOLID2 || minimumRadius({ type: "circle", lineStyle, strokeWidth: widestStroke }) <= smallestRadius2);
-}
-function countAsDots(smallestRadius2) {
-  return smallestRadius2 < MIN_RADIUS;
-}
-var COUNTED_LINE_STYLE = SOLID2;
-var SPIRAL_STROKE_CAPS = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
-var SPIRAL_GAP = 6;
-var SPIRAL_WAVE_GAP = 8;
-var SPIRAL_GAPS = [SPIRAL_GAP, SPIRAL_WAVE_GAP];
-var SPIRAL_MAX_EXTENT = 90;
-var SPIRAL_FULL_RADIUS = SPIRAL_MAX_EXTENT / 2;
-var SPIRAL_INNER_CLEARANCE = 4;
-var SPIRAL_FORBIDDEN_STYLES = ["shortDash"];
-var SPIRAL_DOTTED_SHAPES = ["triangle", "square"];
-var SPIRAL_WAVY_STROKE_WIDTHS = ["thin", "medium"];
-var SPIRAL_HOLELESS_SHAPES = ["triangle"];
-function spiralGap(lineStyles) {
-  return [...lineStyles].some((style) => WAVY_STYLES.includes(style)) ? SPIRAL_WAVE_GAP : SPIRAL_GAP;
-}
-function spiralLineStyleAllowed(type, lineStyle) {
-  if (SPIRAL_FORBIDDEN_STYLES.includes(lineStyle)) return false;
-  return lineStyle !== "dotted" || SPIRAL_DOTTED_SHAPES.includes(type);
-}
-function spiralStrokeWidthAllowed(lineStyle, strokeWidth) {
-  return !WAVY_STYLES.includes(lineStyle) || SPIRAL_WAVY_STROKE_WIDTHS.includes(strokeWidth);
-}
-function spiralHoldsInnerFigure(type) {
-  return !SPIRAL_HOLELESS_SHAPES.includes(type);
-}
-function spiralInnerRoom(holeRadius) {
-  return holeRadius - SPIRAL_INNER_CLEARANCE;
-}
-function spiralHoleRadius(type, outerRadius, strokes, gap) {
-  const corners = CORNERS[type] ?? 0;
-  return outerRadius * Math.cos(Math.PI / corners) - gap * strokes / corners;
-}
-function spiralMaxStrokes(type, radius, gap) {
-  const cap = SPIRAL_STROKE_CAPS[type] ?? 0;
-  if (SPIRAL_HOLELESS_SHAPES.includes(type)) return radius >= SPIRAL_FULL_RADIUS ? cap : 0;
-  const corners = CORNERS[type] ?? 0;
-  const roomy = Math.floor((radius * Math.cos(Math.PI / corners) - gap) * corners / gap);
-  return Math.max(0, Math.min(cap, roomy));
-}
-var OUTER_SHAPES = ["circle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
-var NO_FILL = "none";
-var OUTER_FILL = "white";
-var OUTER_GRADE = 4;
-var INNER_SHARE = 0.6;
-function outerShapeAllowed(type) {
-  return OUTER_SHAPES.includes(type);
-}
-var CONFUSION_RADIUS = 26;
-var CONFUSION_CORNERS = 6;
-var CORNERS = { circle: 0, triangle: 3, square: 4, pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8 };
-function isConfusable(a, b, look2) {
-  if (look2.lineStyle === SOLID2 && look2.radius >= CONFUSION_RADIUS) return false;
-  const [first, second] = [CORNERS[a], CORNERS[b]];
-  if (first === void 0 || second === void 0 || first === second) return false;
-  const [fewer, more] = first < second ? [first, second] : [second, first];
-  if (more < CONFUSION_CORNERS) return false;
-  return fewer === 0 || fewer >= CONFUSION_CORNERS && more - fewer === 1;
-}
-
 // src/generator/pools.ts
 var COUNT_PLACES_NOISE = "countPlaces";
 var LINE_STYLE_NOISE = "lineStyle";
+var SECTOR_POSITION_NOISE = "sectorPosition";
 var MIN_NOISE_LINE_STYLES = 2;
 var STROKE_WIDTHS = ["thin", "medium", "thick"];
 var BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
@@ -2328,7 +2376,7 @@ var NOISE_KINDS = [
   { name: "rotationPerField", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
   { name: "size", carrier: "size", rotation: false, needs: null, kind: { type: "ordinal", min: 1, max: SIZE_GRADES }, attribute: null },
   { name: "type", carrier: "type", rotation: false, needs: null, kind: { type: "nominal", values: BASE_SHAPES }, attribute: null },
-  { name: "sectorPosition", carrier: null, rotation: false, needs: "sectors", kind: { type: "cyclic", size: 8 }, attribute: null },
+  { name: SECTOR_POSITION_NOISE, carrier: "sectorStart", rotation: false, needs: "sectors", kind: { type: "cyclic", size: 8 }, attribute: null },
   // Its values are the styles every element of the puzzle has room for (blueprint.fittingLineStyles), not this list.
   { name: LINE_STYLE_NOISE, carrier: "lineStyle", rotation: false, needs: null, kind: { type: "nominal", values: [] }, attribute: null },
   { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: "count", kind: { type: "nominal", values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null }
@@ -2411,6 +2459,7 @@ var TEARDROP_BODY_OFFSET = 0.25;
 var TEARDROP_BODY_RADIUS = 0.7;
 var LENS_HALF_HEIGHT = 0.5;
 var TOP = -Math.PI / 2;
+var SQUARE_CORNERS = 4;
 function at(items, index) {
   const item = items[index];
   if (item === void 0) throw new Error(`No item at index ${index}`);
@@ -2458,8 +2507,10 @@ function polygonSegments(corners, radius) {
   return vertices.map((vertex, k) => line(straightLine(vertex, at(vertices, (k + 1) % corners))));
 }
 function polygonVertices(corners, radius) {
-  const rotation = corners === 4 ? Math.PI / 4 : 0;
-  return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + rotation + 2 * Math.PI * k / corners));
+  return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + firstCornerTurn(corners) + 2 * Math.PI * k / corners));
+}
+function firstCornerTurn(corners) {
+  return corners === SQUARE_CORNERS ? Math.PI / 4 : 0;
 }
 function segmentsFor(type, radius) {
   switch (type) {
@@ -3342,6 +3393,7 @@ var PLACE_FAMILIES = ["constant", "setOperation", "inversion", "symmetryStep"];
 var NO_STYLE_LIMIT = 0;
 var SHAPE = "shape";
 var ROTATION = "rotation";
+var SECTOR_FILL = "sectorFill";
 var PLACEMENT = "placement";
 var MIN_STYLES_FOR_RULE = 3;
 var COUNT_LAYOUT = "grid3x3";
@@ -3370,7 +3422,9 @@ var CARRIERS = [
   carrier({ name: "strokeWidth", kindOf: ordinal(1, STROKE_WIDTHS.length), attribute: null, families: ["constant", "latin", "distributeThree", "progression"], maxStep: 1 }),
   carrier({ name: "size", kindOf: ordinal(1, SIZE_GRADES), attribute: null, families: [...UNORDERED, ...PROGRESSION2], maxStep: 1 }),
   carrier({ name: "count", writes: PLACEMENT, kindOf: ({ layout }) => ({ type: "ordinal", min: 1, max: layoutOf(layout ?? COUNT_LAYOUT).size }), attribute: null, families: [...UNORDERED, ...PROGRESSION2, ...ARITHMETIC2], maxStep: 3 }),
-  carrier({ name: "sectors", kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION2, ...ARITHMETIC2], maxStep: 3 }),
+  carrier({ name: "sectors", writes: SECTOR_FILL, kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION2, ...ARITHMETIC2], maxStep: 3 }),
+  // The first filled piece on a cycle of k pieces (D-03); a turning fill is a rotation (SF9). Both kinds narrow to the layer's k (draft.ts, kindOfLayer).
+  carrier({ name: "sectorStart", writes: SECTOR_FILL, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: "sectorStart", families: [...UNORDERED, "progression"], maxStep: 3 }),
   carrier({ name: "corners", writes: SHAPE, kindOf: ordinal(0, 8), attribute: "corners", families: ["constant", ...PROGRESSION2], maxStep: 3, counted: true }),
   carrier({ name: ROTATION, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: "rotation", families: ["constant", "progression"], maxStep: 3 }),
   carrier({ name: "position", writes: PLACEMENT, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: null, families: [...UNORDERED, ...PROGRESSION2], maxStep: 3 }),
@@ -3456,10 +3510,6 @@ function candidatesAt(level, lineStyles) {
   return found;
 }
 
-// src/scene.ts
-var REGION_DIRECTIONS = ["topToBottom", "leftToRight"];
-var PLACE_DISPLAYS = ["guideLines", "faintDots"];
-
 // src/generator/pins.ts
 var MAX_LAYERS = 3;
 var ALL_LINE_STYLES = lineStylesAt(MAX_LEVEL);
@@ -3511,8 +3561,18 @@ function parsePins(raw) {
     ...raw.lineStyle === void 0 ? {} : { lineStyle: raw.lineStyle },
     ...raw.regions === void 0 ? {} : { regions: parseRegions(raw.regions) },
     ...raw.separation === void 0 ? {} : { separation: parseSeparation(raw.separation) },
-    ...raw.division === void 0 ? {} : { division: parseDivision(raw.division) }
+    ...raw.division === void 0 ? {} : { division: parseDivision(raw.division) },
+    ...raw.sectorPieces === void 0 ? {} : { sectorPieces: parseSectorPieces(raw.sectorPieces) },
+    ...raw.sectorDirection === void 0 ? {} : { sectorDirection: parseSectorDirection(raw.sectorDirection) }
   };
+}
+function parseSectorDirection(text) {
+  return isSectorDirection(text) ? text : fail(`--sector-direction "${text}": use ${SECTOR_DIRECTIONS.join(" or ")}`);
+}
+function parseSectorPieces(text) {
+  const pieces = Number(text);
+  const fits2 = Number.isInteger(pieces) && pieces >= SECTOR_PIECES.min && pieces <= SECTOR_PIECES.max;
+  return fits2 ? pieces : fail(`--sector-pieces "${text}": use ${SECTOR_PIECES.min} to ${SECTOR_PIECES.max}`);
 }
 function parseDivision(text) {
   return DIVISIONS.find((division) => division === text) ?? fail(`--division "${text}": unknown; use ${DIVISIONS.join(", ")}`);
@@ -3642,6 +3702,15 @@ function applyValue(figure, layer, kind, value) {
     case "sectors":
       figure.divided = true;
       figure.sectors = value;
+      figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
+      figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
+      break;
+    case "sectorStart":
+      figure.divided = true;
+      figure.sectors = layer.sectorFill?.filled ?? figure.sectors;
+      figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
+      figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
+      figure.sectorStart = value;
       break;
     case "corners":
       figure.type = CORNER_SHAPES[value] ?? CORNER_SHAPES[0];
@@ -3681,7 +3750,7 @@ function applyNoise(figures, noise2, kind, value) {
     else if (noise2 === "size" && figure.region !== "outer") figure.size = value;
     else if (noise2 === "type" && figure.region !== "outer") figure.type = formatValue(kind, value);
     else if (noise2 === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
-    else if (noise2 === "sectorPosition") figure.sectorStart = value;
+    else if (noise2 === SECTOR_POSITION_NOISE) figure.sectorStart = value;
   }
 }
 function symbolFill(figure, index) {
@@ -3702,7 +3771,7 @@ function elementsOf(drawn, box) {
     lineStyle: figure.lineStyle,
     strokeWidth: figure.strokeWidth,
     rotation: figure.rotation,
-    ...figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {},
+    ...figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart, sectorPieces: figure.sectorPieces, sectorDirection: figure.sectorDirection } : {},
     ...figure.strokes > 0 ? { strokes: figure.strokes } : {},
     ...figure.halo ? { halo: true } : {}
   };
@@ -3840,10 +3909,16 @@ function isBand(region) {
 function rotates(blueprint) {
   return blueprint.layers.some((layer) => layer.carrier === ROTATION) || NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise);
 }
+function baseShapesOf(blueprint) {
+  return rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES;
+}
+function outerShapesOf(blueprint) {
+  return rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES;
+}
 function drawBaseFigure(random, blueprint) {
   return {
     region: "whole",
-    type: random.pick(rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES),
+    type: blueprint.shape ?? random.pick(baseShapesOf(blueprint)),
     size: BASE_GRADE,
     fill: blueprint.arrangement === "overlay" ? NO_FILL : random.pick(FILLS),
     lineStyle: blueprint.lineStyle,
@@ -3853,6 +3928,9 @@ function drawBaseFigure(random, blueprint) {
     halo: false,
     sectors: 0,
     sectorStart: 0,
+    // Only a sectors layer divides the figure, and it sets its own division.
+    sectorPieces: SECTOR_PIECES.max,
+    sectorDirection: "clockwise",
     strokes: 0,
     spiralType: "",
     mostStrokes: 0,
@@ -3875,7 +3953,7 @@ function mostStrokes(blueprint, puzzle) {
 }
 function drawScene(random, blueprint, puzzle) {
   const drawn = drawBaseFigure(random, blueprint);
-  const outerType = blueprint.arrangement === "nesting" ? random.pick(rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES) : "";
+  const outerType = blueprint.arrangement === "nesting" ? blueprint.outerShape ?? random.pick(outerShapesOf(blueprint)) : "";
   const most = mostStrokes(blueprint, puzzle);
   const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
   const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);
@@ -3929,6 +4007,28 @@ function separationsOf(blueprint) {
     }
   }
   return separations;
+}
+
+// src/generator/sectorDivision.ts
+var ANY_DIVISION_FROM_LEVEL = 4;
+var EITHER_DIRECTION_FROM_LEVEL = 4;
+var COUNTERCLOCKWISE_CHANCE = 0.5;
+var FIRST_POLYGON = 3;
+var ALL_SECTOR_PIECES = Array.from({ length: SECTOR_PIECES.max - SECTOR_PIECES.min + 1 }, (_unused, index) => SECTOR_PIECES.min + index);
+function polygonCorners(shape) {
+  const corners = CORNER_SHAPES.findIndex((type) => type === shape);
+  return corners >= FIRST_POLYGON ? corners : null;
+}
+function divisionsFor(level, shape) {
+  if (level >= ANY_DIVISION_FROM_LEVEL) return ALL_SECTOR_PIECES;
+  const corners = shape === null ? null : polygonCorners(shape);
+  return corners === null ? EVEN_SECTOR_PIECES : [corners];
+}
+function runsThroughCorners(pieces, shape) {
+  return shape !== null && polygonCorners(shape) === pieces;
+}
+function divisionPossible(level, pieces, shapes) {
+  return shapes.some((shape) => divisionsFor(level, shape).includes(pieces)) || divisionsFor(level, null).includes(pieces);
 }
 
 // src/generator/values.ts
@@ -4073,7 +4173,10 @@ function featureNames(layers) {
 }
 function kindOfLayer(lineStyles, layer) {
   const kind = carrierOf(layer).kindOf({ lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
-  return layer.maxStrokes === null || kind.type !== "ordinal" ? kind : { ...kind, max: Math.min(kind.max, layer.maxStrokes) };
+  const pieces = layer.sectorFill?.pieces ?? null;
+  if (kind.type === "cyclic" && pieces !== null) return { ...kind, size: pieces };
+  const most = layer.maxStrokes ?? pieces;
+  return most === null || kind.type !== "ordinal" ? kind : { ...kind, max: Math.min(kind.max, most) };
 }
 function carrierOf(layer) {
   const carrier2 = carrierNamed(layer.carrier);
@@ -4091,13 +4194,16 @@ function drawFeatures(random, blueprint) {
     if (values === void 0) return void 0;
     const variants = domainOf(kind).length < MAX_VARIANTS_BEFORE_NULL ? domainOf(kind).length : null;
     const placement2 = layer.placement === null ? {} : { placement: layer.placement };
-    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: "layer", rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement2 });
+    const sectorFill = layer.sectorFill === null ? {} : { sectorFill: layer.sectorFill };
+    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: "layer", rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement2, ...sectorFill });
   }
   const noise2 = drawNoiseFeature(random, blueprint);
   return noise2 === void 0 ? layers : [...layers, noise2];
 }
 function noiseKindOf(blueprint, kind) {
-  return kind.name === LINE_STYLE_NOISE ? { type: "nominal", values: blueprint.fittingLineStyles } : kind.kind;
+  if (kind.name === LINE_STYLE_NOISE) return { type: "nominal", values: blueprint.fittingLineStyles };
+  const pieces = blueprint.layers.find((layer) => layer.sectorFill !== null)?.sectorFill?.pieces;
+  return kind.name === SECTOR_POSITION_NOISE && pieces !== void 0 ? { type: "cyclic", size: pieces } : kind.kind;
 }
 function drawNoiseFeature(random, blueprint) {
   const kind = NOISE_KINDS.find((candidate) => candidate.name === blueprint.noise);
@@ -4275,11 +4381,12 @@ var FORCED_ARRANGEMENT = {
 var THREE_FEATURE_BUNDLE_FROM_LEVEL = 6;
 
 // src/generator/blueprint.ts
-var MAX_ATTEMPTS = 200;
+var MAX_ATTEMPTS = 400;
 var MAX_VALUES_ON_SHARED_LINE = 64;
 var MAX_LAYERS2 = 3;
 var DICE_CHANCE = 0.5;
 var SPIRAL = "spiral";
+var SECTOR_START = "sectorStart";
 var SOLID3 = "solid";
 var THICKEST = STROKE_WIDTHS[STROKE_WIDTHS.length - 1] ?? BASE_STROKE_WIDTH;
 var PLAIN_SHAPE = BASE_SHAPES[0] ?? "circle";
@@ -4303,7 +4410,8 @@ function layerOf(candidate) {
     placement: null,
     dots: false,
     baseGrade: BASE_GRADE,
-    maxStrokes: null
+    maxStrokes: null,
+    sectorFill: null
   };
 }
 function withCountDots(room) {
@@ -4331,7 +4439,7 @@ function figureMinimum(attempt, room, layer) {
     type: carriers.includes("corners") ? MOST_CORNERS : PLAIN_SHAPE,
     lineStyle,
     strokeWidth: carriers.includes("strokeWidth") ? THICKEST : BASE_STROKE_WIDTH,
-    sectors: carriers.includes("sectors") ? 1 : 0
+    sectors: figureMates(room, layer).some(dividesFigure) ? 1 : 0
   });
   return Math.max(...styles.map(worst));
 }
@@ -4354,6 +4462,72 @@ function withSpiralStrokes(attempt, room) {
     return rule !== void 0 && drawLayerValues(randomFrom(TRIAL_SEED), kind, rule) !== void 0;
   });
   return fits2 ? layers : void 0;
+}
+function dividesFigure(layer) {
+  return carrierNamed(layer.carrier)?.writes === SECTOR_FILL;
+}
+var STEP_PARAMS2 = ["step", "across", "down"];
+function stepFits(layer, pieces) {
+  if (layer.carrier !== SECTOR_START) return true;
+  const { params } = parseRuleId(layer.rule);
+  return STEP_PARAMS2.every((name) => {
+    const step = params[name];
+    return typeof step !== "number" || Math.abs(step) <= Math.floor(pieces / 2);
+  });
+}
+function fitsPieces(attempt, room, layer, pieces) {
+  const divided = { ...layer, sectorFill: { pieces, throughCorners: false, direction: "clockwise" } };
+  const kind = kindOfLayer(attempt.draw.lineStyles, divided);
+  if (room.layers.length === 1 && domainOf(kind).length <= MAX_WRONG_VALUES) return false;
+  if (!stepFits(layer, pieces)) return false;
+  const rule = findRule(kind, layer.rule, carrierNamed(layer.carrier)?.attribute ?? null);
+  return rule !== void 0 && drawLayerValues(randomFrom(TRIAL_SEED), kind, rule) !== void 0;
+}
+function constantShape(room, layer, shapes) {
+  const outer = regionOfLayer(room, layer) === "outer";
+  if (figureMates(room, layer).some((mate) => carrierNamed(mate.carrier)?.writes === SHAPE)) return null;
+  if (outer) return shapes.outerShape;
+  return room.noise === "type" ? null : shapes.shape;
+}
+function drawDirection({ random, level }) {
+  return level >= EITHER_DIRECTION_FROM_LEVEL && random.chance(COUNTERCLOCKWISE_CHANCE) ? "counterclockwise" : "clockwise";
+}
+function drawFilled(random, pieces) {
+  return 1 + random.int(pieces - 1);
+}
+function withSectorDivision(attempt, room, pins) {
+  const pinned = pins?.sectorPieces;
+  const sectored = room.layers.flatMap((layer, index) => dividesFigure(layer) ? [index] : []);
+  if (sectored.length === 0) return { layers: room.layers, shape: null, outerShape: null };
+  const { random, level } = attempt;
+  const baseShapes = baseShapesOf(room);
+  if (pinned !== void 0 && !divisionPossible(level, pinned, baseShapes)) {
+    throw new DrawError(`--sector-pieces ${pinned}: level ${level} divides into ${divisionsFor(level, null).join(", ")} pieces or through the corners of a polygon`);
+  }
+  const fitting = new Map(sectored.map((index) => {
+    const layer = room.layers[index];
+    return [index, ALL_SECTOR_PIECES.filter((pieces) => layer !== void 0 && (pinned === void 0 || pieces === pinned) && fitsPieces(attempt, room, layer, pieces))];
+  }));
+  const outerShapes = room.arrangement === "nesting" ? outerShapesOf(room) : [null];
+  const choices = baseShapes.flatMap((shape) => outerShapes.map((outerShape) => {
+    const shapes2 = { shape, outerShape };
+    const perLayer2 = sectored.map((index) => {
+      const constant = constantShape(room, index, shapes2);
+      return { index, constant, pieces: divisionsFor(level, constant).filter((pieces) => fitting.get(index)?.includes(pieces)) };
+    });
+    return { shapes: shapes2, perLayer: perLayer2 };
+  })).filter(({ perLayer: perLayer2 }) => perLayer2.every(({ pieces }) => pieces.length > 0));
+  if (choices.length === 0) return void 0;
+  const { shapes, perLayer } = random.pick(choices);
+  const layers = [...room.layers];
+  for (const { index, constant, pieces } of perLayer) {
+    const layer = layers[index];
+    const drawnPieces = random.pick(pieces);
+    const filled = layer?.carrier === SECTOR_START ? { filled: drawFilled(random, drawnPieces) } : {};
+    const direction = pins?.sectorDirection ?? drawDirection(attempt);
+    if (layer !== void 0) layers[index] = { ...layer, sectorFill: { pieces: drawnPieces, throughCorners: runsThroughCorners(drawnPieces, constant), direction, ...filled } };
+  }
+  return { layers, ...shapes };
 }
 function fittingRegions(attempt, room) {
   const limits = (layer) => layer.carrier !== "count";
@@ -4382,8 +4556,9 @@ function noveltiesAt(level, drawable) {
     ...STRUCTURES.filter((structure) => structure.level === level).map((structure) => ({ kind: "structure", name: structure.name }))
   ];
 }
-function changesRotatedShape(a, b) {
-  return a.name === ROTATION && b.writes === SHAPE || b.name === ROTATION && a.writes === SHAPE;
+function clashesWithRotation(a, b) {
+  const clashes = (carrier2) => carrier2.writes === SHAPE || carrier2.writes === SECTOR_FILL;
+  return a.name === ROTATION && clashes(b) || b.name === ROTATION && clashes(a);
 }
 var OUTER_FIXED = ["count", "position", "fill", "size", "type", "corners"];
 var OVERLAID_CARRIERS = ["places", "sides"];
@@ -4395,7 +4570,7 @@ function fitsArrangement(arrangement, chosen, candidate) {
   if (inner && carrier2.name === "position") return false;
   if (arrangement === "bundle" || arrangement === "nesting") {
     if (!carrier2.shapeFeature || chosen.some((other) => other.carrier.writes === carrier2.writes)) return false;
-    if (arrangement === "bundle" && chosen.some((other) => changesRotatedShape(other.carrier, carrier2))) return false;
+    if (arrangement === "bundle" && chosen.some((other) => clashesWithRotation(other.carrier, carrier2))) return false;
     const mixesCountAndStyle = chosen.some((other) => other.carrier.counted && carrier2.name === "lineStyle" || carrier2.counted && other.carrier.name === "lineStyle");
     return arrangement === "nesting" || !mixesCountAndStyle;
   }
@@ -4470,11 +4645,12 @@ function drawNoise(attempt, arrangement, candidates2, lineStyles) {
   const used = new Set(candidates2.map((candidate) => candidate.carrier.name));
   const rotates2 = candidates2.some(({ rule }) => rule.id.family === "symmetryStep" || typeof rule.id.params["post"] === "string" && rule.id.params["post"] !== "complement");
   const shapeChanges = candidates2.some(({ carrier: carrier2 }) => carrier2.writes === SHAPE);
+  const divided = candidates2.some(({ carrier: carrier2 }) => carrier2.writes === SECTOR_FILL);
   const innerCount = candidates2.some(({ carrier: carrier2, layout }) => carrier2.name === "count" && layout === INNER_COUNT_LAYOUT);
   const spiral = used.has(SPIRAL);
   const overlaid = arrangement === "overlay";
   const kinds = NOISE_KINDS.filter(
-    (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges)) && !(kind.name === "type" && (used.has(ROTATION) || shapeChanges || overlaid)) && !(kind.name === "size" && (innerCount || spiral || overlaid)) && !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES)
+    (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges || divided)) && !(kind.name === "type" && (used.has(ROTATION) || shapeChanges || overlaid)) && !(kind.name === "size" && (innerCount || spiral || overlaid)) && !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES)
   );
   if (kinds.length === 0) return null;
   const countPlaces = kinds.find((kind) => kind.name === COUNT_PLACES_NOISE);
@@ -4511,8 +4687,11 @@ function build(attempt, seed, pins) {
   if (!dotsCarryOnlyCount(arrangement, dotted, noise2) || !spiralKeepsFullSize(arrangement, dotted)) return void 0;
   const graded = withBaseGrades(attempt, { ...quiet, layers: dotted, noise: noise2 });
   if (graded === void 0) return void 0;
-  const layers = withSpiralStrokes(attempt, { ...quiet, layers: graded, noise: noise2 });
-  if (layers === void 0) return void 0;
+  const stroked = withSpiralStrokes(attempt, { ...quiet, layers: graded, noise: noise2 });
+  if (stroked === void 0) return void 0;
+  const divided = withSectorDivision(attempt, { ...quiet, layers: stroked, noise: noise2 }, pins);
+  if (divided === void 0) return void 0;
+  const { layers, shape, outerShape } = divided;
   const fitting = noise2 === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { ...quiet, layers, noise: noise2 });
   return {
     seed,
@@ -4528,6 +4707,8 @@ function build(attempt, seed, pins) {
     lineStyle: pins?.lineStyle ?? (noise2 === LINE_STYLE_NOISE ? SOLID3 : random.pick(fitting)),
     fittingLineStyles: fitting,
     spiralGap: spiralGapOfPuzzle,
+    shape,
+    outerShape,
     regions,
     division,
     placesShownBy: rules.some((rule) => needsVisiblePlaces(rule.id)) ? pins?.separation ?? random.pick(PLACE_DISPLAYS) : null
@@ -4783,12 +4964,24 @@ var USAGE = [
   '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
   "    --fill-order dice|topLeftByRow|topLeftByColumn|\u2026 (placement of every count layer)  --line-style <style> (constant)",
   "    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)",
-  "    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)",
+  "    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)  --sector-pieces 2\u20268 (division of every sectors layer)",
+  "    --sector-direction clockwise|counterclockwise (fill of every sectors layer)",
   "    --seed N  --state <file>"
 ].join("\n");
 var UsageError = class extends Error {
 };
-var VALUE_FLAGS = ["--level", "--after", "--seed", "--state", "--layer", "--question", "--hidden", "--fill-order", "--line-style", "--regions", "--separation", "--division"];
+var SINGLE_PINS = {
+  "--question": "question",
+  "--hidden": "hidden",
+  "--fill-order": "fillOrder",
+  "--line-style": "lineStyle",
+  "--regions": "regions",
+  "--separation": "separation",
+  "--division": "division",
+  "--sector-pieces": "sectorPieces",
+  "--sector-direction": "sectorDirection"
+};
+var VALUE_FLAGS = ["--level", "--after", "--seed", "--state", "--layer", ...Object.keys(SINGLE_PINS)];
 function parse(argv) {
   const values = /* @__PURE__ */ new Map();
   for (let index = 0; index < argv.length; index += 2) {
@@ -4805,19 +4998,16 @@ function parse(argv) {
   if (after !== void 0 && after !== "wrong") throw new UsageError(`--after takes "wrong", got "${after}"`);
   const seed = one("--seed") === void 0 ? void 0 : Number(one("--seed"));
   if (seed !== void 0 && !Number.isInteger(seed)) throw new UsageError(`--seed must be an integer, got "${one("--seed")}"`);
-  const question = one("--question");
-  const hidden = one("--hidden");
-  const fillOrder = one("--fill-order");
-  const lineStyle = one("--line-style");
-  const regions = one("--regions");
-  const separation = one("--separation");
-  const division = one("--division");
+  const singles = Object.entries(SINGLE_PINS).flatMap(([flag, key]) => {
+    const value = one(flag);
+    return value === void 0 ? [] : [[key, value]];
+  });
   return {
     level,
     afterWrong: after === "wrong",
     seed,
     state: one("--state"),
-    pins: { layers: values.get("--layer") ?? [], ...question === void 0 ? {} : { question }, ...hidden === void 0 ? {} : { hidden }, ...fillOrder === void 0 ? {} : { fillOrder }, ...lineStyle === void 0 ? {} : { lineStyle }, ...regions === void 0 ? {} : { regions }, ...separation === void 0 ? {} : { separation }, ...division === void 0 ? {} : { division } }
+    pins: { layers: values.get("--layer") ?? [], ...Object.fromEntries(singles) }
   };
 }
 function readLast(io, file) {
@@ -4913,36 +5103,48 @@ function withHalo(node, haloId) {
 }
 
 // src/render/sectors.ts
-var PIECES = 8;
-var PIECE_ANGLE = 2 * Math.PI / PIECES;
 var TOP2 = -Math.PI / 2;
+var DEGREES = 180;
+var POLYGON_CORNERS = { min: 3, max: 8 };
 var PIECE_REACH = 2;
 var pointData = ([x, y]) => `${formatNumber(x)},${formatNumber(y)}`;
-function checkFill({ sectors, sectorStart }) {
-  if (!(Number.isInteger(sectors) && sectors >= 0 && sectors <= PIECES)) {
-    throw new Error(`A sector fill fills 0 to ${PIECES} pieces, not ${String(sectors)}`);
+function checkFill({ sectors, sectorStart, pieces, direction }) {
+  if (!isSectorDirection(direction)) throw new Error(`A sector fill runs ${SECTOR_DIRECTIONS.join(" or ")}, not ${String(direction)}`);
+  if (!(Number.isInteger(pieces) && pieces >= SECTOR_PIECES.min && pieces <= SECTOR_PIECES.max)) {
+    throw new Error(`A shape is divided into ${SECTOR_PIECES.min} to ${SECTOR_PIECES.max} pieces, not ${String(pieces)}`);
   }
-  if (!(Number.isInteger(sectorStart) && sectorStart >= 0 && sectorStart < PIECES)) {
-    throw new Error(`Sector start is a piece from 0 to ${PIECES - 1}, not ${String(sectorStart)}`);
+  if (!(Number.isInteger(sectors) && sectors >= 0 && sectors <= pieces)) {
+    throw new Error(`A sector fill fills 0 to ${pieces} pieces, not ${String(sectors)}`);
+  }
+  if (!(Number.isInteger(sectorStart) && sectorStart >= 0 && sectorStart < pieces)) {
+    throw new Error(`Sector start is a piece from 0 to ${pieces - 1}, not ${String(sectorStart)}`);
   }
 }
-function isFilled(piece, { sectors, sectorStart }) {
-  return (piece - sectorStart + PIECES) % PIECES < sectors;
+function isFilled(piece, { sectors, sectorStart, pieces, direction }) {
+  const ahead = direction === "clockwise" ? piece - sectorStart : sectorStart - piece;
+  return (ahead + pieces) % pieces < sectors;
+}
+function firstBoundary(shape, pieces) {
+  const throughCorners = shape.type === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
+  return TOP2 + (shape.rotation ?? 0) * Math.PI / DEGREES + (throughCorners ? firstCornerTurn(pieces) : 0);
 }
 function sectorFillOf(shape, fill2, clipId) {
   checkFill(fill2);
+  const { pieces: count } = fill2;
   const center = circumcenter(shape);
   const reach = shape.radius * PIECE_REACH;
+  const start = firstBoundary(shape, count);
+  const angle = 2 * Math.PI / count;
   const boundary = (index) => [
-    center[0] + reach * Math.cos(TOP2 + index * PIECE_ANGLE),
-    center[1] + reach * Math.sin(TOP2 + index * PIECE_ANGLE)
+    center[0] + reach * Math.cos(start + index * angle),
+    center[1] + reach * Math.sin(start + index * angle)
   ];
-  const indexes = Array.from({ length: PIECES }, (_, index) => index);
+  const indexes = Array.from({ length: count }, (_, index) => index);
   const pieces = indexes.map((index) => element("path", {
     d: `M${pointData(center)}L${pointData(boundary(index))}L${pointData(boundary(index + 1))}Z`,
     fill: isFilled(index, fill2) ? LINE_COLOR : WHITE
   }));
-  const betweenFilled = (index) => isFilled(index, fill2) && isFilled((index + PIECES - 1) % PIECES, fill2);
+  const betweenFilled = (index) => isFilled(index, fill2) && isFilled((index + count - 1) % count, fill2);
   const linesIn = (color, lines) => lines.length === 0 ? [] : [element("path", {
     d: lines.map((index) => `M${pointData(center)}L${pointData(boundary(index))}`).join(""),
     stroke: color
@@ -5012,7 +5214,8 @@ function elementOf(drawn, id, context) {
     return spiralOf({ ...spiral, corners: type, strokes: drawn.strokes, gap: context.spiralGap });
   }
   if (drawn.sectors !== void 0) {
-    return sectorFillOf(shape, { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0 }, id);
+    const fill3 = { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0, pieces: drawn.sectorPieces ?? EIGHTHS, direction: drawn.sectorDirection ?? CLOCKWISE2 };
+    return sectorFillOf(shape, fill3, id);
   }
   return outlineOf(shape);
 }
@@ -5028,6 +5231,8 @@ function fillOf(name) {
 }
 var FIELD_SIZE = 100;
 var FRAME_WIDTH = 2.5;
+var EIGHTHS = 8;
+var CLOCKWISE2 = "clockwise";
 function frame() {
   const inset = FRAME_WIDTH / 2;
   const side = FIELD_SIZE - FRAME_WIDTH;

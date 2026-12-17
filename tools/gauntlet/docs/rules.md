@@ -11,8 +11,8 @@ A rule runs on one feature of the layer (see "Features of a shape" in [drawing.m
 | Rule | Possible carriers | Never |
 |---|---|---|
 | Constant | any feature: type, size, fill, line style, stroke width, count, rotation | – |
-| Latin, Distribute Three | type, fill, line style, stroke width, size (three grades), count (three values), position | – |
-| Progression, build-up and break-down | count, size, number of corners, filled sectors, position with wrap-around, rotation angle, strokes of a spiral; stroke width, step ±1 only | fill, line style: unordered |
+| Latin, Distribute Three | type, fill, line style, stroke width, size (three grades), count (three values), position, start piece of a sector fill | – |
+| Progression, build-up and break-down | count, size, number of corners, filled sectors, position with wrap-around, rotation angle, start piece of a sector fill with wrap-around, strokes of a spiral; stroke width, step ±1 only | fill, line style: unordered |
 | Progression with changing step | the same, best position with wrap-around | fill, line style |
 | Arithmetic with counts | count, filled sectors | size, type, number of corners |
 | Rotation, mirroring | angle, orientation | – |
@@ -58,6 +58,8 @@ Variants:
 Rotation or mirroring from field to field (e.g. 90° clockwise, top-bottom); mirroring is easily confused with rotation.
 
 Rotation of a single shape is a progression of its angle and takes the same forms as progression: in both directions (the start angle also turns from row to row or column to column), or later with a free start angle. In the verifier JSON, mark the angle with the attribute `rotation`.
+
+A sector fill that turns is a rotation too: a progression of its start piece on the cycle of its k pieces, with the count of filled pieces the same in every field. Its step is at most half the pieces, since at k/2 both ways round give the same picture. In the verifier JSON, mark the start piece with the attribute `sectorStart`.
 
 Variants:
 - Rotation
@@ -237,7 +239,7 @@ Features that follow no rule and vary at random. They test whether irrelevant di
 
 - **Rotation per shape** (RAVEN, "uniformity off"): every shape in the field gets its own random angle (steps of 45° or 90°).
 - **Rotation per field** (RAVEN, "orientation"): all shapes of a field share a random angle that changes from field to field.
-- **Further features** (beyond RAVEN, sparingly): e.g. size or type of the shapes randomly mixed when neither size nor type carries a rule, or position or pattern of the sector fill.
+- **Further features** (beyond RAVEN, sparingly): e.g. size or type of the shapes randomly mixed when neither size nor type carries a rule, or the start piece of a sector fill on a count layer (the pattern of a sector fill is not drawn).
 - **Line style per field:** one random style per field and option, shared by its elements, from the styles of the run so far that the smallest element has room for. It replaces the constant line style.
 - **Places of a count:** the elements of a count layer on new random places in every field and option instead of a fixed pattern; the places must form no places rule of their own.
 - Noise never touches the outer figure of a nesting (its type and size stay fixed) or the size of a spiral, which is always full size.
