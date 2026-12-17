@@ -18,7 +18,7 @@ const USAGE = [
   '  pins (for tests and replays; the skill passes none of them):',
   '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
   '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)  --line-style <style> (constant)',
-  '    --regions topToBottom|leftToRight (separate layers)',
+  '    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)',
   '    --seed N  --state <file>',
 ].join('\n');
 
@@ -32,7 +32,7 @@ interface Options {
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--question', '--hidden', '--fill-order', '--line-style', '--regions'];
+const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--question', '--hidden', '--fill-order', '--line-style', '--regions', '--separation'];
 
 function parse(argv: readonly string[]): Options {
   const values = new Map<string, string[]>();
@@ -55,12 +55,13 @@ function parse(argv: readonly string[]): Options {
   const fillOrder = one('--fill-order');
   const lineStyle = one('--line-style');
   const regions = one('--regions');
+  const separation = one('--separation');
   return {
     level,
     afterWrong: after === 'wrong',
     seed,
     state: one('--state'),
-    pins: { layers: values.get('--layer') ?? [], ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }), ...(lineStyle === undefined ? {} : { lineStyle }), ...(regions === undefined ? {} : { regions }) },
+    pins: { layers: values.get('--layer') ?? [], ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }), ...(lineStyle === undefined ? {} : { lineStyle }), ...(regions === undefined ? {} : { regions }), ...(separation === undefined ? {} : { separation }) },
   };
 }
 

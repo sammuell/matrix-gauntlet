@@ -20,15 +20,13 @@ import { fakeIo } from './io.ts';
 const FIELD_SIZE = 100;
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-/** Level X fails some seeds by design (test/gate.ts holds its bar), so it takes a seed that succeeds. */
-function smokeSeed(level: Level): number {
-  return level === 10 ? 8 : 7;
-}
+/** Level X fails some seeds by design (test/gate.ts holds its bar): this seed succeeds on every level; a change to the draw may need another. */
+const SMOKE_SEED = 7;
 
 describe('generate', () => {
   for (const level of LEVELS) {
     it(`draws a puzzle of level ${level} that the verifier accepts`, () => {
-      const { puzzle } = generate({ level, seed: smokeSeed(level) });
+      const { puzzle } = generate({ level, seed: SMOKE_SEED });
       assert.equal(puzzle.level, level);
       assert.deepEqual(runChecks(puzzle, 1).filter((finding) => finding.severity === 'error'), []);
     });
@@ -71,7 +69,7 @@ describe('generate', () => {
 
   it('places every element inside the usable area of its field, with a radius from its size grade', () => {
     for (const level of LEVELS) {
-      const { blueprint, puzzle } = generate({ level, seed: smokeSeed(level) });
+      const { blueprint, puzzle } = generate({ level, seed: SMOKE_SEED });
       const scene = drawScene(randomFrom(1), blueprint, puzzle);
       const elements = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()];
       for (const element of elements) {

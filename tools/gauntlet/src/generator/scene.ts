@@ -16,7 +16,7 @@ import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
-import type { Element, Picture, Region, RegionDirection, RegionPosition, Scene, Separation } from '../scene.ts';
+import type { Element, Picture, Point, Region, RegionDirection, RegionPosition, Scene, Separation } from '../scene.ts';
 import { needsVisiblePlaces } from './constraints.ts';
 import { parseRuleId } from '../rules/id.ts';
 import { DOT, DOT_FILL, DOT_GRADE, INNER_SHARE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
@@ -378,6 +378,18 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
 }
 
+/** One line along every row and column of places that holds two or more, from its first place to its last: no rays. */
+function guideLinesThrough(centers: readonly Point[]): readonly (readonly [Point, Point])[] {
+  const along = (axis: 0 | 1): (readonly [Point, Point])[] =>
+    [...new Set(centers.map((center) => center[axis]))].flatMap((value) => {
+      const on = centers.filter((center) => center[axis] === value).map((center) => center[1 - axis] ?? 0);
+      if (on.length < 2) return [];
+      const [low, high] = [Math.min(...on), Math.max(...on)];
+      return [axis === 0 ? ([[value, low], [value, high]] as const) : ([[low, value], [high, value]] as const)];
+    });
+  return [...along(1), ...along(0)];
+}
+
 /** The box of a layer's figure outside a nesting, where every layer that needs a separation sits. */
 function layerBox(blueprint: Blueprint, layer: number): { readonly region: Region; readonly box: Box } {
   const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
@@ -393,10 +405,12 @@ function separationsOf(blueprint: Blueprint): readonly Separation[] {
     if (layer.carrier === 'sides') {
       const middle = box.y + box.height / 2;
       separations.push({ kind: 'line', region, from: [px(box.x), px(middle)], to: [px(box.x + box.width), px(middle)] });
-    } else if (layer.layout !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
+    } else if (layer.layout !== null && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
       const { layout } = layer;
-      const shown = separations.some((other) => other.kind === 'places' && other.region === region && other.layout === layout);
-      if (!shown) separations.push({ kind: 'places', region, layout, centers: placesIn(box, layoutOf(layout).points).centers });
+      const shown = separations.some((other) => other.kind !== 'line' && other.region === region && other.layout === layout);
+      const { centers } = placesIn(box, layoutOf(layout).points);
+      if (shown) continue;
+      separations.push(blueprint.placesShownBy === 'faintDots' ? { kind: 'faintDots', region, layout, centers } : { kind: 'guideLines', region, layout, lines: guideLinesThrough(centers) });
     }
   }
   return separations;

@@ -15,7 +15,7 @@ import { carrierNamed, CARRIERS, layoutsOf } from './carriers.ts';
 import { allowsQuestionAt } from './constraints.ts';
 import { isLayoutName } from '../layouts.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
-import { REGION_DIRECTIONS, type RegionDirection } from '../scene.ts';
+import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
 
 export interface RawPins {
@@ -30,6 +30,8 @@ export interface RawPins {
   readonly lineStyle?: string;
   /** "topToBottom" or "leftToRight". */
   readonly regions?: string;
+  /** "guideLines" or "faintDots". */
+  readonly separation?: string;
 }
 
 const MAX_LAYERS = 3;
@@ -87,7 +89,12 @@ export function parsePins(raw: RawPins): Pins {
     ...(fillOrder === undefined ? {} : { fillOrder }),
     ...(raw.lineStyle === undefined ? {} : { lineStyle: raw.lineStyle }),
     ...(raw.regions === undefined ? {} : { regions: parseRegions(raw.regions) }),
+    ...(raw.separation === undefined ? {} : { separation: parseSeparation(raw.separation) }),
   };
+}
+
+function parseSeparation(text: string): PlaceDisplay {
+  return PLACE_DISPLAYS.find((display) => display === text) ?? fail(`--separation "${text}": unknown; use ${PLACE_DISPLAYS.join(', ')}`);
 }
 
 function parseRegions(text: string): RegionDirection {

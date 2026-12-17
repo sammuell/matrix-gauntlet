@@ -37,15 +37,21 @@ export interface Element {
 
 export type Picture = readonly Element[];
 
-type Point = readonly [number, number];
+export type Point = readonly [number, number];
+
+/** How the places of a set operation that fills empty places are shown. */
+export const PLACE_DISPLAYS = ['guideLines', 'faintDots'] as const;
+export type PlaceDisplay = (typeof PLACE_DISPLAYS)[number];
 
 /**
  * What a rule needs drawn besides its elements, the same in every field and option; the field frame needs no entry.
- * Side as sign needs its dividing line; a set operation that fills empty places needs the places shown.
+ * Side as sign needs its dividing line; a set operation that fills empty places needs the places shown, by guide
+ * lines (horizontal and vertical, through the place centers, from the first place to the last) or by faint dots.
  */
 export type Separation =
   | { readonly kind: 'line'; readonly region: Region; readonly from: Point; readonly to: Point }
-  | { readonly kind: 'places'; readonly region: Region; readonly layout: LayoutName; readonly centers: readonly Point[] };
+  | { readonly kind: 'guideLines'; readonly region: Region; readonly layout: LayoutName; readonly lines: readonly (readonly [Point, Point])[] }
+  | { readonly kind: 'faintDots'; readonly region: Region; readonly layout: LayoutName; readonly centers: readonly Point[] };
 
 export interface Scene {
   /** Null on the "?" field and on the hidden field, which show nothing. */

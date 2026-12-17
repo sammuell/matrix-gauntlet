@@ -274,6 +274,22 @@ describe('line style noise', () => {
   });
 });
 
+describe('places shown', () => {
+  it('shows the places by guide lines or faint dots only where a rule needs them', () => {
+    for (const blueprint of blueprints(8, 200)) {
+      const needs = blueprint.layers.some((layer) => /op=(nor|xnor)|post=complement|^inversion/.test(layer.rule));
+      if (needs) assert.ok(['guideLines', 'faintDots'].includes(blueprint.placesShownBy ?? ''), blueprint.layers.map((layer) => layer.rule).join());
+      else assert.equal(blueprint.placesShownBy, null);
+    }
+  });
+
+  it('takes the way from the pin --separation', () => {
+    const pins = parsePins({ layers: ['setOperation(op=nor)/row@places:corners4'], separation: 'guideLines' });
+    assert.equal(draw(7, 1, { pins }).placesShownBy, 'guideLines');
+    assert.throws(() => parsePins({ layers: [], separation: 'rays' }), /--separation "rays": unknown/);
+  });
+});
+
 describe('regions', () => {
   it('runs the regions of separate layers top to bottom or left to right, and has none otherwise', () => {
     for (const blueprint of blueprints(4, 100)) {

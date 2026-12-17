@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
-import { parsePins } from '../src/generator/pins.ts';
+import { parsePins, type RawPins } from '../src/generator/pins.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { drawScene, radiusOf } from '../src/generator/scene.ts';
 import type { Level } from '../src/level.ts';
@@ -231,11 +231,17 @@ describe('regions', () => {
   });
 });
 
+function onSegment(point: string, from: readonly [number, number], to: readonly [number, number]): boolean {
+  const [x, y] = point.split(',').map(Number) as [number, number];
+  const within = (value: number, a: number, b: number): boolean => value >= Math.min(a, b) && value <= Math.max(a, b);
+  return (from[0] === to[0] ? x === from[0] : y === from[1]) && within(x, from[0], to[0]) && within(y, from[1], to[1]);
+}
+
 describe('separations', () => {
   /** The scene of the first seed whose values can be drawn for the pinned layers. */
-  function sceneOf(level: Level, layers: readonly string[]): Scene {
+  function sceneOf(level: Level, layers: readonly string[], pins: Omit<RawPins, 'layers'> = {}): Scene {
     for (let seed = 0; ; seed++) {
-      const blueprint = drawBlueprint({ level, seed, pins: parsePins({ layers }) }, randomFrom(seed));
+      const blueprint = drawBlueprint({ level, seed, pins: parsePins({ layers, ...pins }) }, randomFrom(seed));
       const features = drawFeatures(randomFrom(seed), blueprint);
       if (features !== undefined) return drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
     }
@@ -249,18 +255,35 @@ describe('separations', () => {
     const scene = sceneOf(8, ['sideSum/row@sides']);
     const lines = scene.separations.filter((separation) => separation.kind === 'line');
     assert.equal(lines.length, 1);
-    const sides = scene.fields.flat().flatMap((picture) => picture ?? []).find((element) => element.place?.startsWith('halves6'));
+    const sides = scene.fields.flat().flatMap((picture) => picture ?? []).find((element) => element.place !== null);
     assert.equal(lines[0]?.region, sides?.region);
   });
 
-  it('shows the places of a set operation that fills empty places', () => {
-    const scene = sceneOf(7, ['setOperation(op=nor)/row@places:corners4']);
-    const places = scene.separations.filter((separation) => separation.kind === 'places');
-    assert.equal(places.length, 1);
-    assert.equal(places[0]?.kind === 'places' ? places[0].centers.length : 0, 4);
+  it('shows the places of a filling set operation as faint dots, one on every place', () => {
+    const scene = sceneOf(7, ['setOperation(op=nor)/row@places:corners4'], { separation: 'faintDots' });
+    assert.deepEqual(scene.separations.map((separation) => separation.kind), ['faintDots']);
+    const [dots] = scene.separations;
+    assert.equal(dots?.kind === 'faintDots' ? dots.centers.length : 0, 4);
   });
 
+  for (const [layout, count] of [['corners4', 4], ['grid3x3', 6], ['ring8', 6], ['edges4', 2]] as const) {
+    it(`shows the places of ${layout} as ${count} guide lines through their centers, from the first place to the last`, () => {
+      const scene = sceneOf(7, [`setOperation(op=nor)/row@places:${layout}`], { separation: 'guideLines' });
+      const [guides] = scene.separations;
+      assert.ok(guides?.kind === 'guideLines');
+      assert.equal(guides.lines.length, count);
+      const elements = scene.fields.flat().flatMap((picture) => picture ?? []).filter((element) => element.region === guides.region && element.place?.startsWith(`${layout}:`));
+      const places = new Set(elements.map((element) => element.center.join()));
+      for (const [from, to] of guides.lines) {
+        assert.ok((from[0] === to[0]) !== (from[1] === to[1]), `horizontal or vertical, not a point: ${from} ${to}`);
+        assert.ok(places.size > 0);
+      }
+      const ends = guides.lines.flatMap(([from, to]) => [from.join(), to.join()]);
+      for (const place of places) assert.ok(guides.lines.some(([from, to]) => onSegment(place, from, to)), `place ${place} on a guide line; ends ${ends.join(' ')}`);
+    });
+  }
+
   it('shows no places for a set operation on the elements alone', () => {
-    assert.deepEqual(sceneOf(5, ['setOperation(op=or)/row@places:corners4']).separations.filter((separation) => separation.kind === 'places'), []);
+    assert.deepEqual(sceneOf(5, ['setOperation(op=or)/row@places:corners4']).separations, []);
   });
 });

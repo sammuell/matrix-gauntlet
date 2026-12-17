@@ -12,7 +12,7 @@ import type { Level } from '../level.ts';
 import { fieldClass, samePosition, type FieldClass, type Position } from '../matrix.ts';
 import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
-import { hiddenPositions, questionPositions } from './constraints.ts';
+import { hiddenPositions, needsVisiblePlaces, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
 import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SHAPE, type Carrier } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
@@ -21,7 +21,7 @@ import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
 import { smallestRadius, type Room } from './scene.ts';
-import { REGION_DIRECTIONS, type RegionDirection } from '../scene.ts';
+import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
 import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit } from '../legibility.ts';
 import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
@@ -65,6 +65,8 @@ export interface Blueprint {
   readonly lineStyles: readonly string[];
   /** The style of every element when no layer carries the line style and no line style noise is drawn; else solid. */
   readonly lineStyle: string;
+  /** How the places of a set operation that fills empty places are shown; null when no rule needs them shown. */
+  readonly placesShownBy: PlaceDisplay | null;
   /** How the regions of separate layers run; null without separate layers. */
   readonly regions: RegionDirection | null;
   /** The styles of the pool every element has room for: the constant style and line style noise draw from them. */
@@ -87,6 +89,8 @@ export interface Pins {
   readonly lineStyle?: string;
   /** The direction of the regions of separate layers. */
   readonly regions?: RegionDirection;
+  /** Guide lines or faint dots for the places a rule needs shown. */
+  readonly separation?: PlaceDisplay;
 }
 
 /** What the previous puzzle rules out for this one. */
@@ -365,6 +369,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     lineStyle: pins?.lineStyle ?? (noise === LINE_STYLE_NOISE ? SOLID : random.pick(fitting)),
     fittingLineStyles: fitting,
     regions: arrangement === 'separate' ? (pins?.regions ?? random.pick(REGION_DIRECTIONS)) : null,
+    placesShownBy: rules.some((rule) => needsVisiblePlaces(rule.id)) ? (pins?.separation ?? random.pick(PLACE_DISPLAYS)) : null,
   };
 }
 
