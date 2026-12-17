@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderPuzzle, type PuzzleDefinition } from '../../src/render/renderPuzzle.ts';
+import { renderPuzzle } from '../../src/render/renderPuzzle.ts';
+import type { PuzzleDefinition } from '../../src/definition.ts';
 import { spiralOf } from '../../src/render/shapes.ts';
 import { serialize } from '../../src/render/svg.ts';
 import { generate } from '../../src/generator/generate.ts';

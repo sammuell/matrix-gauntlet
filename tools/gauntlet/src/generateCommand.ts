@@ -1,5 +1,6 @@
 /** `gauntlet generate`: one complete puzzle as JSON, drawn by the generator and checked by the verifier. */
 
+import { DEFINITION_FORMAT } from './definition.ts';
 import { leafJson } from './inspect/format.ts';
 import { isLevel, type Level } from './level.ts';
 import type { Io } from './io.ts';
@@ -116,7 +117,7 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
     const solution = solutionBlock(puzzle, blueprint);
     io.writeFile(file, serialize({ puzzle, novelty: blueprint.novelty }));
     const warnings = findings.filter((finding) => finding.severity === 'warning').map((finding) => `${finding.check}: ${finding.message}`);
-    const printed = leafJson({ seed, level, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes });
+    const printed = leafJson({ format: DEFINITION_FORMAT, seed, level, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes });
     io.writeFile(io.puzzleFile, `${printed}\n`);
     io.print(printed);
     return 0;

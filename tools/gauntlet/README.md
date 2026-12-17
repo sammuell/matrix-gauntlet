@@ -15,7 +15,9 @@ They name no level; what a level draws is in `src/generator/levels.ts` and the r
 node gauntlet.mjs generate --level N [--after wrong]
 ```
 
-- Exit 0: JSON with `seed`, `level`, `novelty`, `question`, `answer`, `scene`, `solution`, `warnings`, `notes`.
+- Exit 0: JSON with `format`, `seed`, `level`, `novelty`, `question`, `answer`, `scene`, `solution`, `warnings`, `notes`.
+  - `format`: 1, the version of this puzzle definition; `render` refuses a definition without it or of a format
+    it does not know.
   - `scene`: per field (`null` on the "?" and the hidden field) and per option the elements with `region`, `place`,
     `center` and `radius` in px of a 100 × 100 field, size grade, `type` (`dot` for a count drawn as dots), `fill`,
     `lineStyle`, `strokeWidth`, `rotation`, and `sectors`, `sectorStart` or `strokes` (counted from the outer end)
@@ -28,6 +30,7 @@ node gauntlet.mjs generate --level N [--after wrong]
     the layers it gets correct and, for every layer it misses, its value there; the difficulty.
   - `warnings` never block a puzzle; `notes` say when `--after wrong` had to drop its exclusion.
 - Exit 1: no puzzle within 10 s; prints the seed, the blueprint and the most frequent failing check.
+- The output is also written to `os.tmpdir()/matrix-gauntlet/puzzle.json`, which `render` reads by default.
 - The previous puzzle is kept in `os.tmpdir()/matrix-gauntlet/last.json`. The next puzzle avoids its "?" field and its
   rule combination; with `--after wrong` also the rule type it introduced. A missing or unreadable file
   means no history.

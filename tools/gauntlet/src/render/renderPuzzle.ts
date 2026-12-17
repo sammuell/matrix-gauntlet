@@ -1,15 +1,10 @@
 // A puzzle definition as SVG text: the matrix and one SVG per option, drawn deterministically from the
 // scene and the question alone, so the answer and the solution never reach the picture.
-import type { Scene } from '../scene.ts';
+import type { PuzzleDefinition } from '../definition.ts';
 import { FIELD_SIZE, drawField, frame } from './field.ts';
-import { drawMatrix, type Position } from './matrix.ts';
+import { drawMatrix } from './matrix.ts';
 import { spiralGapOf } from './shapes.ts';
 import { serialize, svgRoot } from './svg.ts';
-
-export interface PuzzleDefinition {
-  readonly scene: Scene;
-  readonly question: Position;
-}
 
 export interface RenderedPuzzle {
   readonly matrix: string;

@@ -1,14 +1,10 @@
 // The 3×3 matrix: every shown field as drawField draws it, the "?" on the question field and hatching on
 // the hidden field, each field framed.
+import type { Position } from '../definition.ts';
 import type { Point, Scene } from '../scene.ts';
 import { GUIDE_COLOR, LINE_COLOR } from './colors.ts';
 import { FIELD_SIZE, drawField, frame, type FieldContext } from './field.ts';
 import { element, svgRoot, type SvgElement } from './svg.ts';
-
-export interface Position {
-  readonly row: number;
-  readonly column: number;
-}
 
 const FIELDS_ACROSS = 3;
 const MIDDLE = FIELD_SIZE / 2;
