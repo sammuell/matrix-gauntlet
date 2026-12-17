@@ -258,9 +258,17 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **O-05 Hidden field with an operation** — hidden-field difficulty 6 instead of 3 when any layer has an operation rule (set operation, arithmetic, symbol sum, side as sign): a row with a hidden field gives no example of an operation, since the inverse always fills it, so only one complete example is left; rules within a row still check the partly visible row (HF1).
 - [x] **O-06 Constant sum needs the complete line** — rule property `needsCompleteLine` (operations and constant sum; `operation` keeps governing where the "?" may sit): hidden field weighs 6; generator and `hiddenFields` keep the line of the "?" free of the hidden field for those and Distribute Three (`needsVisibleSolutionLine`); `hiddenFields` asks a fully visible line only for `needsCompleteLine` (HF3). `docs/rules.md` "Free axis" names the constant sum; halo test X/18 moved to X/36, which shows a whole-field spiral too (X/18 finds no puzzle in time since HF3).
 
+Generator findings from the preview build (M-01), fixes on this branch:
+
+- [ ] **G-01 Spiral strokes by radius** — `spiralMaxStrokes(type, radius, gap)` in `legibility.ts` replaces the fixed `SPIRAL_MAX_STROKES`: the most strokes that leave a hole of at least one gap (`spiralHoleRadius ≥ gap`), at most today's per-shape cap; triangle spirals only at full size (no hole); a spiral layer whose rule needs more strokes than the radius allows avoids that layout or shape. Used by generator, verifier and renderer check. Fixture: level IV seed 4 (pentagon spirals radius 15 with 8–12 strokes) (GF1).
+- [ ] **G-02 One spiral gap** — the generator checks every spiral with the puzzle's gap, as `render` derives it (GF4).
+- [ ] **G-03 Diagonal division only in the whole field** — the blueprint draws `diagonal` / `antiDiagonal` only when side as sign has the whole field (single layer or overlaid); in a band the 8 places reach at most 5.3 px (90×45) (GF5).
+- [ ] **G-04 Count-places noise on dots** — allowed on a dot layer: random places are an arrangement, not a feature of the dot (GF6).
+- [ ] **G-05 `verify` checks the format** — missing or unknown `format` rejected, exit 1 (V2).
+
 ### Manual checks
 
-- [ ] **M-01** — after C-12b, on the renderer's preview page with golden puzzles and the visual-check seeds: every case of the visual checks (IV/7, VI/2, IX/2, IX/3, IX/7, IX/18, X/7) readable at full size.
+- [x] **M-01** — after C-12b, on the renderer's preview page with golden puzzles and the visual-check seeds: every case of the visual checks (IV/7, VI/2, IX/2, IX/3, IX/7, IX/18, X/7) readable at full size.
   - Findings, each fixed in its own commit: (1) ids repeated across puzzles on one page, so `url(#…)` took another puzzle's clip path and sector fills spilled over their shape (IX/15): ids now carry a hash of the definition. (2) A divided figure with 0 sectors lost its dividing lines, a giveaway among divided fields (IX/15, options C and G): the scene keeps `sectors: 0` on every figure of a sectors layer, and the renderer draws the lines with no piece filled; IX/15 is a golden fixture. (3) Dividing lines vanished on black pieces: a line between two filled pieces is drawn in the surface color, every other line in the text color. (4) Black count lenses merged into a black sector fill (IX/15): an element of a layer drawn on a filled figure of an earlier layer gets `halo` from the generator, and the renderer draws a 1 px halo in the surface color around it (H1; 2 px merged neighboring spiral turns at gap 6); the legibility check rejects a forgotten halo. The preview shows each theme panel in its own document, since a puzzle shown twice repeats its ids.
 - [ ] **M-02** — after C-14: one Gauntlet run in the chat, levels I–X, light and dark mode.
 
@@ -319,6 +327,13 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | Q4 | options drawn like a field, separation included | 2026-12-16 |
 | Q5 | widget built by the LLM | 2026-12-16 |
 | H1 | halo flag set by the generator per layer rule, 1 px wide; legibility check as safety net; budget 64 KB | 2026-12-17 |
+| H2 | a spiral drawn on a filled figure gets the halo like any element, 1 px (checked by eye at gap 6) | 2026-12-17 |
+| GF1 | spiral strokes capped by radius: most strokes leaving a hole ≥ one gap, at most the per-shape cap; triangle spirals only at full size | 2026-12-17 |
+| GF4 | the generator checks every spiral with the puzzle's one gap, as the renderer draws it (8 px when any spiral of the puzzle is wavy or zigzag, else 6 px), not with each spiral's own line style | 2026-12-17 |
+| GF5 | diagonal divisions only when side as sign has the whole field; a band layout for diagonals is a later idea | 2026-12-17 |
+| GF6 | count-places noise allowed on dot layers | 2026-12-17 |
+| GF7 | level X generation time (about 20% of seeds over 10 s): accepted for now | 2026-12-17 |
+| V2 | `verify` also rejects a missing or unknown `format` (C-09b said so; only `render` did) | 2026-12-17 |
 | O1 | overlaid layers draw bare outlines with no fill (`fill: none`), not white: a filled shape, or a white one drawn later, would hide what another layer draws on the same place; no fill rule, no fill noise; symbols, which tell their values by fill, are never overlaid, so overlay carriers are places and sides | 2026-12-17 |
 | O2 | overlaid layers never share both shape and size: each layer's pair of shape type and size grade is unique among the overlaid layers, any grade allowed, so three overlaid layers stay possible; each element belongs to its layer by its look; coincidence as camouflage dropped; no type or size noise on overlaid layers, which would give every layer the same | 2026-12-17 |
 | O3 | verifier checks unique decomposition as safety net: drawn options pairwise distinct, each field and option splits into its layers in one way only; the draft is drawn again on a violation | 2026-12-17 |
