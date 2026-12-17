@@ -17,6 +17,7 @@ Drawing the puzzles at full size showed that many are illegible today (shapes of
 | A | Generator: legibility limits, nesting, count on a grid, line style from the pool and as noise, region direction, separations instead of anchors, side as sign in four divisions, spiral from the outer end | the picture must be readable before a program draws it |
 | B | Explanation: difficulty total, no guessed reasoning error | user direction |
 | C | `render` command, SVG output, skill as presenter only | the goal |
+| D | Sector fill features: division, start piece as a rule, direction, pattern | the generator lost what the LLM spec had (added 2026-12-17, not grilled yet) |
 
 Each step is its own commit, test first ([[tdd-clean-code]]).
 
@@ -149,6 +150,30 @@ The LLM builds the widget (Q5): SVGs inlined unchanged, buttons of 100 px with t
 | `renderPuzzle.ts` | `renderPuzzle(definition) → { matrix, options }`, pure |
 | `../renderCommand.ts` | CLI: read input, call `renderPuzzle`, write files, print JSON |
 
+## Part D: sector fill features
+
+Added 2026-12-17 after M-01; **not grilled yet**, so every point below is a proposal until decided.
+
+**Background.** The LLM-drawn skill (`SKILL.md` of `6341f04`, later `references/drawing.md`) described the sector fill as: a closed shape divided from its center into k pieces of equal angle, k = 2–8 independent of the corners (e.g. a pentagon into 6, a teardrop into 2 halves); 0–k pieces black; besides the filled count, three more features that could each carry a rule or be noise: the division k, the start piece (position of the fill), and the pattern (one contiguous arc or spread out, e.g. alternating; two halves left/right as mirroring). The generator built only the filled count (`sectors`, `ordinal(0, 8)`, families unordered, progression, arithmetic) and the start piece as noise (`sectorPosition`, VI+); the division is fixed at 8 (`PIECES` in `render/sectors.ts`), the fill always runs clockwise. `docs/drawing.md` still describes the old spec.
+
+| Feature | LLM spec | Generator today |
+|---|---|---|
+| filling and unfilling (progression ±) | yes | yes |
+| clockwise and counterclockwise | not stated | no, always clockwise |
+| constant count, rotating position | yes (start piece as a rule) | no, start piece only as noise |
+| filling from any position | yes | only as noise, random per field, VI+ |
+| division other than 8 | yes, k = 2–8 | no, fixed 8 |
+| pattern (arc, alternating, mirrored halves) | yes | no |
+
+**Proposals:**
+- **D.1 Division k** as a scene value (`division`), 2–8; drawn once per puzzle or carried by a rule. The renderer draws k pieces. Minimum radius per k in `legibility.ts`.
+- **D.2 Start piece as a carrier** (`sectorStart`, cyclic k): constant, Latin, progression with wrap-around (a fill of constant count that turns). Noise `sectorPosition` stays for puzzles without that rule.
+- **D.3 Fill direction** clockwise or counterclockwise, drawn once per layer in the blueprint (like the fill order of a count), pin `--sector-direction`. New: not in the LLM spec.
+- **D.4 Pattern** arc or spread (alternating; two halves mirrored) as a carrier or constant.
+- **D.5 Docs** `docs/drawing.md` and `docs/rules.md` describe what the generator does.
+
+**Open questions for the grilling:** levels and difficulty of each feature; which features may combine in one layer (feature bundle) and which only one at a time; whether k follows the shape (6 in a hexagon) or stays independent; whether the verifier needs the combined position (start piece + direction) for counter-rules; how a rotated shape treats its pieces (today counted from the top of the field, unconfirmed); where Part D sits relative to the merge (G2).
+
 ## Working method
 
 Every item is implemented with TDD and clean code, as `CLAUDE.md` ("Working method") requires: failing `node --test` test first, smallest change to pass, refactor while green; small single-purpose modules, glossary names, no magic numbers (limits only in `legibility.ts`), data in tables and behavior in functions, comments say why, no dead code. An item is done only when its tests pass and nothing it replaced is left behind.
@@ -213,6 +238,15 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [ ] **C-13 Smoke** — `scripts/smoke.js` runs `render` after each `generate`. Needs C-10.
 - [ ] **C-14 Skill rendering** — SKILL.md "Rendering" runs `render` and inlines the SVGs unchanged; `references/drawing.md` reduced to presentation; `shapes.js` deleted from the skill. Needs C-10.
 - [ ] **C-15 Clean up** — `tools/shapes` removed, its README notes in `docs/drawing.md`, README command list updated. Needs C-14.
+
+### Part D: sector fill features (proposals, grill before starting)
+
+- [ ] **D-01 Grill Part D** — decide the open questions of Part D and write them into the decision log.
+- [ ] **D-02 Division k** — scene value `division` 2–8, renderer draws k pieces, minimum radius per k. Needs D-01.
+- [ ] **D-03 Start piece as a carrier** — rules on `sectorStart` (constant, Latin, progression with wrap-around). Needs D-01.
+- [ ] **D-04 Fill direction** — clockwise / counterclockwise per layer in the blueprint, pin. Needs D-01.
+- [ ] **D-05 Pattern** — arc or spread as a carrier or constant. Needs D-01, D-02.
+- [ ] **D-06 Docs** — `docs/drawing.md`, `docs/rules.md` match the generator. Needs D-02 … D-05.
 
 ### Manual checks
 
