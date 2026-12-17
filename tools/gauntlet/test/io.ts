@@ -19,6 +19,7 @@ export function fakeIo(files: Readonly<Record<string, string>>): Io & { readonly
       io.output += `${text}\n`;
     },
     stateFile: 'last.json',
+    puzzleFile: 'puzzle.json',
     newSeed: () => 1,
   };
   return io;

@@ -204,7 +204,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **C-06 Matrix** — `render/matrix.ts`: 300 × 300, 9 frames, "?" at `question`, hatching only on the hidden field. Needs C-05.
 - [x] **C-07 Spiral gap and outer size** — derived once per puzzle (gap 8 with any wavy or zigzag spiral, else 6). Needs C-01, A-21.
 - [x] **C-08 renderPuzzle** — pure `renderPuzzle(definition)`: options in scene order, same output for any `answer`, unique id prefixes, CSS variables with fallback, size budget. Needs C-06, C-07.
-- [ ] **C-09 puzzle.json** — `generate` writes its output to `puzzleFile` in `Io`.
+- [x] **C-09 puzzle.json** — `generate` writes its output to `puzzleFile` in `Io`.
 - [ ] **C-09b Format version** — `generate` prints `format: 1`; `render` and `verify` reject missing or unknown formats with exit 1 (V1).
 - [ ] **C-10 render command** — `renderCommand.ts`: file argument or default file, SVG text and paths in stdout, files in `<tmp>/matrix-gauntlet/svg/`, exit 1 on bad input. Needs C-08, C-09, C-09b.
 - [ ] **C-11 Golden SVGs** — `scripts/writeGolden.ts` with a fixed seed per level; test compares. Needs C-10.

@@ -186,6 +186,12 @@ describe('generate command', () => {
     assert.ok(io.written.has('last.json'));
   });
 
+  it('writes what it prints to the puzzle file, for render to read without a redirect', () => {
+    const io = fakeIo({});
+    run(['generate', '--level', '2', '--seed', '3'], io);
+    assert.equal(io.written.get('puzzle.json'), io.output);
+  });
+
   it('avoids the question of the previous puzzle, and prints separations instead of an anchor', () => {
     const first = fakeIo({});
     run(['generate', '--level', '6', '--seed', '1'], first);

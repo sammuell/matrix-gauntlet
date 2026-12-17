@@ -5,6 +5,8 @@ export interface Io {
   print(text: string): void;
   /** Where `generate` keeps the previous puzzle and `try` finds it. */
   readonly stateFile: string;
+  /** Where `generate` also writes the puzzle it prints and `render` reads it by default: the skill never redirects output. */
+  readonly puzzleFile: string;
   /** A fresh seed from the system's random source. */
   newSeed(): number;
 }
