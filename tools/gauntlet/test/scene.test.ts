@@ -86,6 +86,14 @@ describe('random count places', () => {
     assert.ok(fields.length > 0);
     for (const field of fields) assert.ok(SCATTERS.some((order) => field.every((place, index) => place === order[index])), field.join(' '));
   });
+
+  it('scatters a count drawn as dots too: random places are an arrangement, not a feature of the dot (GF6)', () => {
+    const fields = fieldPictures(4, [COUNT_LAYER, 'distributeThree/row@fill'], SEEDS, 'countPlaces').flat()
+      .map((picture) => picture.filter((element) => element.type === 'dot').map((element) => Number(element.place?.split(':')[1])))
+      .filter((field) => field.length > 0);
+    assert.ok(fields.length > 0);
+    for (const field of fields) assert.ok(SCATTERS.some((order) => field.every((place, index) => place === order[index])), field.join(' '));
+  });
 });
 
 describe('count dots', () => {

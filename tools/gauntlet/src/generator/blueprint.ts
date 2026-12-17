@@ -269,12 +269,13 @@ function drawRegions(attempt: Attempt, room: LayerRoom, pinned: RegionDirection 
 
 /**
  * A dot carries only its count: it shares its figure with no other feature, and noise must show on another figure,
- * since a dot shows neither type, size, fill nor rotation.
+ * since a dot shows neither type, size, fill nor rotation. Random count places are the exception: they arrange the
+ * dots, not change them (GF6).
  */
 function dotsCarryOnlyCount(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): boolean {
   if (!layers.some((layer) => layer.dots)) return true;
   if (arrangement === 'bundle') return false;
-  if (noise === COUNT_PLACES_NOISE) return layers.some((layer) => layer.carrier === 'count' && !layer.dots);
+  if (noise === COUNT_PLACES_NOISE) return true;
   return noise === null || layers.some((layer) => !layer.dots);
 }
 

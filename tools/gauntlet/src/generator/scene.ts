@@ -246,15 +246,16 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
 
 function applyNoise(figures: readonly Figure[], noise: string | null, kind: FeatureKind | undefined, value: number): void {
   if (noise === null || kind === undefined) return;
-  // A dot carries only its count: noise on it would not show.
-  for (const figure of figures.filter((each) => !each.dots)) {
+  for (const figure of figures) {
+    // Random places arrange the dots of a count; any other noise would not show on a dot.
+    if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
+    if (figure.dots) continue;
     if (noise === 'rotationPerShape' || noise === 'rotationPerField') figure.rotation = value * DEGREES_PER_STEP;
     // The outer figure keeps its grade and its shape, or the inner figure would lose its room.
     else if (noise === 'size' && figure.region !== 'outer') figure.size = value;
     else if (noise === 'type' && figure.region !== 'outer') figure.type = formatValue(kind, value);
     else if (noise === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
     else if (noise === 'sectorPosition') figure.sectorStart = value;
-    else if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
   }
 }
 

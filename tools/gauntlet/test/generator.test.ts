@@ -478,15 +478,12 @@ describe('count placement', () => {
 });
 
 describe('random count places', () => {
-  it('is a noise kind that needs a count layer drawn as shapes', () => {
+  it('is a noise kind that needs a count layer, drawn as shapes or as dots (GF6)', () => {
     assert.equal(NOISE_KINDS.find((kind) => kind.name === 'countPlaces')?.needs, 'count');
-    let seen = 0;
-    for (const blueprint of blueprints(6, 300)) {
-      if (blueprint.noise !== 'countPlaces') continue;
-      seen++;
-      assert.ok(blueprint.layers.some((layer) => layer.carrier === 'count' && !layer.dots));
-    }
-    assert.ok(seen > 0);
+    const counts = blueprints(6, 300).filter((blueprint) => blueprint.noise === 'countPlaces').map((blueprint) => blueprint.layers.find((layer) => layer.carrier === 'count'));
+    assert.ok(counts.every((layer) => layer !== undefined));
+    assert.ok(counts.some((layer) => layer?.dots === true));
+    assert.ok(counts.some((layer) => layer?.dots === false));
   });
 });
 
