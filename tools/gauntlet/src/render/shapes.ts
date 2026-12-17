@@ -1,7 +1,7 @@
 // Outlines (shape, line style, stroke width) and polygon spirals as SVG elements.
 // Merged from tools/shapes (C-01): the same geometry, without the DOM.
 import { CORNER_SHAPES } from '../generator/pools.ts';
-import { SPIRAL_GAPS, SPIRAL_MAX_EXTENT, SPIRAL_MAX_STROKES, spiralGap, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
+import { SPIRAL_GAPS, SPIRAL_MAX_EXTENT, SPIRAL_STROKE_CAPS, spiralGap, spiralMaxStrokes, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
 import { LINE_COLOR, WHITE } from './colors.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
 
@@ -446,16 +446,16 @@ export function spiralGapOf(elements: Iterable<{ readonly strokes?: number; read
 
 /** Checks the settings of a spiral; throws, since definitions are read from JSON. */
 function checkSpiral(spiral: Spiral): string {
-  const { corners, strokes, gap, lineStyle = 'solid', strokeWidth = 'thin' } = spiral;
+  const { corners, radius, strokes, gap, lineStyle = 'solid', strokeWidth = 'thin' } = spiral;
   const type = CORNER_SHAPES[corners];
-  const maxStrokes = type === undefined ? undefined : SPIRAL_MAX_STROKES[type];
-  if (type === undefined || maxStrokes === undefined) throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
+  if (type === undefined || SPIRAL_STROKE_CAPS[type] === undefined) throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
   if (!SPIRAL_GAPS.includes(gap)) throw new Error(`The gap between the turns of a spiral is ${SPIRAL_GAPS.join(' or ')} px, not ${String(gap)}`);
   if (!(isKnownStyle(lineStyle) && spiralLineStyleAllowed(type, lineStyle))) throw new Error(`A ${type} spiral cannot be ${String(lineStyle)}`);
   if (gap < spiralGap([lineStyle])) throw new Error(`A ${lineStyle} spiral needs a gap of ${spiralGap([lineStyle])} px between the turns`);
   if (!spiralStrokeWidthAllowed(lineStyle, strokeWidth)) throw new Error(`A ${lineStyle} spiral cannot be ${String(strokeWidth)}`);
+  const maxStrokes = spiralMaxStrokes(type, radius, gap);
   if (!(Number.isInteger(strokes) && strokes >= 1 && strokes <= maxStrokes)) {
-    throw new Error(`${String(strokes)} strokes: a ${type} spiral has 1 to ${maxStrokes}`);
+    throw new Error(`${String(strokes)} strokes: a ${type} spiral of radius ${radius} has 1 to ${maxStrokes}`);
   }
   return type;
 }
@@ -478,7 +478,6 @@ function spiralPoints(spiral: Spiral): Point[] {
   const side = Math.hypot(at(outer, 1)[0] - at(outer, 0)[0], at(outer, 1)[1] - at(outer, 0)[1]);
   // Every stroke is `shrink` shorter than the one before: that keeps the gap between turns constant.
   const shrink = (2 * gap * Math.tan(Math.PI / corners)) / corners;
-  if (side - (strokes - 1) * shrink <= 0) throw new Error(`${strokes} strokes wind past the middle of a ${type} spiral of radius ${radius}`);
   const points: Point[] = [at(outer, 0)];
   for (let stroke = 0; stroke < strokes; stroke++) {
     const [x, y] = at(points, stroke);

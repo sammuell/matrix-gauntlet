@@ -10,7 +10,7 @@ import { generate } from '../src/generator/generate.ts';
 import { parsePins } from '../src/generator/pins.ts';
 import { distinctRotations } from '../src/generator/pools.ts';
 import { drawScene, radiusOf } from '../src/generator/scene.ts';
-import { SPIRAL_MAX_STROKES } from '../src/legibility.ts';
+import { SPIRAL_STROKE_CAPS, spiralGap, spiralMaxStrokes } from '../src/legibility.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { solutionBlock } from '../src/generator/solution.ts';
 import { formatValue } from '../src/features.ts';
@@ -131,15 +131,22 @@ describe('generate', () => {
       const scene = drawScene(randomFrom(seed), blueprint, puzzle);
       const spirals = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()].filter((element) => element.strokes !== undefined);
       assert.equal(new Set(spirals.map((element) => element.type)).size, 1, `seed ${seed}`);
-      for (const element of spirals) assert.ok((element.strokes ?? 0) <= (SPIRAL_MAX_STROKES[element.type] ?? 0), `${element.strokes} strokes on a ${element.type} spiral, seed ${seed}`);
+      for (const element of spirals) assert.ok((element.strokes ?? 0) <= (SPIRAL_STROKE_CAPS[element.type] ?? 0), `${element.strokes} strokes on a ${element.type} spiral, seed ${seed}`);
     }
+  });
+
+  it('winds no spiral past what its radius leaves a hole for (GF1, IV/4)', () => {
+    const { scene } = generate({ level: 4, seed: 4 });
+    const spirals = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()].filter((element) => element.strokes !== undefined);
+    const gap = spiralGap(spirals.map((element) => element.lineStyle));
+    for (const element of spirals) assert.ok((element.strokes ?? 0) <= spiralMaxStrokes(element.type, element.radius, gap), `${element.strokes} strokes on a ${element.type} spiral of radius ${element.radius}`);
   });
 
   it('caps the strokes of each spiral shape as drawSpiral() in shapes.js does', () => {
     const shapes = readFileSync(new URL('../../shapes/src/shapes.ts', import.meta.url), 'utf8');
     const caps = /SPIRAL_MAX_STROKES[^=]*=\s*\{([^}]*)\}/.exec(shapes)?.[1] ?? '';
     const byCorners = Object.fromEntries([...caps.matchAll(/(\d+):\s*(\d+)/g)].map(([, corners, strokes]) => [Number(corners), Number(strokes)]));
-    assert.deepEqual(SPIRAL_MAX_STROKES, { triangle: byCorners[3], square: byCorners[4], pentagon: byCorners[5], hexagon: byCorners[6] });
+    assert.deepEqual(SPIRAL_STROKE_CAPS, { triangle: byCorners[3], square: byCorners[4], pentagon: byCorners[5], hexagon: byCorners[6] });
   });
 
   it('names for every option the layers it gets correct and the layers it misses', () => {

@@ -15,7 +15,9 @@ import {
   OUTER_GRADE,
   outerShapeAllowed,
   SPIRAL_MAX_EXTENT,
-  SPIRAL_MAX_STROKES,
+  SPIRAL_FULL_RADIUS,
+  SPIRAL_STROKE_CAPS,
+  spiralMaxStrokes,
   spiralGap,
   spiralHoldsInnerFigure,
   spiralLineStyleAllowed,
@@ -94,7 +96,26 @@ describe('line styles by room', () => {
 
 describe('spiral limits', () => {
   it('caps the strokes per shape at 2.5 turns', () => {
-    assert.deepEqual(SPIRAL_MAX_STROKES, { triangle: 7, square: 10, pentagon: 12, hexagon: 15 });
+    assert.deepEqual(SPIRAL_STROKE_CAPS, { triangle: 7, square: 10, pentagon: 12, hexagon: 15 });
+  });
+
+  it('fits the most strokes that leave a hole of one gap, at most the cap (GF1)', () => {
+    assert.deepEqual(['square', 'pentagon', 'hexagon'].map((type) => spiralMaxStrokes(type, SPIRAL_FULL_RADIUS, 6)), [10, 12, 15]);
+    assert.equal(spiralMaxStrokes('pentagon', 15, 6), 5);
+    for (const type of ['square', 'pentagon', 'hexagon']) {
+      for (const radius of [12, 15, 20, 30, SPIRAL_FULL_RADIUS]) {
+        for (const gap of [6, 8]) {
+          const most = spiralMaxStrokes(type, radius, gap);
+          if (most > 0) assert.ok(spiralHoleRadius(type, radius, most, gap) >= gap, `${type} ${radius} ${gap}`);
+          if (most < (SPIRAL_STROKE_CAPS[type] ?? 0)) assert.ok(spiralHoleRadius(type, radius, most + 1, gap) < gap, `${type} ${radius} ${gap}`);
+        }
+      }
+    }
+  });
+
+  it('winds a triangle spiral only at full size, where it needs no hole (GF1)', () => {
+    assert.equal(spiralMaxStrokes('triangle', SPIRAL_FULL_RADIUS, 8), 7);
+    assert.equal(spiralMaxStrokes('triangle', SPIRAL_FULL_RADIUS - PX, 6), 0);
   });
 
   it('keeps the gap at 6 px, 8 px as soon as one spiral is wavy or zigzag', () => {

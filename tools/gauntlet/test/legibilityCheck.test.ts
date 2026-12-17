@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createContext } from '../src/checks/context.ts';
+import { readDefinition } from '../src/definition.ts';
 import { legibility } from '../src/checks/legibility.ts';
 import type { Element, Picture, Scene } from '../src/scene.ts';
 import { build } from './helpers.ts';
@@ -23,6 +26,13 @@ function errorsOn(scene: Scene | null): readonly string[] {
 describe('legibility check', () => {
   it('skips a puzzle without a scene', () => {
     assert.deepEqual(errorsOn(null), []);
+  });
+
+  it('rejects a spiral with more strokes than its radius leaves a hole for (GF1, IV/4)', () => {
+    const definition = readDefinition(readFileSync(join(import.meta.dirname, 'fixtures', 'scenes', 'level-04-seed-4-spiral-strokes.json'), 'utf8'));
+    assert.ok(typeof definition !== 'string', String(definition));
+    const messages = errorsOn(definition.scene);
+    assert.ok(messages.some((message) => /12 strokes on a pentagon spiral of radius 15 leave no hole: at most 5/.test(message)), messages.join('\n'));
   });
 
   it('accepts a scene whose elements reach their minimum radius', () => {
@@ -66,7 +76,7 @@ describe('legibility check', () => {
 
   it('rejects a triangle spiral with an inner figure in its hole', () => {
     const inner = element({ region: 'inner', radius: 8 });
-    assert.equal(errorsOn(sceneWith([element({ region: 'outer', type: 'triangle', strokes: 5 }), inner])).length, 1);
+    assert.equal(errorsOn(sceneWith([element({ region: 'outer', type: 'triangle', strokes: 5, radius: 45 }), inner])).length, 1);
     assert.deepEqual(errorsOn(sceneWith([element({ region: 'outer', type: 'square', strokes: 5 }), inner])), []);
   });
 

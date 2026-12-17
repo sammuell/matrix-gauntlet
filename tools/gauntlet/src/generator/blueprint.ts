@@ -20,7 +20,11 @@ import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
-import { BASE_GRADE, figureMates, legibleBaseGrade, smallestRadius, type Room } from './scene.ts';
+import { BASE_GRADE, figureMates, legibleBaseGrade, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
+import { kindOfLayer } from './draft.ts';
+import { drawLayerValues } from './values.ts';
+import { randomFrom } from './random.ts';
+import { findRule } from '../rules/index.ts';
 import { DIVISIONS, type Division } from '../layouts.ts';
 
 /** The room of the elements, with the layers as the blueprint has them so far. */
@@ -51,6 +55,8 @@ export interface LayerBlueprint {
   readonly dots: boolean;
   /** The grade the layer's figure starts at: the base grade, or a larger one where it would fall below 7 px. */
   readonly baseGrade: number;
+  /** The most strokes a spiral layer may show at its radius (GF1); null for every other carrier. */
+  readonly maxStrokes: number | null;
 }
 
 /** What makes the puzzle new on its level: a rule type or a structure. */
@@ -152,6 +158,7 @@ function layerOf(candidate: Candidate): LayerBlueprint {
     placement: null,
     dots: false,
     baseGrade: BASE_GRADE,
+    maxStrokes: null,
   };
 }
 
@@ -220,6 +227,24 @@ function withBaseGrades(attempt: Attempt, room: LayerRoom): readonly LayerBluepr
   const grades = room.layers.map((_layer, index) => baseGradeOf(attempt, room, index));
   if (grades.includes(null)) return undefined;
   return room.layers.map((layer, index) => ({ ...layer, baseGrade: grades[index] ?? BASE_GRADE }));
+}
+
+/** A fixed stream for the trial draw, so checking whether values exist leaves the blueprint's own draws as they were. */
+const TRIAL_SEED = 0;
+
+/**
+ * Strokes by room (GF1): a spiral layer shows no more strokes than its radius leaves a hole for; undefined when its rule
+ * finds no values within that many strokes, so the blueprint is drawn again, as for a grade without room.
+ */
+function withSpiralStrokes(attempt: Attempt, room: LayerRoom): readonly LayerBlueprint[] | undefined {
+  const layers = room.layers.map((layer, index) => (layer.carrier === SPIRAL ? { ...layer, maxStrokes: spiralStrokesAt(room, index) } : layer));
+  const fits = layers.every((layer) => {
+    if (layer.maxStrokes === null) return true;
+    const kind = kindOfLayer(attempt.draw.lineStyles, layer);
+    const rule = findRule(kind, layer.rule, carrierNamed(layer.carrier)?.attribute ?? null);
+    return rule !== undefined && drawLayerValues(randomFrom(TRIAL_SEED), kind, rule) !== undefined;
+  });
+  return fits ? layers : undefined;
 }
 
 /**
@@ -444,7 +469,9 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const noise = drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
   const dotted = withCountDots({ ...quiet, noise });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
-  const layers = withBaseGrades(attempt, { arrangement, layers: dotted, noise, division, regions });
+  const graded = withBaseGrades(attempt, { arrangement, layers: dotted, noise, division, regions });
+  if (graded === undefined) return undefined;
+  const layers = withSpiralStrokes(attempt, { arrangement, layers: graded, noise, division, regions });
   if (layers === undefined) return undefined;
   const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { arrangement, layers, noise, division, regions });
   return {

@@ -100,7 +100,7 @@ export const COUNTED_LINE_STYLE = SOLID;
 // Spiral (docs/drawing.md, "Spiral")
 
 /** Most strokes per spiral shape: 2.5 turns; more turns crowd the hole shut and cannot be counted. */
-export const SPIRAL_MAX_STROKES: Readonly<Record<string, number>> = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
+export const SPIRAL_STROKE_CAPS: Readonly<Record<string, number>> = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
 /** The gap between neighboring turns: 6 px leaves white between them even at thick width. */
 const SPIRAL_GAP = 6;
 /** Waves of neighboring turns come within gap − 2 × amplitude; at 6 px they touch, 8 px leaves white between them. */
@@ -109,6 +109,8 @@ const SPIRAL_WAVE_GAP = 8;
 export const SPIRAL_GAPS: readonly number[] = [SPIRAL_GAP, SPIRAL_WAVE_GAP];
 /** The complete spiral fits the usable area of the field, so every field shows it at the same size. */
 export const SPIRAL_MAX_EXTENT = 90;
+/** A spiral that fills the whole field: the hexagon reaches the extent with this radius. */
+export const SPIRAL_FULL_RADIUS = SPIRAL_MAX_EXTENT / 2;
 /** An inner figure closer than 4 px to the innermost turn merges with it. */
 const SPIRAL_INNER_CLEARANCE = 4;
 /** Short dashes vanish on short strokes, so the strokes could not be counted. */
@@ -154,6 +156,19 @@ export function innerFitsSpiralHole(innerRadius: number, holeRadius: number): bo
 export function spiralHoleRadius(type: string, outerRadius: number, strokes: number, gap: number): number {
   const corners = CORNERS[type] ?? 0;
   return outerRadius * Math.cos(Math.PI / corners) - (gap * strokes) / corners;
+}
+
+/**
+ * The most strokes a spiral of `radius` can show (GF1): a hole of at least one gap keeps the innermost turn apart from
+ * the turn across it, so the strokes stay countable; never more than the cap of its shape. The triangle's hole is too
+ * small to rely on, so a triangle spiral is wound only at full size, where its cap holds.
+ */
+export function spiralMaxStrokes(type: string, radius: number, gap: number): number {
+  const cap = SPIRAL_STROKE_CAPS[type] ?? 0;
+  if (SPIRAL_HOLELESS_SHAPES.includes(type)) return radius >= SPIRAL_FULL_RADIUS ? cap : 0;
+  const corners = CORNERS[type] ?? 0;
+  const roomy = Math.floor(((radius * Math.cos(Math.PI / corners) - gap) * corners) / gap);
+  return Math.max(0, Math.min(cap, roomy));
 }
 
 // Nesting (docs/drawing.md, "Dimensions")

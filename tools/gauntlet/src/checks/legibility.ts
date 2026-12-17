@@ -3,8 +3,8 @@
  * A runtime guard: the generator draws again on a violation; a puzzle file without a scene is skipped.
  */
 
-import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
-import { STROKE_WIDTH } from '../render/shapes.ts';
+import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralMaxStrokes, spiralStrokeWidthAllowed } from '../legibility.ts';
+import { spiralGapOf, STROKE_WIDTH } from '../render/shapes.ts';
 import type { Element, Picture } from '../scene.ts';
 import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';
@@ -22,14 +22,17 @@ function isSpiral(element: Element): boolean {
 }
 
 /** A spiral's size follows from its strokes, not its radius; its strokes must stay countable. */
-function spiralProblem(element: Element): string | null {
+function spiralProblem(element: Element, gap: number): string | null {
   if (!spiralLineStyleAllowed(element.type, element.lineStyle)) return `${element.lineStyle} hides the strokes of a ${element.type} spiral`;
   if (!spiralStrokeWidthAllowed(element.lineStyle, element.strokeWidth)) return `${element.strokeWidth} ${element.lineStyle} turns of a spiral touch`;
+  const most = spiralMaxStrokes(element.type, element.radius, gap);
+  const strokes = element.strokes ?? 0;
+  if (strokes > most) return `${strokes} strokes on a ${element.type} spiral of radius ${element.radius} leave no hole: at most ${most}`;
   return null;
 }
 
-function elementProblem(element: Element): string | null {
-  if (isSpiral(element)) return spiralProblem(element);
+function elementProblem(element: Element, gap: number): string | null {
+  if (isSpiral(element)) return spiralProblem(element, gap);
   if (isLegibleSize(element)) return null;
   return `${describe(element)} at ${element.radius} px is below its minimum of ${minimumRadius(element)} px`;
 }
@@ -85,8 +88,8 @@ function haloProblems(picture: Picture): readonly (string | null)[] {
   });
 }
 
-function problemsIn({ where, picture }: Located): readonly Finding[] {
-  const problems = [...picture.map(elementProblem), nestingProblem(picture), ...haloProblems(picture)];
+function problemsIn({ where, picture }: Located, gap: number): readonly Finding[] {
+  const problems = [...picture.map((element) => elementProblem(element, gap)), nestingProblem(picture), ...haloProblems(picture)];
   return problems.flatMap((problem) => (problem === null ? [] : [finding('legibility', 'error', where, problem)]));
 }
 
@@ -113,5 +116,10 @@ function confusions(context: CheckContext): readonly Finding[] {
 
 export const legibility: Check = {
   name: 'legibility',
-  run: (context) => [...pictures(context).flatMap(problemsIn), ...confusions(context)],
+  run: (context) => {
+    const located = pictures(context);
+    // Every spiral of a puzzle is drawn with one gap, as render derives it.
+    const gap = spiralGapOf(located.flatMap(({ picture }) => picture));
+    return [...located.flatMap((entry) => problemsIn(entry, gap)), ...confusions(context)];
+  },
 };

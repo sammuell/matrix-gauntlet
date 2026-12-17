@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { outlineOf, spiralGapOf, spiralOf, type Point, type Spiral, type SpiralCorners } from '../../src/render/shapes.ts';
 import type { SvgElement } from '../../src/render/svg.ts';
-import { SPIRAL_MAX_STROKES, spiralGap } from '../../src/legibility.ts';
+import { SPIRAL_STROKE_CAPS, spiralGap } from '../../src/legibility.ts';
 import { CORNER_SHAPES } from '../../src/generator/pools.ts';
 
 const CORNERS: readonly SpiralCorners[] = [3, 4, 5, 6];
@@ -13,7 +13,7 @@ const WAVE_GAP = spiralGap(['wavy']);
 const FULL_RADIUS = 45;
 const TOLERANCE = 0.3;
 
-const maxStrokes = (corners: SpiralCorners): number => SPIRAL_MAX_STROKES[CORNER_SHAPES[corners]] ?? 0;
+const maxStrokes = (corners: SpiralCorners): number => SPIRAL_STROKE_CAPS[CORNER_SHAPES[corners]] ?? 0;
 const attribute = (node: SvgElement | undefined, name: string): string => String(node?.attributes[name]);
 const isWavy = (style: string): boolean => style === 'wavy' || style === 'zigzag';
 const pointsOf = (spiral: Spiral): Point[] =>
@@ -114,6 +114,8 @@ describe('spiral from the outer end', () => {
       ['half a stroke', { strokes: 1.5 }],
       ['a spiral wider than the field', { corners: 6, radius: FULL_RADIUS + 1 }],
       ['strokes that wind past the middle', { radius: 15, strokes: 10 }],
+      ['more strokes than the radius leaves a hole for', { corners: 5, radius: 15, strokes: 6 }],
+      ['a triangle below full size', { corners: 3, radius: FULL_RADIUS - 1, strokes: 1 }],
       ['short dash', { lineStyle: 'shortDash' }],
       ['an unknown line style', { lineStyle: 'dashed' }],
       ['dotted with 5 corners', { corners: 5, lineStyle: 'dotted' }],

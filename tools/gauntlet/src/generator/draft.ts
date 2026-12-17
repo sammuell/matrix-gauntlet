@@ -30,9 +30,10 @@ export function featureNames(layers: readonly LayerBlueprint[]): readonly string
   });
 }
 
-export function kindOfLayer(blueprint: Blueprint, layer: LayerBlueprint): FeatureKind {
-  const carrier = carrierOf(layer);
-  return carrier.kindOf({ lineStyles: blueprint.lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
+/** The values a layer may take: those of its carrier, a spiral's no more strokes than its radius leaves a hole for (GF1). */
+export function kindOfLayer(lineStyles: readonly string[], layer: LayerBlueprint): FeatureKind {
+  const kind = carrierOf(layer).kindOf({ lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
+  return layer.maxStrokes === null || kind.type !== 'ordinal' ? kind : { ...kind, max: Math.min(kind.max, layer.maxStrokes) };
 }
 
 export function carrierOf(layer: LayerBlueprint): Carrier {
@@ -46,7 +47,7 @@ export function drawFeatures(random: Random, blueprint: Blueprint): readonly Fea
   const names = featureNames(blueprint.layers);
   const layers: Feature[] = [];
   for (const [index, layer] of blueprint.layers.entries()) {
-    const kind = kindOfLayer(blueprint, layer);
+    const kind = kindOfLayer(blueprint.lineStyles, layer);
     const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
     if (rule === undefined) return undefined;
     const values = drawLayerValues(random, kind, rule);
