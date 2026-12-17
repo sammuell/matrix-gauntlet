@@ -387,7 +387,7 @@ function drawQuestion(attempt: Attempt, rules: readonly Rule[], pinned: boolean,
   return random.pickWeighted(candidates, (position) => (pinned && weighted.length === 0 ? 1 : fieldWeight(level, fieldClass(position))));
 }
 
-function drawNoise(attempt: Attempt, candidates: readonly Candidate[], lineStyles: readonly string[]): string | null {
+function drawNoise(attempt: Attempt, arrangement: Arrangement, candidates: readonly Candidate[], lineStyles: readonly string[]): string | null {
   const used = new Set(candidates.map((candidate) => candidate.carrier.name));
   const rotates = candidates.some(({ rule }) => rule.id.family === 'symmetryStep' || (typeof rule.id.params['post'] === 'string' && rule.id.params['post'] !== 'complement'));
   const shapeChanges = candidates.some(({ carrier }) => carrier.writes === SHAPE);
@@ -395,13 +395,15 @@ function drawNoise(attempt: Attempt, candidates: readonly Candidate[], lineStyle
   const innerCount = candidates.some(({ carrier, layout }) => carrier.name === 'count' && layout === INNER_COUNT_LAYOUT);
   // A spiral is always as large as its region (counted from the outer end), so size noise would not show on it.
   const spiral = used.has(SPIRAL);
+  // Overlaid layers are told apart by shape and size (O2): noise on either would give every layer the same.
+  const overlaid = arrangement === 'overlay';
   const kinds = NOISE_KINDS.filter(
     (kind) =>
       (kind.carrier === null || !used.has(kind.carrier)) &&
       (kind.needs === null || used.has(kind.needs)) &&
       !(kind.rotation && (rotates || shapeChanges)) &&
-      !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges)) &&
-      !(kind.name === 'size' && (innerCount || spiral)) &&
+      !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges || overlaid)) &&
+      !(kind.name === 'size' && (innerCount || spiral || overlaid)) &&
       !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES),
   );
   if (kinds.length === 0) return null;
@@ -436,7 +438,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
   const quiet = { arrangement, layers: placed, noise: null, division, regions };
   const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
-  const noise = drawNoiseIfAny(attempt, drawn, hidden !== null, noiseStyles);
+  const noise = drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
   const dotted = withCountDots({ ...quiet, noise });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
   const layers = withBaseGrades(attempt, { arrangement, layers: dotted, noise, division, regions });
@@ -495,10 +497,10 @@ function drawHidden(attempt: Attempt, rules: readonly Rule[], question: Position
   return positions.length === 0 ? null : random.pick(positions);
 }
 
-function drawNoiseIfAny(attempt: Attempt, candidates: readonly Candidate[], hasHidden: boolean, lineStyles: readonly string[]): string | null {
+function drawNoiseIfAny(attempt: Attempt, arrangement: Arrangement, candidates: readonly Candidate[], hasHidden: boolean, lineStyles: readonly string[]): string | null {
   const { draw, random } = attempt;
   if (!draw.noise || (draw.noiseExcludesHidden && hasHidden) || !random.chance(OPTIONAL_FEATURE_CHANCE)) return null;
-  return drawNoise(attempt, candidates, lineStyles);
+  return drawNoise(attempt, arrangement, candidates, lineStyles);
 }
 
 /** Draws a blueprint, or throws a DrawError saying why none could be built. */

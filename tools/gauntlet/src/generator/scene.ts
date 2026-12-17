@@ -161,7 +161,7 @@ function placesIn(box: Box, set: PlaceSet): { readonly centers: readonly Point[]
 export const BASE_GRADE = 3;
 /** The lowest grade of the size scale, which a size rule or size noise may reach. */
 const SMALLEST_GRADE = 1;
-const SIZE_GRADES_FROM_BASE: readonly number[] = Array.from({ length: SIZE_GRADES - BASE_GRADE + 1 }, (_unused, index) => BASE_GRADE + index);
+const SIZE_GRADES_FROM_BASE: readonly number[] = gradesFrom(BASE_GRADE);
 
 function regionsOf(arrangement: Arrangement, count: number): readonly Region[] {
   if (arrangement === 'nesting') return ['outer', 'inner'];
@@ -308,14 +308,40 @@ function boxAround(center: Point, side: number): Box {
   return { x: center[0] - side / 2, y: center[1] - side / 2, width: side, height: side };
 }
 
-function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: (feature: string) => number): Picture {
+/** The shape and size grade a layer's figure starts with. */
+interface Look {
+  readonly type: string;
+  readonly size: number;
+}
+
+/**
+ * Overlaid layers show only their union, so each draws its own pair of shape and size (decision O2): every element
+ * then belongs to one layer. Any shape of the pool and any grade from the layer's legible base grade up; empty for
+ * the other arrangements, whose figures start from the base figure.
+ */
+function overlayLooks(random: Random, blueprint: Blueprint): readonly Look[] {
+  if (blueprint.arrangement !== 'overlay') return [];
+  const types = rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES;
+  const looks: Look[] = [];
+  for (const layer of blueprint.layers) {
+    const free = types.flatMap((type) => gradesFrom(layer.baseGrade).map((size) => ({ type, size }))).filter((look) => !looks.some((taken) => taken.type === look.type && taken.size === look.size));
+    looks.push(random.pick(free));
+  }
+  return looks;
+}
+
+function gradesFrom(grade: number): readonly number[] {
+  return Array.from({ length: SIZE_GRADES - grade + 1 }, (_unused, index) => grade + index);
+}
+
+function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: readonly Look[], valueOf: (feature: string) => number): Picture {
   const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== undefined);
   const regions = regionsOf(blueprint.arrangement, layers.length);
   const figures: Figure[] = [];
   for (const [index, feature] of layers.entries()) {
     const slot = figureIndex(blueprint.arrangement, index);
     const layer = blueprint.layers[index];
-    figures[slot] ??= figureIn(regions[slot] ?? 'whole', base, layer?.baseGrade ?? BASE_GRADE);
+    figures[slot] ??= { ...figureIn(regions[slot] ?? 'whole', base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot] };
     const figure = figures[slot];
     if (figure === undefined || layer === undefined) continue;
     applyValue(figure, layer, feature.kind, valueOf(feature.name));
@@ -499,15 +525,16 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   const outerType = blueprint.arrangement === 'nesting' ? random.pick(rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES) : '';
   const most = mostStrokes(blueprint, puzzle);
   const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most), mostStrokes: most };
+  const looks = overlayLooks(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const fieldPicture = (position: Position): Picture | null => {
     if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
-    return pictureOf(puzzle, blueprint, base, (name) => {
+    return pictureOf(puzzle, blueprint, base, looks, (name) => {
       const feature = featureByName.get(name);
       return feature === undefined ? 0 : valueAt(feature.values, position);
     });
   };
-  const optionPicture = (option: Option): Picture => pictureOf(puzzle, blueprint, base, (name) => option.get(name) ?? 0);
+  const optionPicture = (option: Option): Picture => pictureOf(puzzle, blueprint, base, looks, (name) => option.get(name) ?? 0);
   const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
   return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
 }

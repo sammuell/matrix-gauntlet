@@ -10,6 +10,7 @@ import { needsVisiblePlaces } from '../src/generator/constraints.ts';
 import { parseRuleId } from '../src/rules/id.ts';
 import type { Level } from '../src/level.ts';
 import type { Element, Picture, Scene } from '../src/scene.ts';
+import type { Arrangement } from '../src/generator/structures.ts';
 import { SCATTERS } from '../src/countPlaces.ts';
 import { innerFitsSpiralHole, MIN_RADIUS, minimumRadius, outerShapeAllowed, spiralGap, spiralHoleRadius, SPIRAL_MAX_EXTENT } from '../src/legibility.ts';
 
@@ -100,10 +101,10 @@ describe('count dots', () => {
   });
 });
 
-/** Field pictures of nesting blueprints drawn on `level`, with the noise forced to `noise` where given. */
-function nestingPictures(level: Level, seeds: number, noise?: string | null): readonly Picture[] {
+/** Field pictures of blueprints of `arrangement` drawn on `level`, with the noise forced to `noise` where given. */
+function arrangementPictures(arrangement: Arrangement, level: Level, seeds: number, noise?: string | null): readonly Picture[] {
   return Array.from({ length: seeds }, (_unused, seed) => drawBlueprint({ level, seed }, randomFrom(seed)))
-    .filter((blueprint) => blueprint.arrangement === 'nesting')
+    .filter((blueprint) => blueprint.arrangement === arrangement)
     .flatMap((drawn) => {
       const blueprint = noise === undefined ? drawn : { ...drawn, noise };
       const features = drawFeatures(randomFrom(blueprint.seed), blueprint);
@@ -113,9 +114,34 @@ function nestingPictures(level: Level, seeds: number, noise?: string | null): re
     });
 }
 
+/** Overlay blueprints drawn on `level`, each with the pictures of its shown fields and options. */
+function overlayScenes(level: Level, seeds: number): readonly { readonly layers: number; readonly pictures: readonly Picture[] }[] {
+  return Array.from({ length: seeds }, (_unused, seed) => drawBlueprint({ level, seed }, randomFrom(seed)))
+    .filter((blueprint) => blueprint.arrangement === 'overlay')
+    .flatMap((blueprint) => {
+      const features = drawFeatures(randomFrom(blueprint.seed), blueprint);
+      if (features === undefined) return [];
+      const scene = drawScene(randomFrom(blueprint.seed), blueprint, withSolutionOnly(blueprint, features, null));
+      return [{ layers: blueprint.layers.length, pictures: [...scene.fields.flat().filter((picture) => picture !== null), ...scene.options] }];
+    });
+}
+
+describe('overlay', () => {
+  const scenes = [...overlayScenes(7, 200), ...overlayScenes(10, 200)];
+
+  it('gives each overlaid layer its own pair of shape and size, so every element belongs to one layer (O2)', () => {
+    assert.ok(scenes.length > 10);
+    assert.ok(scenes.some(({ layers }) => layers === 3));
+    for (const { layers, pictures } of scenes) {
+      const looks = new Set(pictures.flat().map((element) => `${element.type} ${element.size}`));
+      assert.equal(looks.size, layers, [...looks].join(', '));
+    }
+  });
+});
+
 describe('nesting', () => {
   it('draws the outer figure single, in the middle, white, at size grade 4', () => {
-    const pictures = [...nestingPictures(6, 150), ...nestingPictures(9, 150, 'size')];
+    const pictures = [...arrangementPictures('nesting', 6, 150), ...arrangementPictures('nesting', 9, 150, 'size')];
     assert.ok(pictures.length > 20);
     for (const picture of pictures) {
       const outer = picture.filter((element) => element.region === 'outer');
@@ -131,7 +157,7 @@ describe('nesting', () => {
 
   it('draws an inner count as shapes on the 2×2 grid of the inner box', () => {
     let seen = 0;
-    for (const picture of [...nestingPictures(6, 300), ...nestingPictures(9, 300)]) {
+    for (const picture of [...arrangementPictures('nesting', 6, 300), ...arrangementPictures('nesting', 9, 300)]) {
       const counted = picture.filter((element) => element.region === 'inner' && element.place !== null);
       for (const element of counted) {
         seen++;
@@ -145,7 +171,7 @@ describe('nesting', () => {
   it('gives the inner figure a box of 0.6 of the outer radius', () => {
     const innerBox = 2 * 0.6 * radiusOf(4, 90);
     let seen = 0;
-    for (const picture of nestingPictures(6, 150)) {
+    for (const picture of arrangementPictures('nesting', 6, 150)) {
       const outer = picture.find((element) => element.region === 'outer');
       const inner = picture.filter((element) => element.region === 'inner');
       // A spiral fills its box whatever the grade (from the outer end), and its hole is no 0.6 share.
