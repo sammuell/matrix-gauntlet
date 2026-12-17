@@ -15,6 +15,12 @@ export const FIELD_CLASS_DIFFICULTY: Readonly<Record<FieldClass, number>> = { A:
 /** A hidden field removes information the player would otherwise use. */
 export const HIDDEN_FIELD_DIFFICULTY = 3;
 
+/**
+ * A hidden field with an operation rule (HF1): the inverse always fills the hidden field, so its row shows no example
+ * of the operation and only one complete example row is left. Rules within a row still check the partly visible row.
+ */
+export const HIDDEN_FIELD_OPERATION_DIFFICULTY = 6;
+
 /** A count that fills from a bottom corner is read against the reading direction. */
 export const BOTTOM_UP_FILL_DIFFICULTY = 0.5;
 
@@ -48,6 +54,17 @@ function layerParts(puzzle: Puzzle): { readonly parts: readonly DifficultyPart[]
   };
 }
 
+function hasOperation(puzzle: Puzzle): boolean {
+  return puzzle.features.some(
+    (feature) => feature.role === 'layer' && feature.rule !== null && (findRule(feature.kind, feature.rule, feature.attribute)?.operation ?? 'none') !== 'none',
+  );
+}
+
+function hiddenFieldDifficulty(puzzle: Puzzle): number {
+  if (puzzle.hidden.length === 0) return 0;
+  return hasOperation(puzzle) ? HIDDEN_FIELD_OPERATION_DIFFICULTY : HIDDEN_FIELD_DIFFICULTY;
+}
+
 function bottomUpFills(puzzle: Puzzle): number {
   return puzzle.features.filter((feature) => feature.placement !== undefined && startsAtBottom(feature.placement)).length;
 }
@@ -58,7 +75,7 @@ export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
   const parts: DifficultyPart[] = [
     ...layers.parts,
     { name: 'field class', value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
-    { name: 'hidden field', value: puzzle.hidden.length > 0 ? HIDDEN_FIELD_DIFFICULTY : 0 },
+    { name: 'hidden field', value: hiddenFieldDifficulty(puzzle) },
     { name: 'noise', value: noise * NOISE_FEATURE_DIFFICULTY },
     { name: 'fill order', value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
     { name: 'line style', value: (puzzle.lineStyle ?? SOLID) === SOLID ? 0 : LINE_STYLE_DIFFICULTY },

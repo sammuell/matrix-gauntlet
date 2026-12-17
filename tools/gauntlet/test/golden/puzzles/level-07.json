@@ -224,12 +224,12 @@
         {"name":"layer places","value":10},
         {"name":"layer places2","value":2},
         {"name":"field class","value":2},
-        {"name":"hidden field","value":3},
+        {"name":"hidden field","value":6},
         {"name":"noise","value":0},
         {"name":"fill order","value":0},
         {"name":"line style","value":0}
       ],
-      "total": 17,
+      "total": 20,
       "unsupported": [
 
       ]

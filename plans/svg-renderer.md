@@ -255,7 +255,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **O-02 One look per overlaid layer** — each overlaid layer draws its own pair of shape and size grade (`overlayLooks`), unique among the overlaid layers; no type or size noise on an overlay (O2).
 - [x] **O-03 Unique decomposition** — check `decomposition`: drawn options pairwise distinct, no two equal elements on one place of a field or option; the generator draws again on a violation (O3). The old VII/1 scene is a fixture (`test/fixtures/scenes/level-07-seed-1-overlay.json`); golden VII and X drawn anew, both had overlay coincidences.
 - [x] **O-04 Docs** — `docs/drawing.md` (overlaid: no fill, one look per layer, no coincidence), `docs/rules.md`, `docs/options.md` and `docs/verification.md` follow O1–O3; `ROADMAP.md`: "Overlay with coincidence" replaced by "Overlaid symbols as two shapes".
-- [ ] **O-05 Hidden field with an operation** — hidden-field difficulty 6 instead of 3 when any layer has an operation rule (set operation, arithmetic, symbol sum, side as sign): a row with a hidden field gives no example of an operation, since the inverse always fills it, so only one complete example is left; rules within a row still check the partly visible row (HF1).
+- [x] **O-05 Hidden field with an operation** — hidden-field difficulty 6 instead of 3 when any layer has an operation rule (set operation, arithmetic, symbol sum, side as sign): a row with a hidden field gives no example of an operation, since the inverse always fills it, so only one complete example is left; rules within a row still check the partly visible row (HF1).
 
 ### Manual checks
 

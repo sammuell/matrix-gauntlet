@@ -162,6 +162,7 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | puzzle | field class D |  |  | 3 |  |
 | puzzle | field class E |  |  | 4 |  |
 | puzzle | hidden field |  |  | 3 |  |
+| puzzle | hidden field with an operation |  |  | 6 |  |
 | puzzle | noise feature |  |  | 1 |  |
 
 ## Development

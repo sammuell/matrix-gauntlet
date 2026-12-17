@@ -5,7 +5,7 @@ import type { FeatureKind } from '../src/features.ts';
 import { findRule } from '../src/rules/index.ts';
 import type { Rule } from '../src/rules/types.ts';
 import { build } from './helpers.ts';
-import { countPuzzle, validLevel4 } from './puzzles.ts';
+import { countPuzzle, orFlipPuzzle, validLevel4 } from './puzzles.ts';
 import type { RawPuzzle } from './helpers.ts';
 
 const ORDINAL: FeatureKind = { type: 'ordinal', min: 1, max: 5 };
@@ -85,6 +85,19 @@ describe('puzzle difficulty', () => {
 
   it('rejects a placement that is neither dice nor a fill order', () => {
     assert.throws(() => build(placedBy('sideways')), /placement/);
+  });
+
+  const hiddenFieldPart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'hidden field')?.value;
+  const HIDDEN = [{ row: 1, column: 0 }];
+
+  it('weighs a hidden field 3 when every rule holds within a row (HF1)', () => {
+    assert.equal(hiddenFieldPart({ ...countPuzzle(), hidden: HIDDEN }), 3);
+    assert.equal(hiddenFieldPart(countPuzzle()), 0);
+  });
+
+  it('weighs a hidden field 6 when a layer has an operation rule (HF1)', () => {
+    assert.equal(hiddenFieldPart({ ...orFlipPuzzle(), hidden: HIDDEN }), 6);
+    assert.equal(hiddenFieldPart(orFlipPuzzle()), 0);
   });
 
   const lineStylePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'line style')?.value;
