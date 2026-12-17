@@ -1,7 +1,6 @@
 /** The solution block: structured facts for the explanation after an answer, so the skill writes prose and invents no logic. */
 
 import { createContext, type CheckContext } from '../checks/context.ts';
-import { explanations, mistakeBudget } from '../checks/distractors.ts';
 import { puzzleDifficulty, type PuzzleDifficulty } from '../difficulty.ts';
 import { formatValue } from '../features.ts';
 import { isOnLine, lineValues, linesOf, samePosition, scopeWord, type Line, type LineScope, type Position } from '../matrix.ts';
@@ -33,7 +32,7 @@ export interface HiddenFacts {
 export interface OptionFacts {
   readonly letter: string;
   readonly correct: readonly string[];
-  readonly missed: readonly { readonly layer: string; readonly value: string; readonly error: string }[];
+  readonly missed: readonly { readonly layer: string; readonly value: string }[];
 }
 
 export interface SolutionBlock {
@@ -103,21 +102,14 @@ function hiddenFacts(context: CheckContext, position: Position): HiddenFacts {
   return { position, content, visibleLines };
 }
 
-function missedBy(context: CheckContext, layer: Feature, value: number): string {
-  const intended = context.intendedRule(layer);
-  const rule = intended === undefined ? undefined : explanations(context, layer, mistakeBudget(context, intended)).get(value);
-  if (rule !== undefined) return `follows ${rule.key}`;
-  return layer.values.flat().includes(value) ? 'another value from the matrix' : 'one step off';
-}
-
 function optionFacts(context: CheckContext, puzzle: Puzzle): readonly OptionFacts[] {
   return puzzle.options.map((option, index) => {
     const correct: string[] = [];
-    const missed: { layer: string; value: string; error: string }[] = [];
+    const missed: { layer: string; value: string }[] = [];
     for (const layer of context.layers) {
       const value = optionValue(option, layer.name);
       if (value === context.solutionValue(layer)) correct.push(layer.name);
-      else missed.push({ layer: layer.name, value: formatValue(layer.kind, value), error: missedBy(context, layer, value) });
+      else missed.push({ layer: layer.name, value: formatValue(layer.kind, value) });
     }
     return { letter: optionLetter(index), correct, missed };
   });

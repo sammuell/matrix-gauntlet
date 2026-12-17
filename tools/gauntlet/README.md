@@ -25,7 +25,7 @@ node gauntlet.mjs generate --level N [--after wrong]
     (`src/legibility.ts`, reasons in [docs/drawing.md](docs/drawing.md)).
   - `solution`: per layer rule id, rule type, direction, carrier, description and the values of the line with the "?";
     the noise feature; the hidden field with its content and the visible lines that still show each rule; per option
-    the layers it gets correct and the reasoning error of every value it misses; the difficulty.
+    the layers it gets correct and, for every layer it misses, its value there; the difficulty.
   - `warnings` never block a puzzle; `notes` say when `--after wrong` had to drop its exclusion.
 - Exit 1: no puzzle within 10 s; prints the seed, the blueprint and the most frequent failing check.
 - The previous puzzle is kept in `os.tmpdir()/matrix-gauntlet/last.json`. The next puzzle avoids its "?" field and its

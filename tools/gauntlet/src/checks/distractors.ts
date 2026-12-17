@@ -1,6 +1,6 @@
 /**
  * #14 Every wrong value of a layer stands for a typical mistake: a rule that a confused solver could
- * apply to the line of the "?", or a value one step off. The explanations feed the solution text.
+ * apply to the line of the "?", or a value one step off.
  */
 
 import { distance, domainOf, formatValue } from '../features.ts';
@@ -31,7 +31,7 @@ function suggestedByVisibleLine(context: CheckContext, layer: Feature, rule: Lin
 }
 
 /** The values a confused solver could get on the line of the "?", each with the cheapest rule that explains it. */
-export function explanations(context: CheckContext, layer: Feature, budget: number): ReadonlyMap<number, LineRule> {
+function explanations(context: CheckContext, layer: Feature, budget: number): ReadonlyMap<number, LineRule> {
   return context.shared(`explanations:${layer.name}:${budget}`, () => explainValues(context, layer, budget));
 }
 
@@ -51,7 +51,7 @@ function explainValues(context: CheckContext, layer: Feature, budget: number): R
 }
 
 /** How far a wrong value may be from the intended rule's description length and still count as a mistake. */
-export function mistakeBudget(context: CheckContext, intended: Rule): number {
+function mistakeBudget(context: CheckContext, intended: Rule): number {
   return intended.descriptionLength + context.margin + MISTAKE_DESCRIPTION_LENGTH_SLACK;
 }
 

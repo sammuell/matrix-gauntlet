@@ -191,7 +191,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 
 ### Part B: explanation
 
-- [ ] **B-01 Remove `error`** — `solution.options[].missed` keeps `layer` and `value`; `missedBy()` and what only it uses deleted.
+- [x] **B-01 Remove `error`** — `solution.options[].missed` keeps `layer` and `value`; `missedBy()` and what only it uses deleted.
 - [ ] **B-02 Skill explanation** — SKILL.md step 2: difficulty total line after the layer bullets; wrong answer states correct and missed layers only; new feedback example. Needs B-01.
 
 ### Part C: renderer

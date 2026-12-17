@@ -150,6 +150,13 @@ describe('generate', () => {
     assert.deepEqual(block.options[puzzle.answer]?.missed, []);
   });
 
+  it('states for every miss only the layer and the value, never a guessed reasoning error', () => {
+    const { blueprint, puzzle } = generate({ level: 5, seed: 2 });
+    const misses = solutionBlock(puzzle, blueprint).options.flatMap((option) => option.missed);
+    assert.ok(misses.length > 0);
+    for (const miss of misses) assert.deepEqual(Object.keys(miss).sort(), ['layer', 'value']);
+  });
+
   it('shows the solution line along the scope of a rule that needs the whole matrix', () => {
     // distributeThree is a matrix-form rule; its column used to be printed as the row of the "?".
     const pins = parsePins({ layers: ['distributeThree/column@size'], question: '1,2', hidden: 'none' });
