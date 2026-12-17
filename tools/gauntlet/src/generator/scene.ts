@@ -62,6 +62,8 @@ interface Figure {
   counted: boolean;
   /** A count layer whose elements would be too small to recognize, so they are counted as dots. */
   dots: boolean;
+  /** Drawn on a filled area of an earlier layer's figure, so drawn with a halo (haloed). */
+  halo: boolean;
   /** Places of a layout where the figure sits; null for the middle. */
   places: { readonly layout: LayoutName; readonly indexes: readonly number[] } | null;
   /** Per place of the layout: 0 empty, 1 and 2 the two symbols. */
@@ -262,7 +264,7 @@ function symbolFill(figure: Figure, index: number): { readonly fill?: string } {
 
 /** A dot is counted, not recognized: one look for every dot, whatever the figure would have been. */
 function asDot(figure: Figure): Figure {
-  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: 'solid', strokeWidth: STROKE_WIDTHS[0], rotation: 0, divided: false, sectors: 0 };
+  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: 'solid', strokeWidth: STROKE_WIDTHS[0], rotation: 0, divided: false, sectors: 0, halo: false };
 }
 
 function elementsOf(drawn: Figure, box: Box): Picture {
@@ -278,6 +280,7 @@ function elementsOf(drawn: Figure, box: Box): Picture {
     rotation: figure.rotation,
     ...(figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {}),
     ...(figure.strokes > 0 ? { strokes: figure.strokes } : {}),
+    ...(figure.halo ? { halo: true } : {}),
   };
   if (figure.places !== null) {
     const { layout, indexes } = figure.places;
@@ -320,6 +323,7 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
   }
   const noise = puzzle.features.find((feature) => feature.role === 'noise');
   applyNoise(figures, blueprint.noise, noise?.kind, noise === undefined ? 0 : valueOf(noise.name));
+  haloed(figures, blueprint);
   const count = regions.filter(isBand).length;
   const drawn: Element[] = [];
   for (const figure of figures) {
@@ -327,6 +331,38 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
+}
+
+/** The fill that leaves a figure's area empty. */
+const UNFILLED = 'white';
+
+/** Whether a figure drawn in `upper` lies on one drawn in `lower`: the whole field covers every region, inner lies in outer. */
+function liesOn(upper: Region, lower: Region): boolean {
+  return upper === 'whole' || upper === lower || (upper === 'inner' && lower === 'outer');
+}
+
+/**
+ * Whether the figure has a filled area in some field: a fill other than white, dots, or sectors. Decided per layer,
+ * not per field, so a figure on it has its halo in every field alike. A spiral is lines only.
+ */
+function hasFilledArea(figure: Figure, carriers: readonly string[]): boolean {
+  if (figure.strokes > 0) return false;
+  return figure.divided || figure.dots || figure.fill !== UNFILLED || carriers.includes('fill');
+}
+
+/**
+ * Marks the figures that lie on a filled area of an earlier layer's figure (decision H1): without a halo, an element
+ * of the same color merges into that area, like black count dots on a black sector fill (IX/15). A plain nesting
+ * (white outer figure), an inner figure in a spiral's hole, separate regions and white figures get none, and so do
+ * lines meeting at a junction, which a halo would cut apart.
+ */
+function haloed(figures: Figure[], blueprint: Blueprint): void {
+  const carriersOf = (slot: number): string[] =>
+    blueprint.layers.flatMap((layer, index) => (figureIndex(blueprint.arrangement, index) === slot ? [layer.carrier] : []));
+  for (const [slot, figure] of figures.entries()) {
+    if (figure === undefined) continue;
+    figure.halo = figures.slice(0, slot).some((lower, index) => lower !== undefined && liesOn(figure.region, lower.region) && hasFilledArea(lower, carriersOf(index)));
+  }
 }
 
 /** What the room of the elements depends on, of a blueprint still being drawn. */
@@ -431,6 +467,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     strokeWidth: BASE_STROKE_WIDTH,
     rotation: 0,
     divided: false,
+    halo: false,
     sectors: 0,
     sectorStart: 0,
     strokes: 0,

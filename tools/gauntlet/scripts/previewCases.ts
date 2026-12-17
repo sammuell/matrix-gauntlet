@@ -80,6 +80,10 @@ const spiral = some('a spiral', (element) => element.strokes !== undefined);
 const NEAR_MINIMUM = 3;
 const atMinimum = (what: string, limit: number, test: (element: Element) => boolean = () => true) =>
   some(what, (element) => element.type !== 'dot' && test(element) && minimumRadius(element) === limit && element.radius < limit + NEAR_MINIMUM);
+/** Two elements of one color on one picture whose shapes overlap: without the halo they merge. */
+const sameColorOverlap = (what: string, test: (below: Element, above: Element) => boolean) =>
+  all(what, (printed) => pictures(printed).some((picture) => picture.some((below, index) => picture.slice(index + 1).some((above) =>
+    test(below, above) && Math.hypot(below.center[0] - above.center[0], below.center[1] - above.center[1]) < below.radius + above.radius))));
 const DICE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const countsOf = (printed: Printed): Set<number> =>
   new Set(pictures(printed).map((picture) => picture.filter((element) => element.place?.startsWith('grid3x3') ?? false).length));
@@ -165,6 +169,14 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
   {
     title: '"?" and hidden field (C-06)',
     cases: [generated('"?" and hatching', ['--level', '5', '--seed', '1', '--question', '2,2', '--hidden', '0,0'], all('a hidden field', (printed) => printed.scene.fields.flat().filter((field) => field === null).length === 2))],
+  },
+  {
+    title: 'Halo (M-01, H1)',
+    note: 'An element on a filled area of an earlier layer has a halo in the surface color, so it stays apart from that area; a plain nesting, separate regions, white figures, separations, dividing lines and frames have none.',
+    cases: [
+      generated('black count dots on a black sector fill', ['--level', '9', '--seed', '15'], sameColorOverlap('haloed black dots on black sectors', (below, above) => (below.sectors ?? 0) > 0 && above.region === 'inner' && above.fill === 'black' && above.halo === true)),
+      generated('inner figure and spiral on a sector-filled outer figure', ['--level', '10', '--seed', '18'], sameColorOverlap('a haloed figure on a sector fill', (below, above) => below.sectors !== undefined && above.halo === true)),
+    ],
   },
   {
     title: 'Visual checks (M-01): fresh state per seed',

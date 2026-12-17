@@ -481,3 +481,34 @@ describe('scene of a sectors layer', () => {
     assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [3, 2, 0, 7, 2, 7, 0, 3]);
   });
 });
+
+describe('halo (decision H1)', () => {
+  const scenePictures = (level: Level, seed: number): Picture[] => {
+    const { scene } = generate({ level, seed, history: null, avoid: {} });
+    return [...scene.fields.flat(), ...scene.options].filter((picture) => picture !== null);
+  };
+  const halos = (pictures: readonly Picture[], region: string): (boolean | undefined)[] =>
+    [...new Set(pictures.flat().filter((element) => element.region === region).map((element) => element.halo))];
+
+  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/15)', () => {
+    const pictures = scenePictures(9, 15);
+    assert.deepEqual(halos(pictures, 'inner'), [true]);
+    assert.deepEqual(halos(pictures, 'outer'), [undefined]);
+  });
+
+  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/18)', () => {
+    const pictures = scenePictures(10, 18);
+    assert.deepEqual(halos(pictures, 'inner'), [true]);
+    assert.deepEqual(halos(pictures, 'whole'), [true]);
+    assert.deepEqual(halos(pictures, 'outer'), [undefined]);
+  });
+
+  it('halos nothing in a plain nesting, in separate regions or in a single layer', () => {
+    for (const [level, seed] of [[6, 3], [4, 1], [1, 1]] as const) {
+      assert.ok(scenePictures(level, seed).flat().every((element) => element.halo === undefined), `level ${level}, seed ${seed}`);
+    }
+    for (const elements of sceneElements(4, ['progression(start=free,step=1)/row@count', 'distributeThree/row@fill'], 3)) {
+      assert.ok(elements.every((element) => element.halo === undefined));
+    }
+  });
+});
