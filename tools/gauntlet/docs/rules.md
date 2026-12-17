@@ -141,7 +141,7 @@ Variants:
 
 Side as sign: a dividing line splits every field into two sides; one counts plus, the other minus, each color counted separately; field 1 + field 2 = field 3, equal elements on different sides cancel.
 - Division: vertical (left/right), horizontal (top/bottom) or along one of the two diagonals (top left/bottom right or top right/bottom left), drawn uniformly per puzzle. The line is the same in all fields and options and runs from corner to corner of its region (in a band, a diagonal is flatter than 45°). A diagonal needs the whole field: in a band its places would fall below the minimum radius, so beside another layer the division is horizontal or vertical, and the line runs along the long side of its band.
-- The elements lie on 4 fixed places on each side, in rows parallel to the line and at the same distance from it, so that the side of every element is unambiguous (layouts `halves8`, `leftRight8`, `diagonal8`, `antiDiagonal8`). A side fills its places in order from the first, so the net count runs from −4 to +4.
+- The elements lie on 4 fixed places on each side, in rows parallel to the line and at the same distance from it, so that the side of every element is unambiguous (layouts `halves8`, `leftRight8`, `diagonal8`, `antiDiagonal8`). A side fills its places in order from the first, so the net count runs from −4 to +4. A diagonal line needs the whole field, as the single layer or overlaid: in a band its places would fall below the minimum radius (at most 5.3 px), so beside another layer the line runs horizontal or vertical.
 - Which side counts plus does not matter for the solution: if all signs are swapped, the calculation still holds. So the plus side never needs to be explained.
 
 Variants:

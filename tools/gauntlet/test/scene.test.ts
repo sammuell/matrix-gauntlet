@@ -483,8 +483,8 @@ describe('side as sign', () => {
     for (let seed = 0; seed < 10; seed++) assert.equal(separateWith('vertical', seed).regions, 'leftToRight');
   });
 
-  it('finds no region for a diagonal division beside another layer: its places would fall below 7 px', () => {
-    assert.throws(() => separateWith('diagonal', 0), /No blueprint/);
+  it('refuses a diagonal division beside another layer: its places would fall below 7 px (GF5)', () => {
+    assert.throws(() => separateWith('diagonal', 0), /--division diagonal: a diagonal division needs the whole field/);
   });
 
   it('fills one side of a field from its first place: the plus side from place 0, the minus side from place 4', () => {

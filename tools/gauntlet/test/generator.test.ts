@@ -304,6 +304,24 @@ describe('divisions', () => {
     }
   });
 
+  it('divides diagonally only where side as sign has the whole field (GF5)', () => {
+    let diagonal = 0;
+    // Side as sign rarely gets the whole field: it is overlaid only on IX and X.
+    for (const level of [8, 9, 10] as const) {
+      for (const blueprint of blueprints(level, 300)) {
+        if (blueprint.division !== 'diagonal' && blueprint.division !== 'antiDiagonal') continue;
+        diagonal++;
+        assert.ok(['single', 'overlay'].includes(blueprint.arrangement), `${blueprint.division} in a ${blueprint.arrangement} puzzle`);
+      }
+    }
+    assert.ok(diagonal > 0);
+  });
+
+  it('refuses a pinned diagonal division in a band (GF5)', () => {
+    const pins = parsePins({ layers: ['sideSum/row@sides', 'distributeThree/row@fill'], division: 'diagonal' });
+    assert.throws(() => draw(8, 1, { pins }), /--division diagonal: a diagonal division needs the whole field/);
+  });
+
   it('takes the division from the pin --division', () => {
     assert.equal(draw(8, 1, { pins: parsePins({ layers: ['sideSum/row@sides'], division: 'vertical' }) }).division, 'vertical');
     assert.throws(() => parsePins({ layers: [], division: 'spiral' }), /--division "spiral": unknown/);

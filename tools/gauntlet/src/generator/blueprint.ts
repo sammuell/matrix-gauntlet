@@ -461,7 +461,8 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
   const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
-  const division = placed.some((layer) => layer.carrier === 'sides') ? (pins?.division ?? random.pick(DIVISIONS)) : null;
+  const division = placed.some((layer) => layer.carrier === 'sides') ? drawDivision(attempt, arrangement, pins) : null;
+  if (division === undefined) return undefined;
   // The direction of the regions sets the room of every layer, so it comes before dots, grades and line styles.
   // A spiral is counted, so its line stays solid unless pinned: no line style rule shares its figure (fitsArrangement).
   const spiralGapOfPuzzle = spiralGap([pins?.lineStyle ?? COUNTED_LINE_STYLE]);
@@ -536,6 +537,25 @@ function drawNoiseIfAny(attempt: Attempt, arrangement: Arrangement, candidates: 
   const { draw, random } = attempt;
   if (!draw.noise || (draw.noiseExcludesHidden && hasHidden) || !random.chance(OPTIONAL_FEATURE_CHANCE)) return null;
   return drawNoise(attempt, arrangement, candidates, lineStyles);
+}
+
+/** Diagonal divisions cut the field corner to corner; in a band their 8 places reach at most 5.3 px (GF5). */
+const DIAGONAL_DIVISIONS: readonly Division[] = ['diagonal', 'antiDiagonal'];
+/** Side as sign has the whole field only as the single layer or overlaid on the others. */
+const WHOLE_FIELD_ARRANGEMENTS: readonly Arrangement[] = ['single', 'overlay'];
+
+/**
+ * The division of side as sign; undefined when a pinned diagonal meets a band, so the blueprint is drawn again. Pinned
+ * layers fix the arrangement, so there no draw can help.
+ */
+function drawDivision(attempt: Attempt, arrangement: Arrangement, pins: Pins | undefined): Division | undefined {
+  const wholeField = WHOLE_FIELD_ARRANGEMENTS.includes(arrangement);
+  const pinned = pins?.division;
+  if (pinned !== undefined && !wholeField && DIAGONAL_DIVISIONS.includes(pinned)) {
+    if (pins !== undefined && pins.layers.length > 0) throw new DrawError(`--division ${pinned}: a diagonal division needs the whole field, but side as sign shares it with other layers`);
+    return undefined;
+  }
+  return pinned ?? attempt.random.pick(wholeField ? DIVISIONS : DIVISIONS.filter((division) => !DIAGONAL_DIVISIONS.includes(division)));
 }
 
 /** Draws a blueprint, or throws a DrawError saying why none could be built. */
