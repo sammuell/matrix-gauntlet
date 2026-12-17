@@ -99,6 +99,8 @@ export const SPIRAL_MAX_STROKES: Readonly<Record<string, number>> = { triangle: 
 const SPIRAL_GAP = 6;
 /** Waves of neighboring turns come within gap − 2 × amplitude; at 6 px they touch, 8 px leaves white between them. */
 const SPIRAL_WAVE_GAP = 8;
+/** The only gaps a spiral is drawn with; any other would change its shape between puzzles for no rule. */
+export const SPIRAL_GAPS: readonly number[] = [SPIRAL_GAP, SPIRAL_WAVE_GAP];
 /** The complete spiral fits the usable area of the field, so every field shows it at the same size. */
 export const SPIRAL_MAX_EXTENT = 90;
 /** An inner figure closer than 4 px to the innermost turn merges with it. */

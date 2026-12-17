@@ -1,5 +1,7 @@
 // Outlines (shape, line style, stroke width) and polygon spirals as SVG elements.
 // Merged from tools/shapes (C-01): the same geometry, without the DOM.
+import { CORNER_SHAPES } from '../generator/pools.ts';
+import { SPIRAL_GAPS, SPIRAL_MAX_EXTENT, SPIRAL_MAX_STROKES, spiralGap, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
 import { element, type SvgElement } from './svg.ts';
 
 export type Point = [x: number, y: number];
@@ -224,6 +226,10 @@ function isDashed(style: LineStyle): style is DashedStyle {
   return style in DASH_SETTINGS;
 }
 
+function isKnownStyle(style: string): style is LineStyle {
+  return style === 'solid' || style in DASH_SETTINGS || style in WAVE_SETTINGS;
+}
+
 /**
  * Shift that puts the middle of the shape's extent on the center (0, 0). The shapes are built
  * around their circumscribed circle, so a triangle, for example, would sit a quarter radius too high:
@@ -394,26 +400,13 @@ export interface Spiral {
    * Distance between neighboring turns in px, the same in every field and option of a puzzle: 6 (default),
    * or 8 where any field or option is wavy or zigzag, because the waves eat into the white between turns.
    */
-  gap?: SpiralGap;
+  gap?: number;
   lineStyle?: SpiralLineStyle;
   strokeWidth?: StrokeWidth;
 }
 
-type SpiralGap = 6 | 8;
-const SPIRAL_GAPS: SpiralGap[] = [6, 8];
-const SPIRAL_DEFAULT_GAP: SpiralGap = 6;
-/** The least gap that leaves white between waves; 6 px is too tight even at thin width. */
-const SPIRAL_WAVE_GAP: SpiralGap = 8;
-/** Least white between two waves of neighboring turns, in px. */
-const SPIRAL_MIN_WAVE_CLEARANCE = 1;
+/** A first stroke of at least 15 px leaves a hole in the middle; goes with the inner-end numbering in C-07. */
 const SPIRAL_MIN_FIRST_STROKE = 15;
-/** At most 2.5 turns, rounded down to whole strokes. */
-const SPIRAL_MAX_STROKES: Record<SpiralCorners, number> = { 3: 7, 4: 10, 5: 12, 6: 15 };
-/** The complete spiral has to fit in the usable area of a field. */
-const SPIRAL_MAX_EXTENT = 90;
-/** Dotted is too fine on the short strokes of a pentagon or hexagon. */
-const SPIRAL_DOTTED_CORNERS: SpiralCorners[] = [3, 4];
-const SPIRAL_LINE_STYLES: SpiralLineStyle[] = ['solid', 'longDash', 'dashDot', 'dotted', 'wavy', 'zigzag'];
 
 interface SpiralGeometry {
   /** Corner points, vertices[k] is the start of stroke k + 1 and vertices[k + 1] its end. */
@@ -433,37 +426,26 @@ function distanceToSegment(point: Point, from: Point, to: Point): number {
 
 /** Checks the settings of a spiral; throws, since definitions are read from JSON. */
 function checkSpiral(spiral: Spiral): number {
-  const { corners, from, to, lineStyle = 'solid', firstStroke = SPIRAL_MIN_FIRST_STROKE, gap = SPIRAL_DEFAULT_GAP } = spiral;
-  if (!SPIRAL_GAPS.includes(gap)) throw new Error(`The gap between the turns of a spiral is 6 or 8 px, not ${String(gap)}`);
-  if (!Object.prototype.hasOwnProperty.call(SPIRAL_MAX_STROKES, corners)) {
-    throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
-  }
-  if (!SPIRAL_LINE_STYLES.includes(lineStyle)) {
-    throw new Error(`A spiral cannot be ${String(lineStyle)} (use solid, longDash, dashDot, dotted, wavy or zigzag)`);
-  }
-  if (lineStyle === 'dotted' && !SPIRAL_DOTTED_CORNERS.includes(corners)) {
-    throw new Error('A spiral is dotted only with 3 or 4 corners');
-  }
-  if (isWavy(lineStyle) && gap < SPIRAL_WAVE_GAP) {
-    throw new Error(`A wavy or zigzag spiral needs a gap of ${SPIRAL_WAVE_GAP} px between the turns`);
-  }
-  if (isWavy(lineStyle) && gap - 2 * WAVE_AMPLITUDE - strokePx(spiral.strokeWidth ?? 'thin') < SPIRAL_MIN_WAVE_CLEARANCE) {
-    // The waves of neighboring turns come within gap − 2 × amplitude of each other; the stroke eats into that.
-    throw new Error('The waves of a wavy or zigzag spiral leave too little white between the turns: use gap 8 and thin or medium');
-  }
+  const { corners, from, to, lineStyle = 'solid', strokeWidth = 'thin', firstStroke = SPIRAL_MIN_FIRST_STROKE, gap = spiralGap([]) } = spiral;
+  const type = CORNER_SHAPES[corners];
+  const maxStrokes = type === undefined ? undefined : SPIRAL_MAX_STROKES[type];
+  if (type === undefined || maxStrokes === undefined) throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
+  if (!SPIRAL_GAPS.includes(gap)) throw new Error(`The gap between the turns of a spiral is ${SPIRAL_GAPS.join(' or ')} px, not ${String(gap)}`);
+  if (!(isKnownStyle(lineStyle) && spiralLineStyleAllowed(type, lineStyle))) throw new Error(`A ${type} spiral cannot be ${String(lineStyle)}`);
+  if (gap < spiralGap([lineStyle])) throw new Error(`A ${lineStyle} spiral needs a gap of ${spiralGap([lineStyle])} px between the turns`);
+  if (!spiralStrokeWidthAllowed(lineStyle, strokeWidth)) throw new Error(`A ${lineStyle} spiral cannot be ${String(strokeWidth)}`);
   if (!(firstStroke >= SPIRAL_MIN_FIRST_STROKE)) {
     throw new Error(`The first stroke of a spiral is at least ${SPIRAL_MIN_FIRST_STROKE} px`);
   }
-  const maxStrokes = SPIRAL_MAX_STROKES[corners];
   if (!(Number.isInteger(from) && Number.isInteger(to) && from >= 1 && from <= to && to <= maxStrokes)) {
-    throw new Error(`Strokes ${String(from)} to ${String(to)}: a ${corners}-cornered spiral has ${maxStrokes} strokes`);
+    throw new Error(`Strokes ${String(from)} to ${String(to)}: a ${type} spiral has ${maxStrokes} strokes`);
   }
   return maxStrokes;
 }
 
 /** Complete spiral, counterclockwise, with its extent centered on `center`. Not cached: it is cheap. */
 function spiralGeometry(spiral: Spiral): SpiralGeometry {
-  const { corners, center, firstStroke = SPIRAL_MIN_FIRST_STROKE, gap = SPIRAL_DEFAULT_GAP } = spiral;
+  const { corners, center, firstStroke = SPIRAL_MIN_FIRST_STROKE, gap = spiralGap([]) } = spiral;
   const strokeCount = checkSpiral(spiral);
   // Every stroke is `growth` longer than the one before: that keeps the gap between turns constant.
   const growth = (2 * gap * Math.tan(Math.PI / corners)) / corners;
