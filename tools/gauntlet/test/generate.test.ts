@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { runChecks } from '../src/checks/index.ts';
+import { createContext } from '../src/checks/context.ts';
+import { legibility } from '../src/checks/legibility.ts';
 import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { generate } from '../src/generator/generate.ts';
@@ -22,7 +24,7 @@ const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** Level X fails some seeds by design (test/gate.ts holds its bar): these seeds succeed; a change to the draw may need others. */
 function smokeSeed(level: Level): number {
-  return level === 10 ? 3 : 7;
+  return level === 10 ? 0 : 7;
 }
 
 describe('generate', () => {
@@ -43,6 +45,13 @@ describe('generate', () => {
   it('carries the constant line style into the puzzle', () => {
     const pins = parsePins({ layers: ['progression(start=free,step=1)/row@count'], lineStyle: 'longDash' });
     assert.equal(generate({ level: 3, seed: 2, pins }).puzzle.lineStyle, 'longDash');
+  });
+
+  it('returns a scene the legibility check passes, on every level', () => {
+    for (let level = 1; level <= 10; level++) {
+      const { puzzle, scene } = generate({ level: level as Level, seed: smokeSeed(level as Level) });
+      assert.deepEqual(legibility.run(createContext(puzzle, 1).withScene(scene)), [], `level ${level}`);
+    }
   });
 
   it('draws the same puzzle from the same seed', () => {

@@ -19,8 +19,8 @@ import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE,
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
-import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
-import { BASE_GRADE, legibleBaseGrade, smallestRadius, type Room } from './scene.ts';
+import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
+import { BASE_GRADE, figureMates, legibleBaseGrade, smallestRadius, type Room } from './scene.ts';
 import { DIVISIONS, type Division } from '../layouts.ts';
 
 /** The room of the elements, with the layers as the blueprint has them so far. */
@@ -28,7 +28,7 @@ interface LayerRoom extends Room {
   readonly layers: readonly LayerBlueprint[];
 }
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
-import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit } from '../legibility.ts';
+import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, minimumRadius } from '../legibility.ts';
 import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
@@ -128,6 +128,8 @@ const DICE_CHANCE = 0.5;
 const SPIRAL = 'spiral';
 const SOLID = 'solid';
 const THICKEST = STROKE_WIDTHS[STROKE_WIDTHS.length - 1] ?? BASE_STROKE_WIDTH;
+const PLAIN_SHAPE = BASE_SHAPES[0] ?? 'circle';
+const MOST_CORNERS = CORNER_SHAPES[CORNER_SHAPES.length - 1] ?? PLAIN_SHAPE;
 /** Random count places, when noise is drawn and a count layer allows them. */
 const COUNT_PLACES_CHANCE = 0.5;
 
@@ -187,11 +189,35 @@ function fittingLineStyles(attempt: Attempt, room: LayerRoom): readonly string[]
 }
 
 /**
- * Grades by room (src/legibility.ts, MIN_RADIUS): every figure starts at a grade whose smallest element reaches 7 px;
- * undefined when some layout has no such grade, so the blueprint is drawn again. Dots and spirals size themselves.
+ * The largest minimum radius the figure of `layer` may need (src/legibility.ts, minimumRadius): the worst shape its
+ * layers can draw, with the most corners, filled sectors, the thick stroke and the widest style of a line style rule.
+ * The constant line style is chosen later, from the styles that fit (fittingLineStyles).
  */
-function withBaseGrades(room: LayerRoom): readonly LayerBlueprint[] | undefined {
-  const grades = room.layers.map((layer, index) => (layer.dots || layer.carrier === SPIRAL ? BASE_GRADE : legibleBaseGrade(room, index)));
+function figureMinimum(attempt: Attempt, room: LayerRoom, layer: number): number {
+  const carriers = figureMates(room, layer).map((mate) => mate.carrier);
+  const styles = carriers.includes('lineStyle') ? attempt.draw.lineStyles : [SOLID];
+  const worst = (lineStyle: string): number =>
+    minimumRadius({
+      type: carriers.includes('corners') ? MOST_CORNERS : PLAIN_SHAPE,
+      lineStyle,
+      strokeWidth: carriers.includes('strokeWidth') ? THICKEST : BASE_STROKE_WIDTH,
+      sectors: carriers.includes('sectors') ? 1 : 0,
+    });
+  return Math.max(...styles.map(worst));
+}
+
+/** The grade a layer's figure starts at; dots and spirals size themselves. Null when no grade has room. */
+function baseGradeOf(attempt: Attempt, room: LayerRoom, layer: number): number | null {
+  const { dots, carrier } = room.layers[layer] ?? { dots: false, carrier: '' };
+  return dots || carrier === SPIRAL ? BASE_GRADE : legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer));
+}
+
+/**
+ * Grades by room (src/legibility.ts): every figure starts at a grade whose smallest element reaches the minimum radius
+ * of its worst shape; undefined when some layout has no such grade, so the blueprint is drawn again.
+ */
+function withBaseGrades(attempt: Attempt, room: LayerRoom): readonly LayerBlueprint[] | undefined {
+  const grades = room.layers.map((_layer, index) => baseGradeOf(attempt, room, index));
   if (grades.includes(null)) return undefined;
   return room.layers.map((layer, index) => ({ ...layer, baseGrade: grades[index] ?? BASE_GRADE }));
 }
@@ -201,15 +227,15 @@ function withBaseGrades(room: LayerRoom): readonly LayerBlueprint[] | undefined 
  * grade that reaches the minimum radius, since a band offers more room along its long side (scene.ts, placesIn). Count
  * turns into dots and a spiral sizes itself, so neither limits the direction.
  */
-function fittingRegions(room: LayerRoom): readonly RegionDirection[] {
-  const limits = (layer: LayerBlueprint): boolean => layer.carrier !== 'count' && layer.carrier !== SPIRAL;
-  return REGION_DIRECTIONS.filter((regions) => room.layers.every((layer, index) => !limits(layer) || legibleBaseGrade({ ...room, regions }, index) !== null));
+function fittingRegions(attempt: Attempt, room: LayerRoom): readonly RegionDirection[] {
+  const limits = (layer: LayerBlueprint): boolean => layer.carrier !== 'count';
+  return REGION_DIRECTIONS.filter((regions) => room.layers.every((layer, index) => !limits(layer) || baseGradeOf(attempt, { ...room, regions }, index) !== null));
 }
 
 /** Null without separate layers; undefined when no direction, or not the pinned one, has room for the layers. */
 function drawRegions(attempt: Attempt, room: LayerRoom, pinned: RegionDirection | undefined): RegionDirection | null | undefined {
   if (room.arrangement !== 'separate') return null;
-  const fitting = fittingRegions(room);
+  const fitting = fittingRegions(attempt, room);
   if (pinned !== undefined) return fitting.includes(pinned) ? pinned : undefined;
   return fitting.length === 0 ? undefined : attempt.random.pick(fitting);
 }
@@ -413,7 +439,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const noise = drawNoiseIfAny(attempt, drawn, hidden !== null, noiseStyles);
   const dotted = withCountDots({ ...quiet, noise });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
-  const layers = withBaseGrades({ arrangement, layers: dotted, noise, division, regions });
+  const layers = withBaseGrades(attempt, { arrangement, layers: dotted, noise, division, regions });
   if (layers === undefined) return undefined;
   const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { arrangement, layers, noise, division, regions });
   return {

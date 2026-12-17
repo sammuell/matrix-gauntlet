@@ -12,6 +12,8 @@ import type { History, Puzzle } from '../model.ts';
 import { drawBlueprint, type Avoid, type Blueprint, type Pins } from './blueprint.ts';
 import { drawFeatures, drawOptions, withSolutionOnly } from './draft.ts';
 import { randomFrom, type Random } from './random.ts';
+import { drawScene } from './scene.ts';
+import type { Scene } from '../scene.ts';
 
 const OPTION_ATTEMPTS = 20;
 const VALUE_ATTEMPTS = 10;
@@ -39,6 +41,8 @@ export interface GenerateRequest {
 export interface Generated {
   readonly blueprint: Blueprint;
   readonly puzzle: Puzzle;
+  /** The picture the legibility check passed. */
+  readonly scene: Scene;
   /** Warnings and info of the checks; errors never get this far. */
   readonly findings: readonly Finding[];
 }
@@ -83,6 +87,8 @@ function tryDrawOptions(random: Random, draft: CheckContext, failures: Map<strin
 export function generate(request: GenerateRequest): Generated {
   const { level, seed, pins, avoid, history = null } = request;
   const random = randomFrom(seed);
+  // Its own stream, so drawing a scene leaves the draws of values and options as they were.
+  const sceneRandom = randomFrom(seed + 1);
   const deadline = Date.now() + (request.timeLimitMs ?? TIME_LIMIT_MS);
   const failures = new Map<string, number>();
   let last: Blueprint | null = null;
@@ -105,11 +111,12 @@ export function generate(request: GenerateRequest): Generated {
           failures.set('options', (failures.get('options') ?? 0) + 1);
           break;
         }
-        const checked = draft.withOptions(drawn.options, drawn.answer);
-        const puzzle: Puzzle = checked.puzzle;
-        const findings = runChecksIn(checked);
+        const options = draft.withOptions(drawn.options, drawn.answer);
+        const puzzle: Puzzle = options.puzzle;
+        const scene = drawScene(sceneRandom, blueprint, puzzle);
+        const findings = runChecksIn(options.withScene(scene));
         const errors = blocking(findings);
-        if (errors.length === 0) return { blueprint, puzzle, findings };
+        if (errors.length === 0) return { blueprint, puzzle, scene, findings };
         for (const error of errors) failures.set(error.check, (failures.get(error.check) ?? 0) + 1);
         for (const name of new Set(errors.map((error) => error.check))) repeats.set(name, (repeats.get(name) ?? 0) + 1);
         if ([...repeats.values()].some((count) => count >= SAME_FAILURE_LIMIT)) break;

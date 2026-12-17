@@ -162,8 +162,9 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 ### Part A: generator
 
 - [x] **A-01 Legibility module** — `src/legibility.ts` with every limit of A.1 (radii, spiral, nesting, counted carriers, count dots, confusion), each with a why-comment (L1); one unit test per limit (smallest case that passes, largest that fails).
-- [ ] **A-02 Legibility guard** — verifier check `legibility` (error) on the scene, run by `generate` after `drawScene`, draft drawn again on a violation; `verify` without a scene skips it. Needs A-01.
+- [x] **A-02 Legibility guard** — verifier check `legibility` (error) on the scene, run by `generate` after `drawScene`, draft drawn again on a violation; `verify` without a scene skips it. Needs A-01.
   - Split (2026-12-17): wired into `generate`, the guard rejected 239 of 377 of today's puzzles (63%; the 8 px solid minimum hits count across) and the gate failed from VI. So the check lands first, inert without a scene; `generate` runs it once A-03, A-04 and A-07b keep the gate green. The box is ticked with the wiring.
+  - Wired (2026-12-17): `generate` draws the scene for every set of options and returns the one the check passed. Base grades now cover each figure's worst shape (sectors and 7–8 corners 20 px, thick 16, the widest style of a line style rule), so the guard rejects nothing in sample runs; gate green.
 - [x] **A-03 Size grades by room** — generator allows only grades that reach 7 px in regions of separate layers and inner figures, or avoids the layout; count excepted (dots, A-07b). Needs A-01.
   - 2026-12-17: places fill the region per axis (P7), so a layout whose places line up along a band's long side gains room; the region direction is drawn from those that fit (R3). Fitting square places into a band left side as sign below 7 px in every separate puzzle.
 - [x] **A-04 Nesting outer figure** — single, in the middle, white, grade 4; no `position`/`count`, fill rule or size rule/noise on it. Needs A-01.

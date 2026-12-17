@@ -8,8 +8,6 @@ import { DrawError } from './generator/drawError.ts';
 import { generate, GenerateFailure, TIME_LIMIT_MS } from './generator/generate.ts';
 import type { Avoid, Pins } from './generator/blueprint.ts';
 import { levelOfPins, parsePins, type RawPins } from './generator/pins.ts';
-import { drawScene } from './generator/scene.ts';
-import { randomFrom } from './generator/random.ts';
 import { solutionBlock } from './generator/solution.ts';
 import { deserialize, historyOf, serialize, type LastPuzzle } from './generator/state.ts';
 
@@ -114,8 +112,7 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
       notes.push('No puzzle left without the rule type just explained; the exclusion is dropped.');
       generated = generate({ ...request, avoid: avoidAfter(last, false) });
     }
-    const { blueprint, puzzle, findings } = generated;
-    const scene = drawScene(randomFrom(seed + 1), blueprint, puzzle);
+    const { blueprint, puzzle, scene, findings } = generated;
     const solution = solutionBlock(puzzle, blueprint);
     io.writeFile(file, serialize({ puzzle, novelty: blueprint.novelty }));
     const warnings = findings.filter((finding) => finding.severity === 'warning').map((finding) => `${finding.check}: ${finding.message}`);

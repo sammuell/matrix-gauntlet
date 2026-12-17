@@ -337,7 +337,7 @@ export interface Room {
 }
 
 /** The layers that draw into the same figure as `layer`. */
-function figureMates(room: Room, layer: number): Room['layers'] {
+export function figureMates(room: Room, layer: number): Room['layers'] {
   return room.layers.filter((_other, other) => figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
 }
 
@@ -361,9 +361,9 @@ function sizeVaries(room: Room, layer: number): boolean {
  * grade, or a larger one in a small region or inner figure. Null when no grade reaches it, or when a size rule or size
  * noise needs the lowest grade and it falls short: the blueprint then avoids the layout.
  */
-export function legibleBaseGrade(room: Room, layer: number): number | null {
+export function legibleBaseGrade(room: Room, layer: number, minimum = MIN_RADIUS): number | null {
   const place = placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size;
-  const fits = (grade: number): boolean => radiusOf(grade, place) >= MIN_RADIUS;
+  const fits = (grade: number): boolean => radiusOf(grade, place) >= minimum;
   if (regionOfLayer(room, layer) === 'outer') return BASE_GRADE;
   if (sizeVaries(room, layer)) return fits(SMALLEST_GRADE) ? BASE_GRADE : null;
   return SIZE_GRADES_FROM_BASE.find(fits) ?? null;

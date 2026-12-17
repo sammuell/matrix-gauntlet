@@ -412,6 +412,15 @@ describe('size grades by room', () => {
     assert.equal(legibleBaseGrade(room, 1), 4);
   });
 
+  it('raises the base grade for the largest minimum the figure may need: sectors need 20 px', () => {
+    // A band's single place is 45 px: grade 3 is 15.5 px, grade 4 is 20.3 px.
+    for (const rule of ['distributeThree/row@sectors', 'constant/row@corners', 'distributeThree/row@strokeWidth']) {
+      const pins = parsePins({ layers: [rule, 'distributeThree/row@fill'] });
+      const blueprint = drawBlueprint({ level: 5, seed: 1, pins }, randomFrom(1));
+      assert.equal(blueprint.layers[0]?.baseGrade, 4, rule);
+    }
+  });
+
   it('spreads the places of a band over its long side', () => {
     const room = (regions: 'topToBottom' | 'leftToRight') => ({ arrangement: 'separate', layers: [{ carrier: 'places', layout: 'halves6' }, { carrier: 'fill', layout: null }], noise: null, division: null, regions }) as const;
     // halves6 is 3 places across and 2 down: 22.5 px places in a wide band, 15 px in a tall one.
