@@ -1,4 +1,5 @@
 {
+  "format": 1,
   "level": 9,
   "features": [
     { "name": "position", "kind": {"type": "cyclic", "size": 8}, "role": "layer", "rule": "sequence(order=snake,step=1)/matrix",

@@ -1,4 +1,5 @@
 {
+  "format": 1,
   "level": 7,
   "features": [
     { "name": "circles", "kind": {"type": "placeset", "layout": "halves6"}, "role": "layer", "rule": "setOperation(op=or,post=mirrorTopBottom)/row",

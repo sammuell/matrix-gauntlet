@@ -1,4 +1,5 @@
 {
+  "format": 1,
   "level": 8,
   "features": [
     { "name": "dots", "kind": {"type": "placeset", "layout": "grid2x2"}, "role": "layer", "rule": "setOperation(op=xnor)/row",

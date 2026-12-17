@@ -1,4 +1,5 @@
 {
+  "format": 1,
   "level": 6,
   "features": [
     { "name": "dots", "kind": { "type": "placeset", "layout": "grid3x3" }, "role": "layer", "rule": "setOperation(op=firstMinusSecond)/row",

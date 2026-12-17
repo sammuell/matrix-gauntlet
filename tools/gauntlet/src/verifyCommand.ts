@@ -2,7 +2,7 @@
 
 import type { Io } from './io.ts';
 import { runChecks } from './checks/index.ts';
-import { readPuzzle } from './readPuzzle.ts';
+import { readVersionedPuzzle } from './readPuzzle.ts';
 import { exitCodeOf, formatJson, formatText, type ExitCode } from './report.ts';
 import { widgetData } from './widget.ts';
 
@@ -51,7 +51,7 @@ export function verifyCommand(argv: readonly string[], io: Io): ExitCode {
     io.print(`${parsed}\n\n${USAGE}`);
     return FAILURE;
   }
-  const puzzle = readPuzzle(io, parsed.file);
+  const puzzle = readVersionedPuzzle(io, parsed.file);
   if (typeof puzzle === 'string') {
     io.print(puzzle);
     return FAILURE;

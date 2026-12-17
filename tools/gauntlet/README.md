@@ -181,6 +181,7 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 
 | Field | Meaning |
 |---|---|
+| `format` | `1`, as `generate` writes it; `verify` exits 1 without it or with another number |
 | `level` | 1–10 |
 | `features[]` | `name`, `kind`, `role` (`layer`, `constant`, `noise`), `rule` (not for noise), optional `attribute`, `values` as a 3×3 matrix |
 | `hidden` | positions `{ "row", "column" }`, 0-based |

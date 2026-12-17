@@ -1,4 +1,5 @@
 {
+  "format": 1,
   "level": 2,
   "features": [
     { "name": "shape", "kind": { "type": "nominal", "values": ["triangle", "square", "pentagon", "circle"] }, "role": "layer", "rule": "latin(orientation=rising)/matrix",

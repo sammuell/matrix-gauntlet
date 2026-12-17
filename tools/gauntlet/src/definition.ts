@@ -25,6 +25,12 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 const isIndex = (value: unknown): boolean => Number.isInteger(value) && (value as number) >= 0 && (value as number) < MATRIX_SIDE;
 
 /** The definition in `text`, or a message naming what is wrong with it. Elements are checked as they are drawn. */
+/** Only known formats are read (V1, V2): a file of another format would be misread without notice. */
+export function formatProblem(format: unknown): string | null {
+  if (format === undefined) return `missing format: the definition must carry "format": ${DEFINITION_FORMAT}`;
+  return format === DEFINITION_FORMAT ? null : `unknown format ${String(format)}`;
+}
+
 export function readDefinition(text: string): PuzzleDefinition | string {
   let parsed: unknown;
   try {
@@ -34,8 +40,8 @@ export function readDefinition(text: string): PuzzleDefinition | string {
   }
   if (!isObject(parsed)) return 'The puzzle definition is not a JSON object';
   const { format, scene, question } = parsed;
-  if (format === undefined) return `missing format: the definition must carry "format": ${DEFINITION_FORMAT}`;
-  if (format !== DEFINITION_FORMAT) return `unknown format ${String(format)}`;
+  const unreadable = formatProblem(format);
+  if (unreadable !== null) return unreadable;
   const sceneProblem = problemOfScene(scene);
   if (sceneProblem !== null) return sceneProblem;
   if (!isObject(question) || !isIndex(question['row']) || !isIndex(question['column'])) return 'The question needs a row and a column from 0 to 2';

@@ -8,9 +8,11 @@ import { widgetData } from '../src/widget.ts';
 import { finding } from '../src/checks/types.ts';
 import { build, type RawPuzzle } from './helpers.ts';
 import { orFlipPuzzle, validLevel4 } from './puzzles.ts';
+import { DEFINITION_FORMAT } from '../src/definition.ts';
 
+/** A puzzle file as verify reads it: the puzzle with the format of the definition. */
 function file(raw: RawPuzzle): string {
-  return JSON.stringify(raw);
+  return JSON.stringify({ format: DEFINITION_FORMAT, ...raw });
 }
 
 describe('report', () => {
@@ -70,10 +72,19 @@ describe('command line', () => {
   });
 
   it('exits with 1 and names the problems of an invalid file', () => {
-    const io = fakeIo({ 'p.json': '{"level": 0}' });
+    const io = fakeIo({ 'p.json': '{"format": 1, "level": 0}' });
     assert.equal(run(['verify', 'p.json'], io), 1);
     assert.match(io.output, /level: expected a level from 1 to 10/);
     assert.equal(run(['verify', 'p.json'], fakeIo({ 'p.json': 'not json' })), 1);
+  });
+
+  it('rejects a puzzle file without a format or with an unknown one (V2)', () => {
+    const missing = fakeIo({ 'p.json': JSON.stringify(validLevel4()) });
+    assert.equal(run(['verify', 'p.json'], missing), 1);
+    assert.match(missing.output, /missing format: the definition must carry "format": 1/);
+    const unknown = fakeIo({ 'p.json': JSON.stringify({ format: 2, ...validLevel4() }) });
+    assert.equal(run(['verify', 'p.json'], unknown), 1);
+    assert.match(unknown.output, /unknown format 2/);
   });
 
   it('writes the widget data only when no check fails', () => {

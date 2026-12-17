@@ -1,4 +1,5 @@
 {
+  "format": 1,
   "level": 2,
   "features": [
     { "name": "corners", "kind": { "type": "ordinal", "min": 0, "max": 8 }, "role": "layer", "rule": "progression(across=-1,down=1)/matrix", "attribute": "corners",
