@@ -146,7 +146,7 @@ describe('noise', () => {
 });
 
 describe('history', () => {
-  const previous = { question: { row: 0, column: 0 }, rules: ['latin(orientation=rising)/matrix'], anchor: 'cross' };
+  const previous = { question: { row: 0, column: 0 }, rules: ['latin(orientation=rising)/matrix'] };
 
   it('has nothing to say without a previous puzzle', () => {
     assert.deepEqual(runCheck('history', validLevel4()), []);
@@ -156,14 +156,13 @@ describe('history', () => {
     assert.deepEqual(runCheck('history', { ...validLevel4(), history: previous }), []);
   });
 
-  it('reports the same rules and the same anchor', () => {
+  it('reports the same rules', () => {
     const raw = {
       ...validLevel4(),
-      history: { question: { row: 2, column: 2 }, rules: ['latin(orientation=rising)/matrix', 'progression(step=1,start=free)/row'], anchor: 'frame' },
+      history: { question: { row: 2, column: 2 }, rules: ['latin(orientation=rising)/matrix', 'progression(step=1,start=free)/row'] },
     };
     const text = messages(errors(runCheck('history', raw)));
     assert.match(text, /same rule combination as the previous puzzle/);
-    assert.match(text, /same anchor as the previous puzzle/);
   });
 
 });

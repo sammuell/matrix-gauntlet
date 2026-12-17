@@ -12,7 +12,7 @@ function element(overrides: Partial<Element> = {}): Element {
 
 /** A scene with `picture` in the top left field and `options` as the options. */
 function sceneWith(picture: Picture, options: readonly Picture[] = []): Scene {
-  return { fields: [[picture, [], []], [[], [], []], [[], [], null]], options };
+  return { fields: [[picture, [], []], [[], [], []], [[], [], null]], options, separations: [] };
 }
 
 function errorsOn(scene: Scene | null): readonly string[] {

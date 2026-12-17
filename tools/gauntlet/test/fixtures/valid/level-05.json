@@ -1,6 +1,5 @@
 {
   "level": 5,
-  "anchor": "frame",
   "features": [
     { "name": "dots", "kind": { "type": "placeset", "layout": "corners4" }, "role": "layer", "rule": "setOperation(op=or)/row",
       "values": [[[0], [1], [0, 1]], [[2], [1, 2], [1, 2]], [[0, 3], [3], [0, 3]]] },

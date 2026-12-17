@@ -18,7 +18,6 @@ const OPTIONS = [[-2, -1], [-1, 1], [0, -1], [-2, 1], [0, 1], [-1, -1], [2, -1],
 export function sidesPuzzle(rule = 'sideSum/row'): RawPuzzle {
   return {
     level: 8,
-    anchor: 'verticalLine',
     features: [sides('black', 3, rule, BLACK), sides('white', 3, rule, WHITE)],
     hidden: [],
     question: { row: 0, column: 1 },

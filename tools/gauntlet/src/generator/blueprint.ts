@@ -1,8 +1,8 @@
 /**
  * The blueprint of a puzzle: everything that is drawn before any value exists. Rules and carriers of the layers,
- * how they are arranged, the "?", the hidden field, noise and anchor. Values, options and the scene follow from it.
+ * how they are arranged, the "?", the hidden field, noise and the look. Values, options and the scene follow from it.
  *
- * Draw order: novelty, arrangement, layers, "?", hidden field, noise, anchor. Every choice is uniform over what the
+ * Draw order: novelty, arrangement, layers, "?", hidden field, noise, look. Every choice is uniform over what the
  * level and the earlier choices allow; a combination that cannot be built is drawn again (up to MAX_ATTEMPTS).
  */
 
@@ -12,7 +12,7 @@ import type { Level } from '../level.ts';
 import { fieldClass, samePosition, type FieldClass, type Position } from '../matrix.ts';
 import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
-import { anchorsFor, hiddenPositions, questionPositions } from './constraints.ts';
+import { hiddenPositions, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
 import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SHAPE, type Carrier } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
@@ -58,7 +58,6 @@ export interface Blueprint {
   readonly novelty: Novelty | null;
   readonly arrangement: Arrangement;
   readonly layers: readonly LayerBlueprint[];
-  readonly anchor: string;
   readonly question: Position;
   readonly fieldClass: FieldClass;
   readonly hidden: Position | null;
@@ -79,7 +78,6 @@ export interface PinnedLayer {
 
 export interface Pins {
   readonly layers: readonly PinnedLayer[];
-  readonly anchor?: string;
   readonly question?: Position;
   /** A position, or null for no hidden field. */
   readonly hidden?: Position | null;
@@ -95,7 +93,6 @@ export interface Pins {
 export interface Avoid {
   readonly types?: ReadonlySet<string>;
   readonly question?: Position;
-  readonly anchor?: string;
 }
 
 export interface DrawRequest {
@@ -331,12 +328,6 @@ function drawNoise(attempt: Attempt, candidates: readonly Candidate[], lineStyle
   return attempt.random.pick(others.length > 0 ? others : kinds).name;
 }
 
-function drawAnchor(attempt: Attempt, rules: readonly Rule[]): string {
-  const anchors = anchorsFor(rules);
-  const fresh = anchors.filter((anchor) => anchor.name !== attempt.avoid.anchor);
-  return attempt.random.pick((fresh.length > 0 ? fresh : anchors).map((anchor) => anchor.name));
-}
-
 function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprint | undefined {
   const { random, level, draw } = attempt;
   const pinned = pins !== undefined && pins.layers.length > 0;
@@ -349,7 +340,6 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === undefined) return undefined;
   const rules = drawn.map((candidate) => candidate.rule);
-  if (pins?.anchor !== undefined && !anchorsFor(rules).some((anchor) => anchor.name === pins.anchor)) return undefined;
   const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
   if (question === undefined) return undefined;
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
@@ -367,7 +357,6 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     novelty,
     arrangement,
     layers,
-    anchor: pins?.anchor ?? drawAnchor(attempt, rules),
     question,
     fieldClass: fieldClass(question),
     hidden,

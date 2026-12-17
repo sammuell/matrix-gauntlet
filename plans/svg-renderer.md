@@ -180,7 +180,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **A-15 Line-style difficulty** — part `line style`, `LINE_STYLE_DIFFICULTY = 0.5` for a non-solid constant style. Needs A-13.
 - [x] **A-16 Line-style noise** — noise kind per field from VI, same filter; replaces the constant style when drawn. Needs A-14.
 - [x] **A-17 Region direction** — `topToBottom` / `leftToRight` 50/50 in the blueprint; positions `start` / `middle` / `end` replace `top` / `middle` / `bottom`; glossary entry *region* in `CLAUDE.md`; pin `--regions`.
-- [ ] **A-18 Separations from rules** — anchor pool, `avoid.anchor` and decorative anchors removed; separation derived from the rules and named in the `generate` output instead of `anchor`.
+- [x] **A-18 Separations from rules** — anchor pool, `avoid.anchor` and decorative anchors removed; separation derived from the rules and named in the `generate` output instead of `anchor`.
 - [ ] **A-19 Guide lines or faint dots** — 50/50 per puzzle in the blueprint for set operations that fill empty places; lines through place centers, no rays; pin `--separation`. Needs A-18.
 - [ ] **A-20 Side as sign in four divisions** — vertical, horizontal, both diagonals; new layouts beside `halves6`; dividing line from A-18; pin `--division`. Needs A-18, A-01.
 - [ ] **A-21 Spiral from the outer end** — numbering reversed, full outer size; two-ends rule and inner hole follow. Needs A-01.

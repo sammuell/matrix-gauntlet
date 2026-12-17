@@ -16,7 +16,9 @@ import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
-import type { Element, Picture, Region, RegionDirection, RegionPosition, Scene } from '../scene.ts';
+import type { Element, Picture, Region, RegionDirection, RegionPosition, Scene, Separation } from '../scene.ts';
+import { needsVisiblePlaces } from './constraints.ts';
+import { parseRuleId } from '../rules/id.ts';
 import { DOT, DOT_FILL, DOT_GRADE, INNER_SHARE, OUTER_FILL, OUTER_GRADE, OUTER_SHAPES, SPIRAL_MAX_STROKES } from '../legibility.ts';
 
 interface Figure {
@@ -68,6 +70,8 @@ interface Box {
 }
 
 const DEFAULT_DIRECTION: RegionDirection = 'topToBottom';
+/** Carriers whose elements sit on the places of a layout. */
+const PLACE_CARRIERS: readonly string[] = ['places', 'symbols'];
 const WHOLE: Box = { x: MARGIN, y: MARGIN, width: USABLE, height: USABLE };
 
 /** The box of a region: a band across the field, turned when the regions run left to right. */
@@ -371,5 +375,29 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   };
   const optionPicture = (option: Option): Picture => pictureOf(puzzle, blueprint, base, (name) => option.get(name) ?? 0);
   const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
-  return { fields: rows, options: puzzle.options.map(optionPicture) };
+  return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
+}
+
+/** The box of a layer's figure outside a nesting, where every layer that needs a separation sits. */
+function layerBox(blueprint: Blueprint, layer: number): { readonly region: Region; readonly box: Box } {
+  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
+  const region = regions[figureIndex(blueprint.arrangement, layer)] ?? 'whole';
+  return { region, box: boxOf(region, regions.filter(isBand).length, blueprint.regions ?? DEFAULT_DIRECTION) };
+}
+
+/** No anchor unless a rule needs a separation: side as sign its dividing line, a filling set operation its places. */
+function separationsOf(blueprint: Blueprint): readonly Separation[] {
+  const separations: Separation[] = [];
+  for (const [index, layer] of blueprint.layers.entries()) {
+    const { region, box } = layerBox(blueprint, index);
+    if (layer.carrier === 'sides') {
+      const middle = box.y + box.height / 2;
+      separations.push({ kind: 'line', region, from: [px(box.x), px(middle)], to: [px(box.x + box.width), px(middle)] });
+    } else if (layer.layout !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
+      const { layout } = layer;
+      const shown = separations.some((other) => other.kind === 'places' && other.region === region && other.layout === layout);
+      if (!shown) separations.push({ kind: 'places', region, layout, centers: placesIn(box, layoutOf(layout).points).centers });
+    }
+  }
+  return separations;
 }

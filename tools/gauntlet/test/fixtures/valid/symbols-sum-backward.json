@@ -1,6 +1,5 @@
 {
   "level": 9,
-  "anchor": "grid2x2",
   "features": [
     { "name": "symbols", "kind": {"type": "symbols", "layout": "grid2x2"}, "role": "layer", "rule": "symbolSum/row",
       "values": [[[2, 0, 0, 2], [1, 1, 1, 2], [0, 1, 1, 1]], [[1, 1, 2, 0], [1, 2, 1, 2], [2, 0, 0, 2]], [[2, 0, 2, 1], [2, 0, 1, 2], [1, 0, 0, 0]]] },

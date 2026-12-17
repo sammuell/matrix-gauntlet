@@ -24,7 +24,6 @@ export interface RawFeature {
 
 export interface RawPuzzle {
   readonly level: number;
-  readonly anchor: string;
   readonly features: readonly RawFeature[];
   readonly hidden: readonly { readonly row: number; readonly column: number }[];
   readonly question: { readonly row: number; readonly column: number };
@@ -56,7 +55,6 @@ export function cyclic(name: string, size: number, rule: string, values: RawMatr
 export function singleLayer(feature: RawFeature, options: readonly RawValue[], answer: number, level = 4): RawPuzzle {
   return {
     level,
-    anchor: 'frame',
     features: [feature],
     hidden: [],
     question: BOTTOM_RIGHT,

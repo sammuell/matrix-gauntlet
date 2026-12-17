@@ -1,4 +1,4 @@
-/** #13 The puzzle differs from the previous one: rule combination and anchor. The "?" moves by the generator's draw. */
+/** #13 The puzzle differs from the previous one in its rule combination. The "?" moves by the generator's draw. */
 
 import { formatRuleId, parseRuleId } from '../rules/id.ts';
 import type { CheckContext } from './context.ts';
@@ -25,7 +25,6 @@ export const history: Check = {
     if (previous === null) return [];
     const findings: Finding[] = [];
     if (sameRules(context, previous.rules)) findings.push(finding('history', 'error', null, 'same rule combination as the previous puzzle'));
-    if (previous.anchor === context.puzzle.anchor) findings.push(finding('history', 'error', null, 'same anchor as the previous puzzle'));
     return findings;
   },
 };

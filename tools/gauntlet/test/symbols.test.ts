@@ -113,7 +113,6 @@ describe('everyCase', () => {
     const options = ['circle', 'square'].flatMap((shape) => marks.map((value) => ({ marks: value, shape })));
     return {
       level: 9,
-      anchor: 'grid2x2',
       features: [symbols('marks', 'grid2x2', 'symbolSum/row', SYMBOL_ROWS), nominal('shape', ['circle', 'square', 'hexagon'], 'latin(orientation=rising)/matrix', SHAPES)],
       hidden: [],
       question: { row: 0, column: 0 },

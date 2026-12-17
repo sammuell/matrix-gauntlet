@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { drawBlueprint, noveltiesAt, type Blueprint } from '../src/generator/blueprint.ts';
 import { candidatesAt, inGroup } from '../src/generator/candidates.ts';
 import { fieldWeight, levelDraw, lineStylesAt } from '../src/generator/levels.ts';
-import { ANCHORS, NOISE_KINDS } from '../src/generator/pools.ts';
+import { NOISE_KINDS } from '../src/generator/pools.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { DrawError } from '../src/generator/drawError.ts';
 import { levelOfPins, parsePins } from '../src/generator/pins.ts';
@@ -14,7 +14,6 @@ import { carrierNamed } from '../src/generator/carriers.ts';
 import { drawFeatures } from '../src/generator/draft.ts';
 import { FILL_ORDERS } from '../src/countPlaces.ts';
 import { earlierGroups } from '../src/generator/groups.ts';
-import { needsVisiblePlaces } from '../src/generator/constraints.ts';
 import type { Rule } from '../src/rules/types.ts';
 
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(levelFrom);
@@ -116,13 +115,6 @@ describe('draw per level', () => {
         }
       });
 
-      it('gives anchors that show the places to the rules that need them', () => {
-        const visible = new Set(ANCHORS.filter((anchor) => anchor.placesVisible).map((anchor) => anchor.name));
-        for (const blueprint of drawn) {
-          const needs = rulesOf(blueprint).some((rule) => rule.id.family === 'setOperation' && (['nor', 'xnor'].includes(String(rule.id.params['op'])) || rule.id.params['post'] === 'complement'));
-          if (needs) assert.ok(visible.has(blueprint.anchor), blueprint.anchor);
-        }
-      });
     });
   }
 });
@@ -298,14 +290,13 @@ describe('regions', () => {
 });
 
 describe('what the previous puzzle rules out', () => {
-  it('leaves out a rule type, the field of the "?" and the anchor', () => {
+  it('leaves out a rule type and the field of the "?"', () => {
     for (let seed = 0; seed < 60; seed++) {
       const first = draw(5, seed);
-      const avoid = { types: new Set(first.layers.map((layer) => layer.type)), question: first.question, anchor: first.anchor };
+      const avoid = { types: new Set(first.layers.map((layer) => layer.type)), question: first.question };
       const next = draw(5, seed + 1000, { avoid });
       for (const layer of next.layers) assert.ok(!avoid.types.has(layer.type), layer.type);
       assert.ok(!same(next.question, first.question));
-      assert.notEqual(next.anchor, first.anchor);
     }
   });
 });
@@ -335,13 +326,12 @@ describe('pins', () => {
   });
 
   it('override the gates of the level', () => {
-    const pins = parsePins({ layers: ['symbolSum/row@symbols:grid2x2'], question: '2,2', hidden: 'none', anchor: 'grid2x2' });
+    const pins = parsePins({ layers: ['symbolSum/row@symbols:grid2x2'], question: '2,2', hidden: 'none' });
     const blueprint = draw(2, 1, { pins });
     assert.equal(blueprint.layers[0]?.family, 'symbolSum');
     assert.equal(blueprint.layers[0]?.layout, 'grid2x2');
     assert.deepEqual(blueprint.question, { row: 2, column: 2 });
     assert.equal(blueprint.hidden, null);
-    assert.equal(blueprint.anchor, 'grid2x2');
   });
 
   it('name the pin that cannot work', () => {
@@ -353,18 +343,6 @@ describe('pins', () => {
     const operation = parsePins({ layers: ['setOperation(op=or)/row@places:corners4'], question: '0,0' });
     assert.throws(() => draw(5, 1, { pins: operation }), (error) => error instanceof DrawError && /--question 0,0: setOperation\(op=or\)\/row cannot be solved/.test(error.message));
     assert.throws(() => parsePins({ layers: ['constant/row@size', 'constant/column@size'] }).layers.length && draw(3, 1, { pins: parsePins({ layers: ['constant/row@size', 'constant/column@size'] }) }), /carrier size is pinned twice/);
-    assert.throws(() => parsePins({ layers: [], anchor: 'moon' }), /--anchor "moon": unknown/);
-    const nor = parsePins({ layers: ['setOperation(op=nor)/row@places:corners4'], anchor: 'frame' });
-    assert.throws(() => draw(7, 1, { pins: nor }), /--anchor frame: a pinned rule needs an anchor that shows the places/);
-  });
-
-  it('draw no layer that needs visible places next to a pinned anchor that hides them', () => {
-    const frame = parsePins({ layers: [], anchor: 'frame' });
-    for (let seed = 0; seed < 200; seed++) {
-      const blueprint = draw(8, seed, { pins: frame });
-      assert.equal(blueprint.anchor, 'frame');
-      for (const rule of rulesOf(blueprint)) assert.ok(!needsVisiblePlaces(rule), `${rule.key} next to anchor frame, seed ${seed}`);
-    }
   });
 
   it('keep the "?" off a pinned hidden field', () => {

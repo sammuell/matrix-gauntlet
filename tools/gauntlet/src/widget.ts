@@ -22,7 +22,6 @@ export interface WidgetFeature {
 
 export interface WidgetData {
   readonly level: number;
-  readonly anchor: string;
   readonly question: Position;
   readonly hidden: readonly Position[];
   readonly features: readonly WidgetFeature[];
@@ -65,7 +64,6 @@ function widgetOption(features: readonly Feature[], option: Option): Readonly<Re
 export function widgetData(puzzle: Puzzle): WidgetData {
   return {
     level: puzzle.level,
-    anchor: puzzle.anchor,
     question: puzzle.question,
     hidden: puzzle.hidden,
     features: puzzle.features.map((feature) => widgetFeature(puzzle, feature)),

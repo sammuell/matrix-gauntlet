@@ -16,7 +16,7 @@ import { deserialize, historyOf, serialize, type LastPuzzle } from './generator/
 const USAGE = [
   'Usage: node gauntlet.mjs generate --level N [--after wrong]',
   '  pins (for tests and replays; the skill passes none of them):',
-  '    --layer "<rule id>@<carrier>" (repeatable)  --anchor <name>  --question row,column  --hidden row,column|none',
+  '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
   '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)  --line-style <style> (constant)',
   '    --regions topToBottom|leftToRight (separate layers)',
   '    --seed N  --state <file>',
@@ -32,7 +32,7 @@ interface Options {
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--anchor', '--question', '--hidden', '--fill-order', '--line-style', '--regions'];
+const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', '--question', '--hidden', '--fill-order', '--line-style', '--regions'];
 
 function parse(argv: readonly string[]): Options {
   const values = new Map<string, string[]>();
@@ -50,7 +50,6 @@ function parse(argv: readonly string[]): Options {
   if (after !== undefined && after !== 'wrong') throw new UsageError(`--after takes "wrong", got "${after}"`);
   const seed = one('--seed') === undefined ? undefined : Number(one('--seed'));
   if (seed !== undefined && !Number.isInteger(seed)) throw new UsageError(`--seed must be an integer, got "${one('--seed')}"`);
-  const anchor = one('--anchor');
   const question = one('--question');
   const hidden = one('--hidden');
   const fillOrder = one('--fill-order');
@@ -61,7 +60,7 @@ function parse(argv: readonly string[]): Options {
     afterWrong: after === 'wrong',
     seed,
     state: one('--state'),
-    pins: { layers: values.get('--layer') ?? [], ...(anchor === undefined ? {} : { anchor }), ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }), ...(lineStyle === undefined ? {} : { lineStyle }), ...(regions === undefined ? {} : { regions }) },
+    pins: { layers: values.get('--layer') ?? [], ...(question === undefined ? {} : { question }), ...(hidden === undefined ? {} : { hidden }), ...(fillOrder === undefined ? {} : { fillOrder }), ...(lineStyle === undefined ? {} : { lineStyle }), ...(regions === undefined ? {} : { regions }) },
   };
 }
 
@@ -77,7 +76,6 @@ function avoidAfter(last: LastPuzzle | null, afterWrong: boolean): Avoid {
   if (last === null) return {};
   return {
     question: last.puzzle.question,
-    anchor: last.puzzle.anchor,
     ...(afterWrong && last.novelty?.kind === 'rule' ? { types: new Set([last.novelty.name]) } : {}),
   };
 }
@@ -118,7 +116,7 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
     const solution = solutionBlock(puzzle, blueprint);
     io.writeFile(file, serialize({ puzzle, novelty: blueprint.novelty }));
     const warnings = findings.filter((finding) => finding.severity === 'warning').map((finding) => `${finding.check}: ${finding.message}`);
-    io.print(leafJson({ seed, level, novelty: blueprint.novelty, anchor: blueprint.anchor, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes }));
+    io.print(leafJson({ seed, level, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes }));
     return 0;
   } catch (error) {
     if (error instanceof GenerateFailure) {

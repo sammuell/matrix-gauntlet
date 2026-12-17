@@ -27,8 +27,6 @@ export interface Layout {
   readonly size: number;
   /** Where each place sits: x to the right, y downward, from −1 to 1 around the middle of the field. */
   readonly points: readonly Point[];
-  /** Places are visible in every field (a grid anchor), so complements can be seen. */
-  readonly placesVisible: boolean;
   /** Named groups of places, for derived counts such as "circles above the line". */
   readonly regions: Readonly<Record<string, readonly number[]>>;
   readonly symmetries: readonly Symmetry[];
@@ -36,32 +34,27 @@ export interface Layout {
 
 interface LayoutSpec {
   readonly points: readonly Point[];
-  readonly placesVisible: boolean;
   readonly regions: Readonly<Record<string, readonly number[]>>;
 }
 
 /** Screen coordinates: x to the right, y downward, centered on the field. */
 const SPECS: Readonly<Record<LayoutName, LayoutSpec>> = {
-  corners4: { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]], placesVisible: false, regions: {} },
-  edges4: { points: [[0, -1], [1, 0], [0, 1], [-1, 0]], placesVisible: false, regions: {} },
+  corners4: { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]], regions: {} },
+  edges4: { points: [[0, -1], [1, 0], [0, 1], [-1, 0]], regions: {} },
   grid2x2: {
     points: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
-    placesVisible: true,
     regions: { top: [0, 1], bottom: [2, 3], left: [0, 2], right: [1, 3] },
   },
   grid3x3: {
     points: [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]],
-    placesVisible: true,
     regions: {},
   },
   ring8: {
     points: [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]],
-    placesVisible: false,
     regions: {},
   },
   halves6: {
     points: [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]],
-    placesVisible: false,
     regions: { top: [0, 1, 2], bottom: [3, 4, 5] },
   },
 };
@@ -98,7 +91,6 @@ function buildLayout(name: LayoutName): Layout {
   return {
     name,
     size: spec.points.length,
-    placesVisible: spec.placesVisible,
     points: spec.points,
     regions: spec.regions,
     symmetries: symmetriesOf(spec.points),

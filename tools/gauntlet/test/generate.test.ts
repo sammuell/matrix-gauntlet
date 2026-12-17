@@ -170,14 +170,15 @@ describe('generate command', () => {
     assert.ok(io.written.has('last.json'));
   });
 
-  it('avoids the question and the anchor of the previous puzzle', () => {
+  it('avoids the question of the previous puzzle, and prints separations instead of an anchor', () => {
     const first = fakeIo({});
     run(['generate', '--level', '6', '--seed', '1'], first);
     const second = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
     run(['generate', '--level', '6', '--seed', '2'], second);
-    const a = JSON.parse(first.output) as { anchor: string; question: unknown };
-    const b = JSON.parse(second.output) as { anchor: string; question: unknown };
-    assert.notEqual(a.anchor, b.anchor);
+    const a = JSON.parse(first.output) as { anchor?: string; question: unknown; scene: { separations: unknown[] } };
+    const b = JSON.parse(second.output) as { question: unknown };
+    assert.equal(a.anchor, undefined);
+    assert.ok(Array.isArray(a.scene.separations));
     assert.notDeepEqual(a.question, b.question);
   });
 

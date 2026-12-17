@@ -1,11 +1,11 @@
-/** Where the "?" and the hidden field may sit, and which anchors a rule can live with. */
+/** Where the "?" and the hidden field may sit, and which rules need their places shown. */
 
 import { fillsEmptyPlaces } from '../rules/sets.ts';
 import { ALL_POSITIONS, isOnLine, lineAt, positionInLine, samePosition, type Index, type Line, type LineScope, type Position } from '../matrix.ts';
 import type { Level } from '../level.ts';
 import type { Rule } from '../rules/types.ts';
+import type { RuleId } from '../rules/id.ts';
 import type { HiddenPlacement } from './levels.ts';
-import { ANCHORS, type Anchor } from './pools.ts';
 
 /** From this level an invertible operation may have the "?" on field 1 or 2 (an inverse problem). */
 export const INVERSE_PROBLEMS_FROM_LEVEL: Level = 7;
@@ -57,13 +57,11 @@ export function hiddenPositions(rules: readonly Rule[], question: Position, plac
 }
 
 /** True when the rule computes onto places that are empty in both fields, so the places must show. */
-export function needsVisiblePlaces(rule: Rule): boolean {
-  if (rule.id.family !== 'setOperation') return false;
-  const { op, post } = rule.id.params;
+export function needsVisiblePlaces(id: RuleId): boolean {
+  // A complement fills exactly the places that were empty: without them shown, it cannot be seen.
+  if (id.family === 'inversion') return true;
+  if (id.family !== 'setOperation') return false;
+  const { op, post } = id.params;
   return (typeof op === 'string' && fillsEmptyPlaces(op)) || post === 'complement';
-}
-
-export function anchorsFor(rules: readonly Rule[]): readonly Anchor[] {
-  return rules.some(needsVisiblePlaces) ? ANCHORS.filter((anchor) => anchor.placesVisible) : ANCHORS;
 }
 

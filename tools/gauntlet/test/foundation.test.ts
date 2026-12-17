@@ -56,11 +56,6 @@ describe('layouts', () => {
     const threeQuarters = symmetryOf('ring8', 'rotate270').permutation;
     quarter.forEach((image, place) => assert.equal(threeQuarters[image], place));
   });
-
-  it('marks the places of grid anchors as visible', () => {
-    assert.equal(layoutOf('grid2x2').placesVisible, true);
-    assert.equal(layoutOf('halves6').placesVisible, false);
-  });
 });
 
 describe('features', () => {

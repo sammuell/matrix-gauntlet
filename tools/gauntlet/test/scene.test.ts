@@ -6,7 +6,7 @@ import { parsePins } from '../src/generator/pins.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { drawScene, radiusOf } from '../src/generator/scene.ts';
 import type { Level } from '../src/level.ts';
-import type { Element, Picture } from '../src/scene.ts';
+import type { Element, Picture, Scene } from '../src/scene.ts';
 import { SCATTERS } from '../src/countPlaces.ts';
 import { minimumRadius, outerShapeAllowed } from '../src/legibility.ts';
 
@@ -228,5 +228,39 @@ describe('regions', () => {
 
   it('puts the start region on top when the regions run top to bottom', () => {
     for (const element of separateElements('topToBottom')) assert.ok(element.region === 'start' ? element.center[1] < 50 : element.center[1] > 50, JSON.stringify(element.center));
+  });
+});
+
+describe('separations', () => {
+  /** The scene of the first seed whose values can be drawn for the pinned layers. */
+  function sceneOf(level: Level, layers: readonly string[]): Scene {
+    for (let seed = 0; ; seed++) {
+      const blueprint = drawBlueprint({ level, seed, pins: parsePins({ layers }) }, randomFrom(seed));
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      if (features !== undefined) return drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+    }
+  }
+
+  it('draws no separation where no rule needs one: the field frame is enough', () => {
+    assert.deepEqual(sceneOf(2, [COUNT_LAYER]).separations, []);
+  });
+
+  it('draws the dividing line of side as sign across its region', () => {
+    const scene = sceneOf(8, ['sideSum/row@sides']);
+    const lines = scene.separations.filter((separation) => separation.kind === 'line');
+    assert.equal(lines.length, 1);
+    const sides = scene.fields.flat().flatMap((picture) => picture ?? []).find((element) => element.place?.startsWith('halves6'));
+    assert.equal(lines[0]?.region, sides?.region);
+  });
+
+  it('shows the places of a set operation that fills empty places', () => {
+    const scene = sceneOf(7, ['setOperation(op=nor)/row@places:corners4']);
+    const places = scene.separations.filter((separation) => separation.kind === 'places');
+    assert.equal(places.length, 1);
+    assert.equal(places[0]?.kind === 'places' ? places[0].centers.length : 0, 4);
+  });
+
+  it('shows no places for a set operation on the elements alone', () => {
+    assert.deepEqual(sceneOf(5, ['setOperation(op=or)/row@places:corners4']).separations.filter((separation) => separation.kind === 'places'), []);
   });
 });

@@ -44,12 +44,10 @@ export type Option = ReadonlyMap<string, number>;
 export interface History {
   readonly question: Position;
   readonly rules: readonly string[];
-  readonly anchor: string;
 }
 
 export interface Puzzle {
   readonly level: Level;
-  readonly anchor: string;
   readonly features: readonly Feature[];
   readonly hidden: readonly Position[];
   readonly question: Position;
@@ -89,7 +87,6 @@ function readPuzzle(raw: unknown, problems: ProblemList): Puzzle | undefined {
   const object = readObject(raw, 'puzzle', problems);
   if (object === undefined) return undefined;
   const level = readLevel(object['level'], problems);
-  const anchor = readString(object['anchor'], 'anchor', problems);
   const features = readEach(object['features'], 'features', problems, (item, path) => readFeature(item, path, problems));
   const question = readPosition(object['question'], 'question', problems);
   const hidden = readHidden(object['hidden'], question, problems);
@@ -97,9 +94,9 @@ function readPuzzle(raw: unknown, problems: ProblemList): Puzzle | undefined {
   const answer = readAnswer(object['answer'], options, problems);
   const history = readHistory(object['history'], problems);
   const lineStyle = object['lineStyle'] === undefined ? undefined : readString(object['lineStyle'], 'lineStyle', problems);
-  if (level === undefined || anchor === undefined || features === undefined || question === undefined) return undefined;
+  if (level === undefined || features === undefined || question === undefined) return undefined;
   if (hidden === undefined || options === undefined || answer === undefined || history === undefined) return undefined;
-  return { level, anchor, features, hidden, question, options, answer, history, ...(lineStyle === undefined ? {} : { lineStyle }) };
+  return { level, features, hidden, question, options, answer, history, ...(lineStyle === undefined ? {} : { lineStyle }) };
 }
 
 function readLevel(value: unknown, problems: ProblemList): Level | undefined {
@@ -339,7 +336,6 @@ function readHistory(value: unknown, problems: ProblemList): History | null | un
   }
   const question = readPosition(value['question'], 'history.question', problems);
   const rules = readStringList(value['rules'], 'history.rules', problems);
-  const anchor = readString(value['anchor'], 'history.anchor', problems);
-  if (question === undefined || rules === undefined || anchor === undefined) return undefined;
-  return { question, rules, anchor };
+  if (question === undefined || rules === undefined) return undefined;
+  return { question, rules };
 }

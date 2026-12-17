@@ -1,4 +1,4 @@
-/** The fixed lists the generator draws from: styles, widths, fills, shapes, layouts, anchors and noise. */
+/** The fixed lists the generator draws from: styles, widths, fills, shapes, layouts and noise. */
 
 import type { FeatureKind } from '../features.ts';
 import { LAYOUT_NAMES } from '../layouts.ts';
@@ -40,24 +40,6 @@ export function distinctRotations(type: string): number {
   if (corners === 0) return 1;
   return ROTATION_STEPS / gcd(ROTATION_STEPS, corners);
 }
-
-/** An unchanging element of every field (docs/drawing.md, "Place model"). */
-export interface Anchor {
-  readonly name: string;
-  /** Whether the places of a layer show without an element on them, as NOR, XNOR and complement need. */
-  readonly placesVisible: boolean;
-}
-
-export const ANCHORS: readonly Anchor[] = [
-  { name: 'frame', placesVisible: false },
-  { name: 'verticalLine', placesVisible: false },
-  { name: 'horizontalLine', placesVisible: false },
-  { name: 'circle', placesVisible: false },
-  { name: 'square', placesVisible: false },
-  { name: 'grid2x2', placesVisible: true },
-  { name: 'grid3x3', placesVisible: true },
-  { name: 'rayCenter', placesVisible: true },
-];
 
 /** A feature that varies at random and carries no rule; `carrier` is the carrier it would conflict with. */
 export interface NoiseKind {

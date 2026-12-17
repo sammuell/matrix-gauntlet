@@ -50,7 +50,6 @@ describe('running time', () => {
   it(`checks three layers, nine places and a hidden field in under ${MAX_SECONDS} s`, () => {
     const raw: RawPuzzle = {
       level: 8,
-      anchor: 'grid3x3',
       features: [
         placeset('dots', 'grid3x3', 'setOperation(op=xor)/row', [
           [[0, 4], [4, 8], [0, 8]],

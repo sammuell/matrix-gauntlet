@@ -22,7 +22,6 @@ interface StoredFeature {
 
 interface StoredPuzzle {
   readonly level: Level;
-  readonly anchor: string;
   readonly features: readonly StoredFeature[];
   readonly hidden: readonly Position[];
   readonly question: Position;
@@ -40,7 +39,6 @@ export function historyOf(last: LastPuzzle): History {
   return {
     question: puzzle.question,
     rules: puzzle.features.flatMap((feature) => (feature.rule === null ? [] : [formatRuleId(feature.rule)])),
-    anchor: puzzle.anchor,
   };
 }
 
@@ -48,7 +46,6 @@ export function serialize(last: LastPuzzle): string {
   const { puzzle } = last;
   const stored: StoredPuzzle = {
     level: puzzle.level,
-    anchor: puzzle.anchor,
     features: puzzle.features.map((feature) => ({ ...feature, rule: feature.rule === null ? null : formatRuleId(feature.rule) })),
     hidden: puzzle.hidden,
     question: puzzle.question,
@@ -66,7 +63,7 @@ export function deserialize(text: string): LastPuzzle | null {
     if (!isLevel(stored.level)) return null;
     const features: Feature[] = stored.features.map((feature) => ({ ...feature, rule: feature.rule === null ? null : parseRuleId(feature.rule) }));
     const options: Option[] = stored.options.map((entries) => new Map(entries));
-    const puzzle: Puzzle = { level: stored.level, anchor: stored.anchor, features, hidden: stored.hidden, question: stored.question, options, answer: stored.answer, history: null };
+    const puzzle: Puzzle = { level: stored.level, features, hidden: stored.hidden, question: stored.question, options, answer: stored.answer, history: null };
     return { puzzle, novelty: raw.novelty };
   } catch {
     return null;

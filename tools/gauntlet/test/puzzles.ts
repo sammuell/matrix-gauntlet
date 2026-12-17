@@ -14,7 +14,6 @@ const COLORS = ['outline', 'gray', 'white'];
 export function orFlipPuzzle(options: RawPuzzle['options'] = OR_FLIP_OPTIONS): RawPuzzle {
   return {
     level: 7,
-    anchor: 'horizontalLine',
     features: [
       placeset('circles', 'halves6', 'setOperation(op=or,post=mirrorTopBottom)/row', [
         [[0, 4], [1, 4, 5], [1, 2, 3, 4]],
@@ -58,7 +57,6 @@ export function validLevel4(): RawPuzzle {
   const fills = ['gray', 'white'];
   return {
     level: 4,
-    anchor: 'frame',
     features: [
       ordinal('count', 1, 9, 'progression(start=free,step=1)/row', [
         [2, 3, 4],
@@ -82,7 +80,6 @@ export function validLevel4(): RawPuzzle {
 export function countPuzzle(): RawPuzzle {
   return {
     level: 4,
-    anchor: 'frame',
     features: [
       ordinal('count', 1, 9, 'progression(start=free,step=1)/row', [
         [1, 2, 3],

@@ -197,7 +197,6 @@ export function withSolutionOnly(blueprint: Blueprint, features: readonly Featur
   const solution: Option = new Map(features.map((feature): [string, number] => [feature.name, feature.role === 'noise' ? 0 : valueAt(feature.values, blueprint.question)]));
   return {
     level: blueprint.level,
-    anchor: blueprint.anchor,
     features,
     hidden: blueprint.hidden === null ? [] : [blueprint.hidden],
     question: blueprint.question,

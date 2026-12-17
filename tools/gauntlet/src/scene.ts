@@ -1,5 +1,7 @@
 /** The scene: the resolved picture of every field and option, read by the verifier's legibility check and the renderer. */
 
+import type { LayoutName } from './layouts.ts';
+
 /** How the regions of separate layers follow each other in a field. */
 export const REGION_DIRECTIONS = ['topToBottom', 'leftToRight'] as const;
 export type RegionDirection = (typeof REGION_DIRECTIONS)[number];
@@ -35,8 +37,19 @@ export interface Element {
 
 export type Picture = readonly Element[];
 
+type Point = readonly [number, number];
+
+/**
+ * What a rule needs drawn besides its elements, the same in every field and option; the field frame needs no entry.
+ * Side as sign needs its dividing line; a set operation that fills empty places needs the places shown.
+ */
+export type Separation =
+  | { readonly kind: 'line'; readonly region: Region; readonly from: Point; readonly to: Point }
+  | { readonly kind: 'places'; readonly region: Region; readonly layout: LayoutName; readonly centers: readonly Point[] };
+
 export interface Scene {
   /** Null on the "?" field and on the hidden field, which show nothing. */
   readonly fields: readonly (readonly (Picture | null)[])[];
   readonly options: readonly Picture[];
+  readonly separations: readonly Separation[];
 }
