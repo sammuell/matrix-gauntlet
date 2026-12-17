@@ -146,11 +146,14 @@ function lensSegments(radius: number): Segment[] {
 
 /** Regular polygon with a corner at the top; the square stands on an edge. */
 function polygonSegments(corners: number, radius: number): Segment[] {
-  const rotation = corners === 4 ? Math.PI / 4 : 0;
-  const vertices = Array.from({ length: corners }, (_, k) =>
-    pointOnCircle([0, 0], radius, TOP + rotation + (2 * Math.PI * k) / corners),
-  );
+  const vertices = polygonVertices(corners, radius);
   return vertices.map((vertex, k) => straightLine(vertex, at(vertices, (k + 1) % corners)));
+}
+
+/** Corners of the regular polygon around (0, 0), clockwise from the top; the square is turned to stand on an edge. */
+function polygonVertices(corners: number, radius: number): Point[] {
+  const rotation = corners === 4 ? Math.PI / 4 : 0;
+  return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + rotation + (2 * Math.PI * k) / corners));
 }
 
 function segmentsFor(type: ShapeType, radius: number): Segment[] {
@@ -378,54 +381,39 @@ export function circumcenter(shape: Shape): Point {
 
 // ---------- Spiral ----------
 // Polygon spiral for build-up and break-down (docs/drawing.md "Spiral", docs/rules.md "Build-up and
-// break-down"). The complete spiral is fixed by the number of corners and the length of the first
-// stroke; a field shows the strokes from `from` to `to` of it, always at the same place.
+// break-down"). Strokes are counted from the outer end: stroke 1 is a side of the polygon of the
+// spiral's radius, so the spiral has its full size with any number of strokes, and each further stroke
+// winds one step inward. Built around (0, 0) like an outline; center and rotation go into the transform.
 
 export type SpiralCorners = 3 | 4 | 5 | 6;
 
-/** Line styles a spiral may have: short dash fakes gaps on short strokes, so it is the only one left out. */
-type SpiralLineStyle = 'solid' | 'longDash' | 'dashDot' | 'dotted' | WavyStyle;
-
 export interface Spiral {
   corners: SpiralCorners;
-  /** Middle of the extent of the complete spiral, all strokes included. */
+  /** Middle of the extent of the outer turn, as for an outline of the same polygon. */
   center: Point;
-  /** First and last stroke shown, counted from 1 at the inner end. */
-  from: number;
-  to: number;
-  /** Length of the first stroke in px, at least SPIRAL_MIN_FIRST_STROKE. A longer one makes the hole larger. */
-  firstStroke?: number;
+  /** Radius of the outer turn: the circumradius of its polygon. */
+  radius: number;
+  /** Strokes shown, from the outer end. */
+  strokes: number;
   /**
-   * Distance between neighboring turns in px, the same in every field and option of a puzzle: 6 (default),
-   * or 8 where any field or option is wavy or zigzag, because the waves eat into the white between turns.
+   * Distance between neighboring turns in px, the same in every field and option of a puzzle (spiralGapOf):
+   * wider where any spiral is wavy or zigzag, because the waves eat into the white between turns.
    */
-  gap?: number;
-  lineStyle?: SpiralLineStyle;
+  gap: number;
+  lineStyle?: LineStyle;
   strokeWidth?: StrokeWidth;
+  /** Rotation in degrees around the center. */
+  rotation?: number;
 }
 
-/** A first stroke of at least 15 px leaves a hole in the middle; goes with the inner-end numbering in C-07. */
-const SPIRAL_MIN_FIRST_STROKE = 15;
-
-interface SpiralGeometry {
-  /** Corner points, vertices[k] is the start of stroke k + 1 and vertices[k + 1] its end. */
-  vertices: Point[];
-  /** Center of the hole: middle of the first turn. */
-  hole: Point;
-  /** Distance from the hole center to the nearest stroke. */
-  holeRadius: number;
-}
-
-function distanceToSegment(point: Point, from: Point, to: Point): number {
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  const t = Math.max(0, Math.min(1, ((point[0] - from[0]) * dx + (point[1] - from[1]) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(point[0] - from[0] - t * dx, point[1] - from[1] - t * dy);
+/** The gap of every spiral of a puzzle, from the line styles of all its spirals in every field and option. */
+export function spiralGapOf(elements: Iterable<{ readonly strokes?: number; readonly lineStyle: string }>): number {
+  return spiralGap([...elements].filter((element) => element.strokes !== undefined).map((element) => element.lineStyle));
 }
 
 /** Checks the settings of a spiral; throws, since definitions are read from JSON. */
-function checkSpiral(spiral: Spiral): number {
-  const { corners, from, to, lineStyle = 'solid', strokeWidth = 'thin', firstStroke = SPIRAL_MIN_FIRST_STROKE, gap = spiralGap([]) } = spiral;
+function checkSpiral(spiral: Spiral): string {
+  const { corners, strokes, gap, lineStyle = 'solid', strokeWidth = 'thin' } = spiral;
   const type = CORNER_SHAPES[corners];
   const maxStrokes = type === undefined ? undefined : SPIRAL_MAX_STROKES[type];
   if (type === undefined || maxStrokes === undefined) throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
@@ -433,56 +421,39 @@ function checkSpiral(spiral: Spiral): number {
   if (!(isKnownStyle(lineStyle) && spiralLineStyleAllowed(type, lineStyle))) throw new Error(`A ${type} spiral cannot be ${String(lineStyle)}`);
   if (gap < spiralGap([lineStyle])) throw new Error(`A ${lineStyle} spiral needs a gap of ${spiralGap([lineStyle])} px between the turns`);
   if (!spiralStrokeWidthAllowed(lineStyle, strokeWidth)) throw new Error(`A ${lineStyle} spiral cannot be ${String(strokeWidth)}`);
-  if (!(firstStroke >= SPIRAL_MIN_FIRST_STROKE)) {
-    throw new Error(`The first stroke of a spiral is at least ${SPIRAL_MIN_FIRST_STROKE} px`);
+  if (!(Number.isInteger(strokes) && strokes >= 1 && strokes <= maxStrokes)) {
+    throw new Error(`${String(strokes)} strokes: a ${type} spiral has 1 to ${maxStrokes}`);
   }
-  if (!(Number.isInteger(from) && Number.isInteger(to) && from >= 1 && from <= to && to <= maxStrokes)) {
-    throw new Error(`Strokes ${String(from)} to ${String(to)}: a ${type} spiral has ${maxStrokes} strokes`);
-  }
-  return maxStrokes;
+  return type;
 }
 
-/** Complete spiral, counterclockwise, with its extent centered on `center`. Not cached: it is cheap. */
-function spiralGeometry(spiral: Spiral): SpiralGeometry {
-  const { corners, center, firstStroke = SPIRAL_MIN_FIRST_STROKE, gap = spiralGap([]) } = spiral;
-  const strokeCount = checkSpiral(spiral);
-  // Every stroke is `growth` longer than the one before: that keeps the gap between turns constant.
-  const growth = (2 * gap * Math.tan(Math.PI / corners)) / corners;
-  const raw: Point[] = [[0, 0]];
-  let [x, y] = [0, 0];
-  let angle = TOP;
-  for (let k = 0; k < strokeCount; k++) {
-    const length = firstStroke + k * growth;
-    x += length * Math.cos(angle);
-    y += length * Math.sin(angle);
-    raw.push([x, y]);
-    angle -= (2 * Math.PI) / corners;
-  }
-  const xs = raw.map(([px]) => px);
-  const ys = raw.map(([, py]) => py);
+/** Corner points of strokes 1 to `strokes`, from the outer end; points[k] is the start of stroke k + 1. */
+function spiralPoints(spiral: Spiral): Point[] {
+  const { corners, radius, strokes, gap } = spiral;
+  const type = checkSpiral(spiral);
+  const [shiftX, shiftY] = geometry(corners, radius).shift;
+  const outer = polygonVertices(corners, radius).map(([x, y]): Point => [x + shiftX, y + shiftY]);
+  const xs = outer.map(([x]) => x);
+  const ys = outer.map(([, y]) => y);
   if (Math.max(...xs) - Math.min(...xs) > SPIRAL_MAX_EXTENT || Math.max(...ys) - Math.min(...ys) > SPIRAL_MAX_EXTENT) {
-    throw new Error(`The complete spiral is wider than ${SPIRAL_MAX_EXTENT} px: shorten the first stroke`);
+    throw new Error(`A ${type} spiral of radius ${radius} is wider than ${SPIRAL_MAX_EXTENT} px`);
   }
-  const shiftX = center[0] - (Math.min(...xs) + Math.max(...xs)) / 2;
-  const shiftY = center[1] - (Math.min(...ys) + Math.max(...ys)) / 2;
-  const vertices = raw.map(([px, py]): Point => [px + shiftX, py + shiftY]);
-  const turn = vertices.slice(0, corners);
-  const hole: Point = [
-    turn.reduce((sum, [px]) => sum + px, 0) / corners,
-    turn.reduce((sum, [, py]) => sum + py, 0) / corners,
-  ];
-  const holeRadius = Math.min(...strokesOf(vertices).map(([start, end]) => distanceToSegment(hole, start, end)));
-  return { vertices, hole, holeRadius };
-}
-
-/** Center of the hole, where an inner figure sits. */
-export function spiralHole(spiral: Spiral): Point {
-  return spiralGeometry(spiral).hole;
-}
-
-/** Distance from the center of the hole to the nearest stroke of the complete spiral; the inner figure stays 4 px inside it. */
-export function spiralHoleRadius(spiral: Spiral): number {
-  return spiralGeometry(spiral).holeRadius;
+  const directions = strokesOf([...outer, at(outer, 0)]).map(([[x1, y1], [x2, y2]]): Point => {
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    return [(x2 - x1) / length, (y2 - y1) / length];
+  });
+  const side = Math.hypot(at(outer, 1)[0] - at(outer, 0)[0], at(outer, 1)[1] - at(outer, 0)[1]);
+  // Every stroke is `shrink` shorter than the one before: that keeps the gap between turns constant.
+  const shrink = (2 * gap * Math.tan(Math.PI / corners)) / corners;
+  if (side - (strokes - 1) * shrink <= 0) throw new Error(`${strokes} strokes wind past the middle of a ${type} spiral of radius ${radius}`);
+  const points: Point[] = [at(outer, 0)];
+  for (let stroke = 0; stroke < strokes; stroke++) {
+    const [x, y] = at(points, stroke);
+    const [dx, dy] = at(directions, stroke % corners);
+    const length = side - stroke * shrink;
+    points.push([x + dx * length, y + dy * length]);
+  }
+  return points;
 }
 
 /**
@@ -504,29 +475,31 @@ function strokeDashArray(style: DashedStyle, px: number, strokeLength: number): 
 }
 
 /**
- * Strokes `from` to `to` of the spiral as a group. A solid, wavy or zigzag spiral is one polyline with
+ * Strokes 1 to `strokes` of the spiral as a group. A solid, wavy or zigzag spiral is one polyline with
  * mitered corners (each stroke carries a whole number of waves, so the corners stay on the line); the
  * dashed styles are one line per stroke.
  */
 export function spiralOf(spiral: Spiral): SvgElement {
-  const { from, to, lineStyle = 'solid', strokeWidth = 'thin' } = spiral;
+  const { center, lineStyle = 'solid', strokeWidth = 'thin', rotation = 0 } = spiral;
   const px = strokePx(strokeWidth);
-  const { vertices } = spiralGeometry(spiral);
-  const strokes = strokesOf(vertices.slice(from - 1, to + 1));
+  const strokes = strokesOf(spiralPoints(spiral));
   const common = { fill: 'none', stroke: LINE_COLOR, 'stroke-linejoin': 'miter', 'stroke-miterlimit': '10' };
   const node = (tag: string, attributes: Record<string, string>): SvgElement => element(tag, { ...common, ...attributes });
+  const group = (children: SvgElement[]): SvgElement =>
+    element('g', { transform: `translate(${center[0]} ${center[1]}) rotate(${rotation})` }, children);
 
   if (lineStyle === 'solid' || isWavy(lineStyle)) {
     const points: Point[] = strokes.flatMap(([start, end]) =>
       lineStyle === 'solid' ? [start] : wavyPoints(sample(straightLine(start, end)), WAVE_SETTINGS[lineStyle]),
     );
     points.push(at(strokes, strokes.length - 1)[1]);
-    return element('g', {}, [
+    return group([
       node('polyline', { points: points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '), 'stroke-width': String(px) }),
     ]);
   }
+  if (!isDashed(lineStyle)) throw new Error(`Unknown line style ${String(lineStyle)}`);
   const width = String(lineStyle === 'dotted' ? px + DOT_EXTRA_WIDTH : px);
-  return element('g', {}, strokes.map(([[x1, y1], [x2, y2]]) => node('line', {
+  return group(strokes.map(([[x1, y1], [x2, y2]]) => node('line', {
     x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
     'stroke-width': width,
     'stroke-dasharray': strokeDashArray(lineStyle, px, Math.hypot(x2 - x1, y2 - y1)),
