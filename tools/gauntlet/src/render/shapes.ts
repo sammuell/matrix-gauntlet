@@ -2,6 +2,7 @@
 // Merged from tools/shapes (C-01): the same geometry, without the DOM.
 import { CORNER_SHAPES } from '../generator/pools.ts';
 import { SPIRAL_GAPS, SPIRAL_MAX_EXTENT, SPIRAL_MAX_STROKES, spiralGap, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
+import { LINE_COLOR, WHITE } from './colors.ts';
 import { element, type SvgElement } from './svg.ts';
 
 export type Point = [x: number, y: number];
@@ -87,8 +88,6 @@ const TEARDROP_BODY_OFFSET = 0.25;
 const TEARDROP_BODY_RADIUS = 0.7;
 const LENS_HALF_HEIGHT = 0.5;
 
-export const LINE_COLOR = 'var(--text-primary)';
-export const WHITE = 'var(--surface-1)';
 
 // ---------- Shape geometry ----------
 

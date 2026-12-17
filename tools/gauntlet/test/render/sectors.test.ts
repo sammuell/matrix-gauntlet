@@ -1,7 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { sectorFillOf } from '../../src/render/sectors.ts';
-import { LINE_COLOR, WHITE, circumcenter, outlineOf, type Point, type Shape } from '../../src/render/shapes.ts';
+import { LINE_COLOR, WHITE } from '../../src/render/colors.ts';
+import { circumcenter, outlineOf, type Point, type Shape } from '../../src/render/shapes.ts';
 import type { SvgElement } from '../../src/render/svg.ts';
 
 const SQUARE: Shape = { type: 4, center: [50, 50], radius: 30 };

@@ -1,6 +1,7 @@
 // Sector fill: the shape divided from its circumcenter into pieces of equal angle, some filled black,
 // clipped by the outline, with thin dividing lines and the outline drawn on top (docs/drawing.md).
-import { LINE_COLOR, STROKE_WIDTH, WHITE, circumcenter, outlineOf, type Point, type Shape } from './shapes.ts';
+import { LINE_COLOR, WHITE } from './colors.ts';
+import { STROKE_WIDTH, circumcenter, outlineOf, type Point, type Shape } from './shapes.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
 
 export interface SectorFill {
