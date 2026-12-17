@@ -5,6 +5,7 @@ import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { parsePins, type RawPins } from '../src/generator/pins.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { drawScene, legibleBaseGrade, radiusOf } from '../src/generator/scene.ts';
+import { generate } from '../src/generator/generate.ts';
 import { needsVisiblePlaces } from '../src/generator/constraints.ts';
 import { parseRuleId } from '../src/rules/id.ts';
 import type { Level } from '../src/level.ts';
@@ -468,5 +469,15 @@ describe('side as sign', () => {
       }
     }
     assert.ok(seen > 0);
+  });
+});
+
+describe('scene of a sectors layer', () => {
+  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines (M-01, IX/15)', () => {
+    const { scene } = generate({ level: 9, seed: 15, history: null, avoid: {} });
+    const outerOf = (picture: Picture | null): Element | undefined => (picture ?? []).find((element) => element.region === 'outer');
+    const figures = [...scene.fields.flat(), ...scene.options].map(outerOf).filter((figure) => figure !== undefined);
+    assert.ok(figures.every((figure) => figure.sectors !== undefined));
+    assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [3, 2, 0, 7, 2, 7, 0, 3]);
   });
 });

@@ -87,8 +87,15 @@ describe('sector fill', () => {
     assert.deepEqual(outline, { ...outlineOf(shape), attributes: { ...outlineOf(shape).attributes, fill: 'none' } });
   });
 
-  it('refuses filled sectors outside 1–8 and a start outside 0–7, since definitions are read from JSON', () => {
-    for (const [sectors, sectorStart] of [[0, 0], [9, 0], [2.5, 0], [3, 8], [3, -1], [3, 1.5]] as const) {
+  it('fills no piece at 0 sectors and still draws the dividing lines, like every divided figure (M-01, IX/15)', () => {
+    const { pieces, dividingLines } = partsOf(SQUARE, 0, 0);
+    assert.deepEqual(filledPieces(0, 0), []);
+    assert.equal(pieces.length, 8);
+    assert.equal(dividingLines?.tag, 'path');
+  });
+
+  it('refuses filled sectors outside 0–8 and a start outside 0–7, since definitions are read from JSON', () => {
+    for (const [sectors, sectorStart] of [[-1, 0], [9, 0], [2.5, 0], [3, 8], [3, -1], [3, 1.5]] as const) {
       assert.throws(() => sectorFillOf(SQUARE, { sectors, sectorStart }, CLIP_ID), /sector/i, `${sectors} from ${sectorStart}`);
     }
   });

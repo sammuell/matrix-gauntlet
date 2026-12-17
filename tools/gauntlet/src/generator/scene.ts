@@ -44,6 +44,8 @@ interface Figure {
   lineStyle: string;
   strokeWidth: string;
   rotation: number;
+  /** Divided into sectors: a sectors layer draws it so, with its dividing lines, even when no piece is filled. */
+  divided: boolean;
   sectors: number;
   sectorStart: number;
   strokes: number;
@@ -204,6 +206,7 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       break;
     }
     case 'sectors':
+      figure.divided = true;
       figure.sectors = value;
       break;
     case 'corners':
@@ -259,7 +262,7 @@ function symbolFill(figure: Figure, index: number): { readonly fill?: string } {
 
 /** A dot is counted, not recognized: one look for every dot, whatever the figure would have been. */
 function asDot(figure: Figure): Figure {
-  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: 'solid', strokeWidth: STROKE_WIDTHS[0], rotation: 0, sectors: 0 };
+  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: 'solid', strokeWidth: STROKE_WIDTHS[0], rotation: 0, divided: false, sectors: 0 };
 }
 
 function elementsOf(drawn: Figure, box: Box): Picture {
@@ -273,7 +276,7 @@ function elementsOf(drawn: Figure, box: Box): Picture {
     lineStyle: figure.lineStyle,
     strokeWidth: figure.strokeWidth,
     rotation: figure.rotation,
-    ...(figure.sectors > 0 ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {}),
+    ...(figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart } : {}),
     ...(figure.strokes > 0 ? { strokes: figure.strokes } : {}),
   };
   if (figure.places !== null) {
@@ -427,6 +430,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     lineStyle: blueprint.lineStyle,
     strokeWidth: BASE_STROKE_WIDTH,
     rotation: 0,
+    divided: false,
     sectors: 0,
     sectorStart: 0,
     strokes: 0,

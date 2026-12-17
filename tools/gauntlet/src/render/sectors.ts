@@ -5,7 +5,7 @@ import { STROKE_WIDTH, circumcenter, outlineOf, type Point, type Shape } from '.
 import { element, formatNumber, type SvgElement } from './svg.ts';
 
 export interface SectorFill {
-  /** Pieces filled black, 1 to PIECES. */
+  /** Pieces filled black, 0 to PIECES: at 0 the figure shows only its dividing lines. */
   sectors: number;
   /** First filled piece, counted clockwise from the top, 0 to PIECES − 1. */
   sectorStart: number;
@@ -25,8 +25,8 @@ const pointData = ([x, y]: Point): string => `${formatNumber(x)},${formatNumber(
 
 /** Checks the fill; throws, since definitions are read from JSON. */
 function checkFill({ sectors, sectorStart }: SectorFill): void {
-  if (!(Number.isInteger(sectors) && sectors >= 1 && sectors <= PIECES)) {
-    throw new Error(`A sector fill fills 1 to ${PIECES} pieces, not ${String(sectors)}`);
+  if (!(Number.isInteger(sectors) && sectors >= 0 && sectors <= PIECES)) {
+    throw new Error(`A sector fill fills 0 to ${PIECES} pieces, not ${String(sectors)}`);
   }
   if (!(Number.isInteger(sectorStart) && sectorStart >= 0 && sectorStart < PIECES)) {
     throw new Error(`Sector start is a piece from 0 to ${PIECES - 1}, not ${String(sectorStart)}`);

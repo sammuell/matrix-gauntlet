@@ -217,7 +217,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 ### Manual checks
 
 - [ ] **M-01** — after C-12b, on the renderer's preview page with golden puzzles and the visual-check seeds: every case of the visual checks (IV/7, VI/2, IX/2, IX/3, IX/7, IX/18, X/7) readable at full size.
-  - Findings, each fixed in its own commit: (1) ids repeated across puzzles on one page, so `url(#…)` took another puzzle's clip path and sector fills spilled over their shape (IX/15): ids now carry a hash of the definition.
+  - Findings, each fixed in its own commit: (1) ids repeated across puzzles on one page, so `url(#…)` took another puzzle's clip path and sector fills spilled over their shape (IX/15): ids now carry a hash of the definition. (2) A divided figure with 0 sectors lost its dividing lines, a giveaway among divided fields (IX/15, options C and G): the scene keeps `sectors: 0` on every figure of a sectors layer, and the renderer draws the lines with no piece filled; IX/15 is a golden fixture.
 - [ ] **M-02** — after C-14: one Gauntlet run in the chat, levels I–X, light and dark mode.
 
 ## Testing approach
