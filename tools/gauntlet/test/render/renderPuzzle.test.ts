@@ -53,6 +53,17 @@ describe('renderPuzzle', () => {
     for (const option of renderPuzzle(DEFINITION).options) assert.match(option.svg, /<circle cx="27.5" cy="27.5"/);
   });
 
+  it('gives every puzzle its own ids, so puzzles in one document never share one', () => {
+    const idsOf = (definition: PuzzleDefinition): string[] => svgsOf(definition).flatMap((svg) => [...svg.matchAll(/ id="([^"]+)"/g)].map((match) => match[1] ?? ''));
+    const other: PuzzleDefinition = { ...DEFINITION, question: { row: 1, column: 1 } };
+    const ids = idsOf(DEFINITION);
+    assert.ok(ids.length > 0);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.deepEqual(idsOf(DEFINITION), ids);
+    const shared = idsOf(other).filter((id) => ids.includes(id));
+    assert.deepEqual(shared, []);
+  });
+
   it('depends on scene and question only, never on the answer or the solution', () => {
     const withAnswer = { ...DEFINITION, answer: 2, solution: { options: [] } } as PuzzleDefinition;
     assert.deepEqual(renderPuzzle(withAnswer), renderPuzzle({ ...DEFINITION, answer: 0 } as PuzzleDefinition));

@@ -20,4 +20,11 @@ describe('golden SVGs', () => {
       for (const [path, svg] of goldenSvgFiles(puzzle.name, renderPuzzle(definition))) assert.equal(svg, read(path), path);
     }
   });
+
+  it('shares no id among the stored puzzles, as when a page shows them all (M-01)', () => {
+    const ids = GOLDEN_PUZZLES.flatMap((puzzle) =>
+      goldenSvgFiles(puzzle.name, renderPuzzle(readDefinition(read(`puzzles/${puzzle.name}.json`)) as PuzzleDefinition))
+        .flatMap(([, svg]) => [...svg.matchAll(/ id="([^"]+)"/g)].map((match) => match[1])));
+    assert.equal(new Set(ids).size, ids.length);
+  });
 });

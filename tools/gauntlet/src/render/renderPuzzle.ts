@@ -1,5 +1,6 @@
 // A puzzle definition as SVG text: the matrix and one SVG per option, drawn deterministically from the
 // scene and the question alone, so the answer and the solution never reach the picture.
+import { createHash } from 'node:crypto';
 import type { PuzzleDefinition } from '../definition.ts';
 import { FIELD_SIZE, drawField, frame } from './field.ts';
 import { drawMatrix } from './matrix.ts';
@@ -13,15 +14,28 @@ export interface RenderedPuzzle {
 
 const MATRIX_ID_PREFIX = 'm-';
 const FIRST_LETTER = 'A'.charCodeAt(0);
+/** Hex digits of the puzzle's hash in its ids: enough that two puzzles on one page practically never collide. */
+const PUZZLE_ID_DIGITS = 8;
+
+/**
+ * The prefix of every id of the puzzle. `url(#…)` resolves to the first element with that id in the whole document,
+ * so the chat or a preview page showing several puzzles needs ids unique per puzzle, not only per SVG; a hash of
+ * the definition keeps them deterministic.
+ */
+function puzzleIdPrefix(scene: PuzzleDefinition['scene'], question: PuzzleDefinition['question']): string {
+  const hash = createHash('sha256').update(JSON.stringify({ scene, question })).digest('hex');
+  return `p${hash.slice(0, PUZZLE_ID_DIGITS)}-`;
+}
 
 export function renderPuzzle({ scene, question }: PuzzleDefinition): RenderedPuzzle {
   const pictures = [...scene.fields.flat(), ...scene.options].flatMap((picture) => picture ?? []);
   const spiralGap = spiralGapOf(pictures);
+  const puzzle = puzzleIdPrefix(scene, question);
   return {
-    matrix: serialize(drawMatrix(scene, question, { idPrefix: MATRIX_ID_PREFIX, spiralGap })),
+    matrix: serialize(drawMatrix(scene, question, { idPrefix: `${puzzle}${MATRIX_ID_PREFIX}`, spiralGap })),
     options: scene.options.map((picture, index) => {
       const letter = String.fromCharCode(FIRST_LETTER + index);
-      const field = drawField(picture, scene.separations, [0, 0], { idPrefix: `${letter.toLowerCase()}-`, spiralGap });
+      const field = drawField(picture, scene.separations, [0, 0], { idPrefix: `${puzzle}${letter.toLowerCase()}-`, spiralGap });
       return { letter, svg: serialize(svgRoot(FIELD_SIZE, FIELD_SIZE, [{ ...field, children: [...field.children, frame()] }])) };
     }),
   };
