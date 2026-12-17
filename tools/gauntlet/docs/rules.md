@@ -69,7 +69,7 @@ Inversion (NOT) from field to field, in two forms: color inversion (black ↔ wh
 
 Variants:
 - Color inversion
-- Place complement, if all places are visible (e.g. 2×2 or 3×3 grid as anchor)
+- Place complement, if all places are visible (shown by guide lines or faint dots, see "Separation" in [drawing.md](drawing.md))
 - Place complement, otherwise
 
 ### Progression
@@ -119,7 +119,7 @@ Variants:
 - NOR: OR, then invert: only the places occupied in neither of the two fields
 - XNOR: XOR, then invert: only the places where both fields agree, i.e. both occupied or both empty
 
-NOR and XNOR need a fixed, visible set of places (e.g. a grid as anchor), because the result lies on the empty places. Do not use NAND or implication.
+NOR and XNOR need a fixed, visible set of places (shown by guide lines or faint dots), because the result lies on the empty places. Do not use NAND or implication.
 
 ## Later rules
 
@@ -139,9 +139,9 @@ Variants:
 
 ### Side as sign
 
-Side as sign: a line as anchor divides every field into two sides; one counts plus, the other minus, each color counted separately; field 1 + field 2 = field 3, equal elements on different sides cancel.
-- Division: vertical (left/right), horizontal (top/bottom) or along one of the two diagonals (top left/bottom right or top right/bottom left), drawn uniformly per puzzle. The line is the same in all fields and options.
-- The elements lie on fixed places parallel to the line, the same number on each side (e.g. 3); for a diagonal in the triangular half, at the same distance from the line, so that the side of every element is unambiguous.
+Side as sign: a dividing line splits every field into two sides; one counts plus, the other minus, each color counted separately; field 1 + field 2 = field 3, equal elements on different sides cancel.
+- Division: vertical (left/right), horizontal (top/bottom) or along one of the two diagonals (top left/bottom right or top right/bottom left), drawn uniformly per puzzle. The line is the same in all fields and options and runs from corner to corner of its region (in a band, a diagonal is flatter than 45°). A diagonal needs the whole field: in a band its places would fall below the minimum radius, so beside another layer the division is horizontal or vertical, and the line runs along the long side of its band.
+- The elements lie on 4 fixed places on each side, in rows parallel to the line and at the same distance from it, so that the side of every element is unambiguous (layouts `halves8`, `leftRight8`, `diagonal8`, `antiDiagonal8`). A side fills its places in order from the first, so the net count runs from −4 to +4.
 - Which side counts plus does not matter for the solution: if all signs are swapped, the calculation still holds. So the plus side never needs to be explained.
 
 Variants:
@@ -238,6 +238,9 @@ Features that follow no rule and vary at random. They test whether irrelevant di
 - **Rotation per shape** (RAVEN, "uniformity off"): every shape in the field gets its own random angle (steps of 45° or 90°).
 - **Rotation per field** (RAVEN, "orientation"): all shapes of a field share a random angle that changes from field to field.
 - **Further features** (beyond RAVEN, sparingly): e.g. size or type of the shapes randomly mixed when neither size nor type carries a rule, or position or pattern of the sector fill.
+- **Line style per field:** one random style per field and option, shared by its elements, from the styles of the run so far that the smallest element has room for. It replaces the constant line style.
+- **Places of a count:** the elements of a count layer on new random places in every field and option instead of a fixed pattern; the places must form no places rule of their own.
+- Noise never touches the outer figure of a nesting (its type and size stay fixed) or the size of a spiral, which is always full size.
 
 Rules:
 - At most one noise feature per puzzle; from which level on is in `src/generator/levels.ts`.

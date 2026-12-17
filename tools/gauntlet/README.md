@@ -15,21 +15,27 @@ They name no level; what a level draws is in `src/generator/levels.ts` and the r
 node gauntlet.mjs generate --level N [--after wrong]
 ```
 
-- Exit 0: JSON with `seed`, `level`, `novelty`, `anchor`, `question`, `answer`, `scene`, `solution`, `warnings`, `notes`.
-  - `scene`: per field (`null` on the "?" and the hidden field) and per option the elements with `center` and
-    `radius` in px of a 100 × 100 field, `type`, `fill`, `lineStyle`, `strokeWidth`, `rotation`, and `sectors`,
-    `sectorStart` or `strokes` where they apply.
+- Exit 0: JSON with `seed`, `level`, `novelty`, `question`, `answer`, `scene`, `solution`, `warnings`, `notes`.
+  - `scene`: per field (`null` on the "?" and the hidden field) and per option the elements with `region`, `place`,
+    `center` and `radius` in px of a 100 × 100 field, size grade, `type` (`dot` for a count drawn as dots), `fill`,
+    `lineStyle`, `strokeWidth`, `rotation`, and `sectors`, `sectorStart` or `strokes` (counted from the outer end)
+    where they apply; and `separations`, what the rules need drawn besides the elements: the dividing line of side
+    as sign, or the places of a set operation that fills empty places as guide lines or faint dots. No anchor.
+  - The scene is the one the `legibility` check passed: every element reaches the minimum radius of its shape
+    (`src/legibility.ts`, reasons in [docs/drawing.md](docs/drawing.md)).
   - `solution`: per layer rule id, rule type, direction, carrier, description and the values of the line with the "?";
     the noise feature; the hidden field with its content and the visible lines that still show each rule; per option
     the layers it gets correct and the reasoning error of every value it misses; the difficulty.
   - `warnings` never block a puzzle; `notes` say when `--after wrong` had to drop its exclusion.
 - Exit 1: no puzzle within 10 s; prints the seed, the blueprint and the most frequent failing check.
-- The previous puzzle is kept in `os.tmpdir()/matrix-gauntlet/last.json`. The next puzzle avoids its anchor, its "?"
-  field and its rule combination; with `--after wrong` also the rule type it introduced. A missing or unreadable file
+- The previous puzzle is kept in `os.tmpdir()/matrix-gauntlet/last.json`. The next puzzle avoids its "?" field and its
+  rule combination; with `--after wrong` also the rule type it introduced. A missing or unreadable file
   means no history.
 - For tests and replays only: `--seed N`, `--state <file>`, and pins: `--layer "<rule id>@<carrier>"` (repeatable,
-  `@places:grid2x2` or `@type:empty` for layout and empty value), `--anchor`, `--question row,column`,
-  `--hidden row,column|none`. Without `--level` the level is the highest rule level of the pins.
+  `@places:grid2x2` or `@type:empty` for layout and empty value), `--question row,column`,
+  `--hidden row,column|none`, `--fill-order dice|topLeftByRow|…` (count placement), `--line-style <style>`
+  (constant style), `--regions topToBottom|leftToRight`, `--separation guideLines|faintDots`,
+  `--division horizontal|vertical|diagonal|antiDiagonal`. Without `--level` the level is the highest rule level of the pins.
 
 ```
 node gauntlet.mjs try "<rule id>@<feature>"
@@ -157,13 +163,13 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | Field | Meaning |
 |---|---|
 | `level` | 1–10 |
-| `anchor` | anchor or layout, compared with `history` |
 | `features[]` | `name`, `kind`, `role` (`layer`, `constant`, `noise`), `rule` (not for noise), optional `attribute`, `values` as a 3×3 matrix |
 | `hidden` | positions `{ "row", "column" }`, 0-based |
 | `question` | position of the "?" |
 | `options[]` | values of **all** features per option, noise included |
 | `answer` | index of the correct option |
-| `history` | optional: `question`, `rules`, `anchor` of the previous puzzle |
+| `history` | optional: `question`, `rules` of the previous puzzle |
+| `lineStyle` | optional: the constant line style of the figures; solid when absent |
 
 Attributes name the drawn property where a check or a rule level depends on it: `corners` (number of corners of a
 shape: no arithmetic), `size` (4 grades, only ±1, no arithmetic), `rotation` (angle of a shape: as a layer a progression is a
@@ -179,7 +185,8 @@ Kinds: `nominal { values }` (values as names; a value `empty` marks an empty fie
 values: one digit per place, 0 empty, 1 and 2 the two symbols), `sides { capacity }` (side as sign, one
 feature per color: the net count, elements on the plus side minus those on the minus side; the
 orientation of the dividing line does not matter to the verifier). Layouts: `corners4`, `edges4`, `grid2x2`,
-`grid3x3`, `ring8`, `halves6` (places 0–2 top, 3–5 bottom).
+`grid3x3`, `ring8`, `halves6` (places 0–2 top, 3–5 bottom); for side as sign `halves8`, `leftRight8`, `diagonal8`,
+`antiDiagonal8` (places 0–3 on one side of the line, 4–7 on the other).
 
 ## Rules
 
