@@ -55,9 +55,9 @@ Render `scene` as a widget by [references/drawing.md](references/drawing.md). Th
    - one bullet per entry of `solution.layers`: what the rule does (`description`, `direction`, `carrier`) and the concrete values of the line with the "?" (`solutionLine`, field 1 to 3);
    - if `solution.noise` is set, a bullet saying which feature was random and doesn't matter;
    - if `solution.hidden` is set, a bullet with its content and the visible lines (`visibleLines`) from which the rule could still be inferred;
-   - for a wrong answer (including "don't know"), a last bullet from the chosen option's entry in `solution.options`: which layers it gets correct, which it misses, and the reasoning error for each miss (`error`: the confused rule, another value from the matrix, or one step off).
+   - for a wrong answer (including "don't know"), a last bullet from the chosen option's entry in `solution.options`: which layers it gets correct (`correct`) and, for each miss (`missed`), the correct value next to the option's `value`. Never say or guess what the player thought.
 
-   Do not refer to earlier puzzles. Then the line "One life lost."
+   After the bullets, the line "Difficulty N" from `solution.difficulty.total`, with one decimal for fractions (6.5), without its parts. Do not refer to earlier puzzles. Then the line "One life lost."
 
 **Visibility (mandatory):** feedback and explanation must reach the user in full. Text between tool calls (e.g. before `show_widget`) is often shown only as a summary. So send feedback, explanation and the introduction of the next puzzle with `SendUserMessage` **before** calling `show_widget`. If `SendUserMessage` is not available, feedback and explanation go into the final reply after the graphic, before the line "Click your answer …". Never output only the graphic and the click line.
 
@@ -67,13 +67,15 @@ Render `scene` as a widget by [references/drawing.md](references/drawing.md). Th
 >
 > * Dots (XOR, by row): the right-hand field keeps only the dots that exactly one of the other two fields has. In row 3, field 1 has dots top left and bottom right, field 2 top left and top right. Top left disappears; top right and bottom right remain.
 > * Shape in the center (progression +2, by column): the number of corners rises by 2 from top to bottom. In column 3 it goes from triangle via pentagon to heptagon.
-> * D has the correct dots but a hexagon. You read the shape by row and saw a step of +1 there. You solved the dots correctly.
+> * D has the correct dots. The shape is a hexagon instead of a heptagon.
+>
+> Difficulty 6.5
 >
 > One life lost.
 >
 > **Puzzle 8** · Level VII · ♥♥♡
 
-For a correct answer the same format, without the last bullet and without "One life lost."
+For a correct answer the same format, without the last bullet and without "One life lost.", but with the difficulty line.
 
 3. **Next puzzle** (skipped when the Gauntlet is completed or failed): generate it, then name only "Puzzle N", the current level as a Roman numeral and the lives (e.g. "**Puzzle 4** · Level IV · ♥♥♥"), without remarks like "same level" or "one level harder"; with a hidden field add the fixed sentence about the hatching; then the graphic.
 4. After the graphic only: "Click your answer or type the letter in the chat."
