@@ -38,7 +38,10 @@ node gauntlet.mjs generate --level N [--after wrong]
   `@places:grid2x2` or `@type:empty` for layout and empty value), `--question row,column`,
   `--hidden row,column|none`, `--fill-order dice|topLeftByRow|…` (count placement), `--line-style <style>`
   (constant style), `--regions topToBottom|leftToRight`, `--separation guideLines|faintDots`,
-  `--division horizontal|vertical|diagonal|antiDiagonal`. Without `--level` the level is the highest rule level of the pins.
+  `--division horizontal|vertical|diagonal|antiDiagonal` (a diagonal only for a single side as sign layer). Without `--level` the level is the highest rule level of the pins.
+- `--seed N` still reads the saved history, so the same seed can give another puzzle after another run (GF9). A replay
+  passes a fresh `--state <file>`, one that does not exist yet, so it starts without history:
+  `node gauntlet.mjs generate --level 4 --seed 4 --state <new file>`.
 
 ```
 node gauntlet.mjs try "<rule id>@<feature>"

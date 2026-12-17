@@ -265,7 +265,7 @@ Generator findings from the preview build (M-01), fixes on this branch:
 - [x] **G-03 Diagonal division only in the whole field** — the blueprint draws `diagonal` / `antiDiagonal` only when side as sign has the whole field (single layer or overlaid); in a band the 8 places reach at most 5.3 px (90×45) (GF5).
 - [x] **G-04 Count-places noise on dots** — allowed on a dot layer: random places are an arrangement, not a feature of the dot (GF6).
 - [x] **G-05 `verify` checks the format** — missing or unknown `format` rejected, exit 1 (V2).
-- [ ] **G-06 Replay docs** — `tools/gauntlet/README.md`: `generate --seed N` reads the saved history, so a second run can differ; a replay passes a fresh `--state` file (GF9).
+- [x] **G-06 Replay docs** — `tools/gauntlet/README.md`: `generate --seed N` reads the saved history, so a second run can differ; a replay passes a fresh `--state` file (GF9).
 
 ### Manual checks
 
