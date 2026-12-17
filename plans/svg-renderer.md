@@ -81,7 +81,7 @@ Each step is its own commit, test first ([[tdd-clean-code]]).
   - set operations that fill empty places (NOT, NOR, XNOR, complement): the places are shown;
   - everything else: only the field frame.
 - **Places shown by guide lines or faint dots, 50/50 per puzzle** (A2), in the blueprint, no difficulty. Guide lines are horizontal and vertical lines through the place centers, from the first place to the last (no rays): grid3x3 and ring8 3 + 3 lines, grid2x2 and corners4 2 + 2, edges4 the middle cross. Faint dots: one small gray dot on every place, under the elements.
-- **Side as sign in four divisions** (A3), as `docs/rules.md` already says: vertical, horizontal and both diagonals, drawn uniformly per puzzle, in the blueprint. New layouts beside `halves6`: left/right of a vertical line, and both sides of a diagonal (one geometry, mirrored). Places parallel to the line, the same number on each side; diagonal places are checked against 7 px.
+- **Side as sign in four divisions** (A3), as `docs/rules.md` already says: vertical, horizontal and both diagonals, drawn uniformly per puzzle, in the blueprint. Side as sign has its own layouts of 8 places, 4 on each side in rows parallel to the line (A4, 2026-12-17): `halves8` (horizontal line), `leftRight8` (vertical), `diagonal8` and `antiDiagonal8` (one geometry, mirrored; the line runs from corner to corner of the region, so in a band it is flatter than 45°). The sides carrier holds −4…+4. `halves6` stays a place layout.
 - The generator output names the separation (line and its direction, or places with guides or dots) instead of `anchor`.
 
 ### A.7 Spiral from the outer end
@@ -164,7 +164,8 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **A-01 Legibility module** — `src/legibility.ts` with every limit of A.1 (radii, spiral, nesting, counted carriers, count dots, confusion), each with a why-comment (L1); one unit test per limit (smallest case that passes, largest that fails).
 - [ ] **A-02 Legibility guard** — verifier check `legibility` (error) on the scene, run by `generate` after `drawScene`, draft drawn again on a violation; `verify` without a scene skips it. Needs A-01.
   - Split (2026-12-17): wired into `generate`, the guard rejected 239 of 377 of today's puzzles (63%; the 8 px solid minimum hits count across) and the gate failed from VI. So the check lands first, inert without a scene; `generate` runs it once A-03, A-04 and A-07b keep the gate green. The box is ticked with the wiring.
-- [ ] **A-03 Size grades by room** — generator allows only grades that reach 7 px in regions of separate layers and inner figures, or avoids the layout; count excepted (dots, A-07b). Needs A-01.
+- [x] **A-03 Size grades by room** — generator allows only grades that reach 7 px in regions of separate layers and inner figures, or avoids the layout; count excepted (dots, A-07b). Needs A-01.
+  - 2026-12-17: places fill the region per axis (P7), so a layout whose places line up along a band's long side gains room; the region direction is drawn from those that fit (R3). Fitting square places into a band left side as sign below 7 px in every separate puzzle.
 - [x] **A-04 Nesting outer figure** — single, in the middle, white, grade 4; no `position`/`count`, fill rule or size rule/noise on it. Needs A-01.
 - [x] **A-05 Nesting inner share** — 0.6 r instead of 0.45; no `position` on the inner figure; inner spiral scaled to the inner box. Needs A-04.
 - [x] **A-06 Count on 3×3** — every `count` layer on the 3×3 grid of its box; across dropped (`bandOf`).
@@ -261,6 +262,9 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | A3 | side as sign in four divisions | 2026-12-16 |
 | R1 | regions top to bottom or left to right, 50/50 | 2026-12-16 |
 | R2 | names `topToBottom` / `leftToRight`, `start` / `middle` / `end` | 2026-12-16 |
+| R3 | region direction drawn from the directions in which every separate layer reaches the minimum radius (`fittingRegions`), before dots and line styles; none fits → draw again | 2026-12-17 |
+| P7 | places fill the region per axis: place = min(width / places across, height / places down); diagonal side places lie along the region's corner-to-corner line | 2026-12-17 |
+| A4 | side as sign on 8 places, 4 per side, in every division (`halves8`, `leftRight8`, `diagonal8`, `antiDiagonal8`); sides −4…+4 | 2026-12-17 |
 | D1 | difficulty total in the explanation | 2026-12-16 |
 | E1 | `error` removed; explanation states only correct and missed layers | 2026-12-16 |
 | Q2 | SVG in stdout and files | 2026-12-16 |

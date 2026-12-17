@@ -299,7 +299,7 @@ describe('divisions', () => {
   });
 
   it('takes the division from the pin --division', () => {
-    assert.equal(draw(8, 1, { pins: parsePins({ layers: ['sideSum/row@sides'], division: 'diagonal' }) }).division, 'diagonal');
+    assert.equal(draw(8, 1, { pins: parsePins({ layers: ['sideSum/row@sides'], division: 'vertical' }) }).division, 'vertical');
     assert.throws(() => parsePins({ layers: [], division: 'spiral' }), /--division "spiral": unknown/);
   });
 });

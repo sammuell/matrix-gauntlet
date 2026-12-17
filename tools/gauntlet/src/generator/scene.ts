@@ -6,7 +6,7 @@
 import { toPlaces } from '../bits.ts';
 import { formatValue, type FeatureKind } from '../features.ts';
 import { toDigits } from '../symbols.ts';
-import { layoutOf, SIDE_LAYOUTS, type Division, type LayoutName } from '../layouts.ts';
+import { layoutOf, SIDE_LAYOUTS, type Division, type Layout, type LayoutName } from '../layouts.ts';
 import { ALL_POSITIONS, samePosition, valueAt, type Position } from '../matrix.ts';
 import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
@@ -21,6 +21,7 @@ import { needsVisiblePlaces } from './constraints.ts';
 import { parseRuleId } from '../rules/id.ts';
 import {
   COUNTED_LINE_STYLE,
+  MIN_RADIUS,
   DOT,
   DOT_FILL,
   DOT_GRADE,
@@ -52,7 +53,7 @@ interface Figure {
   spiralType: string;
   /** The most strokes any spiral of the scene shows: its hole is the smallest an inner figure must fit. */
   mostStrokes: number;
-  /** The layout of side as sign: three places on each side of the dividing line of the puzzle's division. */
+  /** The layout of side as sign: four places on each side of the dividing line of the puzzle's division. */
   sidesLayout: LayoutName;
   empty: boolean;
   /** Whether a count layer placed the figure, so random count places may move it. */
@@ -73,7 +74,6 @@ const OUTER_ORIENTED_SHAPES: readonly string[] = OUTER_SHAPES.filter((type) => d
 const SYMBOL_FILLS: readonly string[] = ['black', 'white'];
 /** The division of a puzzle without side as sign, so every figure has a sides layout. */
 const NO_DIVISION: Division = 'horizontal';
-const PLACES_PER_SIDE = 3;
 /** The field is 100 px with a 5 px margin, so 90 px are usable (docs/drawing.md, "Dimensions"). */
 const MARGIN = 5;
 const USABLE = 90;
@@ -113,19 +113,51 @@ export function radiusOf(grade: number, place: number): number {
   return px((share * place) / 2);
 }
 
-/** Centers and place size of the points of a layout in a box. */
-function placesIn(box: Box, points: readonly (readonly [number, number])[]): { readonly centers: readonly (readonly [number, number])[]; readonly size: number } {
-  const across = Math.max(new Set(points.map(([x]) => x)).size, new Set(points.map(([, y]) => y)).size);
-  const size = Math.min(box.width, box.height) / across;
-  const half = (Math.min(box.width, box.height) - size) / 2;
-  const middle = [box.x + box.width / 2, box.y + box.height / 2] as const;
-  return { centers: points.map(([x, y]) => [px(middle[0] + x * half), px(middle[1] + y * half)] as const), size };
-}
+/** What fixes where places sit in a box: a layout, or the middle alone. */
+type PlaceSet = Pick<Layout, 'points' | 'spread' | 'divider'>;
 
 const RING_PLACES = 'ring8';
-const MIDDLE = [0, 0] as const;
+const MIDDLE: PlaceSet = { points: [[0, 0]], spread: 'cells', divider: null };
+
+/** A point in box units, ±1 the edges of the box, unrounded. */
+function boxPoint(box: Box, [x, y]: readonly [number, number]): Point {
+  return [box.x + ((1 + x) * box.width) / 2, box.y + ((1 + y) * box.height) / 2];
+}
+
+/** A point of a layout in a box, unrounded. */
+function pointIn(box: Box, set: PlaceSet, [x, y]: readonly [number, number]): Point {
+  if (set.spread === 'box') return boxPoint(box, [x, y]);
+  // Each axis has as many cells as the layout has distinct values on it, so a band's long side holds more places.
+  const cells = (axis: 0 | 1): number => new Set(set.points.map((point) => point[axis])).size;
+  const share = (axis: 0 | 1): number => 1 - 1 / cells(axis);
+  return boxPoint(box, [x * share(0), y * share(1)]);
+}
+
+/** How far a point is from the infinite line through two points. */
+function distanceToLine([x, y]: Point, [[x1, y1], [x2, y2]]: readonly [Point, Point]): number {
+  return Math.abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / Math.hypot(x2 - x1, y2 - y1);
+}
+
+/**
+ * Centers and place size of a layout in a box. A place is as large as its room: twice the distance to the nearest
+ * neighboring place's boundary, to the edge of the box and to the dividing line, so no figure crosses any of them.
+ */
+function placesIn(box: Box, set: PlaceSet): { readonly centers: readonly Point[]; readonly size: number } {
+  const exact = set.points.map((point) => pointIn(box, set, point));
+  const divider = set.divider === null ? null : ([boxPoint(box, set.divider[0]), boxPoint(box, set.divider[1])] as const);
+  const rooms = exact.map((center, index) => {
+    const toNeighbor = exact.filter((_other, other) => other !== index).map((other) => Math.hypot(other[0] - center[0], other[1] - center[1]) / 2);
+    const toEdge = [center[0] - box.x, box.x + box.width - center[0], center[1] - box.y, box.y + box.height - center[1]];
+    const toLine = divider === null ? [] : [distanceToLine(center, divider)];
+    return Math.min(...toNeighbor, ...toEdge, ...toLine);
+  });
+  return { centers: exact.map(([x, y]) => [px(x), px(y)] as const), size: px(2 * Math.min(...rooms)) };
+}
 /** The size of a figure without a size rule: grade 3, about 0.7 of the place. */
-const BASE_GRADE = 3;
+export const BASE_GRADE = 3;
+/** The lowest grade of the size scale, which a size rule or size noise may reach. */
+const SMALLEST_GRADE = 1;
+const SIZE_GRADES_FROM_BASE: readonly number[] = Array.from({ length: SIZE_GRADES - BASE_GRADE + 1 }, (_unused, index) => BASE_GRADE + index);
 
 function regionsOf(arrangement: Arrangement, count: number): readonly Region[] {
   if (arrangement === 'nesting') return ['outer', 'inner'];
@@ -139,9 +171,9 @@ function figureIndex(arrangement: Arrangement, layer: number): number {
 }
 
 /** The outer figure of a nesting is white and as large as it gets, so the inner figure shows inside it. */
-function figureIn(region: Region, base: Figure): Figure {
+function figureIn(region: Region, base: Figure, grade: number): Figure {
   if (region === 'outer') return { ...base, region, type: base.outerType, fill: OUTER_FILL, size: OUTER_GRADE };
-  return { ...base, region };
+  return { ...base, region, size: grade };
 }
 
 function nominalName(kind: FeatureKind, value: number): string {
@@ -199,7 +231,7 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       break;
     case 'sides':
       // The net count: elements on the plus side (top, left or upper) when positive, on the minus side when negative.
-      figure.places = { layout: figure.sidesLayout, indexes: Array.from({ length: Math.abs(value) }, (_unused, index) => (value > 0 ? index : PLACES_PER_SIDE + index)) };
+      figure.places = { layout: figure.sidesLayout, indexes: Array.from({ length: Math.abs(value) }, (_unused, index) => (value > 0 ? index : placesPerSide(figure.sidesLayout) + index)) };
       break;
   }
   if (kind.type === 'nominal' && formatValue(kind, value) === EMPTY_VALUE) figure.empty = true;
@@ -210,9 +242,9 @@ function applyNoise(figures: readonly Figure[], noise: string | null, kind: Feat
   // A dot carries only its count: noise on it would not show.
   for (const figure of figures.filter((each) => !each.dots)) {
     if (noise === 'rotationPerShape' || noise === 'rotationPerField') figure.rotation = value * DEGREES_PER_STEP;
-    // The outer figure keeps its grade, or the inner figure would lose its room.
+    // The outer figure keeps its grade and its shape, or the inner figure would lose its room.
     else if (noise === 'size' && figure.region !== 'outer') figure.size = value;
-    else if (noise === 'type') figure.type = formatValue(kind, value);
+    else if (noise === 'type' && figure.region !== 'outer') figure.type = formatValue(kind, value);
     else if (noise === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
     else if (noise === 'sectorPosition') figure.sectorStart = value;
     else if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
@@ -246,10 +278,10 @@ function elementsOf(drawn: Figure, box: Box): Picture {
   };
   if (figure.places !== null) {
     const { layout, indexes } = figure.places;
-    const { centers, size } = placesIn(box, layoutOf(layout).points);
+    const { centers, size } = placesIn(box, layoutOf(layout));
     return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers[index] ?? [0, 0], radius: radiusIn(figure, size) }));
   }
-  const { centers, size } = placesIn(box, [MIDDLE]);
+  const { centers, size } = placesIn(box, MIDDLE);
   return centers.map((center) => ({ ...base, place: null, center, radius: radiusIn(figure, size) }));
 }
 
@@ -276,8 +308,8 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
   const figures: Figure[] = [];
   for (const [index, feature] of layers.entries()) {
     const slot = figureIndex(blueprint.arrangement, index);
-    figures[slot] ??= figureIn(regions[slot] ?? 'whole', base);
     const layer = blueprint.layers[index];
+    figures[slot] ??= figureIn(regions[slot] ?? 'whole', base, layer?.baseGrade ?? BASE_GRADE);
     const figure = figures[slot];
     if (figure === undefined || layer === undefined) continue;
     applyValue(figure, layer, feature.kind, valueOf(feature.name));
@@ -297,9 +329,11 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, valueOf: 
 /** What the room of the elements depends on, of a blueprint still being drawn. */
 export interface Room {
   readonly arrangement: Arrangement;
-  readonly layers: readonly Pick<LayerBlueprint, 'carrier' | 'layout'>[];
+  readonly layers: readonly (Pick<LayerBlueprint, 'carrier' | 'layout'> & Partial<Pick<LayerBlueprint, 'baseGrade'>>)[];
   readonly noise: string | null;
   readonly division: Division | null;
+  /** The direction of the regions of separate layers: it turns a band, and so the room along each axis. */
+  readonly regions: RegionDirection | null;
 }
 
 /** The layers that draw into the same figure as `layer`. */
@@ -314,27 +348,42 @@ function regionOfLayer(room: Room, layer: number): Region {
 /** The figure's smallest size grade: the lowest grade if a size rule or size noise varies it, else the fixed base grade. */
 function smallestGrade(room: Room, layer: number): number {
   if (regionOfLayer(room, layer) === 'outer') return OUTER_GRADE;
-  const sizeLayer = figureMates(room, layer).some(({ carrier }) => carrier === 'size');
-  // Size noise leaves the outer figure alone and never reaches an inner count (blueprint.ts, drawNoise).
-  return sizeLayer || room.noise === 'size' ? 1 : BASE_GRADE;
+  return sizeVaries(room, layer) ? SMALLEST_GRADE : (room.layers[layer]?.baseGrade ?? BASE_GRADE);
+}
+
+/** Size noise leaves the outer figure alone and never reaches an inner count (blueprint.ts, drawNoise). */
+function sizeVaries(room: Room, layer: number): boolean {
+  return figureMates(room, layer).some(({ carrier }) => carrier === 'size') || room.noise === 'size';
+}
+
+/**
+ * The grade a figure starts at so its smallest element reaches the minimum radius (src/legibility.ts): the base
+ * grade, or a larger one in a small region or inner figure. Null when no grade reaches it, or when a size rule or size
+ * noise needs the lowest grade and it falls short: the blueprint then avoids the layout.
+ */
+export function legibleBaseGrade(room: Room, layer: number): number | null {
+  const place = placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size;
+  const fits = (grade: number): boolean => radiusOf(grade, place) >= MIN_RADIUS;
+  if (regionOfLayer(room, layer) === 'outer') return BASE_GRADE;
+  if (sizeVaries(room, layer)) return fits(SMALLEST_GRADE) ? BASE_GRADE : null;
+  return SIZE_GRADES_FROM_BASE.find(fits) ?? null;
 }
 
 /** The places the figure of `layer` sits on: the layout of the layer of its figure that places it, else the middle. */
-function placesOfFigure(room: Room, layer: number): readonly (readonly [number, number])[] {
+function placesOfFigure(room: Room, layer: number): PlaceSet {
   for (const { carrier, layout } of figureMates(room, layer)) {
-    if (carrier === 'count') return layoutOf(layout ?? COUNT_LAYOUT).points;
-    if (carrier === 'position') return layoutOf(RING_PLACES).points;
-    if (carrier === 'sides') return layoutOf(SIDE_LAYOUTS[room.division ?? NO_DIVISION]).points;
-    if (layout !== null) return layoutOf(layout).points;
+    if (carrier === 'count') return layoutOf(layout ?? COUNT_LAYOUT);
+    if (carrier === 'position') return layoutOf(RING_PLACES);
+    if (carrier === 'sides') return layoutOf(SIDE_LAYOUTS[room.division ?? NO_DIVISION]);
+    if (layout !== null) return layoutOf(layout);
   }
-  return [MIDDLE];
+  return MIDDLE;
 }
 
 /** The box a layer's figure is drawn in, at its smallest: an inner figure in the smallest outer figure. */
 function smallestBoxOf(room: Room, layer: number): Box {
   const region = regionOfLayer(room, layer);
-  // Turning the box leaves its room as it is, so either direction will do.
-  if (region !== 'inner') return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length, DEFAULT_DIRECTION);
+  if (region !== 'inner') return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length, room.regions ?? DEFAULT_DIRECTION);
   const center = [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const;
   if (room.layers[0]?.carrier === 'spiral') return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2)));
   return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: '', lineStyle: COUNTED_LINE_STYLE }], 0);
@@ -349,6 +398,11 @@ function smallestSpiralHole(outerRadius: number): number {
 /** The smallest radius an element of the figure of `layer` could take in any field or option. */
 export function smallestRadius(room: Room, layer: number): number {
   return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size);
+}
+
+/** The plus side holds the first half of a side layout's places, the minus side the second. */
+function placesPerSide(layout: LayoutName): number {
+  return layoutOf(layout).size / 2;
 }
 
 /** Places across a square grid. */
@@ -417,18 +471,12 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
 }
 
-/** Across the whole box when straight; a diagonal runs corner to corner of the square the places sit in. */
+/** The divider of the division's layout across the box: edge to edge when straight, corner to corner when diagonal. */
 function dividingLine(box: Box, division: Division): readonly [Point, Point] {
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  const half = Math.min(box.width, box.height) / 2;
-  const ends: Readonly<Record<Division, readonly [number, number, number, number]>> = {
-    horizontal: [box.x, y, box.x + box.width, y],
-    vertical: [x, box.y, x, box.y + box.height],
-    diagonal: [x - half, y - half, x + half, y + half],
-    antiDiagonal: [x - half, y + half, x + half, y - half],
-  };
-  const [x1, y1, x2, y2] = ends[division];
-  return [[px(x1), px(y1)], [px(x2), px(y2)]];
+  const { divider, name } = layoutOf(SIDE_LAYOUTS[division]);
+  if (divider === null) throw new RangeError(`Side layout ${name} has no dividing line`);
+  const [from, to] = [boxPoint(box, divider[0]), boxPoint(box, divider[1])];
+  return [[px(from[0]), px(from[1])], [px(to[0]), px(to[1])]];
 }
 
 /** One line along every row and column of places that holds two or more, from its first place to its last: no rays. */
@@ -461,7 +509,7 @@ function separationsOf(blueprint: Blueprint): readonly Separation[] {
     } else if (layer.layout !== null && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
       const { layout } = layer;
       const shown = separations.some((other) => other.kind !== 'line' && other.region === region && other.layout === layout);
-      const { centers } = placesIn(box, layoutOf(layout).points);
+      const { centers } = placesIn(box, layoutOf(layout));
       if (shown) continue;
       separations.push(blueprint.placesShownBy === 'faintDots' ? { kind: 'faintDots', region, layout, centers } : { kind: 'guideLines', region, layout, lines: guideLinesThrough(centers) });
     }

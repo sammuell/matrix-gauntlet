@@ -228,7 +228,7 @@ describe('try command', () => {
 
   it('judges an idea about a layer of the previous puzzle', () => {
     const first = fakeIo({});
-    run(['generate', '--level', '3', '--seed', '3'], first);
+    run(['generate', '--level', '3', '--seed', '16'], first);
     const printed = JSON.parse(first.output) as { solution: { layers: { feature: string; rule: string }[] } };
     const layer = printed.solution.layers.find((candidate) => !candidate.rule.endsWith('/matrix'));
     if (layer === undefined) throw new Error('the puzzle of this seed changed: it needs a layer with a rule by line');
@@ -240,7 +240,7 @@ describe('try command', () => {
 
   it('reports an idea outside the rule set as not verifiable', () => {
     const first = fakeIo({});
-    run(['generate', '--level', '3', '--seed', '3'], first);
+    run(['generate', '--level', '3', '--seed', '16'], first);
     const printed = JSON.parse(first.output) as { solution: { layers: { feature: string }[] } };
     const io = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
     run(['try', `nonsense/row@${printed.solution.layers[0]?.feature ?? ''}`], io);

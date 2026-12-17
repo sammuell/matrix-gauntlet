@@ -20,7 +20,7 @@ import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
-import { smallestRadius, type Room } from './scene.ts';
+import { BASE_GRADE, legibleBaseGrade, smallestRadius, type Room } from './scene.ts';
 import { DIVISIONS, type Division } from '../layouts.ts';
 
 /** The room of the elements, with the layers as the blueprint has them so far. */
@@ -49,6 +49,8 @@ export interface LayerBlueprint {
   readonly placement: CountPlacement | null;
   /** A count layer drawn as dots in every field and option, since its elements could fall below the minimum radius. */
   readonly dots: boolean;
+  /** The grade the layer's figure starts at: the base grade, or a larger one where it would fall below 7 px. */
+  readonly baseGrade: number;
 }
 
 /** What makes the puzzle new on its level: a rule type or a structure. */
@@ -147,6 +149,7 @@ function layerOf(candidate: Candidate): LayerBlueprint {
     difficulty: rule.difficulty,
     placement: null,
     dots: false,
+    baseGrade: BASE_GRADE,
   };
 }
 
@@ -181,6 +184,34 @@ function fittingLineStyles(attempt: Attempt, room: LayerRoom): readonly string[]
   const drawn = layers.flatMap((layer, index) => (layer.dots ? [] : [smallestRadius(room, index)]));
   const widest = layers.some((layer) => layer.carrier === 'strokeWidth') ? THICKEST : BASE_STROKE_WIDTH;
   return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
+}
+
+/**
+ * Grades by room (src/legibility.ts, MIN_RADIUS): every figure starts at a grade whose smallest element reaches 7 px;
+ * undefined when some layout has no such grade, so the blueprint is drawn again. Dots and spirals size themselves.
+ */
+function withBaseGrades(room: LayerRoom): readonly LayerBlueprint[] | undefined {
+  const grades = room.layers.map((layer, index) => (layer.dots || layer.carrier === SPIRAL ? BASE_GRADE : legibleBaseGrade(room, index)));
+  if (grades.includes(null)) return undefined;
+  return room.layers.map((layer, index) => ({ ...layer, baseGrade: grades[index] ?? BASE_GRADE }));
+}
+
+/**
+ * The directions the regions of separate layers may run in (R3): those in which every layer keeping its shape has a
+ * grade that reaches the minimum radius, since a band offers more room along its long side (scene.ts, placesIn). Count
+ * turns into dots and a spiral sizes itself, so neither limits the direction.
+ */
+function fittingRegions(room: LayerRoom): readonly RegionDirection[] {
+  const limits = (layer: LayerBlueprint): boolean => layer.carrier !== 'count' && layer.carrier !== SPIRAL;
+  return REGION_DIRECTIONS.filter((regions) => room.layers.every((layer, index) => !limits(layer) || legibleBaseGrade({ ...room, regions }, index) !== null));
+}
+
+/** Null without separate layers; undefined when no direction, or not the pinned one, has room for the layers. */
+function drawRegions(attempt: Attempt, room: LayerRoom, pinned: RegionDirection | undefined): RegionDirection | null | undefined {
+  if (room.arrangement !== 'separate') return null;
+  const fitting = fittingRegions(room);
+  if (pinned !== undefined) return fitting.includes(pinned) ? pinned : undefined;
+  return fitting.length === 0 ? undefined : attempt.random.pick(fitting);
 }
 
 /**
@@ -373,13 +404,18 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
   const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
   const division = placed.some((layer) => layer.carrier === 'sides') ? (pins?.division ?? random.pick(DIVISIONS)) : null;
+  // The direction of the regions sets the room of every layer, so it comes before dots, grades and line styles.
+  const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null }, pins?.regions);
+  if (regions === undefined) return undefined;
   // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
-  const quiet = { arrangement, layers: placed, noise: null, division };
+  const quiet = { arrangement, layers: placed, noise: null, division, regions };
   const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
   const noise = drawNoiseIfAny(attempt, drawn, hidden !== null, noiseStyles);
-  const layers = withCountDots({ ...quiet, noise });
-  if (!dotsCarryOnlyCount(arrangement, layers, noise) || !spiralKeepsFullSize(arrangement, layers)) return undefined;
-  const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { arrangement, layers, noise, division });
+  const dotted = withCountDots({ ...quiet, noise });
+  if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
+  const layers = withBaseGrades({ arrangement, layers: dotted, noise, division, regions });
+  if (layers === undefined) return undefined;
+  const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { arrangement, layers, noise, division, regions });
   return {
     seed,
     level,
@@ -393,7 +429,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     lineStyles: draw.lineStyles,
     lineStyle: pins?.lineStyle ?? (noise === LINE_STYLE_NOISE ? SOLID : random.pick(fitting)),
     fittingLineStyles: fitting,
-    regions: arrangement === 'separate' ? (pins?.regions ?? random.pick(REGION_DIRECTIONS)) : null,
+    regions,
     division,
     placesShownBy: rules.some((rule) => needsVisiblePlaces(rule.id)) ? (pins?.separation ?? random.pick(PLACE_DISPLAYS)) : null,
   };

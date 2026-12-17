@@ -45,6 +45,8 @@ export const COUNT_LAYOUT: LayoutName = 'grid3x3';
 /** An inner figure has room for a 2×2 grid only: its 3×3 places would fall below 7 px (src/legibility.ts). */
 export const INNER_COUNT_LAYOUT: LayoutName = 'grid2x2';
 const COUNT_LAYOUTS: readonly LayoutName[] = [COUNT_LAYOUT, INNER_COUNT_LAYOUT];
+/** Side as sign holds up to 4 elements on a side: its layouts have 4 places on each (SIDE_LAYOUTS). */
+const SIDE_CAPACITY = 4;
 
 type Optional = 'minLineStyles' | 'counted' | 'shapeFeature' | 'canBeEmpty' | 'writes';
 
@@ -94,7 +96,7 @@ export const CARRIERS: readonly Carrier[] = [
     maxStep: 0,
     shapeFeature: false,
   }),
-  carrier({ name: 'sides', kindOf: () => ({ type: 'sides', capacity: 2 }), attribute: null, families: ['sideSum', 'sideDifference'], maxStep: 0, shapeFeature: false }),
+  carrier({ name: 'sides', kindOf: () => ({ type: 'sides', capacity: SIDE_CAPACITY }), attribute: null, families: ['sideSum', 'sideDifference'], maxStep: 0, shapeFeature: false }),
 ];
 
 /** Carriers that use a layout of places. */

@@ -4,11 +4,13 @@ import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { parsePins, type RawPins } from '../src/generator/pins.ts';
 import { randomFrom } from '../src/generator/random.ts';
-import { drawScene, radiusOf } from '../src/generator/scene.ts';
+import { drawScene, legibleBaseGrade, radiusOf } from '../src/generator/scene.ts';
+import { needsVisiblePlaces } from '../src/generator/constraints.ts';
+import { parseRuleId } from '../src/rules/id.ts';
 import type { Level } from '../src/level.ts';
 import type { Element, Picture, Scene } from '../src/scene.ts';
 import { SCATTERS } from '../src/countPlaces.ts';
-import { innerFitsSpiralHole, minimumRadius, outerShapeAllowed, spiralGap, spiralHoleRadius, SPIRAL_MAX_EXTENT } from '../src/legibility.ts';
+import { innerFitsSpiralHole, MIN_RADIUS, minimumRadius, outerShapeAllowed, spiralGap, spiralHoleRadius, SPIRAL_MAX_EXTENT } from '../src/legibility.ts';
 
 const SEEDS = 20;
 
@@ -267,10 +269,23 @@ describe('separations', () => {
     assert.equal(dots?.kind === 'faintDots' ? dots.centers.length : 0, 4);
   });
 
+  /** A scene of levels VII–IX whose places of `layout` are shown by guide lines; their regions are not pinned. */
+  function guidedScene(layout: string): Scene {
+    for (let seed = 0; seed < 400; seed++) {
+      for (const level of [7, 8, 9] as const) {
+        const blueprint = drawBlueprint({ level, seed, pins: parsePins({ layers: [], separation: 'guideLines' }) }, randomFrom(seed));
+        if (!blueprint.layers.some((layer) => layer.layout === layout && needsVisiblePlaces(parseRuleId(layer.rule)))) continue;
+        const features = drawFeatures(randomFrom(seed), blueprint);
+        if (features !== undefined) return drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+      }
+    }
+    throw new Error(`no puzzle shows the places of ${layout}`);
+  }
+
   for (const [layout, count] of [['corners4', 4], ['grid3x3', 6], ['ring8', 6], ['edges4', 2]] as const) {
     it(`shows the places of ${layout} as ${count} guide lines through their centers, from the first place to the last`, () => {
-      const scene = sceneOf(7, [`setOperation(op=nor)/row@places:${layout}`], { separation: 'guideLines' });
-      const [guides] = scene.separations;
+      const scene = guidedScene(layout);
+      const guides = scene.separations.find((separation) => separation.kind === 'guideLines' && separation.layout === layout);
       assert.ok(guides?.kind === 'guideLines');
       assert.equal(guides.lines.length, count);
       const elements = scene.fields.flat().flatMap((picture) => picture ?? []).filter((element) => element.region === guides.region && element.place?.startsWith(`${layout}:`));
@@ -284,10 +299,28 @@ describe('separations', () => {
     });
   }
 
+  /** A scene of levels VIII–X with side as sign on `division`; a diagonal finds room in the whole field only. */
+  function dividedScene(division: string): Scene {
+    for (let seed = 0; seed < 400; seed++) {
+      for (const level of [8, 9, 10] as const) {
+        const blueprint = drawBlueprint({ level, seed, pins: parsePins({ layers: [], division }) }, randomFrom(seed));
+        if (!blueprint.layers.some((layer) => layer.carrier === 'sides')) continue;
+        const features = drawFeatures(randomFrom(seed), blueprint);
+        if (features !== undefined) return drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+      }
+    }
+    throw new Error(`no puzzle divides its places ${division}`);
+  }
+
+  it('runs a diagonal dividing line from corner to corner of its region', () => {
+    const line = dividedScene('diagonal').separations.find((separation) => separation.kind === 'line');
+    assert.deepEqual([line?.region, line?.from, line?.to], ['whole', [5, 5], [95, 95]]);
+  });
+
   for (const division of ['horizontal', 'vertical', 'diagonal', 'antiDiagonal'] as const) {
     it(`puts the elements of side as sign on both sides of a ${division} dividing line`, () => {
-      const scene = sceneOf(8, ['sideSum/row@sides'], { division });
-      const [line] = scene.separations;
+      const scene = dividedScene(division);
+      const line = scene.separations.find((separation) => separation.kind === 'line');
       assert.ok(line?.kind === 'line');
       const [[x1, y1], [x2, y2]] = [line.from, line.to];
       const sideOf = ([x, y]: readonly [number, number]): number => Math.sign((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1));
@@ -347,6 +380,82 @@ describe('spiral from the outer end', () => {
           assert.ok(innerFitsSpiralHole(inner.radius, hole), `seed ${seed}: inner ${inner.radius} in hole ${hole}`);
           seen++;
         }
+      }
+    }
+    assert.ok(seen > 0);
+  });
+});
+
+describe('size grades by room', () => {
+  it('gives every shape at least 7 px in every region, raising the base grade or avoiding the layout', () => {
+    let seen = 0;
+    for (const level of [3, 5, 8, 10] as const) {
+      for (let seed = 0; seed < 40; seed++) {
+        const blueprint = drawBlueprint({ level, seed }, randomFrom(seed));
+        const features = drawFeatures(randomFrom(seed), blueprint);
+        if (features === undefined) continue;
+        const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+        // The fields only: withSolutionOnly leaves the noise of the options undrawn.
+        for (const element of scene.fields.flat().flatMap((picture) => picture ?? [])) {
+          if (element.type === 'dot') continue;
+          seen++;
+          assert.ok(element.radius >= MIN_RADIUS, `level ${level} seed ${seed}: ${element.type} in ${element.region} at ${element.place}, ${element.radius} px`);
+        }
+      }
+    }
+    assert.ok(seen > 0);
+  });
+
+  it('raises the base grade of a figure whose grade 3 would fall below 7 px', () => {
+    // An inner figure on the 3×3 places of the ring: 16.2 px places, 5.6 px at grade 3 and 7.3 px at grade 4.
+    const room = { arrangement: 'nesting', layers: [{ carrier: 'type', layout: null }, { carrier: 'places', layout: 'ring8' }], noise: null, division: null, regions: null } as const;
+    assert.equal(legibleBaseGrade(room, 1), 4);
+  });
+
+  it('spreads the places of a band over its long side', () => {
+    const room = (regions: 'topToBottom' | 'leftToRight') => ({ arrangement: 'separate', layers: [{ carrier: 'places', layout: 'halves6' }, { carrier: 'fill', layout: null }], noise: null, division: null, regions }) as const;
+    // halves6 is 3 places across and 2 down: 22.5 px places in a wide band, 15 px in a tall one.
+    assert.equal(legibleBaseGrade(room('topToBottom'), 0), 3);
+    assert.equal(legibleBaseGrade(room('leftToRight'), 0), null);
+  });
+});
+
+describe('side as sign', () => {
+  const SIDES_LAYER = 'sideSum/row@sides';
+
+  it('lets a field hold up to 4 elements on a side', () => {
+    const blueprint = drawBlueprint({ level: 8, seed: 0, pins: parsePins({ layers: [SIDES_LAYER] }) }, randomFrom(0));
+    const features = drawFeatures(randomFrom(0), blueprint);
+    assert.deepEqual(features?.[0]?.kind, { type: 'sides', capacity: 4 });
+  });
+
+  const separateWith = (division: string, seed: number): ReturnType<typeof drawBlueprint> =>
+    drawBlueprint({ level: 8, seed, pins: parsePins({ layers: [SIDES_LAYER, 'distributeThree/row@fill'], division }) }, randomFrom(seed));
+
+  it('runs the regions along the dividing line, where its places have room: top to bottom for a horizontal one', () => {
+    for (let seed = 0; seed < 10; seed++) assert.equal(separateWith('horizontal', seed).regions, 'topToBottom');
+  });
+
+  it('runs the regions left to right for a vertical dividing line', () => {
+    for (let seed = 0; seed < 10; seed++) assert.equal(separateWith('vertical', seed).regions, 'leftToRight');
+  });
+
+  it('finds no region for a diagonal division beside another layer: its places would fall below 7 px', () => {
+    assert.throws(() => separateWith('diagonal', 0), /No blueprint/);
+  });
+
+  it('fills one side of a field from its first place: the plus side from place 0, the minus side from place 4', () => {
+    let seen = 0;
+    for (let seed = 0; seed < 20; seed++) {
+      const blueprint = drawBlueprint({ level: 8, seed, pins: parsePins({ layers: [SIDES_LAYER] }) }, randomFrom(seed));
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      if (features === undefined) continue;
+      for (const picture of drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null)).fields.flat()) {
+        const indexes = (picture ?? []).filter((element) => element.place?.includes('8:')).map((element) => Number(element.place?.split(':')[1]));
+        if (indexes.length === 0) continue;
+        seen++;
+        const first = (indexes[0] ?? 0) < 4 ? 0 : 4;
+        assert.deepEqual(indexes, indexes.map((_index, position) => first + position));
       }
     }
     assert.ok(seen > 0);

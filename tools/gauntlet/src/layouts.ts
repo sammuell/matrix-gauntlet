@@ -1,22 +1,28 @@
 /** Place layouts of the skill's place model, with the symmetries derived from their geometry. */
 
-export const LAYOUT_NAMES = ['corners4', 'edges4', 'grid2x2', 'grid3x3', 'ring8', 'halves6', 'leftRight6', 'diagonal6', 'antiDiagonal6'] as const;
+export const LAYOUT_NAMES = ['corners4', 'edges4', 'grid2x2', 'grid3x3', 'ring8', 'halves6', 'halves8', 'leftRight8', 'diagonal8', 'antiDiagonal8'] as const;
 export type LayoutName = (typeof LAYOUT_NAMES)[number];
 
-/** The layouts places and symbols are drawn on; the other three only carry side as sign. */
+/** The layouts places and symbols are drawn on; the other four only carry side as sign. */
 export const PLACE_LAYOUT_NAMES: readonly LayoutName[] = ['corners4', 'edges4', 'grid2x2', 'grid3x3', 'ring8', 'halves6'];
 
 /** The direction of the dividing line of side as sign. */
 export const DIVISIONS = ['horizontal', 'vertical', 'diagonal', 'antiDiagonal'] as const;
 export type Division = (typeof DIVISIONS)[number];
 
-/** Three places on the plus side (top, left or upper), then three on the minus side, parallel to the line. */
+/** Four places on the plus side (top, left or upper), then four on the minus side, in rows parallel to the line. */
 export const SIDE_LAYOUTS: Readonly<Record<Division, LayoutName>> = {
-  horizontal: 'halves6',
-  vertical: 'leftRight6',
-  diagonal: 'diagonal6',
-  antiDiagonal: 'antiDiagonal6',
+  horizontal: 'halves8',
+  vertical: 'leftRight8',
+  diagonal: 'diagonal8',
+  antiDiagonal: 'antiDiagonal8',
 };
+
+/**
+ * How the points of a layout spread over a box: `cells` puts every place in the middle of a cell of an even grid, so
+ * ±1 are the outermost cell centers; `box` reads ±1 as the edges of the box.
+ */
+export type Spread = 'cells' | 'box';
 
 export const SYMMETRY_NAMES = [
   'rotate90',
@@ -45,12 +51,25 @@ export interface Layout {
   /** Named groups of places, for derived counts such as "circles above the line". */
   readonly regions: Readonly<Record<string, readonly number[]>>;
   readonly symmetries: readonly Symmetry[];
+  readonly spread: Spread;
+  /** The dividing line of side as sign, from one edge of the box to the other (±1 the edges); null without one. */
+  readonly divider: readonly [Point, Point] | null;
 }
 
 interface LayoutSpec {
   readonly points: readonly Point[];
   readonly regions: Readonly<Record<string, readonly number[]>>;
+  readonly spread?: Spread;
+  readonly divider?: readonly [Point, Point];
 }
+
+const THIRD = 1 / 3;
+/**
+ * Diagonal places lie one step apart along the line and one step off it, in box units: 0.37 makes the room to the
+ * neighboring place, to the edge and to the line equal in a square, so the places are as large as they get there.
+ */
+const DIAGONAL_STEP = 0.37;
+const D = DIAGONAL_STEP;
 
 /** Screen coordinates: x to the right, y downward, centered on the field. */
 const SPECS: Readonly<Record<LayoutName, LayoutSpec>> = {
@@ -72,19 +91,29 @@ const SPECS: Readonly<Record<LayoutName, LayoutSpec>> = {
     points: [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]],
     regions: { top: [0, 1, 2], bottom: [3, 4, 5] },
   },
-  leftRight6: {
-    points: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]],
-    regions: { left: [0, 1, 2], right: [3, 4, 5] },
+  halves8: {
+    points: [[-1, -1], [-THIRD, -1], [THIRD, -1], [1, -1], [-1, 1], [-THIRD, 1], [THIRD, 1], [1, 1]],
+    regions: { top: [0, 1, 2, 3], bottom: [4, 5, 6, 7] },
+    divider: [[-1, 0], [1, 0]],
   },
-  // The line runs from the top left to the bottom right; places half a place apart keep clear of it and of each other.
-  diagonal6: {
-    points: [[0, -1], [0.5, -0.5], [1, 0], [-1, 0], [-0.5, 0.5], [0, 1]],
-    regions: { upper: [0, 1, 2], lower: [3, 4, 5] },
+  leftRight8: {
+    points: [[-1, -1], [-1, -THIRD], [-1, THIRD], [-1, 1], [1, -1], [1, -THIRD], [1, THIRD], [1, 1]],
+    regions: { left: [0, 1, 2, 3], right: [4, 5, 6, 7] },
+    divider: [[0, -1], [0, 1]],
   },
-  // diagonal6 mirrored left to right.
-  antiDiagonal6: {
-    points: [[0, -1], [-0.5, -0.5], [-1, 0], [0, 1], [0.5, 0.5], [1, 0]],
-    regions: { upper: [0, 1, 2], lower: [3, 4, 5] },
+  // The line runs from the top left corner of the box to the bottom right one, so in a band it is flatter than 45°.
+  diagonal8: {
+    points: [[-D, -2 * D], [0, -D], [D, 0], [2 * D, D], [D, 2 * D], [0, D], [-D, 0], [-2 * D, -D]],
+    regions: { upper: [0, 1, 2, 3], lower: [4, 5, 6, 7] },
+    spread: 'box',
+    divider: [[-1, -1], [1, 1]],
+  },
+  // diagonal8 mirrored left to right.
+  antiDiagonal8: {
+    points: [[D, -2 * D], [0, -D], [-D, 0], [-2 * D, D], [-D, 2 * D], [0, D], [D, 0], [2 * D, -D]],
+    regions: { upper: [0, 1, 2, 3], lower: [4, 5, 6, 7] },
+    spread: 'box',
+    divider: [[-1, 1], [1, -1]],
   },
 };
 
@@ -123,6 +152,8 @@ function buildLayout(name: LayoutName): Layout {
     points: spec.points,
     regions: spec.regions,
     symmetries: symmetriesOf(spec.points),
+    spread: spec.spread ?? 'cells',
+    divider: spec.divider ?? null,
   };
 }
 
