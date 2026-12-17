@@ -16,7 +16,7 @@ import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, SECTOR_POSITION_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
-import type { Element, Picture, Point, Region, RegionDirection, RegionPosition, Scene, Separation } from '../scene.ts';
+import type { Element, Picture, Point, Region, RegionDirection, RegionPosition, Scene, SectorDirection, Separation } from '../scene.ts';
 import { needsVisiblePlaces } from './constraints.ts';
 import { parseRuleId } from '../rules/id.ts';
 import {
@@ -52,6 +52,7 @@ interface Figure {
   sectorStart: number;
   /** The division k of the figure's sectors layer. */
   sectorPieces: number;
+  sectorDirection: SectorDirection;
   strokes: number;
   /** The shape of the outer figure of a nesting: one with room in the middle (src/legibility.ts). */
   outerType: string;
@@ -216,12 +217,14 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       figure.divided = true;
       figure.sectors = value;
       figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
+      figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
       break;
     case 'sectorStart':
       // The count stays as the layer drew it; the rule turns where the fill starts (SF7, SF8).
       figure.divided = true;
       figure.sectors = layer.sectorFill?.filled ?? figure.sectors;
       figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
+      figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
       figure.sectorStart = value;
       break;
     case 'corners':
@@ -292,7 +295,7 @@ function elementsOf(drawn: Figure, box: Box): Picture {
     lineStyle: figure.lineStyle,
     strokeWidth: figure.strokeWidth,
     rotation: figure.rotation,
-    ...(figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart, sectorPieces: figure.sectorPieces } : {}),
+    ...(figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart, sectorPieces: figure.sectorPieces, sectorDirection: figure.sectorDirection } : {}),
     ...(figure.strokes > 0 ? { strokes: figure.strokes } : {}),
     ...(figure.halo ? { halo: true } : {}),
   };
@@ -535,6 +538,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     sectorStart: 0,
     // Only a sectors layer divides the figure, and it sets its own division.
     sectorPieces: SECTOR_PIECES.max,
+    sectorDirection: 'clockwise',
     strokes: 0,
     spiralType: '',
     mostStrokes: 0,

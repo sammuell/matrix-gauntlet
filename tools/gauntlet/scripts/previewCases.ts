@@ -106,7 +106,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     title: 'Minimum radii (A-01)',
     cases: [
       generated('7 px', ['--level', '3', '--seed', '10'], atMinimum('a shape near 7 px', 7)),
-      generated('dashed, 16 px', ['--level', '5', '--seed', '1', '--line-style', 'shortDash'], atMinimum('a dashed shape near 16 px', 16, (element) => element.lineStyle === 'shortDash')),
+      generated('dashed, 16 px', ['--level', '5', '--seed', '11', '--line-style', 'shortDash'], atMinimum('a dashed shape near 16 px', 16, (element) => element.lineStyle === 'shortDash')),
       generated('dotted, 16 px', ['--level', '4', '--seed', '11', '--line-style', 'dotted'], atMinimum('a dotted shape near 16 px', 16, (element) => element.lineStyle === 'dotted')),
       generated('thick, 16 px', ['--level', '9', '--seed', '3'], atMinimum('a thick shape near 16 px', 16, (element) => element.strokeWidth === 'thick')),
       generated('wavy, 26 px', ['--level', '3', '--seed', '2', '--line-style', 'wavy'], atMinimum('a wavy shape near 26 px', 26, (element) => element.lineStyle === 'wavy')),
@@ -207,6 +207,13 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
       generated('turning, level II', ['--level', '2', '--seed', '1', '--layer', 'progression(across=1,down=1)/matrix@sectorStart'], turningFill),
       generated('Distribute Three on 6 pieces, level V', ['--level', '5', '--seed', '1', '--layer', 'distributeThree/row@sectorStart', '--sector-pieces', '6'], both(turningFill, pieces(6))),
     ],
+  },
+  {
+    title: 'Fill direction (D-04)',
+    note: 'Clockwise only below level IV; from level IV either way, the same way in every field of the layer.',
+    cases: (['clockwise', 'counterclockwise'] as const).map((direction) =>
+      generated(`${direction}, level IV`, ['--level', '4', '--seed', '1', '--layer', SECTORS_ROW, '--sector-pieces', '8', '--sector-direction', direction],
+        some(`a ${direction} fill`, (element) => (element.sectorDirection ?? 'clockwise') === direction && (element.sectors ?? 0) > 1))),
   },
   {
     title: 'Visual checks (M-01): fresh state per seed',

@@ -19,6 +19,7 @@ const USAGE = [
   '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)  --line-style <style> (constant)',
   '    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)',
   '    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)  --sector-pieces 2…8 (division of every sectors layer)',
+  '    --sector-direction clockwise|counterclockwise (fill of every sectors layer)',
   '    --seed N  --state <file>',
 ].join('\n');
 
@@ -42,6 +43,7 @@ const SINGLE_PINS: Readonly<Record<string, Exclude<keyof RawPins, 'layers'>>> = 
   '--separation': 'separation',
   '--division': 'division',
   '--sector-pieces': 'sectorPieces',
+  '--sector-direction': 'sectorDirection',
 };
 
 const VALUE_FLAGS = ['--level', '--after', '--seed', '--state', '--layer', ...Object.keys(SINGLE_PINS)];

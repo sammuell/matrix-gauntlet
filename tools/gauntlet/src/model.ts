@@ -1,6 +1,10 @@
 /** The puzzle file: loading, validating and the types every other module works with. */
 
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from './countPlaces.ts';
+import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from './scene.ts';
+
+/** Puzzles written before D-04 fill every sectors layer clockwise. */
+const CLOCKWISE: SectorDirection = 'clockwise';
 import { fromPlaces } from './bits.ts';
 import type { FeatureKind } from './features.ts';
 import { samePosition, type Index, type Matrix, type Position } from './matrix.ts';
@@ -46,8 +50,10 @@ export interface SectorSetup {
   readonly pieces: number;
   /** Whether the dividing lines run through the corners of the figure's polygon, one piece per edge. */
   readonly throughCorners: boolean;
-  /** The filled pieces of a start-piece layer, 1 to k − 1 in every field (SF7); absent on a count layer. */
+  /** The filled pieces of a start-piece layer, 1 to k − 1 in every field (SF7); absent on a count layer, whose count varies. */
   readonly filled?: number;
+  /** The way the fill runs from the start piece, the same in every field (SF6). */
+  readonly direction: SectorDirection;
 }
 
 /** Values of one option, by feature name. */
@@ -176,7 +182,10 @@ function readSectorSetup(value: unknown, path: string, problems: ProblemList): S
   const throughCorners = object['throughCorners'];
   if (typeof throughCorners !== 'boolean') problems.add(`${path}.throughCorners`, 'expected true or false');
   const filled = object['filled'] === undefined ? undefined : readInteger(object['filled'], `${path}.filled`, problems);
-  return pieces === undefined || typeof throughCorners !== 'boolean' ? undefined : { pieces, throughCorners, ...(filled === undefined ? {} : { filled }) };
+  const direction = object['direction'] ?? CLOCKWISE;
+  if (!isSectorDirection(direction)) problems.add(`${path}.direction`, `expected one of ${SECTOR_DIRECTIONS.join(', ')}`);
+  if (pieces === undefined || typeof throughCorners !== 'boolean' || !isSectorDirection(direction)) return undefined;
+  return { pieces, throughCorners, direction, ...(filled === undefined ? {} : { filled }) };
 }
 
 /** Records whether a nominal feature with the value `empty` shows it in the matrix (docs/rules.md, card "Latin and Distribute Three"). */

@@ -127,9 +127,9 @@ describe('difficulty of the division (SF11)', () => {
 
   it('weighs 0.5 for a division neither even nor through the corners', () => {
     assert.equal(UNEVEN_DIVISION_DIFFICULTY, 0.5);
-    assert.equal(division(puzzleWith({ pieces: 5, throughCorners: false })), 0.5);
-    assert.equal(division(puzzleWith({ pieces: 5, throughCorners: true })), 0);
-    assert.equal(division(puzzleWith({ pieces: 4, throughCorners: false })), 0);
+    assert.equal(division(puzzleWith({ pieces: 5, throughCorners: false, direction: 'clockwise' })), 0.5);
+    assert.equal(division(puzzleWith({ pieces: 5, throughCorners: true, direction: 'clockwise' })), 0);
+    assert.equal(division(puzzleWith({ pieces: 4, throughCorners: false, direction: 'clockwise' })), 0);
     assert.equal(division(puzzleWith(undefined)), 0);
   });
 });

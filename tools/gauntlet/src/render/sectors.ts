@@ -3,6 +3,9 @@
 // (docs/drawing.md).
 import { LINE_COLOR, WHITE } from './colors.ts';
 import { SECTOR_PIECES } from '../legibility.ts';
+import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from '../scene.ts';
+
+export type { SectorDirection };
 import { STROKE_WIDTH, circumcenter, firstCornerTurn, outlineOf, type Point, type Shape } from './shapes.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
 
@@ -13,6 +16,8 @@ export interface SectorFill {
   sectorStart: number;
   /** The division k: pieces of equal angle, 2 to 8. */
   pieces: number;
+  /** The way the filled pieces run from the start piece. */
+  direction: SectorDirection;
 }
 
 const TOP = -Math.PI / 2;
@@ -28,7 +33,8 @@ const PIECE_REACH = 2;
 const pointData = ([x, y]: Point): string => `${formatNumber(x)},${formatNumber(y)}`;
 
 /** Checks the fill; throws, since definitions are read from JSON. */
-function checkFill({ sectors, sectorStart, pieces }: SectorFill): void {
+function checkFill({ sectors, sectorStart, pieces, direction }: SectorFill): void {
+  if (!isSectorDirection(direction)) throw new Error(`A sector fill runs ${SECTOR_DIRECTIONS.join(' or ')}, not ${String(direction)}`);
   if (!(Number.isInteger(pieces) && pieces >= SECTOR_PIECES.min && pieces <= SECTOR_PIECES.max)) {
     throw new Error(`A shape is divided into ${SECTOR_PIECES.min} to ${SECTOR_PIECES.max} pieces, not ${String(pieces)}`);
   }
@@ -40,9 +46,10 @@ function checkFill({ sectors, sectorStart, pieces }: SectorFill): void {
   }
 }
 
-/** Whether a piece lies within `sectors` pieces from `sectorStart`, wrapping around past the last one. */
-function isFilled(piece: number, { sectors, sectorStart, pieces }: SectorFill): boolean {
-  return (piece - sectorStart + pieces) % pieces < sectors;
+/** Whether a piece lies within `sectors` pieces from `sectorStart` in the fill's direction, wrapping around past the last one. */
+function isFilled(piece: number, { sectors, sectorStart, pieces, direction }: SectorFill): boolean {
+  const ahead = direction === 'clockwise' ? piece - sectorStart : sectorStart - piece;
+  return (ahead + pieces) % pieces < sectors;
 }
 
 /**

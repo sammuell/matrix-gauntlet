@@ -33,6 +33,8 @@ export interface Element {
   readonly sectorStart?: number;
   /** The division k: the pieces of equal angle the figure is divided into; 8 when absent. */
   readonly sectorPieces?: number;
+  /** The way the fill runs from its start piece; clockwise when absent. */
+  readonly sectorDirection?: SectorDirection;
   /** Strokes of a spiral, counted from the outer end: stroke 1 is the outermost, more strokes wind inward. */
   readonly strokes?: number;
   /** Drawn with a halo in the surface color, because it lies on a filled area of an earlier layer (decision H1). */
@@ -45,6 +47,14 @@ export type Point = readonly [number, number];
 
 /** How the places of a set operation that fills empty places are shown. */
 export const PLACE_DISPLAYS = ['guideLines', 'faintDots'] as const;
+
+/** The way a sector fill runs from its start piece (D-04). */
+export const SECTOR_DIRECTIONS = ['clockwise', 'counterclockwise'] as const;
+export type SectorDirection = (typeof SECTOR_DIRECTIONS)[number];
+
+export function isSectorDirection(value: unknown): value is SectorDirection {
+  return SECTOR_DIRECTIONS.some((direction) => direction === value);
+}
 export type PlaceDisplay = (typeof PLACE_DISPLAYS)[number];
 
 /**

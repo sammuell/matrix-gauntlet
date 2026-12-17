@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { sectorFillOf } from '../../src/render/sectors.ts';
+import { sectorFillOf, type SectorDirection } from '../../src/render/sectors.ts';
 import { LINE_COLOR, WHITE } from '../../src/render/colors.ts';
 import { circumcenter, outlineOf, type Point, type Shape } from '../../src/render/shapes.ts';
 import type { SvgElement } from '../../src/render/svg.ts';
@@ -10,8 +10,8 @@ const CLIP_ID = 'm-clip-1';
 
 const childrenOf = (node: SvgElement | undefined): SvgElement[] => node?.children ?? [];
 const EIGHTHS = 8;
-const partsOf = (shape: Shape, sectors: number, sectorStart: number, division = EIGHTHS) => {
-  const [clip, clipped, outline] = sectorFillOf(shape, { sectors, sectorStart, pieces: division }, CLIP_ID).children;
+const partsOf = (shape: Shape, sectors: number, sectorStart: number, division = EIGHTHS, direction: SectorDirection = 'clockwise') => {
+  const [clip, clipped, outline] = sectorFillOf(shape, { sectors, sectorStart, pieces: division, direction }, CLIP_ID).children;
   const [pieces, dividingLines] = childrenOf(clipped);
   return { clip, clipped, pieces: childrenOf(pieces), dividingLines, outline };
 };
@@ -30,6 +30,14 @@ describe('sector fill', () => {
     assert.deepEqual(filledPieces(3, 2), [2, 3, 4]);
     const { pieces } = partsOf(SQUARE, 3, 2);
     assert.equal(pieces[0]?.attributes['fill'], WHITE);
+  });
+
+  it('fills counterclockwise from the start piece when the layer runs that way (D-04)', () => {
+    const filled = (sectors: number, sectorStart: number): number[] =>
+      partsOf(SQUARE, sectors, sectorStart, EIGHTHS, 'counterclockwise').pieces.flatMap((piece, index) => (piece.attributes['fill'] === LINE_COLOR ? [index] : []));
+    assert.deepEqual(filled(3, 2), [0, 1, 2]);
+    assert.deepEqual(filled(3, 0), [0, 6, 7]);
+    assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 0, pieces: 8, direction: 'up' as SectorDirection }, CLIP_ID), /runs clockwise or counterclockwise/);
   });
 
   it('wraps around past the last piece', () => {
@@ -114,15 +122,15 @@ const linesIn = (color: string, sectors: number, sectorStart: number): number[] 
 
   it('refuses filled sectors outside 0–k and a start outside 0–k−1, since definitions are read from JSON', () => {
     for (const [sectors, sectorStart] of [[-1, 0], [9, 0], [2.5, 0], [3, 8], [3, -1], [3, 1.5]] as const) {
-      assert.throws(() => sectorFillOf(SQUARE, { sectors, sectorStart, pieces: EIGHTHS }, CLIP_ID), /sector/i, `${sectors} from ${sectorStart}`);
+      assert.throws(() => sectorFillOf(SQUARE, { sectors, sectorStart, pieces: EIGHTHS, direction: 'clockwise' }, CLIP_ID), /sector/i, `${sectors} from ${sectorStart}`);
     }
-    assert.throws(() => sectorFillOf(SQUARE, { sectors: 4, sectorStart: 0, pieces: 3 }, CLIP_ID), /sector/i);
-    assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 3, pieces: 3 }, CLIP_ID), /sector/i);
+    assert.throws(() => sectorFillOf(SQUARE, { sectors: 4, sectorStart: 0, pieces: 3, direction: 'clockwise' }, CLIP_ID), /sector/i);
+    assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 3, pieces: 3, direction: 'clockwise' }, CLIP_ID), /sector/i);
   });
 
   it('divides the shape into k pieces, 2 to 8 (D-02)', () => {
     for (const pieces of [2, 3, 5, 7]) assert.equal(partsOf(SQUARE, 1, 0, pieces).pieces.length, pieces);
-    for (const pieces of [1, 9, 2.5]) assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 0, pieces }, CLIP_ID), /pieces/, String(pieces));
+    for (const pieces of [1, 9, 2.5]) assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 0, pieces, direction: 'clockwise' }, CLIP_ID), /pieces/, String(pieces));
   });
 
   /** The direction of the first boundary of piece 0, in degrees clockwise from the top. */

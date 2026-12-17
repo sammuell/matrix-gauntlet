@@ -20,7 +20,7 @@ node gauntlet.mjs generate --level N [--after wrong]
     it does not know.
   - `scene`: per field (`null` on the "?" and the hidden field) and per option the elements with `region`, `place`,
     `center` and `radius` in px of a 100 × 100 field, size grade, `type` (`dot` for a count drawn as dots), `fill`,
-    `lineStyle`, `strokeWidth`, `rotation`, and `sectors`, `sectorStart`, `sectorPieces` (the division k) or `strokes` (counted from the outer end)
+    `lineStyle`, `strokeWidth`, `rotation`, and `sectors`, `sectorStart`, `sectorPieces` (the division k), `sectorDirection` or `strokes` (counted from the outer end)
     where they apply; and `separations`, what the rules need drawn besides the elements: the dividing line of side
     as sign, or the places of a set operation that fills empty places as guide lines or faint dots. No anchor.
   - The scene is the one the `legibility` check passed: every element reaches the minimum radius of its shape
@@ -39,7 +39,8 @@ node gauntlet.mjs generate --level N [--after wrong]
   `--hidden row,column|none`, `--fill-order dice|topLeftByRow|…` (count placement), `--line-style <style>`
   (constant style), `--regions topToBottom|leftToRight`, `--separation guideLines|faintDots`,
   `--division horizontal|vertical|diagonal|antiDiagonal` (a diagonal only for a single side as sign layer),
-  `--sector-pieces 2…8` (division of every sectors layer; below level IV only 2, 4, 8 or the corners of a triangle). Without `--level` the level is the highest rule level of the pins.
+  `--sector-pieces 2…8` (division of every sectors layer; below level IV only 2, 4, 8 or the corners of a triangle),
+  `--sector-direction clockwise|counterclockwise` (fill of every sectors layer). Without `--level` the level is the highest rule level of the pins.
 - `--seed N` still reads the saved history, so the same seed can give another puzzle after another run (GF9). A replay
   passes a fresh `--state <file>`, one that does not exist yet, so it starts without history:
   `node gauntlet.mjs generate --level 4 --seed 4 --state <new file>`.

@@ -6,6 +6,10 @@ import { CORNER_SHAPES } from './pools.ts';
 
 /** From level IV a shape may be divided into any 2–8 pieces; below, only by symmetry or through its corners (SF11). */
 export const ANY_DIVISION_FROM_LEVEL: Level = 4;
+/** From level IV a sectors layer may fill counterclockwise; below, only clockwise (SF10). */
+export const EITHER_DIRECTION_FROM_LEVEL: Level = 4;
+/** From level IV the two directions are equally likely. */
+export const COUNTERCLOCKWISE_CHANCE = 0.5;
 
 /** On the corner scale a shape's index is its number of corners; polygons start at the triangle. */
 const FIRST_POLYGON = 3;

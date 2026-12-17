@@ -21,7 +21,7 @@ import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
 import { BASE_GRADE, baseShapesOf, figureMates, legibleBaseGrade, outerShapesOf, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
-import { ALL_SECTOR_PIECES, divisionPossible, divisionsFor, runsThroughCorners } from './sectorDivision.ts';
+import { ALL_SECTOR_PIECES, COUNTERCLOCKWISE_CHANCE, divisionPossible, divisionsFor, EITHER_DIRECTION_FROM_LEVEL, runsThroughCorners } from './sectorDivision.ts';
 import type { SectorSetup } from '../model.ts';
 import { kindOfLayer, MAX_WRONG_VALUES } from './draft.ts';
 import { drawLayerValues } from './values.ts';
@@ -34,7 +34,7 @@ import { DIVISIONS, type Division } from '../layouts.ts';
 interface LayerRoom extends Room {
   readonly layers: readonly LayerBlueprint[];
 }
-import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
+import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, minimumRadius, spiralGap } from '../legibility.ts';
 import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
@@ -122,6 +122,8 @@ export interface Pins {
   readonly division?: Division;
   /** The division k of every sectors layer. */
   readonly sectorPieces?: number;
+  /** The way every sectors layer fills. */
+  readonly sectorDirection?: SectorDirection;
 }
 
 /** What the previous puzzle rules out for this one. */
@@ -290,7 +292,7 @@ function stepFits(layer: Pick<LayerBlueprint, 'carrier' | 'rule'>, pieces: numbe
  * layer gives every option a wrong value of its own (docs/options.md), so halves with their 3 values cannot.
  */
 function fitsPieces(attempt: Attempt, room: LayerRoom, layer: LayerBlueprint, pieces: number): boolean {
-  const divided = { ...layer, sectorFill: { pieces, throughCorners: false } };
+  const divided = { ...layer, sectorFill: { pieces, throughCorners: false, direction: 'clockwise' as const } };
   const kind = kindOfLayer(attempt.draw.lineStyles, divided);
   if (room.layers.length === 1 && domainOf(kind).length <= MAX_WRONG_VALUES) return false;
   if (!stepFits(layer, pieces)) return false;
@@ -305,6 +307,11 @@ function constantShape(room: LayerRoom, layer: number, shapes: { readonly shape:
   // Type noise leaves the outer figure alone (scene.ts, applyNoise).
   if (outer) return shapes.outerShape;
   return room.noise === 'type' ? null : shapes.shape;
+}
+
+/** Clockwise below level IV, either way half and half from IV (SF10). */
+function drawDirection({ random, level }: Attempt): SectorDirection {
+  return level >= EITHER_DIRECTION_FROM_LEVEL && random.chance(COUNTERCLOCKWISE_CHANCE) ? 'counterclockwise' : 'clockwise';
 }
 
 /** The constant count of a start-piece layer: 1 to k − 1, since an empty or a full figure hides where the fill starts (SF7). */
@@ -323,7 +330,8 @@ interface Divided {
  * through its corners, any other shape by symmetry; from IV any k (SF11, SF12). Only k on which the rule finds values;
  * undefined when no shape leaves every sectors layer such a k, so the blueprint is drawn again.
  */
-function withSectorDivision(attempt: Attempt, room: LayerRoom, pinned: number | undefined): Divided | undefined {
+function withSectorDivision(attempt: Attempt, room: LayerRoom, pins: Pins | undefined): Divided | undefined {
+  const pinned = pins?.sectorPieces;
   const sectored = room.layers.flatMap((layer, index) => (dividesFigure(layer) ? [index] : []));
   if (sectored.length === 0) return { layers: room.layers, shape: null, outerShape: null };
   const { random, level } = attempt;
@@ -351,7 +359,8 @@ function withSectorDivision(attempt: Attempt, room: LayerRoom, pinned: number | 
     const layer = layers[index];
     const drawnPieces = random.pick(pieces);
     const filled = layer?.carrier === SECTOR_START ? { filled: drawFilled(random, drawnPieces) } : {};
-    if (layer !== undefined) layers[index] = { ...layer, sectorFill: { pieces: drawnPieces, throughCorners: runsThroughCorners(drawnPieces, constant), ...filled } };
+    const direction = pins?.sectorDirection ?? drawDirection(attempt);
+    if (layer !== undefined) layers[index] = { ...layer, sectorFill: { pieces: drawnPieces, throughCorners: runsThroughCorners(drawnPieces, constant), direction, ...filled } };
   }
   return { layers, ...shapes };
 }
@@ -592,7 +601,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   if (graded === undefined) return undefined;
   const stroked = withSpiralStrokes(attempt, { ...quiet, layers: graded, noise });
   if (stroked === undefined) return undefined;
-  const divided = withSectorDivision(attempt, { ...quiet, layers: stroked, noise }, pins?.sectorPieces);
+  const divided = withSectorDivision(attempt, { ...quiet, layers: stroked, noise }, pins);
   if (divided === undefined) return undefined;
   const { layers, shape, outerShape } = divided;
   const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { ...quiet, layers, noise });

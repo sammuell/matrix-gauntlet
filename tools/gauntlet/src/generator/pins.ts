@@ -15,7 +15,7 @@ import { carrierNamed, CARRIERS, layoutsOf } from './carriers.ts';
 import { allowsQuestionAt } from './constraints.ts';
 import { DIVISIONS, isLayoutName, type Division } from '../layouts.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
-import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
+import { isSectorDirection, PLACE_DISPLAYS, REGION_DIRECTIONS, SECTOR_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
 import { SECTOR_PIECES } from '../legibility.ts';
 
@@ -37,6 +37,8 @@ export interface RawPins {
   readonly division?: string;
   /** The division k of every sectors layer, "2" to "8". */
   readonly sectorPieces?: string;
+  /** The way every sectors layer fills, "clockwise" or "counterclockwise". */
+  readonly sectorDirection?: string;
 }
 
 const MAX_LAYERS = 3;
@@ -97,7 +99,12 @@ export function parsePins(raw: RawPins): Pins {
     ...(raw.separation === undefined ? {} : { separation: parseSeparation(raw.separation) }),
     ...(raw.division === undefined ? {} : { division: parseDivision(raw.division) }),
     ...(raw.sectorPieces === undefined ? {} : { sectorPieces: parseSectorPieces(raw.sectorPieces) }),
+    ...(raw.sectorDirection === undefined ? {} : { sectorDirection: parseSectorDirection(raw.sectorDirection) }),
   };
+}
+
+function parseSectorDirection(text: string): SectorDirection {
+  return isSectorDirection(text) ? text : fail(`--sector-direction "${text}": use ${SECTOR_DIRECTIONS.join(' or ')}`);
 }
 
 function parseSectorPieces(text: string): number {
