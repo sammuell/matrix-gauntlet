@@ -1,5 +1,6 @@
 // Sector fill: the shape divided from its circumcenter into pieces of equal angle, some filled black,
-// clipped by the outline, with thin dividing lines and the outline drawn on top (docs/drawing.md).
+// clipped by the outline, with thin dividing lines that show on filled pieces too, and the outline drawn on top
+// (docs/drawing.md).
 import { LINE_COLOR, WHITE } from './colors.ts';
 import { STROKE_WIDTH, circumcenter, outlineOf, type Point, type Shape } from './shapes.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
@@ -56,12 +57,16 @@ export function sectorFillOf(shape: Shape, fill: SectorFill, clipId: string): Sv
     d: `M${pointData(center)}L${pointData(boundary(index))}L${pointData(boundary(index + 1))}Z`,
     fill: isFilled(index, fill) ? LINE_COLOR : WHITE,
   }));
-  const dividingLines = element('path', {
-    d: indexes.map((index) => `M${pointData(center)}L${pointData(boundary(index))}`).join(''),
-    fill: 'none',
-    stroke: LINE_COLOR,
-    'stroke-width': STROKE_WIDTH.thin,
-  });
+  // A line between two filled pieces would vanish in the text color, so it takes the surface color there.
+  const betweenFilled = (index: number): boolean => isFilled(index, fill) && isFilled((index + PIECES - 1) % PIECES, fill);
+  const linesIn = (color: string, lines: readonly number[]): SvgElement[] => (lines.length === 0 ? [] : [element('path', {
+    d: lines.map((index) => `M${pointData(center)}L${pointData(boundary(index))}`).join(''),
+    stroke: color,
+  })]);
+  const dividingLines = element('g', { fill: 'none', 'stroke-width': STROKE_WIDTH.thin }, [
+    ...linesIn(LINE_COLOR, indexes.filter((index) => !betweenFilled(index))),
+    ...linesIn(WHITE, indexes.filter(betweenFilled)),
+  ]);
 
   const outline = outlineOf(shape);
   const clip = element('clipPath', { id: clipId }, [

@@ -74,11 +74,27 @@ describe('sector fill', () => {
     assert.equal(clipped?.attributes['clip-path'], `url(#${CLIP_ID})`);
   });
 
+/** The directions of the dividing lines in one color, as line indexes clockwise from the top: line k precedes piece k. */
+const linesIn = (color: string, sectors: number, sectorStart: number): number[] => {
+  const path = childrenOf(partsOf(SQUARE, sectors, sectorStart).dividingLines).find((line) => line.attributes['stroke'] === color);
+  const segments = path === undefined ? [] : String(path.attributes['d']).split('M').filter(Boolean);
+  return segments.map((segment) => {
+    const [[cx, cy], [x, y]] = segment.split('L').map((point) => point.split(',').map(Number)) as [Point, Point];
+    return Math.round(((Math.atan2(y - cy, x - cx) * 180) / Math.PI + 90 + 360) % 360 / 45) % 8;
+  }).sort((a, b) => a - b);
+};
+
   it('draws thin dividing lines from the circumcenter in all 8 directions', () => {
     const { dividingLines } = partsOf(SQUARE, 3, 0);
-    assert.equal(dividingLines?.attributes['stroke'], LINE_COLOR);
     assert.equal(dividingLines?.attributes['stroke-width'], 1);
-    assert.equal(String(dividingLines?.attributes['d']).match(/M/g)?.length, 8);
+    assert.deepEqual([...linesIn(LINE_COLOR, 3, 0), ...linesIn(WHITE, 3, 0)].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('draws a line between two filled pieces in the surface color, so it shows on black too (M-01)', () => {
+    assert.deepEqual(linesIn(WHITE, 3, 2), [3, 4]);
+    assert.deepEqual(linesIn(LINE_COLOR, 3, 2), [0, 1, 2, 5, 6, 7]);
+    assert.deepEqual(linesIn(WHITE, 8, 0), [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual(linesIn(WHITE, 0, 0), []);
   });
 
   it('draws the outline on top, unfilled, so the pieces show through', () => {
@@ -91,7 +107,8 @@ describe('sector fill', () => {
     const { pieces, dividingLines } = partsOf(SQUARE, 0, 0);
     assert.deepEqual(filledPieces(0, 0), []);
     assert.equal(pieces.length, 8);
-    assert.equal(dividingLines?.tag, 'path');
+    assert.deepEqual(linesIn(LINE_COLOR, 0, 0), [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(dividingLines?.tag, 'g');
   });
 
   it('refuses filled sectors outside 0–8 and a start outside 0–7, since definitions are read from JSON', () => {
