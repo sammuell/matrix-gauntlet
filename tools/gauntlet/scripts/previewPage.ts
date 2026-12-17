@@ -28,16 +28,37 @@ const STYLE = [
   'body{font:13px system-ui,sans-serif;margin:16px;background:#f3f2ee;color:#1f1e1d}',
   'h2{margin:28px 0 8px}h3{margin:16px 0 6px;font-size:13px}',
   '.themes{display:flex;flex-wrap:wrap;gap:12px}',
-  '.panel{padding:12px;border-radius:6px;background:var(--surface-1);color:var(--text-primary)}',
-  '.options{display:flex;flex-wrap:wrap;gap:12px;max-width:448px;margin-top:20px}',
-  '.option{text-align:center}.option svg{display:block}',
+  'iframe{border:0;border-radius:6px}',
   '.failed{color:#b3261e}',
 ].join('');
 
+// A panel's size in px: the matrix, then the options in rows of OPTIONS_ACROSS, each with its letter below.
+const PANEL_PADDING = 12;
+const MATRIX_SIZE = 300;
+const OPTIONS_TOP = 20;
+const OPTIONS_GAP = 12;
+const OPTIONS_ACROSS = 4;
+const OPTION_SIZE = 100;
+const LETTER_HEIGHT = 18;
+
+const PANEL_STYLE = [
+  `body{margin:0;padding:${PANEL_PADDING}px;font:13px/${LETTER_HEIGHT}px system-ui,sans-serif;background:var(--surface-1);color:var(--text-primary)}`,
+  `svg{display:block}.options{display:flex;flex-wrap:wrap;gap:${OPTIONS_GAP}px;margin-top:${OPTIONS_TOP}px}`,
+  '.option{text-align:center}',
+].join('');
+
+/**
+ * One theme panel as a document of its own: a puzzle shown in both themes repeats its ids, and `url(#…)` in the
+ * dark panel would otherwise take the filter of the light one, whose colors come from the light theme.
+ */
 function panel(theme: (typeof THEMES)[number], rendered: RenderedPuzzle): string {
   const variables = Object.entries(theme.variables).map(([name, value]) => `${name}:${value}`).join(';');
   const options = rendered.options.map(({ letter, svg }) => `<div class="option">${svg}<div>${letter}</div></div>`).join('');
-  return `<div class="panel" style="${variables}">${rendered.matrix}<div class="options">${options}</div></div>`;
+  const document = `<!DOCTYPE html><html><head><style>${PANEL_STYLE}</style></head><body style="${variables}">${rendered.matrix}<div class="options">${options}</div></body></html>`;
+  const rows = Math.ceil(rendered.options.length / OPTIONS_ACROSS);
+  const width = 2 * PANEL_PADDING + OPTIONS_ACROSS * OPTION_SIZE + (OPTIONS_ACROSS - 1) * OPTIONS_GAP;
+  const height = 2 * PANEL_PADDING + MATRIX_SIZE + OPTIONS_TOP + rows * (OPTION_SIZE + LETTER_HEIGHT) + (rows - 1) * OPTIONS_GAP;
+  return `<iframe sandbox="" srcdoc="${escape(document)}" width="${width}" height="${height}" title="${theme.name}"></iframe>`;
 }
 
 function caseHtml({ title, rendered }: PreviewCase): string {

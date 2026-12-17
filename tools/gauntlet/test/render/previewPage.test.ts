@@ -4,12 +4,14 @@ import { THEMES, previewPage } from '../../scripts/previewPage.ts';
 
 const RENDERED = { matrix: '<svg id="matrix"/>', options: [{ letter: 'A', svg: '<svg id="a"/>' }, { letter: 'B', svg: '<svg id="b"/>' }] };
 const count = (text: string, part: string): number => text.split(part).length - 1;
+/** A part as it stands inside a panel's srcdoc attribute. */
+const framed = (part: string): string => part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 describe('preview page', () => {
   const page = previewPage('Golden puzzles', [{ title: 'Level <1>', cases: [{ title: 'seed 1', rendered: RENDERED }] }]);
 
   it('shows every SVG unchanged, once in every theme', () => {
-    for (const svg of ['<svg id="matrix"/>', '<svg id="a"/>', '<svg id="b"/>']) assert.equal(count(page, svg), THEMES.length);
+    for (const svg of ['<svg id="matrix"/>', '<svg id="a"/>', '<svg id="b"/>']) assert.equal(count(page, framed(svg)), THEMES.length);
   });
 
   it('sets the variables of each theme, light and dark, so the fallbacks are not what is checked', () => {
@@ -19,13 +21,17 @@ describe('preview page', () => {
 
   it('labels every option with its letter and escapes titles', () => {
     assert.ok(page.includes('Level &lt;1&gt;'));
-    assert.equal(count(page, '>A<'), THEMES.length);
-    assert.equal(count(page, '>B<'), THEMES.length);
+    assert.equal(count(page, framed('>A<')), THEMES.length);
+    assert.equal(count(page, framed('>B<')), THEMES.length);
   });
 
   it('shows the message of a case that could not be drawn', () => {
     const failed = previewPage('Cases', [{ title: 'Spirals', cases: [{ title: 'two ends', rendered: 'No puzzle for level 9' }] }]);
     assert.ok(failed.includes('No puzzle for level 9'));
+  });
+
+  it('puts every theme panel in its own sandboxed frame, so the ids of a puzzle resolve within its theme (M-01)', () => {
+    assert.equal(count(page, '<iframe sandbox="" srcdoc="'), THEMES.length);
   });
 
   it('shows the note of a section', () => {
