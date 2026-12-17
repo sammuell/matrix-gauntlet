@@ -217,7 +217,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 ### Manual checks
 
 - [ ] **M-01** — after C-12b, on the renderer's preview page with golden puzzles and the visual-check seeds: every case of the visual checks (IV/7, VI/2, IX/2, IX/3, IX/7, IX/18, X/7) readable at full size.
-  - Findings, each fixed in its own commit: (1) ids repeated across puzzles on one page, so `url(#…)` took another puzzle's clip path and sector fills spilled over their shape (IX/15): ids now carry a hash of the definition. (2) A divided figure with 0 sectors lost its dividing lines, a giveaway among divided fields (IX/15, options C and G): the scene keeps `sectors: 0` on every figure of a sectors layer, and the renderer draws the lines with no piece filled; IX/15 is a golden fixture. (3) Dividing lines vanished on black pieces: a line between two filled pieces is drawn in the surface color, every other line in the text color.
+  - Findings, each fixed in its own commit: (1) ids repeated across puzzles on one page, so `url(#…)` took another puzzle's clip path and sector fills spilled over their shape (IX/15): ids now carry a hash of the definition. (2) A divided figure with 0 sectors lost its dividing lines, a giveaway among divided fields (IX/15, options C and G): the scene keeps `sectors: 0` on every figure of a sectors layer, and the renderer draws the lines with no piece filled; IX/15 is a golden fixture. (3) Dividing lines vanished on black pieces: a line between two filled pieces is drawn in the surface color, every other line in the text color. (4) Black count lenses merged into a black sector fill (IX/15): an element of a layer drawn on a filled figure of an earlier layer gets `halo` from the generator, and the renderer draws a 2 px halo in the surface color around it (H1); the legibility check rejects a forgotten halo. The preview shows each theme panel in its own document, since a puzzle shown twice repeats its ids.
 - [ ] **M-02** — after C-14: one Gauntlet run in the chat, levels I–X, light and dark mode.
 
 ## Testing approach
@@ -274,6 +274,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 | Q3 | `tools/shapes` merged into `tools/gauntlet` | 2026-12-16 |
 | Q4 | options drawn like a field, separation included | 2026-12-16 |
 | Q5 | widget built by the LLM | 2026-12-16 |
+| H1 | halo flag set by the generator per layer rule; legibility check as safety net; budget 64 KB | 2026-12-17 |
 
 ## Findings (evidence)
 
