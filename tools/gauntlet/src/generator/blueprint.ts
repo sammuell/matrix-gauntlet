@@ -32,7 +32,7 @@ interface LayerRoom extends Room {
   readonly layers: readonly LayerBlueprint[];
 }
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection } from '../scene.ts';
-import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, minimumRadius } from '../legibility.ts';
+import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, minimumRadius, spiralGap } from '../legibility.ts';
 import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
@@ -87,6 +87,8 @@ export interface Blueprint {
   readonly division: Division | null;
   /** The styles of the pool every element has room for: the constant style and line style noise draw from them. */
   readonly fittingLineStyles: readonly string[];
+  /** The gap between the turns of every spiral of the puzzle, as render derives it (GF4). */
+  readonly spiralGap: number;
 }
 
 /** A layer fixed by the caller: a rule and the carrier it runs on. */
@@ -461,19 +463,21 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
   const division = placed.some((layer) => layer.carrier === 'sides') ? (pins?.division ?? random.pick(DIVISIONS)) : null;
   // The direction of the regions sets the room of every layer, so it comes before dots, grades and line styles.
-  const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null }, pins?.regions);
+  // A spiral is counted, so its line stays solid unless pinned: no line style rule shares its figure (fitsArrangement).
+  const spiralGapOfPuzzle = spiralGap([pins?.lineStyle ?? COUNTED_LINE_STYLE]);
+  const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null, spiralGap: spiralGapOfPuzzle }, pins?.regions);
   if (regions === undefined) return undefined;
   // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
-  const quiet = { arrangement, layers: placed, noise: null, division, regions };
+  const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
   const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
   const noise = drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
   const dotted = withCountDots({ ...quiet, noise });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
-  const graded = withBaseGrades(attempt, { arrangement, layers: dotted, noise, division, regions });
+  const graded = withBaseGrades(attempt, { ...quiet, layers: dotted, noise });
   if (graded === undefined) return undefined;
-  const layers = withSpiralStrokes(attempt, { arrangement, layers: graded, noise, division, regions });
+  const layers = withSpiralStrokes(attempt, { ...quiet, layers: graded, noise });
   if (layers === undefined) return undefined;
-  const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { arrangement, layers, noise, division, regions });
+  const fitting = noise === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { ...quiet, layers, noise });
   return {
     seed,
     level,
@@ -487,6 +491,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
     lineStyles: draw.lineStyles,
     lineStyle: pins?.lineStyle ?? (noise === LINE_STYLE_NOISE ? SOLID : random.pick(fitting)),
     fittingLineStyles: fitting,
+    spiralGap: spiralGapOfPuzzle,
     regions,
     division,
     placesShownBy: rules.some((rule) => needsVisiblePlaces(rule.id)) ? (pins?.separation ?? random.pick(PLACE_DISPLAYS)) : null,

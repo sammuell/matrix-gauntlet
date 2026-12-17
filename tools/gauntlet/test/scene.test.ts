@@ -13,6 +13,9 @@ import type { Element, Picture, Scene } from '../src/scene.ts';
 import type { Arrangement } from '../src/generator/structures.ts';
 import { SCATTERS } from '../src/countPlaces.ts';
 import { innerFitsSpiralHole, MIN_RADIUS, minimumRadius, outerShapeAllowed, spiralGap, spiralHoleRadius, SPIRAL_MAX_EXTENT } from '../src/legibility.ts';
+import { spiralGapOf } from '../src/render/shapes.ts';
+
+const NARROW_GAP = spiralGap([]);
 
 const SEEDS = 20;
 
@@ -406,7 +409,7 @@ describe('spiral from the outer end', () => {
       for (const picture of [...scene.fields.flat(), ...scene.options]) {
         const outer = (picture ?? []).find((element) => element.region === 'outer');
         if (outer === undefined) continue;
-        const hole = spiralHoleRadius(outer.type, outer.radius, most, spiralGap([outer.lineStyle]));
+        const hole = spiralHoleRadius(outer.type, outer.radius, most, spiralGapOf(spiralsOf(scene)));
         for (const inner of (picture ?? []).filter((element) => element.region === 'inner')) {
           assert.ok(innerFitsSpiralHole(inner.radius, hole), `seed ${seed}: inner ${inner.radius} in hole ${hole}`);
           seen++;
@@ -439,7 +442,7 @@ describe('size grades by room', () => {
 
   it('raises the base grade of a figure whose grade 3 would fall below 7 px', () => {
     // An inner figure on the 3×3 places of the ring: 16.2 px places, 5.6 px at grade 3 and 7.3 px at grade 4.
-    const room = { arrangement: 'nesting', layers: [{ carrier: 'type', layout: null }, { carrier: 'places', layout: 'ring8' }], noise: null, division: null, regions: null } as const;
+    const room = { arrangement: 'nesting', layers: [{ carrier: 'type', layout: null }, { carrier: 'places', layout: 'ring8' }], noise: null, division: null, regions: null, spiralGap: NARROW_GAP } as const;
     assert.equal(legibleBaseGrade(room, 1), 4);
   });
 
@@ -453,7 +456,7 @@ describe('size grades by room', () => {
   });
 
   it('spreads the places of a band over its long side', () => {
-    const room = (regions: 'topToBottom' | 'leftToRight') => ({ arrangement: 'separate', layers: [{ carrier: 'places', layout: 'halves6' }, { carrier: 'fill', layout: null }], noise: null, division: null, regions }) as const;
+    const room = (regions: 'topToBottom' | 'leftToRight') => ({ arrangement: 'separate', layers: [{ carrier: 'places', layout: 'halves6' }, { carrier: 'fill', layout: null }], noise: null, division: null, regions, spiralGap: NARROW_GAP }) as const;
     // halves6 is 3 places across and 2 down: 22.5 px places in a wide band, 15 px in a tall one.
     assert.equal(legibleBaseGrade(room('topToBottom'), 0), 3);
     assert.equal(legibleBaseGrade(room('leftToRight'), 0), null);

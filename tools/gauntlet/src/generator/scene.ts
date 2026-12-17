@@ -20,7 +20,6 @@ import type { Element, Picture, Point, Region, RegionDirection, RegionPosition, 
 import { needsVisiblePlaces } from './constraints.ts';
 import { parseRuleId } from '../rules/id.ts';
 import {
-  COUNTED_LINE_STYLE,
   MIN_RADIUS,
   DOT,
   DOT_FILL,
@@ -32,7 +31,6 @@ import {
   OUTER_SHAPES,
   SPIRAL_FULL_RADIUS,
   SPIRAL_STROKE_CAPS,
-  spiralGap,
   spiralHoldsInnerFigure,
   spiralHoleRadius,
   spiralInnerRoom,
@@ -76,8 +74,6 @@ interface Figure {
 const DEGREES_PER_STEP = 45;
 const SPIRAL_TYPES: readonly string[] = Object.keys(SPIRAL_STROKE_CAPS);
 const SPIRAL_CARRIER = 'spiral';
-/** A spiral is counted, so its line stays solid and its turns keep the narrow gap. */
-const SPIRAL_LINE_GAP = spiralGap([COUNTED_LINE_STYLE]);
 /** The base shapes a rotation, as rule or noise, may use: those that show every step. */
 const ORIENTED_SHAPES: readonly string[] = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 const OUTER_ORIENTED_SHAPES: readonly string[] = OUTER_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
@@ -303,10 +299,10 @@ function radiusIn(figure: Figure, place: number): number {
 }
 
 /** The inner figure sits in the middle of the outer one, inside its free area: for a spiral, the smallest hole. */
-function innerBox(outer: readonly Pick<Element, 'center' | 'radius' | 'type' | 'lineStyle' | 'strokes'>[], mostStrokes: number): Box {
+function innerBox(outer: readonly Pick<Element, 'center' | 'radius' | 'type' | 'strokes'>[], mostStrokes: number, gap: number): Box {
   const shape = outer[0];
   if (shape === undefined) return WHOLE;
-  const hole = shape.strokes === undefined ? null : spiralHoleRadius(shape.type, shape.radius, mostStrokes, spiralGap([shape.lineStyle]));
+  const hole = shape.strokes === undefined ? null : spiralHoleRadius(shape.type, shape.radius, mostStrokes, gap);
   return boxAround(shape.center, hole === null ? 2 * shape.radius * INNER_SHARE : 2 * spiralInnerRoom(hole));
 }
 
@@ -359,7 +355,7 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: re
   const count = regions.filter(isBand).length;
   const drawn: Element[] = [];
   for (const figure of figures) {
-    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer'), figure.mostStrokes) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
+    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer'), figure.mostStrokes, blueprint.spiralGap) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
@@ -405,6 +401,8 @@ export interface Room {
   readonly division: Division | null;
   /** The direction of the regions of separate layers: it turns a band, and so the room along each axis. */
   readonly regions: RegionDirection | null;
+  /** One gap for every spiral of the puzzle (GF4): it sets the strokes a spiral can show and the hole it leaves. */
+  readonly spiralGap: number;
 }
 
 /** The layers that draw into the same figure as `layer`. */
@@ -456,13 +454,13 @@ function smallestBoxOf(room: Room, layer: number): Box {
   const region = regionOfLayer(room, layer);
   if (region !== 'inner') return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length, room.regions ?? DEFAULT_DIRECTION);
   const center = [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const;
-  if (room.layers[0]?.carrier === SPIRAL_CARRIER) return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2)));
-  return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: '', lineStyle: COUNTED_LINE_STYLE }], 0);
+  if (room.layers[0]?.carrier === SPIRAL_CARRIER) return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2, room.spiralGap)));
+  return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: '' }], 0, room.spiralGap);
 }
 
 /** The worst case before the strokes are drawn: every shape that holds an inner figure, at its most strokes. */
-function smallestSpiralHole(outerRadius: number): number {
-  const holes = SPIRAL_TYPES.filter(spiralHoldsInnerFigure).map((type) => spiralHoleRadius(type, outerRadius, spiralMaxStrokes(type, outerRadius, SPIRAL_LINE_GAP), SPIRAL_LINE_GAP));
+function smallestSpiralHole(outerRadius: number, gap: number): number {
+  const holes = SPIRAL_TYPES.filter(spiralHoldsInnerFigure).map((type) => spiralHoleRadius(type, outerRadius, spiralMaxStrokes(type, outerRadius, gap), gap));
   return Math.min(...holes);
 }
 
@@ -474,7 +472,7 @@ function spiralRadius(room: Room, layer: number): number {
 /** The most strokes the spiral of `layer` can show on any shape it may be wound on (GF1). */
 export function spiralStrokesAt(room: Room, layer: number): number {
   const radius = spiralRadius(room, layer);
-  return Math.max(...SPIRAL_TYPES.map((type) => spiralMaxStrokes(type, radius, SPIRAL_LINE_GAP)));
+  return Math.max(...SPIRAL_TYPES.map((type) => spiralMaxStrokes(type, radius, room.spiralGap)));
 }
 
 /** The smallest radius an element of the figure of `layer` could take in any field or option. */
@@ -527,8 +525,8 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
 }
 
 /** Only polygons wind into countable strokes; keep the drawn shape if it holds the most strokes at its radius, else the square, else the first that fits. */
-function spiralTypeFor(type: string, mostStrokes: number, radius: number): string {
-  const fitting = SPIRAL_TYPES.filter((spiral) => spiralMaxStrokes(spiral, radius, SPIRAL_LINE_GAP) >= mostStrokes);
+function spiralTypeFor(type: string, mostStrokes: number, radius: number, gap: number): string {
+  const fitting = SPIRAL_TYPES.filter((spiral) => spiralMaxStrokes(spiral, radius, gap) >= mostStrokes);
   return [type, 'square'].find((spiral) => fitting.includes(spiral)) ?? fitting[0] ?? type;
 }
 
@@ -543,7 +541,7 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   const most = mostStrokes(blueprint, puzzle);
   const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
   const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);
-  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius), mostStrokes: most };
+  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius, blueprint.spiralGap), mostStrokes: most };
   const looks = overlayLooks(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const fieldPicture = (position: Position): Picture | null => {
