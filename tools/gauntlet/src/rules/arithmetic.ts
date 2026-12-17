@@ -44,6 +44,6 @@ function absoluteDifference(offset: number): readonly LineRule[] {
 }
 
 function constantSum(sum: number): readonly LineRule[] {
-  const spec = { family: 'constantSum', params: { sum }, ...ARITHMETIC.constantSum, contributions: [FAMILIES.constantSum] };
+  const spec = { family: 'constantSum', params: { sum }, ...ARITHMETIC.constantSum, contributions: [FAMILIES.constantSum], needsCompleteLine: true };
   return inEveryScope(spec, (a, b, c) => a + b + c === sum, (a, b) => sum - a - b);
 }

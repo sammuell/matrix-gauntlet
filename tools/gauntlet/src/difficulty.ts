@@ -16,8 +16,8 @@ export const FIELD_CLASS_DIFFICULTY: Readonly<Record<FieldClass, number>> = { A:
 export const HIDDEN_FIELD_DIFFICULTY = 3;
 
 /**
- * A hidden field with an operation rule (HF1): the inverse always fills the hidden field, so its row shows no example
- * of the operation and only one complete example row is left. Rules within a row still check the partly visible row.
+ * A hidden field with a rule that needs the complete line, e.g. an operation (HF1, HF3): the hidden field's row shows no
+ * example of the rule, so only one complete example row is left. Rules within a row still check the partly visible row.
  */
 export const HIDDEN_FIELD_OPERATION_DIFFICULTY = 6;
 
@@ -54,15 +54,15 @@ function layerParts(puzzle: Puzzle): { readonly parts: readonly DifficultyPart[]
   };
 }
 
-function hasOperation(puzzle: Puzzle): boolean {
+function needsCompleteLine(puzzle: Puzzle): boolean {
   return puzzle.features.some(
-    (feature) => feature.role === 'layer' && feature.rule !== null && (findRule(feature.kind, feature.rule, feature.attribute)?.operation ?? 'none') !== 'none',
+    (feature) => feature.role === 'layer' && feature.rule !== null && (findRule(feature.kind, feature.rule, feature.attribute)?.needsCompleteLine ?? false),
   );
 }
 
 function hiddenFieldDifficulty(puzzle: Puzzle): number {
   if (puzzle.hidden.length === 0) return 0;
-  return hasOperation(puzzle) ? HIDDEN_FIELD_OPERATION_DIFFICULTY : HIDDEN_FIELD_DIFFICULTY;
+  return needsCompleteLine(puzzle) ? HIDDEN_FIELD_OPERATION_DIFFICULTY : HIDDEN_FIELD_DIFFICULTY;
 }
 
 function bottomUpFills(puzzle: Puzzle): number {

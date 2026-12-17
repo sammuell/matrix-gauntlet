@@ -3,7 +3,7 @@
 import { fillsEmptyPlaces } from '../rules/sets.ts';
 import { ALL_POSITIONS, isOnLine, lineAt, positionInLine, samePosition, type Index, type Line, type LineScope, type Position } from '../matrix.ts';
 import type { Level } from '../level.ts';
-import type { Rule } from '../rules/types.ts';
+import { needsVisibleSolutionLine, type Rule } from '../rules/types.ts';
 import type { RuleId } from '../rules/id.ts';
 import type { HiddenPlacement } from './levels.ts';
 
@@ -24,14 +24,10 @@ export function questionPositions(rules: readonly Rule[], level: Level): readonl
   return ALL_POSITIONS.filter((position) => rules.every((rule) => allowsQuestionAt(rule, position, level)));
 }
 
-/**
- * Rules that need the whole line of the "?" visible: operations, whose line must stay complete, and Distribute Three,
- * which with a second unknown field on that line leaves two values for the "?".
- */
-function operationLines(rules: readonly Rule[], question: Position): readonly Line[] {
+/** The lines of the "?" that must hide no other field (see `needsVisibleSolutionLine`). */
+function solutionLines(rules: readonly Rule[], question: Position): readonly Line[] {
   return rules.flatMap((rule) => {
-    const needsLine = rule.form === 'line' ? rule.operation !== 'none' : rule.id.family === 'distributeThree';
-    if (!needsLine || rule.id.scope === 'matrix') return [];
+    if (!needsVisibleSolutionLine(rule) || rule.id.scope === 'matrix') return [];
     return [lineAt(rule.id.scope, positionOnLine(rule.id.scope, question))];
   });
 }
@@ -45,7 +41,7 @@ function positionOnLine(scope: LineScope, question: Position): Index {
 
 /** The fields where a hidden field may sit (docs/rules.md, "Incomplete information"). */
 export function hiddenPositions(rules: readonly Rule[], question: Position, placement: HiddenPlacement): readonly Position[] {
-  const blocked = operationLines(rules, question);
+  const blocked = solutionLines(rules, question);
   return ALL_POSITIONS.filter((position) => {
     if (samePosition(position, question)) return false;
     if (blocked.some((line) => isOnLine(line, position))) return false;

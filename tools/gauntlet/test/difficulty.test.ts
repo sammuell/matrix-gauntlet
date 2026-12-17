@@ -4,7 +4,7 @@ import { puzzleDifficulty } from '../src/difficulty.ts';
 import type { FeatureKind } from '../src/features.ts';
 import { findRule } from '../src/rules/index.ts';
 import type { Rule } from '../src/rules/types.ts';
-import { build } from './helpers.ts';
+import { build, nominal, ordinal, singleLayer } from './helpers.ts';
 import { countPuzzle, orFlipPuzzle, validLevel4 } from './puzzles.ts';
 import type { RawPuzzle } from './helpers.ts';
 
@@ -98,6 +98,17 @@ describe('puzzle difficulty', () => {
   it('weighs a hidden field 6 when a layer has an operation rule (HF1)', () => {
     assert.equal(hiddenFieldPart({ ...orFlipPuzzle(), hidden: HIDDEN }), 6);
     assert.equal(hiddenFieldPart(orFlipPuzzle()), 0);
+  });
+
+  it('weighs a hidden field 6 with a constant sum, 3 with Distribute Three (HF3)', () => {
+    const constantSum = ordinal('count', 1, 5, 'constantSum(sum=9)/row', [[2, 3, 4], [5, 1, 3], [4, 4, 1]]);
+    const distributeThree = nominal('fill', ['black', 'white', 'gray'], 'distributeThree/row', [
+      ['black', 'white', 'gray'],
+      ['gray', 'black', 'white'],
+      ['white', 'gray', 'black'],
+    ]);
+    assert.equal(hiddenFieldPart({ ...singleLayer(constantSum, [1, 2, 3, 4], 0, 8), hidden: HIDDEN }), 6);
+    assert.equal(hiddenFieldPart({ ...singleLayer(distributeThree, ['black', 'white', 'gray'], 2, 8), hidden: HIDDEN }), 3);
   });
 
   const lineStylePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'line style')?.value;

@@ -35,6 +35,30 @@ function orWithHidden(hidden: RawPuzzle['hidden'], level = 6): RawPuzzle {
   };
 }
 
+/** A constant sum of 9 per row at level VIII, with the hidden fields to place. */
+function constantSumWithHidden(hidden: RawPuzzle['hidden']): RawPuzzle {
+  return {
+    ...singleLayer(ordinal('count', 1, 5, 'constantSum(sum=9)/row', [
+      [2, 3, 4],
+      [5, 1, 3],
+      [4, 4, 1],
+    ]), [1, 2, 3, 4], 0, 8),
+    hidden,
+  };
+}
+
+/** Distribute Three by row at level VIII, with the hidden fields to place. */
+function distributeThreeWithHidden(hidden: RawPuzzle['hidden']): RawPuzzle {
+  return {
+    ...singleLayer(nominal('fill', ['black', 'white', 'gray'], 'distributeThree/row', [
+      ['black', 'white', 'gray'],
+      ['gray', 'black', 'white'],
+      ['white', 'gray', 'black'],
+    ]), ['black', 'white', 'gray'], 2, 8),
+    hidden,
+  };
+}
+
 describe('hiddenFields', () => {
 
 
@@ -52,6 +76,26 @@ describe('hiddenFields', () => {
   it('needs a fully visible line for operations', () => {
     const findings = runCheck('hiddenFields', orWithHidden([{ row: 0, column: 0 }, { row: 1, column: 1 }], 8));
     assert.match(messages(errors(findings)), /dots: setOperation\(op=or\)\/row needs a fully visible row/);
+  });
+
+  it('keeps the line of the "?" free of the hidden field for a constant sum (HF3)', () => {
+    const findings = runCheck('hiddenFields', constantSumWithHidden([{ row: 2, column: 0 }]));
+    assert.match(messages(errors(findings)), /count: the row with the "\?" has another hidden field/);
+  });
+
+  it('needs a fully visible line for a constant sum (HF3)', () => {
+    const findings = runCheck('hiddenFields', constantSumWithHidden([{ row: 0, column: 0 }, { row: 1, column: 1 }]));
+    assert.match(messages(errors(findings)), /count: constantSum\(sum=9\)\/row needs a fully visible row/);
+  });
+
+  it('keeps the line of the "?" free of the hidden field for Distribute Three (HF3)', () => {
+    const findings = runCheck('hiddenFields', distributeThreeWithHidden([{ row: 2, column: 0 }]));
+    assert.match(messages(errors(findings)), /fill: the row with the "\?" has another hidden field/);
+  });
+
+  it('lets Distribute Three do without a fully visible line', () => {
+    const findings = runCheck('hiddenFields', distributeThreeWithHidden([{ row: 0, column: 0 }, { row: 1, column: 1 }]));
+    assert.doesNotMatch(messages(errors(findings)), /needs a fully visible/);
   });
 
   it('accepts an operation with one hidden field outside the line of the "?"', () => {

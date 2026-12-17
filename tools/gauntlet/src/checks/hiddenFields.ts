@@ -1,7 +1,8 @@
-/** #9 At most one hidden field, and enough visible lines for operations. */
+/** #9 At most one hidden field, and enough visible lines for rules that need them. */
 
 import { isOnLine, linesOf, scopeWord, type Line } from '../matrix.ts';
 import type { Feature } from '../model.ts';
+import { needsVisibleSolutionLine } from '../rules/types.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
 
@@ -14,16 +15,21 @@ function hasHidden(context: CheckContext, line: Line): boolean {
   return context.puzzle.hidden.some((position) => isOnLine(line, position));
 }
 
-/** Operations need a fully visible line, and the line of the "?" may hide nothing else. */
-function operationProblems(context: CheckContext, layer: Feature): readonly Finding[] {
+/** A rule that needs the complete line needs a fully visible one; the line of the "?" may hide nothing else. */
+function lineProblems(context: CheckContext, layer: Feature): readonly Finding[] {
   const rule = context.intendedRule(layer);
-  if (rule === undefined || rule.form !== 'line' || rule.operation === 'none' || context.puzzle.hidden.length === 0) return [];
-  const lines = linesOf(rule.scope);
+  const scope = rule?.id.scope;
+  if (rule === undefined || scope === undefined || scope === 'matrix' || context.puzzle.hidden.length === 0) return [];
+  const lines = linesOf(scope);
   const question = context.puzzle.question;
-  const word = scopeWord(rule.scope);
+  const word = scopeWord(scope);
   const problems: string[] = [];
-  if (!lines.some((line) => !hasHidden(context, line) && !isOnLine(line, question))) problems.push(`${rule.key} needs a fully visible ${word}`);
-  if (lines.some((line) => isOnLine(line, question) && hasHidden(context, line))) problems.push(`the ${word} with the "?" has another hidden field`);
+  if (rule.needsCompleteLine && !lines.some((line) => !hasHidden(context, line) && !isOnLine(line, question))) {
+    problems.push(`${rule.key} needs a fully visible ${word}`);
+  }
+  if (needsVisibleSolutionLine(rule) && lines.some((line) => isOnLine(line, question) && hasHidden(context, line))) {
+    problems.push(`the ${word} with the "?" has another hidden field`);
+  }
   return problems.map((problem) => finding('hiddenFields', 'error', layer.name, problem));
 }
 
@@ -31,6 +37,6 @@ export const hiddenFields: Check = {
   name: 'hiddenFields',
   run: (context) => [
     ...countProblems(context),
-    ...context.layers.flatMap((layer) => operationProblems(context, layer)),
+    ...context.layers.flatMap((layer) => lineProblems(context, layer)),
   ],
 };

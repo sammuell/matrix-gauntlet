@@ -26,6 +26,11 @@ interface RuleBase {
   /** False for a rule that is never the intended one: it counts as a counter-rule, never as a shortcut. */
   readonly toolkit: boolean;
   readonly operation: OperationKind;
+  /**
+   * True when the rule relates all three fields of a line, so a line with a hidden field gives no example of it
+   * (HF1, HF3): operations, and a constant sum, which needs no order of the fields and so is no operation.
+   */
+  readonly needsCompleteLine: boolean;
 }
 
 /** A rule that holds in each line of its scope on its own. */
@@ -54,19 +59,33 @@ export interface RuleSpec {
   /** Family and axis contributions; the scope is added when the rule is built, the carrier by `onCarrier`. */
   readonly contributions: readonly Contribution[];
   readonly operation?: OperationKind;
+  /** Defaults to true for an operation. */
+  readonly needsCompleteLine?: boolean;
 }
 
 function identify(spec: RuleSpec, scope: RuleScope): RuleBase {
   const id: RuleId = { family: spec.family, params: spec.params ?? {}, scope };
   const contributions = inDeclaredOrder([...spec.contributions, scopeContribution(scope)]);
+  const operation = spec.operation ?? 'none';
   return {
     id,
     key: formatRuleId(id),
     descriptionLength: spec.descriptionLength + SCOPE_EXTRA_DESCRIPTION_LENGTH[scope],
     contributions,
     ...summarize(contributions),
-    operation: spec.operation ?? 'none',
+    operation,
+    needsCompleteLine: spec.needsCompleteLine ?? operation !== 'none',
   };
+}
+
+const DISTRIBUTE_THREE = 'distributeThree';
+
+/**
+ * True when the line of the "?" must hide no other field: a rule that needs the complete line, and Distribute Three,
+ * which with a second unknown field on that line leaves two values for the "?".
+ */
+export function needsVisibleSolutionLine(rule: Rule): boolean {
+  return rule.needsCompleteLine || rule.id.family === DISTRIBUTE_THREE;
 }
 
 /** The same rule on a carrier that adds contributions of its own, e.g. the number of corners. */

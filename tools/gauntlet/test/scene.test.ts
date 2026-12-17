@@ -526,8 +526,8 @@ describe('halo (decision H1)', () => {
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
   });
 
-  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/18)', () => {
-    const pictures = scenePictures(10, 18);
+  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/36; X/18 finds no puzzle in time since HF3)', () => {
+    const pictures = scenePictures(10, 36);
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'whole'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
