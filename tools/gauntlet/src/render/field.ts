@@ -1,0 +1,63 @@
+// One field of the matrix, or one option: the separations, then every element of the scene as it stands,
+// offset by the field's corner.
+import { CORNER_SHAPES } from '../generator/pools.ts';
+import { DOT } from '../legibility.ts';
+import type { Element, Picture, Point, Separation } from '../scene.ts';
+import { FILL_COLORS } from './colors.ts';
+import { sectorFillOf } from './sectors.ts';
+import { separationOf } from './separations.ts';
+import { outlineOf, spiralOf, type LineStyle, type Shape, type ShapeType, type SpiralCorners, type StrokeWidth } from './shapes.ts';
+import { element, type SvgElement } from './svg.ts';
+
+export interface FieldContext {
+  /** Prefix of every id in the field, unique in its SVG, e.g. "m-4-" for field 4 of the matrix. */
+  readonly idPrefix: string;
+  /** The gap of every spiral of the puzzle (spiralGapOf). */
+  readonly spiralGap: number;
+}
+
+export function drawField(elements: Picture, separations: readonly Separation[], [x, y]: Point, context: FieldContext): SvgElement {
+  return element('g', { transform: `translate(${x} ${y})` }, [
+    ...separations.map(separationOf),
+    ...elements.map((drawn, index) => elementOf(drawn, `${context.idPrefix}${index}`, context)),
+  ]);
+}
+
+function elementOf(drawn: Element, id: string, context: FieldContext): SvgElement {
+  const fill = fillOf(drawn.fill);
+  if (drawn.type === DOT) {
+    const [cx, cy] = drawn.center;
+    return element('circle', { cx, cy, r: drawn.radius, fill });
+  }
+  const shape: Shape = {
+    type: cornersOf(drawn.type),
+    center: [drawn.center[0], drawn.center[1]],
+    radius: drawn.radius,
+    fill,
+    lineStyle: drawn.lineStyle as LineStyle,
+    strokeWidth: drawn.strokeWidth as StrokeWidth,
+    rotation: drawn.rotation,
+  };
+  if (drawn.strokes !== undefined) {
+    const { type, fill: _unfilled, ...spiral } = shape;
+    return spiralOf({ ...spiral, corners: type as SpiralCorners, strokes: drawn.strokes, gap: context.spiralGap });
+  }
+  if (drawn.sectors !== undefined) {
+    // Pieces are counted from the top of the field: sectorStart alone places the fill, the rotation turns the outline.
+    return sectorFillOf(shape, { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0 }, id);
+  }
+  return outlineOf(shape);
+}
+
+/** Number of corners on the corner scale; throws on an unknown shape, since definitions are read from JSON. */
+function cornersOf(type: string): ShapeType {
+  const corners = CORNER_SHAPES.indexOf(type as (typeof CORNER_SHAPES)[number]);
+  if (corners < 0) throw new Error(`Unknown shape ${type}`);
+  return corners as ShapeType;
+}
+
+function fillOf(name: string): string {
+  const color = FILL_COLORS[name];
+  if (color === undefined) throw new Error(`Unknown fill ${name}`);
+  return color;
+}

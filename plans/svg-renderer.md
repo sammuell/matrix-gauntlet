@@ -200,7 +200,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **C-02 SVG serializer** — `render/svg.ts`: element model, escaping, stable attribute order, numbers to 0.1.
 - [x] **C-03 Sectors** — `render/sectors.ts`, one test per sector case. Needs C-01, C-02.
 - [x] **C-04 Separations drawing** — `render/separations.ts`: dividing line, guide lines, faint dots. Needs C-02, A-18 … A-20.
-- [ ] **C-05 Field** — `render/field.ts` `drawField(elements, separation, corner)`: element count equals the scene's, offset by corner, separation first. Needs C-01, C-03, C-04.
+- [x] **C-05 Field** — `render/field.ts` `drawField(elements, separation, corner)`: element count equals the scene's, offset by corner, separation first. Needs C-01, C-03, C-04.
 - [ ] **C-06 Matrix** — `render/matrix.ts`: 300 × 300, 9 frames, "?" at `question`, hatching only on the hidden field. Needs C-05.
 - [x] **C-07 Spiral gap and outer size** — derived once per puzzle (gap 8 with any wavy or zigzag spiral, else 6). Needs C-01, A-21.
 - [ ] **C-08 renderPuzzle** — pure `renderPuzzle(definition)`: options in scene order, same output for any `answer`, unique id prefixes, CSS variables with fallback, size budget. Needs C-06, C-07.
