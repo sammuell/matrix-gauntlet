@@ -236,7 +236,7 @@ One item per commit, red test first. Tick the box when the commit is in; `needs`
 - [x] **C-11 Golden SVGs** — `scripts/writeGolden.ts` with a fixed seed per level; test compares. Needs C-10.
 - [x] **C-12 Preview page** — `scripts/preview.ts`: golden puzzles at full size, light and dark; replaces `tools/shapes/scripts/preview.js`. Needs C-11.
 - [x] **C-12b Preview of every plan change** — the preview page (successor of `tools/shapes/preview.html`) gets one section per change of this plan: minimum radii from `legibility.ts` (7 px and per style), count dots in two and three regions, dice patterns 1–9, the 8 fill orders, random count places, nesting (outer grade 4, inner 0.6 r, inner 2×2 count, inner spiral), constant line style and line-style noise, region directions and positions, separations (dividing line in four divisions, guide lines, faint dots), spiral from the outer end incl. two ends, "?" path, hatching, light and dark. Every case is generated: fixed seed plus pins, then `render` (M2). Needs C-12.
-- [ ] **C-13 Smoke** — `scripts/smoke.js` runs `render` after each `generate`. Needs C-10.
+- [x] **C-13 Smoke** — `scripts/smoke.js` runs `render` after each `generate`. Needs C-10.
 - [ ] **C-14 Skill rendering** — SKILL.md "Rendering" runs `render` and inlines the SVGs unchanged; `references/drawing.md` reduced to presentation; `shapes.js` deleted from the skill. Needs C-10.
 - [ ] **C-15 Clean up** — `tools/shapes` removed, its README notes in `docs/drawing.md`, README command list updated. Needs C-14.
 
