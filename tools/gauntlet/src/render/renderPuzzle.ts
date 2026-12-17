@@ -2,10 +2,11 @@
 // scene and the question alone, so the answer and the solution never reach the picture.
 import { createHash } from 'node:crypto';
 import type { PuzzleDefinition } from '../definition.ts';
-import { FIELD_SIZE, drawField, frame } from './field.ts';
+import { FIELD_SIZE, drawField, frame, needsHalo } from './field.ts';
 import { drawMatrix } from './matrix.ts';
 import { spiralGapOf } from './shapes.ts';
-import { serialize, svgRoot } from './svg.ts';
+import { haloFilter } from './halo.ts';
+import { element, serialize, svgRoot } from './svg.ts';
 
 export interface RenderedPuzzle {
   readonly matrix: string;
@@ -35,8 +36,11 @@ export function renderPuzzle({ scene, question }: PuzzleDefinition): RenderedPuz
     matrix: serialize(drawMatrix(scene, question, { idPrefix: `${puzzle}${MATRIX_ID_PREFIX}`, spiralGap })),
     options: scene.options.map((picture, index) => {
       const letter = String.fromCharCode(FIRST_LETTER + index);
-      const field = drawField(picture, scene.separations, [0, 0], { idPrefix: `${puzzle}${letter.toLowerCase()}-`, spiralGap });
-      return { letter, svg: serialize(svgRoot(FIELD_SIZE, FIELD_SIZE, [{ ...field, children: [...field.children, frame()] }])) };
+      const idPrefix = `${puzzle}${letter.toLowerCase()}-`;
+      const haloId = `${idPrefix}halo`;
+      const field = drawField(picture, scene.separations, [0, 0], { idPrefix, spiralGap, haloId });
+      const defs = needsHalo([picture]) ? [element('defs', {}, [haloFilter(haloId)])] : [];
+      return { letter, svg: serialize(svgRoot(FIELD_SIZE, FIELD_SIZE, [...defs, { ...field, children: [...field.children, frame()] }])) };
     }),
   };
 }

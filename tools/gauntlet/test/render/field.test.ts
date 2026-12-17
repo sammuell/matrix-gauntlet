@@ -13,12 +13,15 @@ const SHAPE: Element = {
   fill: 'gray', lineStyle: 'dashDot', strokeWidth: 'medium', rotation: 45,
 };
 const LINE: Separation = { kind: 'line', region: 'whole', from: [5, 50], to: [95, 50] };
-const CONTEXT = { idPrefix: 'm-4-', spiralGap: 6 };
+const CONTEXT = { idPrefix: 'm-4-', spiralGap: 6, haloId: 'm-halo' };
 
-/** The drawn elements, each with the attributes its group shares with it written back. */
+/** The drawn elements as drawn without halo, each with the attributes its group shares with it written back. */
 const elementsOf = (field: SvgElement): SvgElement[] => {
   const group = field.children.at(-1);
-  return (group?.children ?? []).map((child) => ({ ...child, attributes: { ...group?.attributes, ...child.attributes } }));
+  return (group?.children ?? []).map((child) => {
+    const { filter: _halo, ...attributes } = { ...group?.attributes, ...child.attributes };
+    return { ...child, attributes };
+  });
 };
 
 describe('field', () => {
@@ -65,6 +68,15 @@ describe('field', () => {
     const [upright] = elementsOf(drawField([{ ...sectored, rotation: 0 }], [], [0, 0], CONTEXT));
     const pieces = (node: typeof turned) => node?.children[1]?.children[0];
     assert.deepEqual(pieces(turned), pieces(upright));
+  });
+
+  it('draws the halo on every element that carries it, and on nothing else (H1)', () => {
+    const dot: Element = { ...SHAPE, type: 'dot', radius: 4.5, fill: 'black', halo: true };
+    const field = drawField([{ ...SHAPE, sectors: 3, sectorStart: 0, radius: 30 }, { ...SHAPE, halo: true }, dot], [LINE], [0, 0], CONTEXT);
+    const group = field.children.at(-1);
+    assert.deepEqual(group?.children.map((child) => child.attributes['filter']), [undefined, 'url(#m-halo)', 'url(#m-halo)']);
+    assert.equal(group?.attributes['filter'], undefined);
+    assert.equal(field.children[0]?.attributes['filter'], undefined);
   });
 
   it('refuses an unknown shape or fill, since definitions are read from JSON', () => {

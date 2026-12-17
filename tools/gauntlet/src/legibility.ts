@@ -40,6 +40,12 @@ const MIN_SECTORS_RADIUS = 20;
  * and the stroke widths.
  */
 export const MIN_DOT_RADIUS = 3;
+/**
+ * An element on a filled area of an earlier layer is drawn with a halo of this width in the surface color: without
+ * it, same-colored elements merge, e.g. black count dots on a black sector fill (M-01, IX/15). 2 px parts them and
+ * stays below the thinnest gap between neighboring places.
+ */
+export const HALO_WIDTH = 2;
 export const DOT = 'dot';
 /** A dot is filled in the text color: an outline at that size would read as a speck of the same color anyway. */
 export const DOT_FILL = 'black';

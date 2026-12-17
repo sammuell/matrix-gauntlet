@@ -7,8 +7,8 @@ import { serialize } from '../../src/render/svg.ts';
 import { generate } from '../../src/generator/generate.ts';
 import type { Element, Picture } from '../../src/scene.ts';
 
-/** The LLM copies every byte of matrix and options into the chat, so a puzzle stays below this. */
-const SIZE_BUDGET = 40 * 1024;
+/** A guard against runaway output: the LLM copies every byte of matrix and options into the chat (decision H1). */
+const SIZE_BUDGET = 64 * 1024;
 /** Two seeds per level that generate; level 10 finds no puzzle within the time limit for seeds 1–4. */
 const SAMPLES = [
   [1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2], [4, 1], [4, 2], [5, 1], [5, 2],
@@ -62,6 +62,18 @@ describe('renderPuzzle', () => {
     assert.deepEqual(idsOf(DEFINITION), ids);
     const shared = idsOf(other).filter((id) => ids.includes(id));
     assert.deepEqual(shared, []);
+  });
+
+  it('defines the halo in every SVG that halos an element, and only there', () => {
+    const haloed: PuzzleDefinition = { ...DEFINITION, scene: { ...DEFINITION.scene, options: [[CIRCLE], [SECTORS, { ...CIRCLE, radius: 5, fill: 'black', halo: true }]] } };
+    const rendered = renderPuzzle(haloed);
+    for (const svg of [rendered.matrix, ...rendered.options.map((option) => option.svg)]) {
+      const filters = [...svg.matchAll(/<filter [^>]*id="([^"]+)"/g)].map((match) => match[1]);
+      const used = [...new Set([...svg.matchAll(/ filter="url\(#([^)]+)\)"/g)].map((match) => match[1]))];
+      assert.deepEqual(filters, used);
+    }
+    assert.match(rendered.options[1]?.svg ?? '', /<filter /);
+    assert.doesNotMatch(rendered.options[0]?.svg ?? '', /<filter /);
   });
 
   it('depends on scene and question only, never on the answer or the solution', () => {

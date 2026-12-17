@@ -3,7 +3,8 @@
 import type { Position } from '../definition.ts';
 import type { Point, Scene } from '../scene.ts';
 import { GUIDE_COLOR, LINE_COLOR } from './colors.ts';
-import { FIELD_SIZE, drawField, frame, type FieldContext } from './field.ts';
+import { FIELD_SIZE, drawField, frame, needsHalo, type FieldContext } from './field.ts';
+import { haloFilter } from './halo.ts';
 import { element, svgRoot, type SvgElement } from './svg.ts';
 
 const FIELDS_ACROSS = 3;
@@ -23,8 +24,10 @@ const HATCHING_SPACING = 8;
 const HATCHING_ANGLE = 45;
 const HATCHING_WIDTH = 1;
 
-export function drawMatrix(scene: Scene, question: Position, context: FieldContext): SvgElement {
-  const hatchingId = `${context.idPrefix}hatching`;
+export function drawMatrix(scene: Scene, question: Position, matrixContext: Omit<FieldContext, 'haloId'>): SvgElement {
+  const hatchingId = `${matrixContext.idPrefix}hatching`;
+  const haloId = `${matrixContext.idPrefix}halo`;
+  const context: FieldContext = { ...matrixContext, haloId };
   let hidden = false;
   const fields = scene.fields.flatMap((row, rowIndex) => row.map((picture, column) => {
     const index = rowIndex * FIELDS_ACROSS + column;
@@ -42,7 +45,8 @@ export function drawMatrix(scene: Scene, question: Position, context: FieldConte
     ]);
   }));
   const size = FIELDS_ACROSS * FIELD_SIZE;
-  return svgRoot(size, size, [...(hidden ? [hatching(hatchingId)] : []), ...fields]);
+  const defs = [...(needsHalo(scene.fields.flat()) ? [haloFilter(haloId)] : []), ...(hidden ? [hatching(hatchingId)] : [])];
+  return svgRoot(size, size, [...(defs.length > 0 ? [element('defs', {}, defs)] : []), ...fields]);
 }
 
 function questionMark(): SvgElement {
@@ -54,9 +58,7 @@ function questionMark(): SvgElement {
 }
 
 function hatching(id: string): SvgElement {
-  return element('defs', {}, [
-    element('pattern', {
-      id, patternUnits: 'userSpaceOnUse', width: HATCHING_SPACING, height: HATCHING_SPACING, patternTransform: `rotate(${HATCHING_ANGLE})`,
-    }, [element('line', { x1: 0, y1: 0, x2: 0, y2: HATCHING_SPACING, stroke: GUIDE_COLOR, 'stroke-width': HATCHING_WIDTH })]),
-  ]);
+  return element('pattern', {
+    id, patternUnits: 'userSpaceOnUse', width: HATCHING_SPACING, height: HATCHING_SPACING, patternTransform: `rotate(${HATCHING_ANGLE})`,
+  }, [element('line', { x1: 0, y1: 0, x2: 0, y2: HATCHING_SPACING, stroke: GUIDE_COLOR, 'stroke-width': HATCHING_WIDTH })]);
 }

@@ -45,7 +45,7 @@ describe('matrix', () => {
 
   it('draws the scene of every shown field as drawField does, with ids per field', () => {
     const [first] = fieldsOf(matrix);
-    const expected = drawField(field, SCENE.separations, [0, 0], { ...CONTEXT, idPrefix: 'm-0-' });
+    const expected = drawField(field, SCENE.separations, [0, 0], { ...CONTEXT, idPrefix: 'm-0-', haloId: 'm-halo' });
     assert.deepEqual(first?.children.slice(0, -1), expected.children);
   });
 
@@ -64,5 +64,12 @@ describe('matrix', () => {
     assert.equal((serialize(matrix).match(/<pattern /g) ?? []).length, 1);
     const shown: Scene = { ...SCENE, fields: [[field, field, null], [field, field, field], [field, field, field]] };
     assert.doesNotMatch(serialize(drawMatrix(shown, QUESTION, CONTEXT)), /<pattern /);
+  });
+
+  it('defines the halo once, with an id of the matrix, and only when an element carries it', () => {
+    assert.doesNotMatch(serialize(matrix), /<filter /);
+    const haloed: Picture = [{ ...CIRCLE, halo: true }];
+    const withHalo: Scene = { ...SCENE, fields: [[field, haloed, null], [field, null, haloed], [field, field, field]] };
+    assert.equal((serialize(drawMatrix(withHalo, QUESTION, CONTEXT)).match(/<filter [^>]*id="m-halo"/g) ?? []).length, 1);
   });
 });

@@ -33,6 +33,8 @@ export interface Element {
   readonly sectorStart?: number;
   /** Strokes of a spiral, counted from the outer end: stroke 1 is the outermost, more strokes wind inward. */
   readonly strokes?: number;
+  /** Drawn with a halo in the surface color, because it lies on a filled area of an earlier layer (decision H1). */
+  readonly halo?: boolean;
 }
 
 export type Picture = readonly Element[];

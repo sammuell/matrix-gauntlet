@@ -1,9 +1,11 @@
 // One field of the matrix, or one option: the separations, then every element of the scene as it stands, in
-// one group that writes their shared fill and stroke once, all offset by the field's corner.
+// one group that writes their shared fill and stroke once, all offset by the field's corner. An element has a halo
+// when the scene says so (decision H1); separations, dividing lines and frames never have one.
 import { CORNER_SHAPES } from '../generator/pools.ts';
 import { DOT } from '../legibility.ts';
 import type { Element, Picture, Point, Separation } from '../scene.ts';
 import { FILL_COLORS, GUIDE_COLOR } from './colors.ts';
+import { withHalo } from './halo.ts';
 import { sectorFillOf } from './sectors.ts';
 import { separationOf } from './separations.ts';
 import { outlineOf, spiralOf, type LineStyle, type Shape, type ShapeType, type SpiralCorners, type StrokeWidth } from './shapes.ts';
@@ -14,12 +16,17 @@ export interface FieldContext {
   readonly idPrefix: string;
   /** The gap of every spiral of the puzzle (spiralGapOf). */
   readonly spiralGap: number;
+  /** Id of the halo filter of the SVG (haloFilter), defined by the SVG when an element carries `halo`. */
+  readonly haloId: string;
 }
 
 export function drawField(elements: Picture, separations: readonly Separation[], [x, y]: Point, context: FieldContext): SvgElement {
   return element('g', { transform: `translate(${x} ${y})` }, [
     ...separations.map(separationOf),
-    groupOf(elements.map((drawn, index) => elementOf(drawn, `${context.idPrefix}${index}`, context))),
+    groupOf(elements.map((drawn, index) => {
+      const node = elementOf(drawn, `${context.idPrefix}${index}`, context);
+      return drawn.halo === true ? withHalo(node, context.haloId) : node;
+    })),
   ]);
 }
 
@@ -71,4 +78,9 @@ export function frame(): SvgElement {
   const inset = FRAME_WIDTH / 2;
   const side = FIELD_SIZE - FRAME_WIDTH;
   return element('rect', { x: inset, y: inset, width: side, height: side, fill: 'none', stroke: GUIDE_COLOR, 'stroke-width': FRAME_WIDTH });
+}
+
+/** Whether any element of the pictures carries a halo, so its SVG must define the filter. */
+export function needsHalo(pictures: readonly (Picture | null)[]): boolean {
+  return pictures.some((picture) => (picture ?? []).some((drawn) => drawn.halo === true));
 }
