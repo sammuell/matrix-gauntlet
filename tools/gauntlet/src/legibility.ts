@@ -40,6 +40,17 @@ export const SECTOR_PIECES = { min: 2, max: 8 } as const;
 /** Halves, quarters and eighths: read by symmetry on any shape, so they never weigh as an uneven division (SF11). */
 export const EVEN_SECTOR_PIECES: readonly number[] = [2, 4, 8];
 /**
+ * Lens and teardrop are thin: past 4 pieces the pieces along their narrow sides become slivers that cannot be counted
+ * (SF14, a lens in 8 pieces in a band).
+ */
+const THIN_SHAPES: readonly string[] = ['lens', 'teardrop'];
+export const MAX_THIN_SECTOR_PIECES = 4;
+
+/** The most pieces a shape may be divided into; null for a shape that may change within the layer, which may be thin. */
+export function maxSectorPieces(type: string | null): number {
+  return type === null || THIN_SHAPES.includes(type) ? MAX_THIN_SECTOR_PIECES : SECTOR_PIECES.max;
+}
+/**
  * A dot is counted, never recognized, so the 7 px minimum does not apply; below 3 px it vanishes beside the frame
  * and the stroke widths.
  */

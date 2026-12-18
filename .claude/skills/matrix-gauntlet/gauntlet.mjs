@@ -946,6 +946,11 @@ var MIN_MANY_CORNERS_RADIUS = 20;
 var MIN_SECTORS_RADIUS = 20;
 var SECTOR_PIECES = { min: 2, max: 8 };
 var EVEN_SECTOR_PIECES = [2, 4, 8];
+var THIN_SHAPES = ["lens", "teardrop"];
+var MAX_THIN_SECTOR_PIECES = 4;
+function maxSectorPieces(type) {
+  return type === null || THIN_SHAPES.includes(type) ? MAX_THIN_SECTOR_PIECES : SECTOR_PIECES.max;
+}
 var MIN_DOT_RADIUS = 3;
 var HALO_WIDTH = 1;
 var DOT = "dot";
@@ -2786,6 +2791,8 @@ function spiralProblem(element2, gap) {
 }
 function elementProblem(element2, gap) {
   if (isSpiral(element2)) return spiralProblem(element2, gap);
+  const most = maxSectorPieces(element2.type);
+  if (element2.sectorPieces !== void 0 && element2.sectorPieces > most) return `a ${element2.type} divided into ${element2.sectorPieces} pieces: at most ${most}, or its pieces are slivers`;
   if (isLegibleSize(element2)) return null;
   return `${describe(element2)} at ${element2.radius} px is below its minimum of ${minimumRadius(element2)} px`;
 }
@@ -4513,7 +4520,8 @@ function withSectorDivision(attempt, room, pins) {
     const shapes2 = { shape, outerShape };
     const perLayer2 = sectored.map((index) => {
       const constant = constantShape(room, index, shapes2);
-      return { index, constant, pieces: divisionsFor(level, constant).filter((pieces) => fitting.get(index)?.includes(pieces)) };
+      const most = maxSectorPieces(constant);
+      return { index, constant, pieces: divisionsFor(level, constant).filter((pieces) => pieces <= most && fitting.get(index)?.includes(pieces)) };
     });
     return { shapes: shapes2, perLayer: perLayer2 };
   })).filter(({ perLayer: perLayer2 }) => perLayer2.every(({ pieces }) => pieces.length > 0));

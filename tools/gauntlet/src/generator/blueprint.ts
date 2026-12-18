@@ -35,7 +35,7 @@ interface LayerRoom extends Room {
   readonly layers: readonly LayerBlueprint[];
 }
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
-import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, minimumRadius, spiralGap } from '../legibility.ts';
+import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, maxSectorPieces, minimumRadius, spiralGap } from '../legibility.ts';
 import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
@@ -348,7 +348,8 @@ function withSectorDivision(attempt: Attempt, room: LayerRoom, pins: Pins | unde
     const shapes = { shape, outerShape };
     const perLayer = sectored.map((index) => {
       const constant = constantShape(room, index, shapes);
-      return { index, constant, pieces: divisionsFor(level, constant).filter((pieces) => fitting.get(index)?.includes(pieces)) };
+      const most = maxSectorPieces(constant);
+      return { index, constant, pieces: divisionsFor(level, constant).filter((pieces) => pieces <= most && fitting.get(index)?.includes(pieces)) };
     });
     return { shapes, perLayer };
   })).filter(({ perLayer }) => perLayer.every(({ pieces }) => pieces.length > 0));

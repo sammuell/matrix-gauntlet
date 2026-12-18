@@ -51,6 +51,16 @@ describe('division k of a sectors layer (D-02)', () => {
     for (const seed of seeds) assert.notEqual(drawn(2, seed).blueprint.layers[0]?.sectorFill?.pieces, 2, `seed ${seed}`);
   });
 
+  it('divides a lens or teardrop into at most 4 pieces, on every level (SF14)', () => {
+    for (const level of [2, 5, 8] as const) {
+      for (const seed of seeds) {
+        for (const element of drawn(level, seed).elements) {
+          if (element.type === 'lens' || element.type === 'teardrop') assert.ok((element.sectorPieces ?? 0) <= 4, `level ${level} seed ${seed}: ${element.type} in ${element.sectorPieces}`);
+        }
+      }
+    }
+  });
+
   it('divides into any 2–8 pieces from level IV (SF11)', () => {
     const seen = new Set(seeds.map((seed) => drawn(5, seed).blueprint.layers[0]?.sectorFill?.pieces));
     for (const pieces of seen) assert.ok(pieces !== null && pieces !== undefined && pieces >= 2 && pieces <= 8);

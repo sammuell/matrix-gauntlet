@@ -3,7 +3,7 @@
  * A runtime guard: the generator draws again on a violation; a puzzle file without a scene is skipped.
  */
 
-import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralMaxStrokes, spiralStrokeWidthAllowed } from '../legibility.ts';
+import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, maxSectorPieces, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralMaxStrokes, spiralStrokeWidthAllowed } from '../legibility.ts';
 import { spiralGapOf, STROKE_WIDTH } from '../render/shapes.ts';
 import type { Element, Picture } from '../scene.ts';
 import type { CheckContext } from './context.ts';
@@ -33,6 +33,8 @@ function spiralProblem(element: Element, gap: number): string | null {
 
 function elementProblem(element: Element, gap: number): string | null {
   if (isSpiral(element)) return spiralProblem(element, gap);
+  const most = maxSectorPieces(element.type);
+  if (element.sectorPieces !== undefined && element.sectorPieces > most) return `a ${element.type} divided into ${element.sectorPieces} pieces: at most ${most}, or its pieces are slivers`;
   if (isLegibleSize(element)) return null;
   return `${describe(element)} at ${element.radius} px is below its minimum of ${minimumRadius(element)} px`;
 }
