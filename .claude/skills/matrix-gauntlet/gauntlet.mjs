@@ -947,7 +947,7 @@ var MIN_SECTORS_RADIUS = 20;
 var SECTOR_PIECES = { min: 2, max: 8 };
 var EVEN_SECTOR_PIECES = [2, 4, 8];
 var THIN_SHAPES = ["lens", "teardrop"];
-var MAX_THIN_SECTOR_PIECES = 4;
+var MAX_THIN_SECTOR_PIECES = 6;
 function maxSectorPieces(type) {
   return type === null || THIN_SHAPES.includes(type) ? MAX_THIN_SECTOR_PIECES : SECTOR_PIECES.max;
 }

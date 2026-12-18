@@ -356,7 +356,7 @@ Generator findings from the preview build (M-01), fixes on this branch:
 | SF11 | k ∈ {2, 4, 8} on I–III, any 2–8 from IV; uneven k difficulty 0.5 (amended by SF12) | 2026-12-17 |
 | SF12 | k = corners on I–III for a polygon with constant shape in the layer; dividing lines through the corners, piece 0 at the first corner clockwise from the top; k = corners never uneven | 2026-12-17 |
 | SF13 | Part D stacked on C (`sector-fill`); merge into `main` and M-02 after Part D | 2026-12-17 |
-| SF14 | thin shapes (lens, teardrop) divided into at most 4 pieces: past that the side pieces are slivers; limit in `legibility.ts`, blueprint draws k ≤ 4 for them (I–III: 2 or 4) and for a shape that may change in the layer, legibility check rejects more | 2026-12-18 |
+| SF14 | thin shapes (lens, teardrop) divided into at most 6 pieces: at 7–8 the pieces across a lens's narrow side are slivers; limit in `legibility.ts`, blueprint draws k ≤ 6 for them (I–III: 2 or 4) and for a shape that may change in the layer, legibility check rejects more. Amended 2026-12-18 after the preview at 20 px: first at most 4 | 2026-12-18 |
 | SF15 | scene value of the division k is `sectorPieces`, not `division`, which names the dividing line of side as sign | 2026-12-18 |
 | SF16 | no halves (k = 2) on a single-layer puzzle: 3 values leave 2 wrong ones, a single layer gives 3 | 2026-12-18 |
 | SF17 | level X blueprint attempts 200 → 400: sectors rules without values on any k are now rejected in the blueprint | 2026-12-18 |

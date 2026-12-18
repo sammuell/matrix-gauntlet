@@ -35,12 +35,12 @@ describe('legibility check', () => {
     assert.ok(messages.some((message) => /12 strokes on a pentagon spiral of radius 15 leave no hole: at most 5/.test(message)), messages.join('\n'));
   });
 
-  it('rejects a lens or teardrop divided into more than 4 pieces: its side pieces are slivers (SF14)', () => {
+  it('rejects a lens or teardrop divided into more than 6 pieces: its pieces across the narrow side are slivers (SF14)', () => {
     const divided = (type: string, sectorPieces: number): Element => element({ type, sectorPieces, sectors: 1, sectorStart: 0 });
     for (const type of ['lens', 'teardrop']) {
-      const [message] = errorsOn(sceneWith([divided(type, 5)]));
-      assert.match(message ?? '', new RegExp(`a ${type} divided into 5 pieces: at most 4`));
-      assert.deepEqual(errorsOn(sceneWith([divided(type, 4)])), []);
+      const [message] = errorsOn(sceneWith([divided(type, 7)]));
+      assert.match(message ?? '', new RegExp(`a ${type} divided into 7 pieces: at most 6`));
+      assert.deepEqual(errorsOn(sceneWith([divided(type, 6)])), []);
     }
     assert.deepEqual(errorsOn(sceneWith([divided('circle', 8)])), []);
   });

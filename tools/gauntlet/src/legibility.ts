@@ -40,11 +40,11 @@ export const SECTOR_PIECES = { min: 2, max: 8 } as const;
 /** Halves, quarters and eighths: read by symmetry on any shape, so they never weigh as an uneven division (SF11). */
 export const EVEN_SECTOR_PIECES: readonly number[] = [2, 4, 8];
 /**
- * Lens and teardrop are thin: past 4 pieces the pieces along their narrow sides become slivers that cannot be counted
- * (SF14, a lens in 8 pieces in a band).
+ * Lens and teardrop are thin: at 7 or 8 pieces the pieces across a lens's narrow side become slivers that cannot be
+ * counted; up to 6 they stay readable at 20 px (SF14, amended after the preview).
  */
 const THIN_SHAPES: readonly string[] = ['lens', 'teardrop'];
-export const MAX_THIN_SECTOR_PIECES = 4;
+export const MAX_THIN_SECTOR_PIECES = 6;
 
 /** The most pieces a shape may be divided into; null for a shape that may change within the layer, which may be thin. */
 export function maxSectorPieces(type: string | null): number {
