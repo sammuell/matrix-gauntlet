@@ -498,6 +498,11 @@ describe('count placement', () => {
     assert.equal(draw(8, 1, { pins: countPins('dice') }).layers[0]?.placement, 'dice');
     assert.throws(() => countPins('sideways'), /--fill-order "sideways"/);
   });
+
+  it('rejects a dice pin on a count in the 2×2 grid with a DrawError, since dice need the 3×3 grid', () => {
+    const pins = parsePins({ layers: ['progression(start=free,step=1)/row@count:grid2x2'], fillOrder: 'dice' });
+    assert.throws(() => draw(6, 1, { pins }), DrawError);
+  });
 });
 
 describe('random count places', () => {

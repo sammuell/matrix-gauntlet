@@ -4,7 +4,7 @@ import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { parsePins, type RawPins } from '../src/generator/pins.ts';
 import { randomFrom } from '../src/generator/random.ts';
-import { drawScene, legibleBaseGrade, radiusOf } from '../src/generator/scene.ts';
+import { asDot, drawScene, legibleBaseGrade, radiusOf } from '../src/generator/scene.ts';
 import { generate } from '../src/generator/generate.ts';
 import { needsVisiblePlaces } from '../src/generator/constraints.ts';
 import { parseRuleId } from '../src/rules/id.ts';
@@ -548,6 +548,11 @@ describe('halo (decision H1)', () => {
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'whole'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
+  });
+
+  it('keeps the halo of a dot, since a dot on a filled area still merges into it without one (IX/15)', () => {
+    const figure = { region: 'whole', type: 'square', size: 3, fill: 'black', halo: true, dots: true } as unknown as Parameters<typeof asDot>[0];
+    assert.equal(asDot(figure).halo, true);
   });
 
   it('halos nothing in a plain nesting, in separate regions or in a single layer', () => {

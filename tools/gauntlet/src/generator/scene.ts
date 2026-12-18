@@ -284,8 +284,8 @@ function symbolFill(figure: Figure, index: number): { readonly fill?: string } {
 }
 
 /** A dot is counted, not recognized: one look for every dot, whatever the figure would have been. */
-function asDot(figure: Figure): Figure {
-  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: 'solid', strokeWidth: STROKE_WIDTHS[0], rotation: 0, divided: false, sectors: 0, halo: false };
+export function asDot(figure: Figure): Figure {
+  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: 'solid', strokeWidth: STROKE_WIDTHS[0], rotation: 0, divided: false, sectors: 0 };
 }
 
 function elementsOf(drawn: Figure, box: Box): Picture {
@@ -633,7 +633,7 @@ function layerBox(blueprint: Blueprint, layer: number): { readonly region: Regio
   return { region, box: boxOf(region, regions.filter(isBand).length, blueprint.regions ?? DEFAULT_DIRECTION) };
 }
 
-/** No anchor unless a rule needs a separation: side as sign its dividing line, a filling set operation its places. */
+/** No separation unless a rule needs one: side as sign its dividing line, a filling set operation its places. */
 function separationsOf(blueprint: Blueprint): readonly Separation[] {
   const separations: Separation[] = [];
   for (const [index, layer] of blueprint.layers.entries()) {

@@ -200,6 +200,7 @@ function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPla
   if (layer.carrier !== 'count') return layer;
   const { random, level } = attempt;
   const fillOnly = layer.layout === INNER_COUNT_LAYOUT;
+  if (fillOnly && pinned === DICE_PLACEMENT) throw new DrawError('--fill-order dice: a count in the 2×2 grid takes a fill order, dice need the 3×3 grid');
   const placement = pinned ?? (!fillOnly && (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
   return { ...layer, placement };
 }
