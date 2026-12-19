@@ -1,50 +1,127 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Matrix Gauntlet Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Test-First (NON-NEGOTIABLE)
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Every change MUST start with a failing `node --test` test (red), then the smallest change
+  that makes it pass (green), then a refactor while the tests stay green.
+- Pure renames MAY rely on the existing tests and the calibration corpus as the safety net.
+- A puzzle that fools the verifier MUST become a fixture before the fix.
+- Every check, rule family and the solver MUST have their own tests.
+- Legibility is checked by eye on preview pages (`pnpm preview`), with one unit test per
+  limit in `legibility.ts`; frequency or distribution tests of random picks are NOT written.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Rationale: the verifier is the only thing standing between the generator and an unfair
+puzzle; untested code there is a wrong puzzle waiting to happen.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Clean Code
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+Rules follow *Clean Code* (Martin); the code in brackets names the heuristic.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+- Names MUST say what something is or does (N1); a function's name MUST say what it does,
+  so the reader need not open it (G20).
+- Modules and functions MUST be small and do one thing (G30).
+- No duplication: shared logic MUST live in one function or catalog entry (G5).
+- Functions take at most three arguments, ideally zero to two; related values are grouped
+  into an object (F1).
+- No flag arguments: a boolean that switches behavior MUST become two functions (F3).
+- Complicated conditions MUST be named, e.g. as a predicate function (G28).
+- No magic numbers: every limit is a named constant in its one home (e.g. `legibility.ts`);
+  docs keep the reasons and point to the module (G25).
+- One pattern for one job: equal things are named and built the same way across modules
+  (G11); for domain terms see principle III.
+- Data lives in catalogs and tables, behavior in functions.
+- Comments say why, not what; no comment repeats the code (C3) and no code is commented
+  out, since git keeps the history (C5).
+- No dead code: unused functions and impossible branches MUST be removed in the same change
+  that makes them so (G9).
+- Everything that could break is tested (T1); see principle I.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+Rationale: the rule toolkit grows level by level; small named functions, one home per fact
+and catalogs keep each addition local and safe to refactor.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+### III. One Glossary, American English
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- Code, tests, comments, docs, specs and the skill MUST use the terms of the glossary in
+  `CLAUDE.md`, with the meaning given there.
+- Spelling MUST be American English (color, center, gray).
+- Terms the glossary marks as easily confused MUST NOT be swapped (e.g. matrix vs. grid,
+  field vs. place, level vs. grade vs. step, correct vs. right).
+- A new concept MUST get a glossary entry before it gets a name in code.
+
+Rationale: puzzle explanations, verifier messages and code all speak to the same domain;
+one vocabulary keeps them consistent and searchable.
+
+### IV. The Program Generates, the Verifier Guards
+
+- Every puzzle MUST come from `gauntlet.mjs generate`, which draws until the verifier passes.
+  The skill MUST NOT invent rules, values, positions, options or shapes, compute a value, or
+  draw a picture itself; it presents what `generate` and `render` return.
+- `gauntlet.mjs` is compiled from `tools/gauntlet/src` and MUST NOT be edited by hand.
+- `render` MUST read only `scene` and `question`, so the picture never depends on the answer
+  or the solution.
+- A rule the solver does not support MUST NOT be drawn by the generator; it waits on
+  `ROADMAP.md` until it has solver support and tests.
+
+Rationale: puzzles redrawn or reasoned from prose by an LLM produce drawing and logic errors;
+a deterministic, verified program does not.
+
+### V. Fair, Legible Puzzles
+
+- Every puzzle MUST have exactly one correct option; no counter-rule within the margin may
+  lead to another option, and a shortcut is an error when no layer carrying the puzzle's
+  level is left.
+- Distractors MUST each show a typical reasoning error.
+- Every element MUST meet the minimum sizes in `legibility.ts`.
+- No hints: the introduction is only number, level and lives (plus the fixed hatching
+  sentence); the solution block MUST NOT be revealed before the user answers.
+
+Rationale: the Gauntlet tests reasoning; an ambiguous, unreadable or hinted puzzle tests
+nothing.
+
+### VI. Levels Are an Indication
+
+- Level, difficulty and description length are separate measures and MUST stay separate.
+- Difficulty is first-class catalog data; level gating MUST stay replaceable by a pure
+  difficulty score, so level numbers are looked up in the catalog, not hard-wired.
+- Design docs name no level; what a level draws lives in `src/generator/levels.ts` and the
+  rule specs.
+
+Rationale: a switch from level gating to pure difficulty is likely; hard-wired levels
+would block it.
+
+## Technical Constraints
+
+- Tools: TypeScript (strict, `tsc --noEmit`), Node 24 running `.ts` directly for tests,
+  pnpm, `node --test`, esbuild bundling to `.claude/skills/matrix-gauntlet/gauntlet.mjs`.
+- Dependencies stay dev-only; the compiled `gauntlet.mjs` MUST run with Node alone.
+- The puzzle definition carries a `format` number; a change to its shape MUST bump it, and
+  `render` and `verify` MUST refuse an unknown format.
+- Determinism: a given `--seed` with a fresh `--state` MUST reproduce the same puzzle.
+
+## Development Workflow and Quality Gates
+
+- `pnpm test` in `tools/gauntlet` MUST pass before every commit.
+- `pnpm build` (type check, tests, compile, smoke run) MUST pass before a changed
+  `gauntlet.mjs` is committed.
+- Changes to generator draws SHOULD be checked with `pnpm gate`, which runs about 2 minutes.
+- Golden files are rewritten (`scripts/writeGolden.ts`) only after a wanted change of a rule
+  set or a drawing, never to silence a failing test.
+- If a description-length change makes a corpus puzzle in `test/fixtures/valid` fail, the
+  table is wrong, not the puzzle.
+- Each step of a plan is its own commit; tables in docs that a test keeps in step with the
+  code MUST be regenerated, not edited by hand.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution supersedes other practices; `CLAUDE.md` holds the glossary and runtime
+  guidance and MUST NOT contradict it.
+- Amendments are made with `/speckit-constitution`, state their reason, and update dependent
+  docs in the same change.
+- Versioning: MAJOR for removing or redefining a principle, MINOR for a new principle or
+  section or materially expanded guidance, PATCH for wording and clarifications.
+- Every spec, plan and review MUST check compliance with these principles; a deviation MUST
+  be justified in the plan's complexity tracking.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.1.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
