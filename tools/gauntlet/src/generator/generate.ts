@@ -1,6 +1,7 @@
 /**
  * The full generator: blueprint → field values → options → checks. On a failed check the cheapest stage that can
- * change the outcome is drawn again (options 20 times, values 10, blueprint 40), all within the time limit.
+ * change the outcome is drawn again (options 20 times, values 10, blueprint 40). Attempts and the work budget end a
+ * run the same way on every machine; the time limit is only a cutoff for a machine far slower than expected.
  */
 
 import { createContext, type CheckContext } from '../checks/context.ts';
@@ -15,6 +16,7 @@ import { randomFrom, sceneSeedOf, type Random } from './random.ts';
 import { drawScene } from './scene.ts';
 import type { Scene } from '../scene.ts';
 import { definedOnly } from '../optional.ts';
+import { CutoffReached, meterFor, WorkBudgetExceeded, type WorkMeter } from '../workMeter.ts';
 
 const OPTION_ATTEMPTS = 20;
 const VALUE_ATTEMPTS = 10;
@@ -23,7 +25,7 @@ const BLUEPRINT_ATTEMPTS = 40;
 const SAME_FAILURE_LIMIT = 5;
 /** Values drawn again after a failure of a check that depends on the matrix before the blueprint itself is drawn again. */
 const VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE = 3;
-/** The budget a player may wait. */
+/** The cutoff: the longest a player may wait. */
 export const TIME_LIMIT_MS = 10_000;
 /** How much longer an alternative rule may be than the intended one and still count. */
 const MARGIN = 1;
@@ -35,6 +37,7 @@ export interface GenerateRequest {
   readonly avoid?: Avoid;
   readonly history?: History | null;
   readonly timeLimitMs?: number;
+  readonly workBudget?: number;
 }
 
 export interface Generated {
@@ -44,11 +47,24 @@ export interface Generated {
   readonly scene: Scene;
   /** Warnings and info of the checks; errors never get this far. */
   readonly findings: readonly Finding[];
+  readonly workUsed: number;
 }
 
 /** The stages that can fail without a check: no values, no options, or a search too large to verify. */
 export const STAGES = ['values', 'options', 'search'] as const;
 export type Stage = (typeof STAGES)[number];
+
+/** What ends a run without a puzzle: every loop ran out, the work budget was used up, or the cutoff was reached. */
+export const ENDINGS = ['attempts', 'work', 'cutoff'] as const;
+export type EndedBy = (typeof ENDINGS)[number];
+
+/** How a failed run ended, for the report and for a replay. */
+interface Run {
+  readonly endedBy: EndedBy;
+  readonly workUsed: number;
+  readonly seed: number;
+  readonly blueprint: Blueprint | null;
+}
 
 /** How often each stage and each check failed, for diagnosis. */
 interface Failures {
@@ -58,6 +74,8 @@ interface Failures {
 
 /** No puzzle within the limit: carries what is needed to replay and to see what kept failing. */
 export class GenerateFailure extends Error {
+  readonly endedBy: EndedBy;
+  readonly workUsed: number;
   readonly seed: number;
   readonly blueprint: Blueprint | null;
   readonly stageFailures: ReadonlyMap<Stage, number>;
@@ -65,11 +83,13 @@ export class GenerateFailure extends Error {
   /** The top of `failureCounts`, as the report has always read. */
   readonly mostFrequentFailure: Stage | CheckName | null;
 
-  constructor(message: string, seed: number, blueprint: Blueprint | null, failures: Failures) {
+  constructor(message: string, run: Run, failures: Failures) {
     super(message);
     this.name = 'GenerateFailure';
-    this.seed = seed;
-    this.blueprint = blueprint;
+    this.endedBy = run.endedBy;
+    this.workUsed = run.workUsed;
+    this.seed = run.seed;
+    this.blueprint = run.blueprint;
     this.stageFailures = failures.stages;
     this.checkFailures = failures.checks;
     this.mostFrequentFailure = mostFrequent(this.failureCounts());
@@ -106,27 +126,63 @@ function tryDrawOptions(random: Random, draft: CheckContext, stageFailures: Map<
   }
 }
 
+/** In words, for the first line of the report. */
+const ENDING_TEXT: Readonly<Record<EndedBy, string>> = {
+  attempts: 'every attempt failed',
+  work: 'work budget used up',
+  cutoff: 'time limit reached',
+};
+
+/** What one run draws with, and what it has seen so far for the report. */
+interface Drawing {
+  readonly request: GenerateRequest;
+  readonly random: Random;
+  readonly sceneRandom: Random;
+  readonly meter: WorkMeter;
+  readonly failures: Failures;
+  last: Blueprint | null;
+}
+
 export function generate(request: GenerateRequest): Generated {
+  const { level, seed } = request;
+  const drawing: Drawing = {
+    request,
+    random: randomFrom(seed),
+    sceneRandom: randomFrom(sceneSeedOf(seed)),
+    meter: meterFor({ budget: request.workBudget ?? Number.POSITIVE_INFINITY, timeLimitMs: request.timeLimitMs ?? TIME_LIMIT_MS }),
+    failures: { stages: new Map(), checks: new Map() },
+    last: null,
+  };
+  const ended = (endedBy: EndedBy): GenerateFailure =>
+    new GenerateFailure(`No puzzle for level ${level}: ${ENDING_TEXT[endedBy]}`, { endedBy, workUsed: drawing.meter.used, seed, blueprint: drawing.last }, drawing.failures);
+  try {
+    const generated = drawUntilVerified(drawing);
+    if (generated === undefined) throw ended('attempts');
+    return generated;
+  } catch (error) {
+    if (error instanceof WorkBudgetExceeded) throw ended('work');
+    if (error instanceof CutoffReached) throw ended('cutoff');
+    throw error;
+  }
+}
+
+/** The three attempt loops; undefined once every one has run out. */
+function drawUntilVerified(drawing: Drawing): Generated | undefined {
+  const { request, random, sceneRandom, meter, failures } = drawing;
   const { level, seed, pins, avoid, history = null } = request;
-  const random = randomFrom(seed);
-  const sceneRandom = randomFrom(sceneSeedOf(seed));
-  const deadline = Date.now() + (request.timeLimitMs ?? TIME_LIMIT_MS);
-  const failures: Failures = { stages: new Map(), checks: new Map() };
-  let last: Blueprint | null = null;
-  const timeLeft = (): boolean => Date.now() < deadline;
-  for (let b = 0; b < BLUEPRINT_ATTEMPTS && timeLeft(); b++) {
+  for (let b = 0; b < BLUEPRINT_ATTEMPTS; b++) {
     const blueprint = drawBlueprint({ level, seed, ...definedOnly({ pins, avoid }) }, random);
-    last = blueprint;
+    drawing.last = blueprint;
     let independentFailures = 0;
-    for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE && timeLeft(); v++) {
+    for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE; v++) {
       const features = drawFeatures(random, blueprint);
       if (features === undefined) {
         count(failures.stages, 'values');
         continue;
       }
-      const draft = createContext(withSolutionOnly(blueprint, features, history), MARGIN);
+      const draft = createContext(withSolutionOnly(blueprint, features, history), MARGIN, meter);
       const repeats = new Map<CheckName, number>();
-      for (let o = 0; o < OPTION_ATTEMPTS && timeLeft(); o++) {
+      for (let o = 0; o < OPTION_ATTEMPTS; o++) {
         const drawn = tryDrawOptions(random, draft, failures.stages);
         if (drawn === undefined) {
           count(failures.stages, 'options');
@@ -137,7 +193,7 @@ export function generate(request: GenerateRequest): Generated {
         const scene = drawScene(sceneRandom, blueprint, puzzle);
         const findings = runChecksIn(options.withScene(scene));
         const errors = blocking(findings);
-        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings };
+        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used };
         for (const error of errors) count(failures.checks, error.check);
         for (const name of new Set(errors.map((error) => error.check))) count(repeats, name);
         if ([...repeats.values()].some((times) => times >= SAME_FAILURE_LIMIT)) break;
@@ -148,6 +204,5 @@ export function generate(request: GenerateRequest): Generated {
       }
     }
   }
-  throw new GenerateFailure(`No puzzle for level ${level} within ${request.timeLimitMs ?? TIME_LIMIT_MS} ms`, seed, last, failures);
+  return undefined;
 }
-

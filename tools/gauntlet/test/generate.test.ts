@@ -341,3 +341,36 @@ describe('a failed generation', () => {
     assert.equal(counts.get(failure.mostFrequentFailure ?? 'values'), Math.max(...counts.values()));
   });
 });
+
+describe('what ends a generation', () => {
+  function failureOf(request: Parameters<typeof generate>[0]): GenerateFailure {
+    try {
+      generate(request);
+    } catch (error) {
+      if (error instanceof GenerateFailure) return error;
+      throw error;
+    }
+    throw new Error('expected a GenerateFailure');
+  }
+
+  it('is the work budget once the solver has used it up, the same on every machine', () => {
+    const failure = failureOf({ level: 10, seed: 4, workBudget: 1000 });
+    assert.equal(failure.endedBy, 'work');
+    assert.ok(failure.workUsed > 1000);
+    assert.equal(failureOf({ level: 10, seed: 4, workBudget: 1000 }).workUsed, failure.workUsed);
+  });
+
+  it('is the attempts when every loop runs out first', () => {
+    // No option draw succeeds for a pinned type at level I, so the loops run out within milliseconds.
+    const failure = failureOf({ level: 1, seed: 1, pins: parsePins({ layers: ['constant/row@type'] }) });
+    assert.equal(failure.endedBy, 'attempts');
+  });
+
+  it('reports the work of a success, the same for the same request', () => {
+    const first = generate({ level: 1, seed: 1 });
+    const second = generate({ level: 1, seed: 1 });
+    assert.ok(first.workUsed > 0);
+    assert.equal(second.workUsed, first.workUsed);
+    assert.deepEqual(second.puzzle, first.puzzle);
+  });
+});
