@@ -12,9 +12,11 @@ function hash(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
 
-/** Failure counts per key, sorted, in one map: the shape that stays comparable however the counts are kept. */
+/** Failure counts per key, stages and checks summed, sorted: the shape that stays comparable however they are kept. */
 function failureCounts(failure: GenerateFailure): readonly (readonly [string, number])[] {
-  return [...failure.failures].sort(([a], [b]) => a.localeCompare(b));
+  const summed = new Map<string, number>(failure.stageFailures);
+  for (const [check, count] of failure.checkFailures) summed.set(check, (summed.get(check) ?? 0) + count);
+  return [...summed].sort(([a], [b]) => a.localeCompare(b));
 }
 
 function fingerprint(level: Level, seed: number): string {

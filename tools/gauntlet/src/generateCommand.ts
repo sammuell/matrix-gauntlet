@@ -134,7 +134,7 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
     return 0;
   } catch (error) {
     if (error instanceof GenerateFailure) {
-      io.print([`${error.message} (limit ${TIME_LIMIT_MS} ms)`, `seed ${error.seed}`, `most frequent failure: ${error.mostFrequentCheck ?? 'none'}`, `blueprint: ${JSON.stringify(error.blueprint)}`].join('\n'));
+      io.print([`${error.message} (limit ${TIME_LIMIT_MS} ms)`, `seed ${error.seed}`, `most frequent failure: ${error.mostFrequentFailure ?? 'none'}`, `blueprint: ${JSON.stringify(error.blueprint)}`].join('\n'));
       return 1;
     }
     if (error instanceof DrawError) {

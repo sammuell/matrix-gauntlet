@@ -6,7 +6,7 @@
 import { createContext, type CheckContext } from '../checks/context.ts';
 import { SearchTooLargeError } from '../solve.ts';
 import { MATRIX_DEPENDENT, runChecksIn } from '../checks/index.ts';
-import type { Finding } from '../checks/types.ts';
+import type { CheckName, Finding } from '../checks/types.ts';
 import type { Level } from '../level.ts';
 import type { History, Puzzle } from '../model.ts';
 import { drawBlueprint, type Avoid, type Blueprint, type Pins } from './blueprint.ts';
@@ -45,21 +45,33 @@ export interface Generated {
   readonly findings: readonly Finding[];
 }
 
+/** The stages that can fail without a check: no values, no options, or a search too large to verify. */
+export const STAGES = ['values', 'options', 'search'] as const;
+export type Stage = (typeof STAGES)[number];
+
+/** How often each stage and each check failed, for diagnosis. */
+interface Failures {
+  readonly stages: Map<Stage, number>;
+  readonly checks: Map<CheckName, number>;
+}
+
 /** No puzzle within the limit: carries what is needed to replay and to see what kept failing. */
 export class GenerateFailure extends Error {
   readonly seed: number;
   readonly blueprint: Blueprint | null;
-  readonly mostFrequentCheck: string | null;
-  /** How often each check (or stage) failed, for diagnosis. */
-  readonly failures: ReadonlyMap<string, number>;
+  readonly stageFailures: ReadonlyMap<Stage, number>;
+  readonly checkFailures: ReadonlyMap<CheckName, number>;
+  /** Over stages and checks together: a stage and a check of the same name add up, as the report has always read. */
+  readonly mostFrequentFailure: Stage | CheckName | null;
 
-  constructor(message: string, seed: number, blueprint: Blueprint | null, failures: ReadonlyMap<string, number>) {
+  constructor(message: string, seed: number, blueprint: Blueprint | null, failures: Failures) {
     super(message);
     this.name = 'GenerateFailure';
     this.seed = seed;
     this.blueprint = blueprint;
-    this.failures = failures;
-    this.mostFrequentCheck = mostFrequent(failures);
+    this.stageFailures = failures.stages;
+    this.checkFailures = failures.checks;
+    this.mostFrequentFailure = mostFrequent(failures);
   }
 }
 
@@ -67,17 +79,23 @@ function blocking(findings: readonly Finding[]): readonly Finding[] {
   return findings.filter((finding) => finding.severity === 'error' || finding.severity === 'unsupported');
 }
 
-function mostFrequent(tally: ReadonlyMap<string, number>): string | null {
-  return [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+function mostFrequent({ stages, checks }: Failures): Stage | CheckName | null {
+  const summed = new Map<Stage | CheckName, number>(stages);
+  for (const [check, count] of checks) summed.set(check, (summed.get(check) ?? 0) + count);
+  return [...summed].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+function count<K>(tally: Map<K, number>, key: K): void {
+  tally.set(key, (tally.get(key) ?? 0) + 1);
 }
 
 /** The solver gives up on a layer with too many values on a line with two unknown fields; that draft cannot be verified. */
-function tryDrawOptions(random: Random, draft: CheckContext, failures: Map<string, number>): ReturnType<typeof drawOptions> {
+function tryDrawOptions(random: Random, draft: CheckContext, stageFailures: Map<Stage, number>): ReturnType<typeof drawOptions> {
   try {
     return drawOptions(random, draft);
   } catch (error) {
     if (!(error instanceof SearchTooLargeError)) throw error;
-    failures.set('search', (failures.get('search') ?? 0) + 1);
+    count(stageFailures, 'search');
     return undefined;
   }
 }
@@ -88,7 +106,7 @@ export function generate(request: GenerateRequest): Generated {
   // Its own stream, so drawing a scene leaves the draws of values and options as they were.
   const sceneRandom = randomFrom(seed + 1);
   const deadline = Date.now() + (request.timeLimitMs ?? TIME_LIMIT_MS);
-  const failures = new Map<string, number>();
+  const failures: Failures = { stages: new Map(), checks: new Map() };
   let last: Blueprint | null = null;
   const timeLeft = (): boolean => Date.now() < deadline;
   for (let b = 0; b < BLUEPRINT_ATTEMPTS && timeLeft(); b++) {
@@ -98,15 +116,15 @@ export function generate(request: GenerateRequest): Generated {
     for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE && timeLeft(); v++) {
       const features = drawFeatures(random, blueprint);
       if (features === undefined) {
-        failures.set('values', (failures.get('values') ?? 0) + 1);
+        count(failures.stages, 'values');
         continue;
       }
       const draft = createContext(withSolutionOnly(blueprint, features, history), MARGIN);
-      const repeats = new Map<string, number>();
+      const repeats = new Map<CheckName, number>();
       for (let o = 0; o < OPTION_ATTEMPTS && timeLeft(); o++) {
-        const drawn = tryDrawOptions(random, draft, failures);
+        const drawn = tryDrawOptions(random, draft, failures.stages);
         if (drawn === undefined) {
-          failures.set('options', (failures.get('options') ?? 0) + 1);
+          count(failures.stages, 'options');
           break;
         }
         const options = draft.withOptions(drawn.options, drawn.answer);
@@ -115,9 +133,9 @@ export function generate(request: GenerateRequest): Generated {
         const findings = runChecksIn(options.withScene(scene));
         const errors = blocking(findings);
         if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings };
-        for (const error of errors) failures.set(error.check, (failures.get(error.check) ?? 0) + 1);
-        for (const name of new Set(errors.map((error) => error.check))) repeats.set(name, (repeats.get(name) ?? 0) + 1);
-        if ([...repeats.values()].some((count) => count >= SAME_FAILURE_LIMIT)) break;
+        for (const error of errors) count(failures.checks, error.check);
+        for (const name of new Set(errors.map((error) => error.check))) count(repeats, name);
+        if ([...repeats.values()].some((times) => times >= SAME_FAILURE_LIMIT)) break;
         if (errors.some((error) => MATRIX_DEPENDENT.has(error.check))) {
           independentFailures++;
           break;
