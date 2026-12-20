@@ -16,6 +16,7 @@ import { questionPosition } from './questionPosition.ts';
 import { realWork } from './realWork.ts';
 import { shortcut } from './shortcut.ts';
 import { everyCase } from './everyCase.ts';
+import { tableCounterRule } from './tableCounterRule.ts';
 import type { Puzzle } from '../model.ts';
 import { SearchTooLargeError } from '../solve.ts';
 import { createContext, type CheckContext } from './context.ts';
@@ -42,6 +43,7 @@ export const CHECKS: readonly Check[] = [
   distractors,
   shortcut,
   everyCase,
+  tableCounterRule,
 ];
 
 /** Checks whose failure no other options can fix: the generator draws new values instead. */

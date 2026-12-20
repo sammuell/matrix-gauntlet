@@ -259,10 +259,12 @@ elements canceling.
 Symbol values add the places of each symbol and of both as place sets (`X.ones`, `X.twos`,
 `X.occupied`), the number of symbols (`X.count`) and the sum of their values (`X.sum`).
 
-For symbol values, `everyCase` also asks that the full lines show 1 + 1, 1 + 2 and 2 + 2, and tries every
-table per place (all 3^9 functions from two symbols to one), in rows and columns and after every symmetry:
-none that fits the full lines may give the "?" another value an option shows. Lines with the hidden field
-other than the line of the "?" are left out, which can only make the check stricter.
+For symbol values, `everyCase` also asks that the full lines show 1 + 1, 1 + 2 and 2 + 2, and that no
+table per place (all 3^9 functions from two symbols to one) fitting the full lines of the intended
+arrangement gives the "?" another value. `tableCounterRule` tries every table in the other arrangements,
+rows and columns and after every symmetry: none that fits the full lines may give the "?" another value an
+option shows. Lines with the hidden field other than the line of the "?" are left out, which can only make
+the checks stricter.
 
 ## Limits
 

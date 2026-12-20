@@ -106,6 +106,13 @@ describe('views of symbol values', () => {
   });
 });
 
+/** Symbol sums by row whose full rows leave the table entry of one case open. */
+const OPEN_ROWS: RawMatrix = [
+  [[1, 1, 2, 0], [2, 1, 2, 1], [0, 2, 1, 1]],
+  [[1, 0, 2, 1], [0, 2, 0, 1], [1, 2, 2, 2]],
+  [[2, 0, 0, 1], [1, 1, 2, 0], [0, 1, 2, 1]],
+];
+
 describe('everyCase', () => {
   const SHAPES: RawMatrix = [['circle', 'square', 'hexagon'], ['square', 'hexagon', 'circle'], ['hexagon', 'circle', 'square']];
   const symbolPuzzle = (): RawPuzzle => {
@@ -136,13 +143,22 @@ describe('everyCase', () => {
     assert.match(messages(errors(runCheck('everyCase', raw))), /the full rows never show 2 \+ 2/);
   });
 
-  it('finds a table per place that fits the full rows and leads to another option', () => {
-    const rows: RawMatrix = [
-      [[1, 1, 2, 0], [2, 1, 2, 1], [0, 2, 1, 1]],
-      [[1, 0, 2, 1], [0, 2, 0, 1], [1, 2, 2, 2]],
-      [[2, 0, 0, 1], [1, 1, 2, 0], [0, 1, 2, 1]],
-    ];
-    const raw = singleLayer(symbols('marks', 'grid2x2', 'symbolSum/row', rows), [[0, 1, 2, 1], [1, 1, 2, 1], [0, 1, 2, 2], [0, 2, 2, 1]], 0, 9);
-    assert.match(messages(errors(runCheck('everyCase', raw))), /could also be \[1,1,2,1\] \(option B\)/);
+  it('finds a case the full rows of the intended rule leave open, whatever the options show', () => {
+    const raw = singleLayer(symbols('marks', 'grid2x2', 'symbolSum/row', OPEN_ROWS), [[0, 1, 2, 1], [1, 1, 2, 1], [0, 1, 2, 2], [0, 2, 2, 1]], 0, 9);
+    const found = messages(errors(runCheck('everyCase', raw)));
+    assert.match(found, /leave a case open: the "\?" could also be \[1,1,2,1\]/);
+    assert.doesNotMatch(found, /\(option/);
+  });
+});
+
+describe('tableCounterRule', () => {
+  const raw = singleLayer(symbols('marks', 'grid2x2', 'symbolSum/row', OPEN_ROWS), [[0, 1, 2, 1], [2, 2, 0, 0], [0, 1, 2, 2], [0, 2, 2, 1]], 0, 9);
+
+  it('finds a table per place of another arrangement that leads to an option', () => {
+    assert.match(messages(errors(runCheck('tableCounterRule', raw))), /a table per place fitting the full rows, then rotate180 leads to \[2,2,0,0\] \(option B\)/);
+  });
+
+  it('leaves that finding out of everyCase, which depends only on the matrix', () => {
+    assert.doesNotMatch(messages(runCheck('everyCase', raw)), /table per place/);
   });
 });

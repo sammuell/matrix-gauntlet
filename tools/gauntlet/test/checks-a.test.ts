@@ -286,6 +286,10 @@ describe('what each check depends on', () => {
   it('lets every other check depend on the options', () => {
     assert.equal(namesDependingOn('options').length, CHECKS.length - 8);
   });
+
+  it('lets a table per place of another arrangement depend on the options it may lead to', () => {
+    assert.ok(namesDependingOn('options').includes('tableCounterRule'));
+  });
 });
 
 describe('the work meter of a check context', () => {
