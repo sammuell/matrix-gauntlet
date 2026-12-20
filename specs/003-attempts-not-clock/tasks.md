@@ -122,7 +122,7 @@ prints the ending line
 - [X] T022 [P] Mark item 7 done in `ROADMAP.md` ("Generator code health"), noting it was done in `specs/003-attempts-not-clock` with a work budget, not attempt counts alone. In item 12, note that room geometry is not solver work, so the budget does not cover it. Keep numbering per the existing convention (see the closing paragraph of that section)
 - [X] T023 [P] Scan for leftovers: `TIME_LIMIT_MS` users and comments saying "within the time limit" in `tools/gauntlet/src` and `.claude/skills/matrix-gauntlet/SKILL.md`; reword to cutoff/work where the meaning changed (glossary terms from T002)
 - [X] T024 Run `pnpm build` in `tools/gauntlet` (typecheck, tests, compile, smoke) and commit the rebuilt `.claude/skills/matrix-gauntlet/gauntlet.mjs`
-- [ ] T025 Run the validation §1–§5 of `specs/003-attempts-not-clock/quickstart.md` and record the gate counts and slowest seed in the final commit message
+- [X] T025 Run the validation §1–§5 of `specs/003-attempts-not-clock/quickstart.md` and record the gate counts and slowest seed in the final commit message
 
 ---
 
