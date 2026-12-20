@@ -35,9 +35,9 @@ describe('repository', () => {
   });
 
   it('cites no backlog ID in a comment or a test title: the rule stays in words, the ID in commits and docs', () => {
-    const cited = [...sourceFiles('src'), ...sourceFiles('test')].flatMap((file) =>
+    const cited = ['src', 'scripts', 'test'].flatMap(sourceFiles).flatMap((file) =>
       readFileSync(join(PACKAGE, file), 'utf8')
-        .split('\n')
+        .split(/\r?\n/)
         .flatMap((line, index) => (BACKLOG_ID.test(proseOf(line)) ? [`${file}:${index + 1}`] : [])),
     );
     assert.deepEqual(cited, []);

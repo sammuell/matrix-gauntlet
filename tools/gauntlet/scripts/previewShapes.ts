@@ -45,7 +45,7 @@ function lookScene(look: Look): Scene {
   return sceneOf((rotation) => element(look, rotation), options);
 }
 
-/** A small arrow or dart is drawn black (FR-007a): at the black minimum, thin and medium outline in the options. */
+/** A small arrow or dart is drawn black: at the black minimum, thin and medium outline in the options. */
 const BLACK_STROKE_WIDTHS = ['thin', 'medium'] as const;
 const BLACK_SHAPES = ['arrow', 'dart'] as const;
 
@@ -61,7 +61,7 @@ const GRADE_PLACES: Readonly<Record<LayoutName & ('grid2x2' | 'grid3x3'), readon
 const SOLID_MEDIUM = { lineStyle: 'solid', strokeWidth: 'medium' } as const;
 const WHITE = 'white';
 
-/** White where its fill reads, else black where the outline still does (FR-007a), else nothing: the generator never draws it. */
+/** White where its fill reads, else black where the outline still does, else nothing: the generator never draws it. */
 function gradedElement(type: string, grade: number, center: readonly [number, number], radius: number, rotation: number): readonly Element[] {
   const look = { type, ...SOLID_MEDIUM, radius };
   const fill = [WHITE, SMALL_SHAPE_FILL].find((candidate) => isLegibleSize({ ...look, fill: candidate }));

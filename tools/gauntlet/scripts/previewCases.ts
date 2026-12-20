@@ -1,4 +1,4 @@
-// One case per change of plans/svg-renderer.md for the preview page (C-12b): `generate` arguments, a fixed seed plus
+// One case per change of plans/svg-renderer.md for the preview page: `generate` arguments, a fixed seed plus
 // pins, and what the case must show. The seeds were searched once; when the generator changes, a case may stop
 // showing its change, and the page then says so instead of hiding it.
 import { readDefinition } from '../src/definition.ts';
