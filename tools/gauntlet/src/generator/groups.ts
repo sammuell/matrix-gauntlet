@@ -1,6 +1,6 @@
 /** Which rule types (groups) belong to which level, derived from the rule specs. */
 
-import type { Level } from '../level.ts';
+import { MIN_LEVEL, type Level } from '../level.ts';
 import { allRows } from '../rules/axes.ts';
 import { ruleLevelsNamedAt } from './levels.ts';
 
@@ -8,7 +8,8 @@ import { ruleLevelsNamedAt } from './levels.ts';
 export function groupLevels(): ReadonlyMap<string, Level> {
   const found = new Map<string, Level>();
   for (const { contribution } of allRows()) {
-    const isPlainDirection = contribution.source === 'scope' && contribution.level === 1;
+    // By row, by column or over the matrix is allowed from the first level on, so it is no rule type of its own.
+    const isPlainDirection = contribution.source === 'scope' && contribution.level === MIN_LEVEL;
     if (!contribution.toolkit || isPlainDirection) continue;
     const known = found.get(contribution.group);
     if (known === undefined || contribution.level < known) found.set(contribution.group, contribution.level);

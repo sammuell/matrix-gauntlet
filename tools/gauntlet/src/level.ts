@@ -5,12 +5,13 @@
 
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
+export const MIN_LEVEL: Level = 1;
 export const MAX_LEVEL: Level = 10;
 
 const ROMAN: readonly string[] = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 export function isLevel(value: unknown): value is Level {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_LEVEL;
+  return typeof value === 'number' && Number.isInteger(value) && value >= MIN_LEVEL && value <= MAX_LEVEL;
 }
 
 export function levelFrom(value: number): Level {

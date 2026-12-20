@@ -3,7 +3,7 @@
 // that the attempt counts, not the clock, end every run; durations go to stderr so they stay out of the comparison.
 import { createHash } from 'node:crypto';
 import { generate, GenerateFailure } from '../src/generator/generate.ts';
-import { levelFrom, MAX_LEVEL, type Level } from '../src/level.ts';
+import { levelFrom, MAX_LEVEL, MIN_LEVEL, type Level } from '../src/level.ts';
 
 const SEEDS = 10;
 const TIME_LIMIT_MS = 60_000;
@@ -27,7 +27,7 @@ function fingerprint(level: Level, seed: number): string {
   }
 }
 
-for (let number = 1; number <= MAX_LEVEL; number++) {
+for (let number = MIN_LEVEL; number <= MAX_LEVEL; number++) {
   const level = levelFrom(number);
   for (let seed = 0; seed < SEEDS; seed++) {
     const start = Date.now();
