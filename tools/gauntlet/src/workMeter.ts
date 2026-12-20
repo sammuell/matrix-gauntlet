@@ -11,6 +11,12 @@
 export const LINE_ASSIGNMENT_WORK = 1;
 export const MATRIX_ASSIGNMENT_WORK = 26;
 
+/**
+ * The most work one run of `generate` may use: below it, every gate seed that succeeds took at most 5 s, half the
+ * cutoff, on the reference machine (scripts/workRate.ts, 2026-12-20; the cheapest slower seed used 65,983,083).
+ */
+export const WORK_BUDGET = 65_000_000;
+
 export interface WorkMeter {
   /** Work charged so far. */
   readonly used: number;

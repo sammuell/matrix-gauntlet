@@ -16,7 +16,7 @@ import { randomFrom, sceneSeedOf, type Random } from './random.ts';
 import { drawScene } from './scene.ts';
 import type { Scene } from '../scene.ts';
 import { definedOnly } from '../optional.ts';
-import { CutoffReached, meterFor, WorkBudgetExceeded, type WorkMeter } from '../workMeter.ts';
+import { CutoffReached, meterFor, WORK_BUDGET, WorkBudgetExceeded, type WorkMeter } from '../workMeter.ts';
 
 const OPTION_ATTEMPTS = 20;
 const VALUE_ATTEMPTS = 10;
@@ -149,7 +149,7 @@ export function generate(request: GenerateRequest): Generated {
     request,
     random: randomFrom(seed),
     sceneRandom: randomFrom(sceneSeedOf(seed)),
-    meter: meterFor({ budget: request.workBudget ?? Number.POSITIVE_INFINITY, timeLimitMs: request.timeLimitMs ?? TIME_LIMIT_MS }),
+    meter: meterFor({ budget: request.workBudget ?? WORK_BUDGET, timeLimitMs: request.timeLimitMs ?? TIME_LIMIT_MS }),
     failures: { stages: new Map(), checks: new Map() },
     last: null,
   };
