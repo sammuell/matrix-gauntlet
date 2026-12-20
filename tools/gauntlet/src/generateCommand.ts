@@ -6,7 +6,7 @@ import { isLevel, type Level } from './level.ts';
 import type { Io } from './io.ts';
 import type { ExitCode } from './report.ts';
 import { DrawError } from './generator/drawError.ts';
-import { generate, GenerateFailure, TIME_LIMIT_MS } from './generator/generate.ts';
+import { generate, GenerateFailure } from './generator/generate.ts';
 import type { Avoid, Pins } from './generator/blueprint.ts';
 import { levelOfPins, parsePins, type RawPins } from './generator/pins.ts';
 import { solutionBlock } from './generator/solution.ts';
@@ -135,7 +135,7 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
     return 0;
   } catch (error) {
     if (error instanceof GenerateFailure) {
-      io.print([`${error.message} (limit ${TIME_LIMIT_MS} ms)`, `seed ${error.seed}`, `most frequent failure: ${error.mostFrequentFailure ?? 'none'}`, `blueprint: ${JSON.stringify(error.blueprint)}`].join('\n'));
+      io.print(failureReport(error));
       return 1;
     }
     if (error instanceof DrawError) {
@@ -144,4 +144,15 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
     }
     throw error;
   }
+}
+
+/** What a failed run prints: enough to replay it and to see what kept failing. */
+export function failureReport(failure: GenerateFailure): string {
+  return [
+    failure.message,
+    `ended by: ${failure.endedBy} (${failure.workUsed} work)`,
+    `seed ${failure.seed}`,
+    `most frequent failure: ${failure.mostFrequentFailure ?? 'none'}`,
+    `blueprint: ${JSON.stringify(failure.blueprint)}`,
+  ].join('\n');
 }

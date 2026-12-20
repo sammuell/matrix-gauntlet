@@ -360,6 +360,10 @@ describe('what ends a generation', () => {
     assert.equal(failureOf({ level: 10, seed: 4, workBudget: 1000 }).workUsed, failure.workUsed);
   });
 
+  it('is the cutoff once the time limit has passed, which a limit of 0 ms forces on every machine', () => {
+    assert.equal(failureOf({ level: 1, seed: 1, timeLimitMs: 0 }).endedBy, 'cutoff');
+  });
+
   it('is the attempts when every loop runs out first', () => {
     // No option draw succeeds for a pinned type at level I, so the loops run out within milliseconds.
     const failure = failureOf({ level: 1, seed: 1, pins: parsePins({ layers: ['constant/row@type'] }) });

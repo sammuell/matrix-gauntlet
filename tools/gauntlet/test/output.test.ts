@@ -9,6 +9,9 @@ import { finding } from '../src/checks/types.ts';
 import { build, type RawPuzzle } from './helpers.ts';
 import { orFlipPuzzle, validLevel4 } from './puzzles.ts';
 import { DEFINITION_FORMAT } from '../src/definition.ts';
+import { failureReport } from '../src/generateCommand.ts';
+import { generate, GenerateFailure } from '../src/generator/generate.ts';
+import { parsePins } from '../src/generator/pins.ts';
 
 /** A puzzle file as verify reads it: the puzzle with the format of the definition. */
 function file(raw: RawPuzzle): string {
@@ -109,5 +112,26 @@ describe('command line', () => {
     assert.match(io.output, /Usage: node gauntlet\.mjs verify <puzzle\.json>/);
     assert.equal(run(['verify', 'p.json', '--color'], fakeIo({ 'p.json': '{}' })), 1);
     assert.equal(run(['verify', 'p.json', '--margin', 'x'], fakeIo({ 'p.json': '{}' })), 1);
+  });
+});
+
+describe('the report of a failed generation', () => {
+  function failure(): GenerateFailure {
+    try {
+      // Every loop runs out within milliseconds: no option draw succeeds for a pinned type at level I.
+      generate({ level: 1, seed: 1, pins: parsePins({ layers: ['constant/row@type'] }) });
+    } catch (error) {
+      if (error instanceof GenerateFailure) return error;
+      throw error;
+    }
+    throw new Error('expected a GenerateFailure');
+  }
+
+  it('says what ended the run and how much work it used, not a time limit', () => {
+    const report = failureReport(failure());
+    assert.match(report, /^No puzzle for level 1: every attempt failed$/m);
+    assert.match(report, /^ended by: attempts \(\d+ work\)$/m);
+    assert.match(report, /^seed 1$/m);
+    assert.doesNotMatch(report, /limit/);
   });
 });
