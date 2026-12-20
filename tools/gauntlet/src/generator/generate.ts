@@ -62,7 +62,7 @@ export class GenerateFailure extends Error {
   readonly blueprint: Blueprint | null;
   readonly stageFailures: ReadonlyMap<Stage, number>;
   readonly checkFailures: ReadonlyMap<CheckName, number>;
-  /** Over stages and checks together: a stage and a check of the same name add up, as the report has always read. */
+  /** The top of `failureCounts`, as the report has always read. */
   readonly mostFrequentFailure: Stage | CheckName | null;
 
   constructor(message: string, seed: number, blueprint: Blueprint | null, failures: Failures) {
@@ -72,7 +72,14 @@ export class GenerateFailure extends Error {
     this.blueprint = blueprint;
     this.stageFailures = failures.stages;
     this.checkFailures = failures.checks;
-    this.mostFrequentFailure = mostFrequent(failures);
+    this.mostFrequentFailure = mostFrequent(this.failureCounts());
+  }
+
+  /** Stages and checks together: a stage and a check of the same name add up. */
+  failureCounts(): ReadonlyMap<Stage | CheckName, number> {
+    const counts = new Map<Stage | CheckName, number>(this.stageFailures);
+    for (const [check, times] of this.checkFailures) counts.set(check, (counts.get(check) ?? 0) + times);
+    return counts;
   }
 }
 
@@ -80,10 +87,8 @@ function blocking(findings: readonly Finding[]): readonly Finding[] {
   return findings.filter((finding) => finding.severity === 'error' || finding.severity === 'unsupported');
 }
 
-function mostFrequent({ stages, checks }: Failures): Stage | CheckName | null {
-  const summed = new Map<Stage | CheckName, number>(stages);
-  for (const [check, count] of checks) summed.set(check, (summed.get(check) ?? 0) + count);
-  return [...summed].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+function mostFrequent(counts: ReadonlyMap<Stage | CheckName, number>): Stage | CheckName | null {
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
 function count<K>(tally: Map<K, number>, key: K): void {

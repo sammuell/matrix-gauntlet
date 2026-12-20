@@ -5,8 +5,8 @@ import { createContext } from '../src/checks/context.ts';
 import { legibility } from '../src/checks/legibility.ts';
 import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly, withTurnedShapes } from '../src/generator/draft.ts';
-import { generate, GenerateFailure, STAGES } from '../src/generator/generate.ts';
-import { CHECK_NAMES } from '../src/checks/types.ts';
+import { generate, GenerateFailure, STAGES, type Stage } from '../src/generator/generate.ts';
+import { CHECK_NAMES, type CheckName } from '../src/checks/types.ts';
 import { parsePins } from '../src/generator/pins.ts';
 import { BASE_SHAPES, DIRECTIONAL_SHAPES } from '../src/generator/pools.ts';
 import { drawScene } from '../src/generator/scene.ts';
@@ -327,11 +327,17 @@ describe('a failed generation', () => {
     assert.ok([...checkFailures.keys()].every((key) => (CHECK_NAMES as readonly string[]).includes(key)));
   });
 
+  it('counts stages and checks of the same name together', () => {
+    const counts = failure.failureCounts();
+    for (const [key, count] of counts) {
+      const parts = (failure.stageFailures.get(key as Stage) ?? 0) + (failure.checkFailures.get(key as CheckName) ?? 0);
+      assert.equal(count, parts, key);
+    }
+    assert.equal(counts.size, new Set([...failure.stageFailures.keys(), ...failure.checkFailures.keys()]).size);
+  });
+
   it('names the most frequent failure over stages and checks together', () => {
-    const { stageFailures, checkFailures, mostFrequentFailure } = failure;
-    const summed = new Map<string, number>(stageFailures);
-    for (const [key, count] of checkFailures) summed.set(key, (summed.get(key) ?? 0) + count);
-    const top = Math.max(...summed.values());
-    assert.equal(summed.get(mostFrequentFailure ?? ''), top);
+    const counts = failure.failureCounts();
+    assert.equal(counts.get(failure.mostFrequentFailure ?? 'values'), Math.max(...counts.values()));
   });
 });
