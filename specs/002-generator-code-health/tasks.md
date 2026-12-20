@@ -194,3 +194,10 @@ T030 src/generator/blueprint.ts  |  T031 src/generator/scene.ts
 - [X] T041 Name the rule level of a plain by-row or by-column direction in `tools/gauntlet/src/generator/groups.ts` (`contribution.level === 1`) as a constant, so no level is compared with a literal number outside `levels.ts` per SC-005 (partial)
 - [X] T042 Remove the backlog IDs C-12b and FR-007a from comments in `tools/gauntlet/scripts/previewCases.ts` and `tools/gauntlet/scripts/previewShapes.ts`, keeping the rule in words, and extend the repository test in `tools/gauntlet/test/repository.test.ts` to scan `scripts/` too, per FR-008 and SC-003 (partial)
 - [X] T043 Review `mapDefined` in `tools/gauntlet/src/optional.ts`, added for the parsed pins in `pins.ts` but named in neither data-model.md "Named values" nor contracts/interfaces.md; keep it and record it in the feature docs, or inline it (unrequested)
+
+---
+
+## Phase 9: Convergence
+
+- [X] T044 Reconcile the spec edge case "a check that reads both the matrix and the options counts as reading the options" with `everyCase`, which reads the options but declares `dependsOn: 'matrix'` in `tools/gauntlet/src/checks/everyCase.ts` (research R2, needed for FR-001): reword the edge case in `specs/002-generator-code-health/spec.md` to "what can change the outcome" via `/speckit-clarify`, keeping the code as it is, per spec Edge Cases and FR-002 (contradicts)
+- [X] T045 Align the glossary entry "stage" in `CLAUDE.md` ("one of blueprint, values, options and search: the part of a draft the generator draws again after a failure") with `STAGES` in `tools/gauntlet/src/generator/generate.ts`, where search is a failed verification, not a part drawn again, and blueprint is not a stage that is counted, per Constitution III (partial)

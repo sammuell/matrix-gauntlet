@@ -8,6 +8,14 @@
 
 **Input**: User description: "There are a number of code health issues on the roadmap. i would like to fix the low hanging fruits"
 
+## Clarifications
+
+### Session 2026-12-20
+
+- Q: Does a check that reads the options always depend on them? → A: No. A check declares what
+  can change its outcome, not what it reads; every case of an operation reads the options but
+  depends on the matrix, which keeps the generator's draws as they were (FR-001).
+
 ## Scope
 
 The roadmap section "Generator code health" lists 17 items from the tech-debt review of
@@ -16,7 +24,7 @@ a move, a named constant or a typed name, and none changes what the generator dr
 
 | Roadmap item | Taken | Why |
 |---|---|---|
-| 1. Typed check dependency | Yes, the typing only | Declaring what a check reads is small; running matrix-only checks once per draft of values changes the retry flow and stays on the roadmap |
+| 1. Typed check dependency | Yes, the typing only | Declaring what a check depends on is small; running matrix-only checks once per draft of values changes the retry flow and stays on the roadmap |
 | 4. Room geometry in its own module | Yes | A move of existing functions, no new logic |
 | 6. Level gating as a table, named constants | Yes | Small files; keeps the gating replaceable |
 | 10. Small cleanups | Yes | Local edits |
@@ -37,13 +45,13 @@ generator then redraws options where it should redraw values, without any error.
 
 **Why this priority**: The only item in scope that guards against a silent wrong behavior.
 
-**Independent Test**: Every check declares what it reads (matrix, options or scene); the
+**Independent Test**: Every check declares what it depends on (matrix, options or scene); the
 generator derives the option-independent checks from that declaration. A test fails when a check
 lacks the declaration, and the type checker rejects an unknown value.
 
 **Acceptance Scenarios**:
 
-1. **Given** a check that reads the matrix only, **When** it fails during generation, **Then**
+1. **Given** a check whose outcome only a new matrix can change, **When** it fails during generation, **Then**
    the generator draws new values, as today, without any list of check names to keep in step.
 2. **Given** a maintainer renames such a check, **When** the tests run, **Then** they pass and
    the retry behavior is unchanged.
@@ -119,8 +127,10 @@ comment still states its rule in words. The listed leftovers are gone.
 
 ### Edge Cases
 
-- A check that reads both the matrix and the options counts as reading the options: a failure
-  there may be fixed by other options, so it must not be treated as option-independent.
+- A check that reads the options does not by itself depend on them: what counts is whether other
+  options can change its outcome. Every case of an operation reads the options, but a table entry
+  the full lines leave open stays open whatever the options show, so it depends on the matrix, as
+  the generator has always treated it.
 - A backlog ID that is also a glossary term or part of a rule's name (not a backlog reference)
   stays.
 - Test files may name backlog IDs in test titles; they follow the same rule as source comments.
@@ -132,7 +142,8 @@ comment still states its rule in words. The listed leftovers are gone.
 
 - **FR-001**: For every level and seed, the generator MUST produce exactly the same puzzle,
   options, scene and solution block as before this feature.
-- **FR-002**: Every check MUST declare what it reads: the matrix only, the options, or the scene.
+- **FR-002**: Every check MUST declare what it depends on, the smallest part of a draft whose
+  redraw can change its outcome: the matrix, the options, or the scene.
 - **FR-003**: The generator MUST derive which checks are option-independent from that
   declaration; no list of check names may remain.
 - **FR-004**: The failure report MUST keep stage failures and check failures apart with typed
@@ -155,7 +166,7 @@ comment still states its rule in words. The listed leftovers are gone.
 
 ### Key Entities
 
-- **Check**: a verifier rule; gains a declaration of what it reads.
+- **Check**: a verifier rule; gains a declaration of what it depends on.
 - **Failure report**: the counts of why generation failed, split into stage failures and check
   failures.
 - **Room**: the space a layer has in a field, and the math on it (legible base grade, smallest

@@ -43,7 +43,7 @@ after each commit. Details: [research.md](./research.md).
 |---|---|---|
 | I. Test-First | Red tests first for `dependsOn`, split failure maps, `sameDirection`, `sceneSeedOf`, `definedOnly`, the no-backlog-ID rule; moves (item 4) and comment edits rely on existing tests plus the fingerprint, as the principle allows for pure renames | Pass |
 | II. Clean Code | Removes a hand-kept name list (G5), magic numbers (G25), a forwarding function and duplicated spreads (G5), mid-file imports; splits a 650-line module (G30); level gating as data | Pass |
-| III. Glossary | New names use glossary terms. `Stage` becomes a type name, so "stage" (one of blueprint, values, options, search: the part of a draft the generator draws again) gets a glossary entry in `CLAUDE.md` first, in the item 16 commit. "Room" and "field geometry" are already used in the roadmap; "room" gets an entry with item 4 | Pass, with two glossary entries |
+| III. Glossary | New names use glossary terms. `Stage` becomes a type name, so "stage" (a step of a draft that can fail before any check does: values, options or search) gets a glossary entry in `CLAUDE.md` first, in the item 16 commit. "Room" and "field geometry" are already used in the roadmap; "room" gets an entry with item 4 | Pass, with two glossary entries |
 | IV. Program generates, verifier guards | No change to rules or draws; `gauntlet.mjs` rebuilt only via `pnpm build` | Pass |
 | V. Fair, legible puzzles | Output identical, so fairness and legibility unchanged | Pass |
 | VI. Levels are an indication | Gating moves into one replaceable table in `levels.ts`; `fitsDirection` stops hard-wiring level III | Pass (advances it) |

@@ -135,7 +135,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | reasoning error | the mistake a distractor represents |
 | verifier | the checks in `tools/gauntlet`, run by the generator on every draft and by `gauntlet.mjs verify` |
 | generator | `gauntlet.mjs generate`: draws a blueprint, field values and options, runs the verifier, draws again until it passes |
-| stage | one of blueprint, values, options and search: the part of a draft the generator draws again after a failure |
+| stage | a step of a draft that can fail before any check does: values (none found), options (none found) or search (the verifier's search grows too large); counted beside the failed checks |
 | blueprint | what the generator draws before any value: novelty, arrangement, layers with rule and carrier, "?", hidden field, noise, anchor |
 | pin | a part of the blueprint fixed from the command line, e.g. `--layer`, for tests and replays |
 | scene | the resolved picture `generate` prints: every element of every field and option, with center and radius in px |
