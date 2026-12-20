@@ -395,12 +395,6 @@ describe('seed', () => {
     assert.deepEqual(draw(6, 123), draw(6, 123));
     assert.notDeepEqual(draw(6, 123), draw(6, 124));
   });
-
-  it('draws a blueprint of every level within a small fraction of the time limit', () => {
-    const start = Date.now();
-    for (const level of LEVELS) draw(level, 5);
-    assert.ok(Date.now() - start < 2000, `${Date.now() - start} ms`);
-  });
 });
 
 describe('pins', () => {

@@ -2,13 +2,16 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { runChecks } from '../src/checks/index.ts';
+import { runChecks, runChecksIn } from '../src/checks/index.ts';
+import { createContext } from '../src/checks/context.ts';
+import { meterFor, WORK_BUDGET } from '../src/workMeter.ts';
 import { loadPuzzle } from '../src/model.ts';
 import { exitCodeOf } from '../src/report.ts';
 import { build, nominal, ordinal, placeset, type RawPuzzle } from './helpers.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
-const MAX_SECONDS = 2;
+/** A generation runs the checks on many drafts; one heavy run of them must leave room for that many. */
+const CHECK_RUNS_PER_BUDGET = 10;
 
 function fixtures(folder: string): readonly string[] {
   return readdirSync(join(FIXTURES, folder)).filter((name) => name.endsWith('.json'));
@@ -51,8 +54,8 @@ describe('calibration corpus', () => {
   });
 });
 
-describe('running time', () => {
-  it(`checks three layers, nine places and a hidden field in under ${MAX_SECONDS} s`, () => {
+describe('work of the checks', () => {
+  it('checks three layers, nine places and a hidden field within a fraction of the work budget of a generation', () => {
     const raw: RawPuzzle = {
       level: 8,
       features: [
@@ -81,8 +84,8 @@ describe('running time', () => {
       ),
       answer: 0,
     };
-    const start = performance.now();
-    runChecks(build(raw), 1);
-    assert.ok((performance.now() - start) / 1000 < MAX_SECONDS);
+    const meter = meterFor({ budget: Number.POSITIVE_INFINITY, timeLimitMs: Number.POSITIVE_INFINITY });
+    runChecksIn(createContext(build(raw), 1, meter));
+    assert.ok(meter.used < WORK_BUDGET / CHECK_RUNS_PER_BUDGET, `${meter.used} work`);
   });
 });
