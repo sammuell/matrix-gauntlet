@@ -310,7 +310,7 @@ describe('try command', () => {
 
 describe('a failed generation', () => {
   /** Level X seed 4 needs seconds, so half a second always runs out. */
-  function failure(): GenerateFailure {
+  function drawFailure(): GenerateFailure {
     try {
       generate({ level: 10, seed: 4, timeLimitMs: 500 });
     } catch (error) {
@@ -319,15 +319,16 @@ describe('a failed generation', () => {
     }
     throw new Error('expected a GenerateFailure');
   }
+  const failure = drawFailure();
 
   it('keeps stage failures and check failures apart', () => {
-    const { stageFailures, checkFailures } = failure();
+    const { stageFailures, checkFailures } = failure;
     assert.ok([...stageFailures.keys()].every((key) => (STAGES as readonly string[]).includes(key)));
     assert.ok([...checkFailures.keys()].every((key) => (CHECK_NAMES as readonly string[]).includes(key)));
   });
 
   it('names the most frequent failure over stages and checks together', () => {
-    const { stageFailures, checkFailures, mostFrequentFailure } = failure();
+    const { stageFailures, checkFailures, mostFrequentFailure } = failure;
     const summed = new Map<string, number>(stageFailures);
     for (const [key, count] of checkFailures) summed.set(key, (summed.get(key) ?? 0) + count);
     const top = Math.max(...summed.values());
