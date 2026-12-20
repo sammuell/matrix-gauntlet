@@ -2194,7 +2194,7 @@ function questionLineValues(question, options2 = {}) {
   const unknown = ALL_POSITIONS.filter((position) => !line2.some((other) => samePosition(other, position)));
   const search = searchOf(question, { ...options2, unknown });
   const step = line2.findIndex((position) => samePosition(position, puzzle.question));
-  const found = lineCompletions(search, rule, line2, { step, all: !search.firstOnly });
+  const found = lineCompletions(search, rule, { line: line2, question: { step, all: !search.firstOnly } });
   return found.length === 0 ? null : new Set(found);
 }
 function searchOf(source, options2) {
@@ -2214,16 +2214,16 @@ function solveLines(search, rule) {
   for (const line2 of linesOf(rule.scope)) {
     const questionStep = line2.findIndex((position) => samePosition(position, search.question));
     const question = { step: questionStep, all: questionStep >= 0 && !search.firstOnly };
-    const found = lineCompletions(search, rule, line2, question);
+    const found = lineCompletions(search, rule, { line: line2, question });
     if (found.length === 0) return /* @__PURE__ */ new Set();
     if (questionStep >= 0) found.forEach((value) => solutions.add(value));
   }
   return solutions;
 }
-function lineCompletions(search, rule, line2, question) {
-  return rule.placeWise === null ? completionsOf(search, rule, line2, question) : placeWiseCompletions(search, rule.placeWise, line2, question);
+function lineCompletions(search, rule, searched) {
+  return rule.placeWise === null ? completionsOf(search, rule, searched) : placeWiseCompletions(search, rule.placeWise, searched);
 }
-function completionsOf(search, rule, line2, question) {
+function completionsOf(search, rule, { line: line2, question }) {
   const { view: view2, unknown } = search;
   const known = line2.map((position) => isUnknown(unknown, position) ? null : valueAt(view2.values, position));
   const domain = domainOf(view2.kind);
@@ -2254,7 +2254,7 @@ function completionsOf(search, rule, line2, question) {
   search.meter.charge("line", tried);
   return results;
 }
-function placeWiseCompletions(search, form, line2, question) {
+function placeWiseCompletions(search, form, { line: line2, question }) {
   const { view: view2, unknown } = search;
   const known = line2.map((position) => isUnknown(unknown, position) ? null : valueAt(view2.values, position));
   const open = [0, 1, 2].filter((step) => known[step] === null);
@@ -3544,9 +3544,9 @@ function searchQuestionValues(context, feature, arrangement) {
   }
   const questionLine = lines.find((line2) => line2.some((position) => samePosition(position, puzzle.question)));
   if (questionLine === void 0) return null;
-  return completions(context, feature, questionLine, table, arrangement);
+  return completions(context, { feature, arrangement, line: questionLine, table });
 }
-function completions(context, feature, line2, table, arrangement) {
+function completions(context, { feature, arrangement, line: line2, table }) {
   const unknown = unknownPositions(context.puzzle);
   const size = placesOf2(feature);
   const open = line2.flatMap((position, step) => unknown.some((other) => samePosition(other, position)) ? [step] : []);

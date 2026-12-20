@@ -99,10 +99,18 @@ function searchQuestionValues(context: CheckContext, feature: Feature, arrangeme
   }
   const questionLine = lines.find((line) => line.some((position) => samePosition(position, puzzle.question)));
   if (questionLine === undefined) return null;
-  return completions(context, feature, questionLine, table, arrangement);
+  return completions(context, { feature, arrangement, line: questionLine, table });
 }
 
-function completions(context: CheckContext, feature: Feature, line: Line, table: Table, arrangement: Arrangement): ReadonlySet<number> {
+/** The tables tried on the line of the "?": one feature in one arrangement, from the table the full lines fix. */
+interface TableSearch {
+  readonly feature: Feature;
+  readonly arrangement: Arrangement;
+  readonly line: Line;
+  readonly table: Table;
+}
+
+function completions(context: CheckContext, { feature, arrangement, line, table }: TableSearch): ReadonlySet<number> {
   const unknown = unknownPositions(context.puzzle);
   const size = placesOf(feature);
   const open = line.flatMap((position, step) => (unknown.some((other) => samePosition(other, position)) ? [step] : []));

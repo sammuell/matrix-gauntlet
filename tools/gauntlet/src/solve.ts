@@ -102,7 +102,7 @@ export function questionLineValues(question: QuestionLine, options: SolveOptions
   const unknown = ALL_POSITIONS.filter((position) => !line.some((other) => samePosition(other, position)));
   const search = searchOf(question, { ...options, unknown });
   const step = line.findIndex((position) => samePosition(position, puzzle.question));
-  const found = lineCompletions(search, rule, line, { step, all: !search.firstOnly });
+  const found = lineCompletions(search, rule, { line, question: { step, all: !search.firstOnly } });
   return found.length === 0 ? null : new Set(found);
 }
 
@@ -136,15 +136,15 @@ function solveLines(search: Search, rule: LineRule): Set<number> {
   for (const line of linesOf(rule.scope)) {
     const questionStep = line.findIndex((position) => samePosition(position, search.question));
     const question: LineQuestion = { step: questionStep, all: questionStep >= 0 && !search.firstOnly };
-    const found = lineCompletions(search, rule, line, question);
+    const found = lineCompletions(search, rule, { line, question });
     if (found.length === 0) return new Set();
     if (questionStep >= 0) found.forEach((value) => solutions.add(value));
   }
   return solutions;
 }
 
-function lineCompletions(search: Search, rule: LineRule, line: Line, question: LineQuestion): readonly number[] {
-  return rule.placeWise === null ? completionsOf(search, rule, line, question) : placeWiseCompletions(search, rule.placeWise, line, question);
+function lineCompletions(search: Search, rule: LineRule, searched: SearchedLine): readonly number[] {
+  return rule.placeWise === null ? completionsOf(search, rule, searched) : placeWiseCompletions(search, rule.placeWise, searched);
 }
 
 /** Where the "?" sits on a line (-1 when not on it), and whether every value it can take is wanted or just one. */
@@ -153,11 +153,17 @@ interface LineQuestion {
   readonly all: boolean;
 }
 
+/** One line of a search, and what is wanted of the "?" on it. */
+interface SearchedLine {
+  readonly line: Line;
+  readonly question: LineQuestion;
+}
+
 /**
  * The values of the "?" in the line's completions: all of them, or the first completion's when only existence
  * matters (any value when the "?" is not on the line). Empty when no completion fits.
  */
-function completionsOf(search: Search, rule: LineRule, line: Line, question: LineQuestion): readonly number[] {
+function completionsOf(search: Search, rule: LineRule, { line, question }: SearchedLine): readonly number[] {
   const { view, unknown } = search;
   const known = line.map((position) => (isUnknown(unknown, position) ? null : valueAt(view.values, position)));
   const domain = domainOf(view.kind);
@@ -197,7 +203,7 @@ function completionsOf(search: Search, rule: LineRule, line: Line, question: Lin
  * and the groups are independent, so the "?" takes every product of the digits its groups allow. The first
  * completion is the brute force's first: the smallest digits of the earlier unknown field, group by group.
  */
-function placeWiseCompletions(search: Search, form: PlaceWise, line: Line, question: LineQuestion): readonly number[] {
+function placeWiseCompletions(search: Search, form: PlaceWise, { line, question }: SearchedLine): readonly number[] {
   const { view, unknown } = search;
   const known = line.map((position) => (isUnknown(unknown, position) ? null : valueAt(view.values, position)));
   const open = [0, 1, 2].filter((step) => known[step] === null);
