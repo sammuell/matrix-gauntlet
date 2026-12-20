@@ -96,9 +96,9 @@ fingerprint line. Level X seeds 1–20 take at most half the baseline time.
 
 ### R7: distractor explanations on the line of the "?"
 
-- [ ] T026 [P] [US2] Write a failing test in `tools/gauntlet/test/solve.test.ts`: `questionLineValues({ puzzle, view, rule }, { meter })` returns, for the "?" line of the rule, the same values as `solveRule` with every field off that line unknown, and charges no more work
-- [ ] T027 [US2] Add `QuestionLine` and `questionLineValues(question, options)` to `tools/gauntlet/src/solve.ts` (contracts/interfaces.md), and use it in `explainValues` in `tools/gauntlet/src/checks/distractors.ts` instead of `solveRule` with `unknown`
-- [ ] T028 [US2] Compare the fingerprint with T001 (succeeded seeds identical), and record the level X time from quickstart.md, "P2" (target: at most half the baseline, SC-003)
+- [X] T026 [P] [US2] Write a failing test in `tools/gauntlet/test/solve.test.ts`: `questionLineValues({ puzzle, view, rule }, { meter })` returns, for the "?" line of the rule, the same values as `solveRule` with every field off that line unknown, and charges no more work
+- [X] T027 [US2] Add `QuestionLine` and `questionLineValues(question, options)` to `tools/gauntlet/src/solve.ts` (contracts/interfaces.md), and use it in `explainValues` in `tools/gauntlet/src/checks/distractors.ts` instead of `solveRule` with `unknown`
+- [X] T028 [US2] Compare the fingerprint with T001 (succeeded seeds identical), and record the level X time from quickstart.md, "P2" (target: at most half the baseline, SC-003)
 
 ### R12: small costs
 

@@ -70,15 +70,41 @@ export function candidates(puzzle: Puzzle, view: View, options: SolveOptions = {
 
 /** The values the rule allows for the "?", or null when the rule contradicts the known fields. */
 export function solveRule(puzzle: Puzzle, view: View, rule: Rule, options: SolveOptions = {}): ReadonlySet<number> | null {
-  const search: Search = {
-    view,
-    unknown: unknownPositions(puzzle, options),
-    question: puzzle.question,
+  const search = searchOf({ puzzle, view }, options);
+  const solutions = rule.form === 'line' ? solveLines(search, rule) : solveMatrix(search, rule);
+  return solutions.size === 0 ? null : solutions;
+}
+
+/** The line of the "?" one rule is solved on. */
+export interface QuestionLine {
+  readonly puzzle: Puzzle;
+  readonly view: View;
+  readonly rule: LineRule;
+}
+
+/**
+ * The values the rule allows for the "?" from the visible fields of its line alone: what `solveRule` gives with
+ * every field off that line unknown, without trying the other lines, which then hold no known field.
+ */
+export function questionLineValues(question: QuestionLine, options: SolveOptions = {}): ReadonlySet<number> | null {
+  const { puzzle, rule } = question;
+  const line = linesOf(rule.scope).find((candidate) => candidate.some((position) => samePosition(position, puzzle.question)));
+  if (line === undefined) return null;
+  const unknown = ALL_POSITIONS.filter((position) => !line.some((other) => samePosition(other, position)));
+  const search = searchOf(question, { ...options, unknown });
+  const step = line.findIndex((position) => samePosition(position, puzzle.question));
+  const found = lineCompletions(search, rule, line, { step, all: !search.firstOnly });
+  return found.length === 0 ? null : new Set(found);
+}
+
+function searchOf(source: { readonly puzzle: Puzzle; readonly view: View }, options: SolveOptions): Search {
+  return {
+    view: source.view,
+    unknown: unknownPositions(source.puzzle, options),
+    question: source.puzzle.question,
     firstOnly: options.firstOnly ?? false,
     meter: options.meter ?? UNLIMITED,
   };
-  const solutions = rule.form === 'line' ? solveLines(search, rule) : solveMatrix(search, rule);
-  return solutions.size === 0 ? null : solutions;
 }
 
 /** Groups candidates by solution; within each solution the cheapest come first. */
@@ -101,11 +127,15 @@ function solveLines(search: Search, rule: LineRule): Set<number> {
   for (const line of linesOf(rule.scope)) {
     const questionStep = line.findIndex((position) => samePosition(position, search.question));
     const question: LineQuestion = { step: questionStep, all: questionStep >= 0 && !search.firstOnly };
-    const found = rule.placeWise === null ? completionsOf(search, rule, line, question) : placeWiseCompletions(search, rule.placeWise, line, question);
+    const found = lineCompletions(search, rule, line, question);
     if (found.length === 0) return new Set();
     if (questionStep >= 0) found.forEach((value) => solutions.add(value));
   }
   return solutions;
+}
+
+function lineCompletions(search: Search, rule: LineRule, line: Line, question: LineQuestion): readonly number[] {
+  return rule.placeWise === null ? completionsOf(search, rule, line, question) : placeWiseCompletions(search, rule.placeWise, line, question);
 }
 
 /** Where the "?" sits on a line (-1 when not on it), and whether every value it can take is wanted or just one. */

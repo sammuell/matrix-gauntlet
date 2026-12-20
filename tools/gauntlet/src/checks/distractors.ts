@@ -4,11 +4,11 @@
  */
 
 import { distance, domainOf, formatValue } from '../features.ts';
-import { ALL_POSITIONS, isOnLine, lineValues, linesOf, valueAt, type Line } from '../matrix.ts';
+import { isOnLine, lineValues, linesOf, valueAt } from '../matrix.ts';
 import { optionValue, type Feature } from '../model.ts';
 import { rulesFor } from '../rules/index.ts';
 import type { LineRule, Rule } from '../rules/types.ts';
-import { solveRule } from '../solve.ts';
+import { questionLineValues } from '../solve.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check, type Finding } from './types.ts';
 
@@ -16,10 +16,6 @@ import { finding, type Check, type Finding } from './types.ts';
 const MISTAKE_DESCRIPTION_LENGTH_SLACK = 2;
 /** Rules whose parameter can be fitted to any value explain nothing unless a visible line suggests it. */
 const FITTED_FAMILIES = ['constantSum'];
-
-function questionLine(context: CheckContext, rule: LineRule): Line | undefined {
-  return linesOf(rule.scope).find((line) => isOnLine(line, context.puzzle.question));
-}
 
 /** A fitted parameter must come from a line the solver can see completely. */
 function suggestedByVisibleLine(context: CheckContext, layer: Feature, rule: LineRule): boolean {
@@ -42,10 +38,9 @@ function explainValues(context: CheckContext, layer: Feature, budget: number): R
     .sort((a, b) => a.descriptionLength - b.descriptionLength);
   const found = new Map<number, LineRule>();
   for (const rule of lineRules) {
-    const line = questionLine(context, rule);
-    if (line === undefined || !suggestedByVisibleLine(context, layer, rule)) continue;
-    const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
-    for (const value of solveRule(context.puzzle, view, rule, { unknown, meter: context.meter }) ?? []) if (!found.has(value)) found.set(value, rule);
+    if (!suggestedByVisibleLine(context, layer, rule)) continue;
+    const values = questionLineValues({ puzzle: context.puzzle, view, rule }, { meter: context.meter }) ?? [];
+    for (const value of values) if (!found.has(value)) found.set(value, rule);
   }
   return found;
 }

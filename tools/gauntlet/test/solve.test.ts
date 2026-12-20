@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fromPlaces as p } from '../src/bits.ts';
 import { viewsOf, type View } from '../src/derived.ts';
 import { eliminate } from '../src/eliminate.ts';
-import { solutionTable, candidates, solveRule, unknownPositions, type Candidate } from '../src/solve.ts';
+import { solutionTable, candidates, questionLineValues, solveRule, unknownPositions, type Candidate } from '../src/solve.ts';
 import { findRule, rulesFor } from '../src/rules/index.ts';
 import { matrixRule } from '../src/rules/types.ts';
 import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Matrix, type Position } from '../src/matrix.ts';
@@ -423,5 +423,34 @@ describe('symbolic matrix rules with unseen values', () => {
     const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
     solveRule(puzzle, target, matrixRuleOf(target, 'allDifferent/matrix'), { unknown: OFF_LINE[0] ?? [], meter });
     assert.ok(meter.used <= 10_481 * MATRIX_ASSIGNMENT_WORK, `${meter.used / MATRIX_ASSIGNMENT_WORK} assignments`);
+  });
+});
+
+describe('values for the "?" on its own line', () => {
+  const NEVER = Number.POSITIVE_INFINITY;
+
+  it('are the values of the rule with every field off the line of the "?" unknown, for less work', () => {
+    const samples: readonly [RawPuzzle, string][] = [
+      [orFlipPuzzle(), 'circles'],
+      [singleLayer(ordinal('size', 1, 9, 'progression(start=free,step=2)/row', [[1, 3, 5], [2, 4, 6], [3, 5, 7]]), [7, 6, 8, 5], 0), 'size'],
+    ];
+    let compared = 0;
+    for (const [raw, name] of samples) {
+      const puzzle = build(raw);
+      const target = view(raw, name);
+      for (const rule of rulesFor(target.kind, target.attribute)) {
+        if (rule.form !== 'line') continue;
+        const line = linesOf(rule.scope).find((candidate) => candidate.some((position) => samePosition(position, puzzle.question)));
+        assert.ok(line !== undefined);
+        const unknown = ALL_POSITIONS.filter((position) => !line.some((other) => samePosition(other, position)));
+        const [wide, narrow] = [meterFor({ budget: NEVER, timeLimitMs: NEVER }), meterFor({ budget: NEVER, timeLimitMs: NEVER })];
+        const expected = solveRule(puzzle, target, rule, { unknown, meter: wide });
+        const found = questionLineValues({ puzzle, view: target, rule }, { meter: narrow });
+        assert.deepEqual(found === null ? null : [...found], expected === null ? null : [...expected], rule.key);
+        assert.ok(narrow.used <= wide.used, rule.key);
+        compared++;
+      }
+    }
+    assert.ok(compared > 100);
   });
 });
