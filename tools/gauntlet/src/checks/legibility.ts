@@ -79,7 +79,7 @@ function meet(lower: Element, upper: Element): boolean {
 }
 
 /**
- * A safety net for the generator's halo rule (decision H1): an element on a filled area of an earlier element in
+ * A safety net for the generator's halo rule: an element on a filled area of an earlier element in
  * the color of that area merges into it unless it has a halo.
  */
 function haloProblems(picture: Picture): readonly (string | null)[] {

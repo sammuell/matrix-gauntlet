@@ -115,7 +115,7 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
       break;
     case 'sectorStart':
-      // The count stays as the layer drew it; the rule turns where the fill starts (SF7, SF8).
+      // The count stays as the layer drew it; the rule turns where the fill starts.
       figure.divided = true;
       figure.sectors = layer.sectorFill?.filled ?? figure.sectors;
       figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
@@ -215,7 +215,7 @@ interface Look {
 }
 
 /**
- * Overlaid layers show only their union, so each draws its own pair of shape and size (decision O2): every element
+ * Overlaid layers show only their union, so each draws its own pair of shape and size: every element
  * then belongs to one layer. Any shape of the pool and any grade from the layer's legible base grade up; empty for
  * the other arrangements, whose figures start from the base figure.
  */
@@ -274,7 +274,7 @@ function hasFilledArea(figure: Figure, carriers: readonly string[]): boolean {
 }
 
 /**
- * Marks the figures that lie on a filled area of an earlier layer's figure (decision H1): without a halo, an element
+ * Marks the figures that lie on a filled area of an earlier layer's figure: without a halo, an element
  * of the same color merges into that area, like black count dots on a black sector fill (IX/15). A plain nesting
  * (white outer figure), an inner figure in a spiral's hole, separate regions and white figures get none, and so do
  * lines meeting at a junction, which a halo would cut apart.
@@ -368,7 +368,7 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
     const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
     return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
   };
-  // A figure's fill holds in every field and option, so it turns black only once all of them are drawn (FR-007a).
+  // A figure's fill holds in every field and option, so it turns black only once all of them are drawn.
   const drawnScene = sceneIn(new Set());
   const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
   return black.size === 0 ? drawnScene : sceneIn(black);
@@ -378,7 +378,7 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
 const FILL_CARRIERS: readonly string[] = ['fill', 'symbols'];
 
 /**
- * The regions whose figure is drawn black (FR-007a): an arrow or a dart that its fill leaves below the minimum radius
+ * The regions whose figure is drawn black: an arrow or a dart that its fill leaves below the minimum radius
  * and black makes legible, in some field or option. Never where a rule tells its values by fill, and never overlaid:
  * an overlay draws bare outlines, and black would hide what the other layers draw on the same places.
  */

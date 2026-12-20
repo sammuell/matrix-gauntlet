@@ -1,4 +1,4 @@
-/** The skill renders with `gauntlet.mjs render` and inlines its SVGs; it no longer draws shapes itself (C-14). */
+/** The skill renders with `gauntlet.mjs render` and inlines its SVGs; it no longer draws shapes itself. */
 
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';

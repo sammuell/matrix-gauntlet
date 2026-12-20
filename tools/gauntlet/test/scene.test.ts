@@ -89,7 +89,7 @@ describe('random count places', () => {
     for (const field of fields) assert.ok(SCATTERS.some((order) => field.every((place, index) => place === order[index])), field.join(' '));
   });
 
-  it('scatters a count drawn as dots too: random places are an arrangement, not a feature of the dot (GF6)', () => {
+  it('scatters a count drawn as dots too: random places are an arrangement, not a feature of the dot', () => {
     const fields = fieldPictures(4, [COUNT_LAYER, 'distributeThree/row@fill'], SEEDS, 'countPlaces').flat()
       .map((picture) => picture.filter((element) => element.type === 'dot').map((element) => Number(element.place?.split(':')[1])))
       .filter((field) => field.length > 0);
@@ -142,11 +142,11 @@ function overlayScenes(level: Level, seeds: number): readonly { readonly layers:
 describe('overlay', () => {
   const scenes = [...overlayScenes(7, 200), ...overlayScenes(10, 200)];
 
-  it('draws outlines without fill, since a filled or white shape would hide what lies under it on the same place (O1)', () => {
+  it('draws outlines without fill, since a filled or white shape would hide what lies under it on the same place', () => {
     for (const { pictures } of scenes) assert.deepEqual([...new Set(pictures.flat().map((element) => element.fill))], ['none']);
   });
 
-  it('gives each overlaid layer its own pair of shape and size, so every element belongs to one layer (O2)', () => {
+  it('gives each overlaid layer its own pair of shape and size, so every element belongs to one layer', () => {
     assert.ok(scenes.length > 10);
     assert.ok(scenes.some(({ layers }) => layers === 3));
     for (const { layers, pictures } of scenes) {
@@ -230,7 +230,7 @@ describe('line style filter', () => {
         const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
         if (blueprint.lineStyle !== 'solid') styled++;
         for (const element of scene.fields.flat().flatMap((picture) => picture ?? [])) {
-          // Solid shapes below 7 px are the size grades' problem (A-03), not the line style's.
+          // Solid shapes below 7 px are the size grades' problem, not the line style's.
           if (element.type === 'dot' || element.strokes !== undefined || element.lineStyle === 'solid') continue;
           const room = minimumRadius({ type: 'circle', lineStyle: element.lineStyle, strokeWidth: element.strokeWidth });
           assert.ok(element.radius >= room, `level ${level} seed ${seed}: ${element.lineStyle} ${element.strokeWidth} at ${element.radius} px`);
@@ -499,7 +499,7 @@ describe('side as sign', () => {
     for (let seed = 0; seed < 10; seed++) assert.equal(separateWith('vertical', seed).regions, 'leftToRight');
   });
 
-  it('refuses a diagonal division beside another layer: its places would fall below 7 px (GF5)', () => {
+  it('refuses a diagonal division beside another layer: its places would fall below 7 px', () => {
     assert.throws(() => separateWith('diagonal', 0), /--division diagonal: a diagonal division needs the whole field/);
   });
 
@@ -522,7 +522,7 @@ describe('side as sign', () => {
 });
 
 describe('scene of a sectors layer', () => {
-  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines (M-01, IX/5; IX/15 until arrow and dart)', () => {
+  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines (IX/5; IX/15 until arrow and dart)', () => {
     const { scene } = generate({ level: 9, seed: 5, history: null, avoid: {} });
     const outerOf = (picture: Picture | null): Element | undefined => (picture ?? []).find((element) => element.region === 'outer');
     const figures = [...scene.fields.flat(), ...scene.options].map(outerOf).filter((figure) => figure !== undefined);
@@ -531,7 +531,7 @@ describe('scene of a sectors layer', () => {
   });
 });
 
-describe('halo (decision H1)', () => {
+describe('halo', () => {
   const scenePictures = (level: Level, seed: number): Picture[] => {
     const { scene } = generate({ level, seed, history: null, avoid: {} });
     return [...scene.fields.flat(), ...scene.options].filter((picture) => picture !== null);
@@ -567,7 +567,7 @@ describe('halo (decision H1)', () => {
   });
 });
 
-describe('small arrow and dart in black (FR-007a)', () => {
+describe('small arrow and dart in black', () => {
   /** The elements of every field and option of scenes with the base figure pinned to `shape`. */
   function pinnedShapeElements(shape: string, layers: readonly string[]): readonly Element[] {
     const pins = parsePins({ layers });

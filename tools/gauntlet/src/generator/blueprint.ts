@@ -60,9 +60,9 @@ export interface LayerBlueprint {
   readonly dots: boolean;
   /** The grade the layer's figure starts at: the base grade, or a larger one where it would fall below 7 px. */
   readonly baseGrade: number;
-  /** The most strokes a spiral layer may show at its radius (GF1); null for every other carrier. */
+  /** The most strokes a spiral layer may show at its radius; null for every other carrier. */
   readonly maxStrokes: number | null;
-  /** How a sectors layer divides its figure (D-02); null for every other carrier. */
+  /** How a sectors layer divides its figure; null for every other carrier. */
   readonly sectorFill: SectorSetup | null;
 }
 
@@ -94,9 +94,9 @@ export interface Blueprint {
   readonly division: Division | null;
   /** The styles of the pool every element has room for: the constant style and line style noise draw from them. */
   readonly fittingLineStyles: readonly string[];
-  /** The gap between the turns of every spiral of the puzzle, as render derives it (GF4). */
+  /** The gap between the turns of every spiral of the puzzle, as render derives it. */
   readonly spiralGap: number;
-  /** The shape of the figure, fixed here when a sectors layer divides it by its corners or not (SF12); else null and drawn by the scene. */
+  /** The shape of the figure, fixed here when a sectors layer divides it by its corners or not; else null and drawn by the scene. */
   readonly shape: string | null;
   /** The shape of the outer figure of a nesting, fixed here for the same reason; else null. */
   readonly outerShape: string | null;
@@ -142,8 +142,8 @@ export interface DrawRequest {
 }
 
 /**
- * Level X accepts few drafts of layers; since D-02 a sectors rule that finds no values on any division is rejected here
- * rather than later, so some seeds need more than 200 attempts.
+ * Level X accepts few drafts of layers; a sectors rule that finds no values on any division of its figure is rejected
+ * here rather than later, so some seeds need more than 200 attempts.
  */
 const MAX_ATTEMPTS = 400;
 /** Layouts of 4 to 6 places stay below this; 8 and 9 places do not. */
@@ -258,7 +258,7 @@ function withBaseGrades(attempt: Attempt, room: LayerRoom): readonly LayerBluepr
 const TRIAL_SEED = 0;
 
 /**
- * Strokes by room (GF1): a spiral layer shows no more strokes than its radius leaves a hole for; undefined when its rule
+ * Strokes by room: a spiral layer shows no more strokes than its radius leaves a hole for; undefined when its rule
  * finds no values within that many strokes, so the blueprint is drawn again, as for a grade without room.
  */
 function withSpiralStrokes(attempt: Attempt, room: LayerRoom): readonly LayerBlueprint[] | undefined {
@@ -280,7 +280,7 @@ export function dividesFigure(layer: Pick<LayerBlueprint, 'carrier'>): boolean {
 /** The parameters of a progression that step per field: one step, or the steps across and down. */
 const STEP_PARAMS: readonly string[] = ['step', 'across', 'down'];
 
-/** A start-piece rule steps at most half the pieces: past that, the other way round is shorter (SF7). */
+/** A start-piece rule steps at most half the pieces: past that, the other way round is shorter. */
 function stepFits(layer: Pick<LayerBlueprint, 'carrier' | 'rule'>, pieces: number): boolean {
   if (layer.carrier !== SECTOR_START) return true;
   const { params } = parseRuleId(layer.rule);
@@ -312,12 +312,12 @@ function constantShape(room: LayerRoom, layer: number, shapes: { readonly shape:
   return room.noise === 'type' ? null : shapes.shape;
 }
 
-/** Clockwise below level IV, either way half and half from IV (SF10). */
+/** Clockwise below level IV, either way half and half from IV. */
 function drawDirection({ random, level }: Attempt): SectorDirection {
   return level >= EITHER_DIRECTION_FROM_LEVEL && random.chance(COUNTERCLOCKWISE_CHANCE) ? 'counterclockwise' : 'clockwise';
 }
 
-/** The constant count of a start-piece layer: 1 to k − 1, since an empty or a full figure hides where the fill starts (SF7). */
+/** The constant count of a start-piece layer: 1 to k − 1, since an empty or a full figure hides where the fill starts. */
 function drawFilled(random: Random, pieces: number): number {
   return 1 + random.int(pieces - 1);
 }
@@ -329,8 +329,8 @@ interface Divided {
 }
 
 /**
- * The division k of every sectors layer (D-02) and the shapes it depends on: below level IV a constant polygon is divided
- * through its corners, any other shape by symmetry; from IV any k (SF11, SF12). Only k on which the rule finds values;
+ * The division k of every sectors layer and the shapes it depends on: below level IV a constant polygon is divided
+ * through its corners, any other shape by symmetry; from IV any k. Only k on which the rule finds values;
  * undefined when no shape leaves every sectors layer such a k, so the blueprint is drawn again.
  */
 function withSectorDivision(attempt: Attempt, room: LayerRoom, pins: Pins | undefined): Divided | undefined {
@@ -370,7 +370,7 @@ function withSectorDivision(attempt: Attempt, room: LayerRoom, pins: Pins | unde
 }
 
 /**
- * The directions the regions of separate layers may run in (R3): those in which every layer keeping its shape has a
+ * The directions the regions of separate layers may run in: those in which every layer keeping its shape has a
  * grade that reaches the minimum radius, since a band offers more room along its long side (scene.ts, placesIn). Count
  * turns into dots and a spiral sizes itself, so neither limits the direction.
  */
@@ -390,7 +390,7 @@ function drawRegions(attempt: Attempt, room: LayerRoom, pinned: RegionDirection 
 /**
  * A dot carries only its count: it shares its figure with no other feature, and noise must show on another figure,
  * since a dot shows neither type, size, fill nor rotation. Random count places are the exception: they arrange the
- * dots, not change them (GF6).
+ * dots, not change them.
  */
 function dotsCarryOnlyCount(arrangement: Arrangement, layers: readonly LayerBlueprint[], noise: string | null): boolean {
   if (!layers.some((layer) => layer.dots)) return true;
@@ -427,7 +427,7 @@ interface Attempt {
 
 /**
  * Rotation shows only on a shape that keeps its type, and never turns a sectors figure: the start piece carries every
- * change of the fill's position (SF5).
+ * change of the fill's position.
  */
 function clashesWithRotation(a: Carrier, b: Carrier): boolean {
   const clashes = (carrier: Carrier): boolean => carrier.writes === SHAPE || carrier.writes === SECTOR_FILL;
@@ -442,7 +442,7 @@ function clashesWithRotation(a: Carrier, b: Carrier): boolean {
  */
 const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'type', 'corners', ROTATION];
 
-/** Overlaid layers draw bare outlines (O1), so symbols, which tell their values by fill, are never overlaid. */
+/** Overlaid layers draw bare outlines, so symbols, which tell their values by fill, are never overlaid. */
 const OVERLAID_CARRIERS: readonly string[] = ['places', 'sides'];
 
 /** Whether a candidate fits next to the layers already chosen, given how the layers are arranged. */
@@ -552,7 +552,7 @@ function drawNoise(attempt: Attempt, arrangement: Arrangement, candidates: reado
   const innerCount = candidates.some(({ carrier, layout }) => carrier.name === 'count' && layout === INNER_COUNT_LAYOUT);
   // A spiral is always as large as its region (counted from the outer end), so size noise would not show on it.
   const spiral = used.has(SPIRAL);
-  // Overlaid layers are told apart by shape and size (O2): noise on either would give every layer the same.
+  // Overlaid layers are told apart by shape and size: noise on either would give every layer the same.
   const overlaid = arrangement === 'overlay';
   const kinds = NOISE_KINDS.filter(
     (kind) =>
@@ -671,7 +671,7 @@ function drawNoiseIfAny(attempt: Attempt, arrangement: Arrangement, candidates: 
   return drawNoise(attempt, arrangement, candidates, lineStyles);
 }
 
-/** Diagonal divisions cut the field corner to corner; in a band their 8 places reach at most 5.3 px (GF5). */
+/** Diagonal divisions cut the field corner to corner; in a band their 8 places reach at most 5.3 px. */
 const DIAGONAL_DIVISIONS: readonly Division[] = ['diagonal', 'antiDiagonal'];
 /** Side as sign has the whole field only as the single layer or overlaid on the others. */
 const WHOLE_FIELD_ARRANGEMENTS: readonly Arrangement[] = ['single', 'overlay'];

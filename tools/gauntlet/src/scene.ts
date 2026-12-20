@@ -37,7 +37,7 @@ export interface Element {
   readonly sectorDirection?: SectorDirection;
   /** Strokes of a spiral, counted from the outer end: stroke 1 is the outermost, more strokes wind inward. */
   readonly strokes?: number;
-  /** Drawn with a halo in the surface color, because it lies on a filled area of an earlier layer (decision H1). */
+  /** Drawn with a halo in the surface color, because it lies on a filled area of an earlier layer. */
   readonly halo?: boolean;
 }
 
@@ -48,7 +48,7 @@ export type Point = readonly [number, number];
 /** How the places of a set operation that fills empty places are shown. */
 export const PLACE_DISPLAYS = ['guideLines', 'faintDots'] as const;
 
-/** The way a sector fill runs from its start piece (D-04). */
+/** The way a sector fill runs from its start piece. */
 export const SECTOR_DIRECTIONS = ['clockwise', 'counterclockwise'] as const;
 export type SectorDirection = (typeof SECTOR_DIRECTIONS)[number];
 

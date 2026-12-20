@@ -62,21 +62,21 @@ describe('field', () => {
     assert.deepEqual(drawn, sectorFillOf(shape, { sectors: 3, sectorStart: 2, pieces: 8, direction: 'clockwise' }, 'm-4-1'));
   });
 
-  it('divides into the k pieces of the element, eighths when a stored definition names none (D-02)', () => {
+  it('divides into the k pieces of the element, eighths when a stored definition names none', () => {
     const sectored: Element = { ...SHAPE, type: 'circle', radius: 30, lineStyle: 'solid', sectors: 1, sectorStart: 0 };
     const pieceCount = (element: Element): number => elementsOf(drawField([element], [], [0, 0], CONTEXT))[0]?.children[1]?.children[0]?.children.length ?? 0;
     assert.equal(pieceCount({ ...sectored, sectorPieces: 5 }), 5);
     assert.equal(pieceCount(sectored), 8);
   });
 
-  it('fills in the direction of the element, clockwise when a stored definition names none (D-04)', () => {
+  it('fills in the direction of the element, clockwise when a stored definition names none', () => {
     const sectored: Element = { ...SHAPE, radius: 30, lineStyle: 'solid', sectors: 3, sectorStart: 2 };
     const shape: Shape = { type: 'pentagon', center: [50, 50], radius: 30, fill: GRAY, lineStyle: 'solid', strokeWidth: 'medium', rotation: 45 };
     const [, drawn] = elementsOf(drawField([SHAPE, { ...sectored, sectorDirection: 'counterclockwise' }], [], [0, 0], CONTEXT));
     assert.deepEqual(drawn, sectorFillOf(shape, { sectors: 3, sectorStart: 2, pieces: 8, direction: 'counterclockwise' }, 'm-4-1'));
   });
 
-  it('draws the halo on every element that carries it, and on nothing else (H1)', () => {
+  it('draws the halo on every element that carries it, and on nothing else', () => {
     const dot: Element = { ...SHAPE, type: 'dot', radius: 4.5, fill: 'black', halo: true };
     const field = drawField([{ ...SHAPE, sectors: 3, sectorStart: 0, radius: 30 }, { ...SHAPE, halo: true }, dot], [LINE], [0, 0], CONTEXT);
     const group = field.children.at(-1);
@@ -85,7 +85,7 @@ describe('field', () => {
     assert.equal(field.children[0]?.attributes['filter'], undefined);
   });
 
-  it('draws an element without fill as a bare outline (O1)', () => {
+  it('draws an element without fill as a bare outline', () => {
     const [drawn] = elementsOf(drawField([{ ...SHAPE, fill: 'none' }], [], [0, 0], CONTEXT));
     assert.deepEqual(drawn, outlineOf({ type: 'pentagon', center: [50, 50], radius: 20, fill: 'none', lineStyle: 'dashDot', strokeWidth: 'medium', rotation: 45 }));
   });

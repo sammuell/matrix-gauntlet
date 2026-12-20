@@ -90,17 +90,17 @@ describe('puzzle difficulty', () => {
   const hiddenFieldPart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'hidden field')?.value;
   const HIDDEN = [{ row: 1, column: 0 }];
 
-  it('weighs a hidden field 3 when every rule holds within a row (HF1)', () => {
+  it('weighs a hidden field 3 when every rule holds within a row', () => {
     assert.equal(hiddenFieldPart({ ...countPuzzle(), hidden: HIDDEN }), 3);
     assert.equal(hiddenFieldPart(countPuzzle()), 0);
   });
 
-  it('weighs a hidden field 6 when a layer has an operation rule (HF1)', () => {
+  it('weighs a hidden field 6 when a layer has an operation rule', () => {
     assert.equal(hiddenFieldPart({ ...orFlipPuzzle(), hidden: HIDDEN }), 6);
     assert.equal(hiddenFieldPart(orFlipPuzzle()), 0);
   });
 
-  it('weighs a hidden field 6 with a constant sum, 3 with Distribute Three (HF3)', () => {
+  it('weighs a hidden field 6 with a constant sum, 3 with Distribute Three', () => {
     const constantSum = ordinal('count', 1, 5, 'constantSum(sum=9)/row', [[2, 3, 4], [5, 1, 3], [4, 4, 1]]);
     const distributeThree = nominal('fill', ['black', 'white', 'gray'], 'distributeThree/row', [
       ['black', 'white', 'gray'],

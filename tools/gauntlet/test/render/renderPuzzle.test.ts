@@ -7,7 +7,7 @@ import { serialize } from '../../src/render/svg.ts';
 import { generate } from '../../src/generator/generate.ts';
 import type { Element, Picture } from '../../src/scene.ts';
 
-/** A guard against runaway output: the LLM copies every byte of matrix and options into the chat (decision H1). */
+/** A guard against runaway output: the LLM copies every byte of matrix and options into the chat. */
 const SIZE_BUDGET = 64 * 1024;
 /** Two seeds per level that generate well within the time limit; on level 10 seeds 4 and 6 find no puzzle in time. */
 const SAMPLES = [

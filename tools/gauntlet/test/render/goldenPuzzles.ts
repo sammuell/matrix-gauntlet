@@ -16,7 +16,7 @@ const LEVEL_PUZZLES: readonly GoldenPuzzle[] = SEEDS.map((seed, index) => {
   return { name: `level-${String(level).padStart(2, '0')}`, level, seed };
 });
 
-/** Puzzles a check by eye found drawn wrong (M-01), kept so the fix stays. */
+/** Puzzles a check by eye found drawn wrong, kept so the fix stays. */
 export const FIXTURE_PUZZLES: readonly GoldenPuzzle[] = [
   // Options C and G have 0 sectors: they must still show their dividing lines.
   { name: 'level-09-seed-15', level: 9, seed: 15 },

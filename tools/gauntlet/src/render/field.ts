@@ -1,6 +1,6 @@
 // One field of the matrix, or one option: the separations, then every element of the scene as it stands, in
 // one group that writes their shared fill and stroke once, all offset by the field's corner. An element has a halo
-// when the scene says so (decision H1); separations, dividing lines and frames never have one.
+// when the scene says so; separations, dividing lines and frames never have one.
 import { SHAPES } from '../generator/pools.ts';
 import { DOT } from '../legibility.ts';
 import type { Element, Picture, Point, Separation } from '../scene.ts';
@@ -71,7 +71,7 @@ function fillOf(name: string): string {
 /** Size of a field and of an option in px: drawn at this size and never scaled, so every limit holds. */
 export const FIELD_SIZE = 100;
 const FRAME_WIDTH = 2.5;
-/** Definitions written before the division k (D-02) divide every shape into eighths, and fill clockwise (D-04). */
+/** Definitions written before the division k divide every shape into eighths, and fill clockwise. */
 const EIGHTHS = 8;
 const CLOCKWISE = 'clockwise';
 

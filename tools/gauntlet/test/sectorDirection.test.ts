@@ -1,4 +1,4 @@
-/** The fill direction of a sectors layer (D-04, SF6, SF10). */
+/** The fill direction of a sectors layer. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -22,14 +22,14 @@ function drawn(level: Level, seed: number, raw: Partial<RawPins> = {}) {
   return { blueprint, features, elements: (scene?.fields.flat() ?? []).flatMap((picture) => picture ?? []) };
 }
 
-describe('fill direction (D-04)', () => {
-  it('fills clockwise only on levels I–III (SF10)', () => {
+describe('fill direction', () => {
+  it('fills clockwise only on levels I–III', () => {
     for (const level of [1, 2, 3] as const) {
       for (const seed of SEEDS) assert.equal(drawn(level, seed).blueprint.layers[0]?.sectorFill?.direction, 'clockwise', `level ${level} seed ${seed}`);
     }
   });
 
-  it('fills either way from level IV, the same way in every field of the layer (SF6)', () => {
+  it('fills either way from level IV, the same way in every field of the layer', () => {
     const seen = new Set<string>();
     for (const seed of SEEDS) {
       const { blueprint, features, elements } = drawn(4, seed);
@@ -54,7 +54,7 @@ describe('fill direction (D-04)', () => {
   });
 });
 
-describe('difficulty of the fill direction (SF10)', () => {
+describe('difficulty of the fill direction', () => {
   const puzzleWith = (sectorFill: SectorSetup): Puzzle => {
     const { puzzle } = generate({ level: 4, seed: 1, history: null, avoid: {} });
     const [first, ...rest] = puzzle.features.map(({ sectorFill: _drawn, ...feature }) => feature);

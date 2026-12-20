@@ -1,6 +1,6 @@
 /**
  * The puzzle definition: what `generate` prints and `render` draws, later stored in a database. It carries a format
- * number, so a stored definition is never drawn by code that reads it differently (V1). A breaking change raises it.
+ * number, so a stored definition is never drawn by code that reads it differently. A breaking change raises it.
  */
 
 import type { Scene } from './scene.ts';
@@ -25,7 +25,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 const isIndex = (value: unknown): boolean => Number.isInteger(value) && (value as number) >= 0 && (value as number) < MATRIX_SIDE;
 
 /** The definition in `text`, or a message naming what is wrong with it. Elements are checked as they are drawn. */
-/** Only known formats are read (V1, V2): a file of another format would be misread without notice. */
+/** Only known formats are read: a file of another format would be misread without notice. */
 export function formatProblem(format: unknown): string | null {
   if (format === undefined) return `missing format: the definition must carry "format": ${DEFINITION_FORMAT}`;
   return format === DEFINITION_FORMAT ? null : `unknown format ${String(format)}`;

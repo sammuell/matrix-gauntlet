@@ -78,7 +78,7 @@ describe('command line', () => {
     assert.equal(run(['verify', 'p.json'], fakeIo({ 'p.json': 'not json' })), 1);
   });
 
-  it('rejects a puzzle file without a format or with an unknown one (V2)', () => {
+  it('rejects a puzzle file without a format or with an unknown one', () => {
     const missing = fakeIo({ 'p.json': JSON.stringify(validLevel4()) });
     assert.equal(run(['verify', 'p.json'], missing), 1);
     assert.match(missing.output, /missing format: the definition must carry "format": 1/);

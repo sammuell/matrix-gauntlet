@@ -17,7 +17,7 @@ export const FIELD_CLASS_DIFFICULTY: Readonly<Record<FieldClass, number>> = { A:
 export const HIDDEN_FIELD_DIFFICULTY = 3;
 
 /**
- * A hidden field with a rule that needs the complete line, e.g. an operation (HF1, HF3): the hidden field's row shows no
+ * A hidden field with a rule that needs the complete line, e.g. an operation: the hidden field's row shows no
  * example of the rule, so only one complete example row is left. Rules within a row still check the partly visible row.
  */
 export const HIDDEN_FIELD_OPERATION_DIFFICULTY = 6;
@@ -26,13 +26,13 @@ export const HIDDEN_FIELD_OPERATION_DIFFICULTY = 6;
 export const BOTTOM_UP_FILL_DIFFICULTY = 0.5;
 
 /**
- * A division neither into halves, quarters or eighths nor through the corners of the figure (SF11): its pieces have
+ * A division neither into halves, quarters or eighths nor through the corners of the figure: its pieces have
  * no symmetry to count by.
  */
 export const UNEVEN_DIVISION_DIFFICULTY = 0.5;
 
 /**
- * A count that fills counterclockwise runs against the usual turn (SF10). Only a count layer shows it: a start-piece
+ * A count that fills counterclockwise runs against the usual turn. Only a count layer shows it: a start-piece
  * layer keeps its count, so its fill looks the same either way.
  */
 export const COUNTERCLOCKWISE_FILL_DIFFICULTY = 0.5;

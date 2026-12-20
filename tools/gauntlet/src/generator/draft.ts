@@ -33,7 +33,7 @@ export function featureNames(layers: readonly LayerBlueprint[]): readonly string
   });
 }
 
-/** The values a layer may take: those of its carrier, a spiral's no more strokes than its radius leaves a hole for (GF1). */
+/** The values a layer may take: those of its carrier, a spiral's no more strokes than its radius leaves a hole for. */
 export function kindOfLayer(lineStyles: readonly string[], layer: LayerBlueprint): FeatureKind {
   const kind = carrierOf(layer).kindOf({ lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
   // A spiral shows at most the strokes its radius leaves a hole for; a sectors layer fills at most its k pieces, and

@@ -20,8 +20,8 @@ const middleOf = (points: Point[]): Point => {
 };
 
 /**
- * Golden outlines. C-01 proved them equal to the skill's shapes.js; C-08 then wrote plain outlines as arcs (within
- * 0.12 px of the points shapes.js drew), dropped the default miter attributes and added color fallbacks.
+ * Golden outlines. They were proved equal to the skill's former shapes.js; then plain outlines were written as arcs
+ * (within 0.12 px of the points shapes.js drew), the default miter attributes dropped and color fallbacks added.
  */
 describe('outlines match the golden hashes', () => {
   it('draws the same outline and circumcenter for every shape, line style and stroke width', () => {

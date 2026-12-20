@@ -28,7 +28,7 @@ export interface Room {
   readonly division: Division | null;
   /** The direction of the regions of separate layers: it turns a band, and so the room along each axis. */
   readonly regions: RegionDirection | null;
-  /** One gap for every spiral of the puzzle (GF4): it sets the strokes a spiral can show and the hole it leaves. */
+  /** One gap for every spiral of the puzzle: it sets the strokes a spiral can show and the hole it leaves. */
   readonly spiralGap: number;
 }
 
@@ -96,7 +96,7 @@ export function spiralRadius(room: Room, layer: number): number {
   return px(placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size / 2);
 }
 
-/** The most strokes the spiral of `layer` can show on any shape it may be wound on (GF1). */
+/** The most strokes the spiral of `layer` can show on any shape it may be wound on. */
 export function spiralStrokesAt(room: Room, layer: number): number {
   const radius = spiralRadius(room, layer);
   return Math.max(...SPIRAL_TYPES.map((type) => spiralMaxStrokes(type, radius, room.spiralGap)));

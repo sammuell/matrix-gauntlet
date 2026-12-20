@@ -1,4 +1,4 @@
-/** The division k of a sectors layer (D-02, SF2–SF5, SF11, SF12). */
+/** The division k of a sectors layer. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -29,8 +29,8 @@ function drawn(level: Level, seed: number, raw: Partial<RawPins> = {}) {
 
 const seeds = Array.from({ length: SEEDS }, (_unused, seed) => seed);
 
-describe('division k of a sectors layer (D-02)', () => {
-  it('divides into the corners of a polygon on levels I–III, else into halves, quarters or eighths (SF12)', () => {
+describe('division k of a sectors layer', () => {
+  it('divides into the corners of a polygon on levels I–III, else into halves, quarters or eighths', () => {
     const seen = new Set<number>();
     for (const seed of seeds) {
       const { blueprint, elements } = drawn(2, seed);
@@ -51,7 +51,7 @@ describe('division k of a sectors layer (D-02)', () => {
     for (const seed of seeds) assert.notEqual(drawn(2, seed).blueprint.layers[0]?.sectorFill?.pieces, 2, `seed ${seed}`);
   });
 
-  it('divides a lens or teardrop into at most 6 pieces, on every level, and into 2 or 4 below level IV (SF14)', () => {
+  it('divides a lens or teardrop into at most 6 pieces, on every level, and into 2 or 4 below level IV', () => {
     const seen = new Set<number>();
     for (const level of [2, 5, 8] as const) {
       for (const seed of seeds) {
@@ -66,7 +66,7 @@ describe('division k of a sectors layer (D-02)', () => {
     assert.ok([5, 6].some((pieces) => seen.has(pieces)), [...seen].join(','));
   });
 
-  it('divides into any 2–8 pieces from level IV (SF11)', () => {
+  it('divides into any 2–8 pieces from level IV', () => {
     const seen = new Set(seeds.map((seed) => drawn(5, seed).blueprint.layers[0]?.sectorFill?.pieces));
     for (const pieces of seen) assert.ok(pieces !== null && pieces !== undefined && pieces >= 2 && pieces <= 8);
     assert.ok([...seen].some((pieces) => pieces === 5 || pieces === 6 || pieces === 7), [...seen].join(','));
@@ -100,7 +100,7 @@ describe('division k of a sectors layer (D-02)', () => {
     }
   });
 
-  it('never turns a sectors figure: no rotation noise, no rotation rule in its figure (SF5)', () => {
+  it('never turns a sectors figure: no rotation noise, no rotation rule in its figure', () => {
     let seen = 0;
     for (const level of [6, 8, 10] as const) {
       for (const seed of Array.from({ length: BLUEPRINT_SEEDS }, (_unused, index) => index)) {
@@ -130,7 +130,7 @@ describe('division k of a sectors layer (D-02)', () => {
   });
 });
 
-describe('difficulty of the division (SF11)', () => {
+describe('difficulty of the division', () => {
   const puzzleWith = (sectorFill: Feature['sectorFill']): Puzzle => {
     const { puzzle } = generate({ level: 4, seed: 1, history: null, avoid: {} });
     const plain = puzzle.features.map(({ sectorFill: _drawn, ...feature }) => feature);

@@ -22,7 +22,7 @@ export interface SizedShape extends Shape {
 
 /**
  * Below 7 px a shape is a speck: a triangle at 7 px is about 12 px wide, the least whose shape still shows. 7, not 8
- * (P6, lowered 2026-12-17), so that side as sign still fits the band of a separate layer.
+ * (lowered 2026-12-17), so that side as sign still fits the band of a separate layer.
  */
 export const MIN_RADIUS = 7;
 /** A thick outline fills a small shape until it reads as a blot. */
@@ -42,7 +42,7 @@ export const MIN_DART_RADIUS = 14;
 const SHAPE_RADIUS: Readonly<Record<string, number>> = { arrow: MIN_ARROW_RADIUS, dart: MIN_DART_RADIUS };
 /**
  * Arrow and dart limits guard the fill inside them, not the outline: solid black has no inside left to read, so it
- * keeps the 7 px of every shape, where head, shaft and notch still show in all 8 directions (FR-007a, by eye at 6–12 px;
+ * keeps the 7 px of every shape, where head, shaft and notch still show in all 8 directions (by eye at 6–12 px;
  * at 6 px a medium outline merges the arrow's head and shaft).
  */
 export const SMALL_SHAPE_FILL = 'black';
@@ -50,11 +50,11 @@ export const SMALL_SHAPE_FILL = 'black';
 const MIN_SECTORS_RADIUS = 20;
 /** A shape is divided into 2 to 8 pieces: fewer is no division, more pieces are too narrow to count at 20 px. */
 export const SECTOR_PIECES = { min: 2, max: 8 } as const;
-/** Halves, quarters and eighths: read by symmetry on any shape, so they never weigh as an uneven division (SF11). */
+/** Halves, quarters and eighths: read by symmetry on any shape, so they never weigh as an uneven division. */
 export const EVEN_SECTOR_PIECES: readonly number[] = [2, 4, 8];
 /**
  * Lens and teardrop are thin: at 7 or 8 pieces the pieces across a lens's narrow side become slivers that cannot be
- * counted; up to 6 they stay readable at 20 px (SF14, amended after the preview).
+ * counted; up to 6 they stay readable at 20 px (amended after the preview).
  */
 const THIN_SHAPES: readonly string[] = ['lens', 'teardrop'];
 export const MAX_THIN_SECTOR_PIECES = 6;
@@ -73,8 +73,8 @@ export function maxSectorPieces(type: string | null): number {
 export const MIN_DOT_RADIUS = 3;
 /**
  * An element on a filled area of an earlier layer is drawn with a halo of this width in the surface color: without
- * it, same-colored elements merge, e.g. black count dots on a black sector fill (M-01, IX/15). 1 px parts them; at
- * 2 px the halos of neighboring spiral turns merged into one white area at a gap of 6 (H1).
+ * it, same-colored elements merge, e.g. black count dots on a black sector fill (IX/15). 1 px parts them; at
+ * 2 px the halos of neighboring spiral turns merged into one white area at a gap of 6.
  */
 export const HALO_WIDTH = 1;
 export const DOT = 'dot';
@@ -191,7 +191,7 @@ export function spiralHoleRadius(type: string, outerRadius: number, strokes: num
 }
 
 /**
- * The most strokes a spiral of `radius` can show (GF1): a hole of at least one gap keeps the innermost turn apart from
+ * The most strokes a spiral of `radius` can show: a hole of at least one gap keeps the innermost turn apart from
  * the turn across it, so the strokes stay countable; never more than the cap of its shape. The triangle's hole is too
  * small to rely on, so a triangle spiral is wound only at full size, where its cap holds.
  */
@@ -208,7 +208,7 @@ export function spiralMaxStrokes(type: string, radius: number, gap: number): num
 /** These leave at least 0.7 r free around the center; triangle, lens and teardrop are too narrow for an inner figure. */
 export const OUTER_SHAPES: readonly string[] = ['circle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'];
 /**
- * Overlaid layers draw bare outlines (decision O1): a filled shape, or a white one drawn later, would hide what another
+ * Overlaid layers draw bare outlines: a filled shape, or a white one drawn later, would hide what another
  * layer draws on the same place.
  */
 export const NO_FILL = 'none';

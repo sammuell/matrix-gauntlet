@@ -1,5 +1,5 @@
 // The halo: a band of the surface color around a scene element that lies on a filled area of an earlier layer
-// (decision H1, the scene's `halo`), drawn by an SVG filter on the element itself. A filter on a group would halo
+// (the scene's `halo`), drawn by an SVG filter on the element itself. A filter on a group would halo
 // only its outer edge, not between an element and the filled area below it.
 import { HALO_WIDTH } from '../legibility.ts';
 import { WHITE } from './colors.ts';

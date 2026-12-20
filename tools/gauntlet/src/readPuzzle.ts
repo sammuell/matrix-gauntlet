@@ -8,7 +8,7 @@ export function readPuzzle(io: Io, file: string): Puzzle | string {
   return readWith(io, file, (parsed) => loadPuzzle(parsed));
 }
 
-/** A puzzle file that names its format, as `generate` writes it; verify reads only these (V2). */
+/** A puzzle file that names its format, as `generate` writes it; verify reads only these. */
 export function readVersionedPuzzle(io: Io, file: string): Puzzle | string {
   return readWith(io, file, (parsed) => {
     const problem = formatProblem(typeof parsed === 'object' && parsed !== null ? (parsed as { format?: unknown }).format : undefined);

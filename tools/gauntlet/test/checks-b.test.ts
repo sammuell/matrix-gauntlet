@@ -78,17 +78,17 @@ describe('hiddenFields', () => {
     assert.match(messages(errors(findings)), /dots: setOperation\(op=or\)\/row needs a fully visible row/);
   });
 
-  it('keeps the line of the "?" free of the hidden field for a constant sum (HF3)', () => {
+  it('keeps the line of the "?" free of the hidden field for a constant sum', () => {
     const findings = runCheck('hiddenFields', constantSumWithHidden([{ row: 2, column: 0 }]));
     assert.match(messages(errors(findings)), /count: the row with the "\?" has another hidden field/);
   });
 
-  it('needs a fully visible line for a constant sum (HF3)', () => {
+  it('needs a fully visible line for a constant sum', () => {
     const findings = runCheck('hiddenFields', constantSumWithHidden([{ row: 0, column: 0 }, { row: 1, column: 1 }]));
     assert.match(messages(errors(findings)), /count: constantSum\(sum=9\)\/row needs a fully visible row/);
   });
 
-  it('keeps the line of the "?" free of the hidden field for Distribute Three (HF3)', () => {
+  it('keeps the line of the "?" free of the hidden field for Distribute Three', () => {
     const findings = runCheck('hiddenFields', distributeThreeWithHidden([{ row: 2, column: 0 }]));
     assert.match(messages(errors(findings)), /fill: the row with the "\?" has another hidden field/);
   });
@@ -142,7 +142,7 @@ describe('noise', () => {
     assert.deepEqual(runCheck('noise', withNoise(PATTERNLESS)), []);
   });
 
-  it('rejects rotation noise on arrows next to a mirroring rule (FR-009)', () => {
+  it('rejects rotation noise on arrows next to a mirroring rule', () => {
     const mirrored = orFlipPuzzle();
     const noise: RawFeature = { name: 'turn', kind: { type: 'cyclic', size: 8 }, role: 'noise', attribute: 'rotation', shapes: ['arrow', 'dart'], values: [[1, 6, 2], [7, 2, 0], [4, 0, 5]] };
     const puzzle = { ...mirrored, features: [...mirrored.features, noise], options: mirrored.options.map((option, index) => ({ ...option, turn: index % 8 })) };

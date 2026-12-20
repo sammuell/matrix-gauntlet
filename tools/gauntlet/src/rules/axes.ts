@@ -168,7 +168,7 @@ const CARRIER_ENTRIES: Readonly<Record<string, Readonly<Record<string, Entry>>>>
   movement: { progression: { level: 4, group: 'movement', difficulty: 3 } },
   /** Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. */
   spiral: { progression: { level: 2, group: 'spiral', difficulty: 1 } },
-  /** The first filled piece of a sector fill: a fill that turns is a rotation, level II (SF9). */
+  /** The first filled piece of a sector fill: a fill that turns is a rotation, level II. */
   sectorStart: { progression: { level: 2, group: 'rotation', difficulty: 1 } },
 };
 

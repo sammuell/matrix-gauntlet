@@ -51,7 +51,7 @@ describe('arrow and dart as types', () => {
     }
   });
 
-  it('mixes arrow and dart with every other base shape: no pair is confusable (FR-004a)', () => {
+  it('mixes arrow and dart with every other base shape: no pair is confusable', () => {
     for (const shape of ARROW_SHAPES) {
       for (const other of BASE_SHAPES) {
         for (const lineStyle of ['solid', 'dotted', 'wavy']) {
@@ -192,7 +192,7 @@ describe('arrangement', () => {
     assert.ok(blueprints(7, 300).some((blueprint) => blueprint.arrangement === 'overlay'));
   });
 
-  it('overlays only places and sides: symbols tell their values by fill, which an overlay has none of (O1)', () => {
+  it('overlays only places and sides: symbols tell their values by fill, which an overlay has none of', () => {
     const overlays = [...blueprints(7, 300), ...blueprints(10, 300)].filter((blueprint) => blueprint.arrangement === 'overlay');
     assert.ok(overlays.length > 20);
     for (const blueprint of overlays) for (const layer of blueprint.layers) assert.ok(['places', 'sides'].includes(layer.carrier), layer.carrier);
@@ -327,7 +327,7 @@ describe('divisions', () => {
     }
   });
 
-  it('divides diagonally only where side as sign has the whole field (GF5)', () => {
+  it('divides diagonally only where side as sign has the whole field', () => {
     let diagonal = 0;
     // Side as sign rarely gets the whole field: it is overlaid only on IX and X.
     for (const level of [8, 9, 10] as const) {
@@ -340,7 +340,7 @@ describe('divisions', () => {
     assert.ok(diagonal > 0);
   });
 
-  it('refuses a pinned diagonal division in a band (GF5)', () => {
+  it('refuses a pinned diagonal division in a band', () => {
     const pins = parsePins({ layers: ['sideSum/row@sides', 'distributeThree/row@fill'], division: 'diagonal' });
     assert.throws(() => draw(8, 1, { pins }), /--division diagonal: a diagonal division needs the whole field/);
   });
@@ -506,7 +506,7 @@ describe('count placement', () => {
 });
 
 describe('random count places', () => {
-  it('is a noise kind that needs a count layer, drawn as shapes or as dots (GF6)', () => {
+  it('is a noise kind that needs a count layer, drawn as shapes or as dots', () => {
     assert.equal(NOISE_KINDS.find((kind) => kind.name === 'countPlaces')?.needs, 'count');
     const counts = blueprints(6, 300).filter((blueprint) => blueprint.noise === 'countPlaces').map((blueprint) => blueprint.layers.find((layer) => layer.carrier === 'count'));
     assert.ok(counts.every((layer) => layer !== undefined));

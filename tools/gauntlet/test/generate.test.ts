@@ -161,14 +161,14 @@ describe('generate', () => {
     }
   });
 
-  it('winds no spiral past what its radius leaves a hole for (GF1, IV/4)', () => {
+  it('winds no spiral past what its radius leaves a hole for (IV/4)', () => {
     const { scene } = generate({ level: 4, seed: 4 });
     const spirals = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()].filter((element) => element.strokes !== undefined);
     const gap = spiralGap(spirals.map((element) => element.lineStyle));
     for (const element of spirals) assert.ok((element.strokes ?? 0) <= spiralMaxStrokes(element.type, element.radius, gap), `${element.strokes} strokes on a ${element.type} spiral of radius ${element.radius}`);
   });
 
-  it('winds every spiral with the gap render draws it with: 8 px for a wavy spiral (GF4)', () => {
+  it('winds every spiral with the gap render draws it with: 8 px for a wavy spiral', () => {
     const pins = parsePins({ layers: ['progression(across=1,down=1)/matrix@spiral', 'progression(start=free,step=1)/row@count'], lineStyle: 'wavy' });
     for (let seed = 0; seed < 10; seed += 1) {
       const { scene } = generate({ level: 4, seed, pins });

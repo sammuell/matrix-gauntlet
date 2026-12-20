@@ -37,7 +37,7 @@ const NO_STYLE_LIMIT = 0;
 export const SHAPE = 'shape';
 /** The carrier of a rotation rule. */
 export const ROTATION = 'rotation';
-/** Count and start piece both draw the sector fill: one figure carries a rule on only one of them (SF8). */
+/** Count and start piece both draw the sector fill: one figure carries a rule on only one of them. */
 export const SECTOR_FILL = 'sectorFill';
 /** Count spreads the figure across a band; position puts it on one place of a ring. */
 const PLACEMENT = 'placement';
@@ -78,7 +78,7 @@ export const CARRIERS: readonly Carrier[] = [
   carrier({ name: 'size', kindOf: ordinal(1, SIZE_GRADES), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 1 }),
   carrier({ name: 'count', writes: PLACEMENT, kindOf: ({ layout }) => ({ type: 'ordinal', min: 1, max: layoutOf(layout ?? COUNT_LAYOUT).size }), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'sectors', writes: SECTOR_FILL, kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
-  // The first filled piece on a cycle of k pieces (D-03); a turning fill is a rotation (SF9). Both kinds narrow to the layer's k (draft.ts, kindOfLayer).
+  // The first filled piece on a cycle of k pieces; a turning fill is a rotation. Both kinds narrow to the layer's k (draft.ts, kindOfLayer).
   carrier({ name: 'sectorStart', writes: SECTOR_FILL, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'sectorStart', families: [...UNORDERED, 'progression'], maxStep: 3 }),
   carrier({ name: 'corners', writes: SHAPE, kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),
   carrier({ name: ROTATION, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'rotation', families: ['constant', 'progression'], maxStep: 3 }),

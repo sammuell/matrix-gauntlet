@@ -27,8 +27,8 @@ interface RuleBase {
   readonly toolkit: boolean;
   readonly operation: OperationKind;
   /**
-   * True when the rule relates all three fields of a line, so a line with a hidden field gives no example of it
-   * (HF1, HF3): operations, and a constant sum, which needs no order of the fields and so is no operation.
+   * True when the rule relates all three fields of a line, so a line with a hidden field gives no example of it:
+   * operations, and a constant sum, which needs no order of the fields and so is no operation.
    */
   readonly needsCompleteLine: boolean;
 }

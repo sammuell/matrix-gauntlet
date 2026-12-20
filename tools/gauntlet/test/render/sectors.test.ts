@@ -32,7 +32,7 @@ describe('sector fill', () => {
     assert.equal(pieces[0]?.attributes['fill'], WHITE);
   });
 
-  it('fills counterclockwise from the start piece when the layer runs that way (D-04)', () => {
+  it('fills counterclockwise from the start piece when the layer runs that way', () => {
     const filled = (sectors: number, sectorStart: number): number[] =>
       partsOf(SQUARE, sectors, sectorStart, EIGHTHS, 'counterclockwise').pieces.flatMap((piece, index) => (piece.attributes['fill'] === LINE_COLOR ? [index] : []));
     assert.deepEqual(filled(3, 2), [0, 1, 2]);
@@ -99,7 +99,7 @@ const linesIn = (color: string, sectors: number, sectorStart: number): number[] 
     assert.deepEqual([...linesIn(LINE_COLOR, 3, 0), ...linesIn(WHITE, 3, 0)].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it('draws a line between two filled pieces in the surface color, so it shows on black too (M-01)', () => {
+  it('draws a line between two filled pieces in the surface color, so it shows on black too', () => {
     assert.deepEqual(linesIn(WHITE, 3, 2), [3, 4]);
     assert.deepEqual(linesIn(LINE_COLOR, 3, 2), [0, 1, 2, 5, 6, 7]);
     assert.deepEqual(linesIn(WHITE, 8, 0), [0, 1, 2, 3, 4, 5, 6, 7]);
@@ -112,7 +112,7 @@ const linesIn = (color: string, sectors: number, sectorStart: number): number[] 
     assert.deepEqual(outline, { ...outlineOf(shape), attributes: { ...outlineOf(shape).attributes, fill: 'none' } });
   });
 
-  it('fills no piece at 0 sectors and still draws the dividing lines, like every divided figure (M-01, IX/15)', () => {
+  it('fills no piece at 0 sectors and still draws the dividing lines, like every divided figure (IX/15)', () => {
     const { pieces, dividingLines } = partsOf(SQUARE, 0, 0);
     assert.deepEqual(filledPieces(0, 0), []);
     assert.equal(pieces.length, 8);
@@ -128,7 +128,7 @@ const linesIn = (color: string, sectors: number, sectorStart: number): number[] 
     assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 3, pieces: 3, direction: 'clockwise' }, CLIP_ID), /sector/i);
   });
 
-  it('divides the shape into k pieces, 2 to 8 (D-02)', () => {
+  it('divides the shape into k pieces, 2 to 8', () => {
     for (const pieces of [2, 3, 5, 7]) assert.equal(partsOf(SQUARE, 1, 0, pieces).pieces.length, pieces);
     for (const pieces of [1, 9, 2.5]) assert.throws(() => sectorFillOf(SQUARE, { sectors: 1, sectorStart: 0, pieces, direction: 'clockwise' }, CLIP_ID), /pieces/, String(pieces));
   });
@@ -139,12 +139,12 @@ const linesIn = (color: string, sectors: number, sectorStart: number): number[] 
     return Math.round(((Math.atan2(start[1] - center[1], start[0] - center[0]) * 180) / Math.PI + 90 + 360) % 360);
   };
 
-  it('turns the pieces with the shape: piece 0 starts at the top of the shape (SF4)', () => {
+  it('turns the pieces with the shape: piece 0 starts at the top of the shape', () => {
     assert.equal(startAngle({ type: 'circle', center: [50, 50], radius: 30, rotation: 90 }, 3), 90);
     assert.equal(startAngle({ type: 'circle', center: [50, 50], radius: 30 }, 3), 0);
   });
 
-  it('runs the dividing lines through the corners when k equals them, piece 0 from the first corner clockwise from the top (SF12)', () => {
+  it('runs the dividing lines through the corners when k equals them, piece 0 from the first corner clockwise from the top', () => {
     assert.equal(startAngle(SQUARE, 4), 45);
     assert.equal(startAngle({ type: 'pentagon', center: [50, 50], radius: 30 }, 5), 0);
     assert.equal(startAngle({ type: 'square', center: [50, 50], radius: 30, rotation: 90 }, 4), 135);

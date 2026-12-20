@@ -1,4 +1,4 @@
-/** The start piece as a carrier (D-03, SF7–SF9). */
+/** The start piece as a carrier. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -25,8 +25,8 @@ function drawn(level: Level, seed: number, raw: Partial<RawPins> = {}) {
   return { blueprint, features, scene };
 }
 
-describe('start piece as a carrier (D-03)', () => {
-  it('turns the fill: the start piece follows the rule on a cycle of k pieces, the count stays the same (SF7, SF8)', () => {
+describe('start piece as a carrier', () => {
+  it('turns the fill: the start piece follows the rule on a cycle of k pieces, the count stays the same', () => {
     let seen = 0;
     for (const seed of SEEDS) {
       const { blueprint, features, scene } = drawn(5, seed);
@@ -48,7 +48,7 @@ describe('start piece as a carrier (D-03)', () => {
     assert.ok(seen > 0);
   });
 
-  it('steps at most half the pieces: at k/2 both ways round are the same picture (SF7)', () => {
+  it('steps at most half the pieces: at k/2 both ways round are the same picture', () => {
     for (const seed of SEEDS) {
       const pieces = drawn(5, seed, { layers: ['progression(start=free,step=3)/row@sectorStart'] }).blueprint.layers[0]?.sectorFill?.pieces ?? 0;
       assert.ok(pieces >= 6, `seed ${seed}: ${pieces}`);
@@ -63,7 +63,7 @@ describe('start piece as a carrier (D-03)', () => {
     }
   });
 
-  it('turns on level II, as a rotation with difficulty 1 (SF9)', () => {
+  it('turns on level II, as a rotation with difficulty 1', () => {
     const rule = findRule({ type: 'cyclic', size: 8 }, 'progression(across=1,down=1)/matrix', 'sectorStart');
     assert.equal(rule?.level, 2);
     assert.equal(rule?.type, 'rotation');
@@ -71,7 +71,7 @@ describe('start piece as a carrier (D-03)', () => {
     assert.equal((rule?.difficulty ?? 0) - (plain?.difficulty ?? 0), 1);
   });
 
-  it('never shares a figure with a count of sectors, and no start or rotation noise moves it (SF5, SF8)', () => {
+  it('never shares a figure with a count of sectors, and no start or rotation noise moves it', () => {
     let seen = 0;
     const rotating = NOISE_KINDS.filter((kind) => kind.rotation).map((kind) => kind.name);
     for (const level of [5, 7, 9] as const) {

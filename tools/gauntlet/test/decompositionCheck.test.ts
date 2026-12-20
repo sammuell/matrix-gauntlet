@@ -48,7 +48,7 @@ describe('decomposition check', () => {
     assert.ok(messages.some((message) => /option A/.test(message) && /option C/.test(message)), messages.join('\n'));
   });
 
-  it('rejects golden VII/1 as it was drawn before O1–O3: two overlaid layers of equal teardrops, options B to F alike', () => {
+  it('rejects golden VII/1 as it was drawn before overlaid layers had their own looks: two overlaid layers of equal teardrops, options B to F alike', () => {
     const definition = readDefinition(readFileSync(join(import.meta.dirname, 'fixtures', 'scenes', 'level-07-seed-1-overlay.json'), 'utf8'));
     assert.ok(typeof definition !== 'string', String(definition));
     const messages = errorsOn(definition.scene);

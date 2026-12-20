@@ -30,7 +30,7 @@ describe('preview page', () => {
     assert.ok(failed.includes('No puzzle for level 9'));
   });
 
-  it('puts every theme panel in its own sandboxed frame, so the ids of a puzzle resolve within its theme (M-01)', () => {
+  it('puts every theme panel in its own sandboxed frame, so the ids of a puzzle resolve within its theme', () => {
     assert.equal(count(page, '<iframe sandbox="" srcdoc="'), THEMES.length);
   });
 

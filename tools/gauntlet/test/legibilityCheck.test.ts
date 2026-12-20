@@ -29,14 +29,14 @@ describe('legibility check', () => {
     assert.deepEqual(errorsOn(null), []);
   });
 
-  it('rejects a spiral with more strokes than its radius leaves a hole for (GF1, IV/4)', () => {
+  it('rejects a spiral with more strokes than its radius leaves a hole for (IV/4)', () => {
     const definition = readDefinition(readFileSync(join(import.meta.dirname, 'fixtures', 'scenes', 'level-04-seed-4-spiral-strokes.json'), 'utf8'));
     assert.ok(typeof definition !== 'string', String(definition));
     const messages = errorsOn(definition.scene);
     assert.ok(messages.some((message) => /12 strokes on a pentagon spiral of radius 15 leave no hole: at most 5/.test(message)), messages.join('\n'));
   });
 
-  it('rejects a lens or teardrop divided into more than 6 pieces: its pieces across the narrow side are slivers (SF14)', () => {
+  it('rejects a lens or teardrop divided into more than 6 pieces: its pieces across the narrow side are slivers', () => {
     const divided = (type: string, sectorPieces: number): Element => element({ type, sectorPieces, sectors: 1, sectorStart: 0 });
     for (const type of ['lens', 'teardrop']) {
       const [message] = errorsOn(sceneWith([divided(type, 7)]));
@@ -53,7 +53,7 @@ describe('legibility check', () => {
     }
   });
 
-  it('accepts a black arrow or dart down to 7 px, rejects a white or gray one below its fill limit (FR-007a)', () => {
+  it('accepts a black arrow or dart down to 7 px, rejects a white or gray one below its fill limit', () => {
     for (const type of ['arrow', 'dart']) {
       for (const radius of [7, 11]) assert.deepEqual(errorsOn(sceneWith([element({ type, radius, fill: 'black' })])), [], `black ${type} at ${radius} px`);
       for (const fill of ['white', 'gray']) assert.equal(errorsOn(sceneWith([element({ type, radius: 11, fill })])).length, 1, `${fill} ${type} at 11 px`);
@@ -61,7 +61,7 @@ describe('legibility check', () => {
     }
   });
 
-  it('accepts generated VI/7, whose arrows below 12 px are black, and rejects it once they are white (FR-007a)', () => {
+  it('accepts generated VI/7, whose arrows below 12 px are black, and rejects it once they are white', () => {
     const definition = readDefinition(readFileSync(join(import.meta.dirname, 'fixtures', 'scenes', 'level-06-seed-7-black-arrow.json'), 'utf8'));
     assert.ok(typeof definition !== 'string', String(definition));
     const { scene } = definition;
@@ -124,7 +124,7 @@ describe('legibility check', () => {
     assert.deepEqual(errorsOn(sceneWith([], options('square', 20))), []);
   });
 
-  it('rejects an element on a same-colored filled area of an earlier element without a halo (H1)', () => {
+  it('rejects an element on a same-colored filled area of an earlier element without a halo', () => {
     const sectors = element({ radius: 40, type: 'heptagon', sectors: 4, sectorStart: 0 });
     const dot = element({ type: 'dot', radius: 5, fill: 'black', center: [60, 40], strokeWidth: 'thin' });
     const [message] = errorsOn(sceneWith([sectors, dot]));

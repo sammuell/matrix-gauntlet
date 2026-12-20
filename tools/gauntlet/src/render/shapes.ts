@@ -1,5 +1,5 @@
 // Outlines (shape, line style, stroke width) and polygon spirals as SVG elements.
-// Merged from tools/shapes (C-01): the same geometry, without the DOM.
+// Merged from tools/shapes: the same geometry, without the DOM.
 import { ARROW_SHAPES, CORNER_SHAPES } from '../generator/pools.ts';
 import { SPIRAL_GAPS, SPIRAL_MAX_EXTENT, SPIRAL_STROKE_CAPS, spiralGap, spiralMaxStrokes, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
 import { LINE_COLOR, WHITE } from './colors.ts';

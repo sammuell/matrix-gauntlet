@@ -22,7 +22,7 @@ describe('golden SVGs', () => {
     }
   });
 
-  it('shares no id among the stored puzzles, as when a page shows them all (M-01)', () => {
+  it('shares no id among the stored puzzles, as when a page shows them all', () => {
     const ids = GOLDEN_PUZZLES.flatMap((puzzle) =>
       goldenSvgFiles(puzzle.name, renderPuzzle(readDefinition(read(`puzzles/${puzzle.name}.json`)) as PuzzleDefinition))
         .flatMap(([, svg]) => [...svg.matchAll(/ id="([^"]+)"/g)].map((match) => match[1])));

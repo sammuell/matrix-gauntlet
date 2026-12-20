@@ -1,9 +1,10 @@
 /**
- * Unique decomposition (decision O3): a field shows only the union of its overlaid layers, so it must split into them
- * in one way only, and no two options may look the same. A safety net behind the generator's rules O1 and O2: the
- * generator draws again on a violation; a puzzle file without a scene is skipped.
+ * Unique decomposition: a field shows only the union of its overlaid layers, so it must split into them
+ * in one way only, and no two options may look the same. A safety net behind the generator's rules that overlaid
+ * layers draw bare outlines and never share both shape and size: the generator draws again on a violation; a puzzle
+ * file without a scene is skipped.
  *
- * The scene does not say which layer drew an element. Overlaid layers never share both shape and size (O2), so two
+ * The scene does not say which layer drew an element. Overlaid layers never share both shape and size, so two
  * equal elements on one place mean two layers drew the same thing there, and the field no longer tells which layer
  * holds the place.
  */

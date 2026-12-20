@@ -53,8 +53,8 @@ function isFilled(piece: number, { sectors, sectorStart, pieces, direction }: Se
 }
 
 /**
- * Where piece 0 starts, in radians: the pieces turn with the shape (SF4); when k equals the corners of a polygon, the
- * dividing lines run through the corners and piece 0 starts at the first corner clockwise from the top (SF12).
+ * Where piece 0 starts, in radians: the pieces turn with the shape; when k equals the corners of a polygon, the
+ * dividing lines run through the corners and piece 0 starts at the first corner clockwise from the top.
  */
 function firstBoundary(shape: Shape, pieces: number): number {
   const throughCorners = cornersOf(shape.type) === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;

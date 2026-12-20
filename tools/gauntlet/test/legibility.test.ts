@@ -95,7 +95,7 @@ describe('arrow and dart limits', () => {
     assert.equal(minimumRadius({ type: 'dart', ...plain }), MIN_DART_RADIUS);
   });
 
-  it('draws a black arrow or dart down to the 7 px of every shape: no fill inside has to read (FR-007a)', () => {
+  it('draws a black arrow or dart down to the 7 px of every shape: no fill inside has to read', () => {
     for (const type of ['arrow', 'dart']) assert.equal(minimumRadius({ type, ...plain, fill: 'black' }), MIN_RADIUS);
   });
 
@@ -143,7 +143,7 @@ describe('spiral limits', () => {
     assert.deepEqual(SPIRAL_STROKE_CAPS, { triangle: 7, square: 10, pentagon: 12, hexagon: 15 });
   });
 
-  it('fits the most strokes that leave a hole of one gap, at most the cap (GF1)', () => {
+  it('fits the most strokes that leave a hole of one gap, at most the cap', () => {
     assert.deepEqual(['square', 'pentagon', 'hexagon'].map((type) => spiralMaxStrokes(type, SPIRAL_FULL_RADIUS, 6)), [10, 12, 15]);
     assert.equal(spiralMaxStrokes('pentagon', 15, 6), 5);
     for (const type of ['square', 'pentagon', 'hexagon']) {
@@ -157,7 +157,7 @@ describe('spiral limits', () => {
     }
   });
 
-  it('winds a triangle spiral only at full size, where it needs no hole (GF1)', () => {
+  it('winds a triangle spiral only at full size, where it needs no hole', () => {
     assert.equal(spiralMaxStrokes('triangle', SPIRAL_FULL_RADIUS, 8), 7);
     assert.equal(spiralMaxStrokes('triangle', SPIRAL_FULL_RADIUS - PX, 6), 0);
   });

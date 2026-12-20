@@ -19,7 +19,7 @@ describe('halo', () => {
     assert.deepEqual(composite?.attributes, { in2: 'grown', operator: 'in' });
   });
 
-  it('is 1 px wide, so neighboring spiral turns stay apart (H1)', () => {
+  it('is 1 px wide, so neighboring spiral turns stay apart', () => {
     assert.equal(HALO_WIDTH, 1);
   });
 

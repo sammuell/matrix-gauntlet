@@ -18,7 +18,7 @@ function rule(kind: FeatureKind, id: string): Rule {
 const rowsOf = (rules: readonly Rule[]): readonly number[] => [...new Set(hiddenPositions(rules, BOTTOM_RIGHT, 'anywhere').map((position) => position.row))];
 
 describe('hiddenPositions', () => {
-  it('keeps the hidden field off the solution line of an operation, a constant sum and Distribute Three (HF3)', () => {
+  it('keeps the hidden field off the solution line of an operation, a constant sum and Distribute Three', () => {
     for (const blocking of [rule(COUNT, 'linear(a=1,b=1,offset=0)/row'), rule(COUNT, 'constantSum(sum=9)/row'), rule(FILL, 'distributeThree/row')]) {
       assert.deepEqual(rowsOf([blocking]), [0, 1], blocking.key);
     }

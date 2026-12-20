@@ -25,7 +25,7 @@ import {
 } from './reader.ts';
 import { definedOnly } from './optional.ts';
 
-/** Puzzles written before D-04 fill every sectors layer clockwise. */
+/** Puzzles written before sectors could fill counterclockwise fill every sectors layer clockwise. */
 const CLOCKWISE: SectorDirection = 'clockwise';
 
 export type Role = 'layer' | 'constant' | 'noise';
@@ -49,15 +49,15 @@ export interface Feature {
   readonly shapes?: readonly string[];
 }
 
-/** The division of a sectors layer, constant in the layer (SF2, SF12). */
+/** The division of a sectors layer, constant in the layer. */
 export interface SectorSetup {
   /** The division k: pieces of equal angle. */
   readonly pieces: number;
   /** Whether the dividing lines run through the corners of the figure's polygon, one piece per edge. */
   readonly throughCorners: boolean;
-  /** The filled pieces of a start-piece layer, 1 to k − 1 in every field (SF7); absent on a count layer, whose count varies. */
+  /** The filled pieces of a start-piece layer, 1 to k − 1 in every field; absent on a count layer, whose count varies. */
   readonly filled?: number;
-  /** The way the fill runs from the start piece, the same in every field (SF6). */
+  /** The way the fill runs from the start piece, the same in every field. */
   readonly direction: SectorDirection;
 }
 
