@@ -20,6 +20,7 @@ import { optionValue } from '../src/model.ts';
 import { run } from '../src/gauntlet.ts';
 import type { Level } from '../src/level.ts';
 import { fakeIo } from './io.ts';
+import { WORK_WEIGHTS } from '../src/workMeter.ts';
 
 const FIELD_SIZE = 100;
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -368,6 +369,14 @@ describe('what ends a generation', () => {
     // No option draw succeeds for a pinned type at level I, so the loops run out within milliseconds.
     const failure = failureOf({ level: 1, seed: 1, pins: parsePins({ layers: ['constant/row@type'] }) });
     assert.equal(failure.endedBy, 'attempts');
+  });
+
+  it('reports the assignments of each kind behind the work, on success and on failure', () => {
+    const success = generate({ level: 1, seed: 1 });
+    assert.equal(success.workUsed, success.assignments.line * WORK_WEIGHTS.line + success.assignments.matrix * WORK_WEIGHTS.matrix);
+    assert.ok(success.assignments.line > 0);
+    const failure = failureOf({ level: 10, seed: 4, workBudget: 1000 });
+    assert.equal(failure.workUsed, failure.assignments.line * WORK_WEIGHTS.line + failure.assignments.matrix * WORK_WEIGHTS.matrix);
   });
 
   it('reports the work of a success, the same for the same request', () => {

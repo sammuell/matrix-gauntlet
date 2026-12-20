@@ -13,7 +13,7 @@ import { toPlaces } from '../src/bits.ts';
 import { toDigits } from '../src/symbols.ts';
 import type { Puzzle } from '../src/model.ts';
 import type { LineRule, MatrixRule } from '../src/rules/types.ts';
-import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, meterFor } from '../src/workMeter.ts';
+import { meterFor, WORK_WEIGHTS } from '../src/workMeter.ts';
 import { build, nominal, ordinal, placeset, singleLayer, symbols, type RawMatrix, type RawPuzzle, type RawValue } from './helpers.ts';
 import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle } from './puzzles.ts';
 
@@ -213,12 +213,12 @@ describe('work of the solver', () => {
 
   it('charges a line search one unit per assignment tried', () => {
     // Two full rows try one assignment each; the bottom row tries all 9 sizes for its hidden field.
-    assert.equal(workOf(progression, 'size', 'progression(start=free,step=2)/row'), (1 + 1 + 9) * LINE_ASSIGNMENT_WORK);
+    assert.equal(workOf(progression, 'size', 'progression(start=free,step=2)/row'), (1 + 1 + 9) * WORK_WEIGHTS.line);
   });
 
   it('charges a matrix search more per assignment', () => {
     // Two unknown fields over three fills: 9 assignments.
-    assert.equal(workOf(latin, 'fill', 'latin(orientation=rising)/matrix'), 9 * MATRIX_ASSIGNMENT_WORK);
+    assert.equal(workOf(latin, 'fill', 'latin(orientation=rising)/matrix'), 9 * WORK_WEIGHTS.matrix);
   });
 
   it('charges less when the first completion is enough', () => {
@@ -232,8 +232,8 @@ describe('work of the solver', () => {
       ...singleLayer(ordinal('size', 1, 9, 'progression(across=2,down=1)/matrix', [[1, 3, 5], [2, 4, 6], [3, 5, 7]]), [7, 6, 8, 5], 0),
       hidden: [{ row: 0, column: 1 }],
     };
-    assert.equal(workOf(sizes, 'size', 'progression(across=2,down=1)/matrix', true), (2 * 9 + 7) * MATRIX_ASSIGNMENT_WORK);
-    assert.equal(workOf(latin, 'fill', 'latin(orientation=rising)/matrix', true), 9 * MATRIX_ASSIGNMENT_WORK);
+    assert.equal(workOf(sizes, 'size', 'progression(across=2,down=1)/matrix', true), (2 * 9 + 7) * WORK_WEIGHTS.matrix);
+    assert.equal(workOf(latin, 'fill', 'latin(orientation=rising)/matrix', true), 9 * WORK_WEIGHTS.matrix);
   });
 
   it('shows a matrix rule every assignment in order, the last unknown field stepping fastest', () => {
@@ -422,7 +422,7 @@ describe('symbolic matrix rules with unseen values', () => {
     assert.ok(target !== undefined);
     const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
     solveRule(puzzle, target, matrixRuleOf(target, 'allDifferent/matrix'), { unknown: OFF_LINE[0] ?? [], meter });
-    assert.ok(meter.used <= 10_481 * MATRIX_ASSIGNMENT_WORK, `${meter.used / MATRIX_ASSIGNMENT_WORK} assignments`);
+    assert.ok(meter.used <= 10_481 * WORK_WEIGHTS.matrix, `${meter.used / WORK_WEIGHTS.matrix} assignments`);
   });
 });
 

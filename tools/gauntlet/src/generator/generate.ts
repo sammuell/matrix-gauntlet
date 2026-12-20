@@ -16,7 +16,7 @@ import { randomFrom, sceneSeedOf, type Random } from './random.ts';
 import { drawScene } from './scene.ts';
 import type { Scene } from '../scene.ts';
 import { definedOnly } from '../optional.ts';
-import { CutoffReached, meterFor, WORK_BUDGET, WorkBudgetExceeded, type WorkMeter } from '../workMeter.ts';
+import { CutoffReached, meterFor, WORK_BUDGET, WorkBudgetExceeded, type WorkKind, type WorkMeter } from '../workMeter.ts';
 
 /** Option draws are the cheapest stage: they reuse what was solved from the matrix. SAME_FAILURE_LIMIT ends a draft whose options keep failing one check well before this. */
 const OPTION_ATTEMPTS = 20;
@@ -51,6 +51,8 @@ export interface Generated {
   /** Warnings and info of the checks; errors never get this far. */
   readonly findings: readonly Finding[];
   readonly workUsed: number;
+  /** The assignments of each kind behind `workUsed`, unweighted: what scripts/workRate.ts fits the weights to. */
+  readonly assignments: Readonly<Record<WorkKind, number>>;
 }
 
 /** The stages that can fail without a check: no values, no options, or a search too large to verify. */
@@ -65,6 +67,7 @@ export type EndedBy = (typeof ENDINGS)[number];
 interface Run {
   readonly endedBy: EndedBy;
   readonly workUsed: number;
+  readonly assignments: Readonly<Record<WorkKind, number>>;
   readonly seed: number;
   readonly blueprint: Blueprint | null;
 }
@@ -79,6 +82,7 @@ interface Failures {
 export class GenerateFailure extends Error {
   readonly endedBy: EndedBy;
   readonly workUsed: number;
+  readonly assignments: Readonly<Record<WorkKind, number>>;
   readonly seed: number;
   readonly blueprint: Blueprint | null;
   readonly stageFailures: ReadonlyMap<Stage, number>;
@@ -91,6 +95,7 @@ export class GenerateFailure extends Error {
     this.name = 'GenerateFailure';
     this.endedBy = run.endedBy;
     this.workUsed = run.workUsed;
+    this.assignments = run.assignments;
     this.seed = run.seed;
     this.blueprint = run.blueprint;
     this.stageFailures = failures.stages;
@@ -157,7 +162,7 @@ export function generate(request: GenerateRequest): Generated {
     last: null,
   };
   const ended = (endedBy: EndedBy): GenerateFailure =>
-    new GenerateFailure(`No puzzle for level ${level}: ${ENDING_TEXT[endedBy]}`, { endedBy, workUsed: drawing.meter.used, seed, blueprint: drawing.last }, drawing.failures);
+    new GenerateFailure(`No puzzle for level ${level}: ${ENDING_TEXT[endedBy]}`, { endedBy, workUsed: drawing.meter.used, assignments: { ...drawing.meter.assignments }, seed, blueprint: drawing.last }, drawing.failures);
   try {
     const generated = drawUntilVerified(drawing);
     if (generated === undefined) throw ended('attempts');
@@ -196,7 +201,7 @@ function drawUntilVerified(drawing: Drawing): Generated | undefined {
         const scene = drawScene(sceneRandom, blueprint, puzzle);
         const findings = runChecksIn(options.withScene(scene));
         const errors = blocking(findings);
-        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used };
+        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
         for (const error of errors) count(failures.checks, error.check);
         for (const name of new Set(errors.map((error) => error.check))) count(repeats, name);
         if ([...repeats.values()].some((times) => times >= SAME_FAILURE_LIMIT)) break;

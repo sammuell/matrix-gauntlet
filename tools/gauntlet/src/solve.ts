@@ -10,7 +10,7 @@ import type { Puzzle } from './model.ts';
 import { rulesFor } from './rules/index.ts';
 import type { LineRule, MatrixRule, PlaceWise, Rule } from './rules/types.ts';
 import { compareAssignments, firstRenaming, Odometer } from './odometer.ts';
-import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, UNLIMITED, type WorkMeter } from './workMeter.ts';
+import { UNLIMITED, type WorkMeter } from './workMeter.ts';
 
 export interface Candidate {
   readonly rule: Rule;
@@ -178,7 +178,7 @@ function completionsOf(search: Search, rule: LineRule, line: Line, question: Lin
     }
   }
   // At most 512² assignments, a few ms: charged once, after the loop.
-  search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
+  search.meter.charge('line', tried);
   return results;
 }
 
@@ -204,12 +204,12 @@ function placeWiseCompletions(search: Search, form: PlaceWise, line: Line, quest
       if (form.holdsAt(...digits)) fitting.push(index);
     }
     if (fitting.length === 0) {
-      search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
+      search.meter.charge('line', tried);
       return [];
     }
     allowed.push(fitting);
   }
-  search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
+  search.meter.charge('line', tried);
   if (open.indexOf(question.step) < 0) return [0];
   return completionsByGroup({ form, open, question }, allowed)
     .sort((a, b) => compareAssignments(a.fields, b.fields))
@@ -290,18 +290,18 @@ function solveMatrix(search: Search, rule: MatrixRule): Set<number> {
   let uncharged = 0;
   do {
     if (++uncharged === MATRIX_CHARGE_CHUNK) {
-      meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
+      meter.charge('matrix', uncharged);
       uncharged = 0;
     }
     if (!rule.holds(odometer.matrix)) continue;
     // The first assignment that fits is the full search's first: it alone answers whether the rule fits.
     if (search.firstOnly) {
-      meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
+      meter.charge('matrix', uncharged);
       return new Set([valueAt(odometer.matrix, search.question)]);
     }
     found.add(odometer.indices);
   } while (odometer.next());
-  meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
+  meter.charge('matrix', uncharged);
   return new Set(found.inSearchOrder().map((index) => pool[index] ?? Number.NaN));
 }
 

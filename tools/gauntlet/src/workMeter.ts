@@ -4,12 +4,15 @@
  * The clock is read only here, for the cutoff that protects the player on a machine far slower than expected.
  */
 
+/** The two kinds of solver assignment: a line search tries one line, a matrix search fills a whole matrix. */
+export type WorkKind = 'line' | 'matrix';
+
 /**
- * One assignment of a line search is the unit of work. Measured over the gate seeds on 2026-12-20: about 88 ns
- * per line assignment and 2,324 ns per matrix assignment, which fill a whole matrix and test the rule on it.
+ * Work per assignment of each kind: one assignment of a line search is the unit. Measured over the gate seeds on
+ * 2026-12-20: about 88 ns per line assignment and 2,324 ns per matrix assignment, which fill a whole matrix and test
+ * the rule on it.
  */
-export const LINE_ASSIGNMENT_WORK = 1;
-export const MATRIX_ASSIGNMENT_WORK = 26;
+export const WORK_WEIGHTS: Readonly<Record<WorkKind, number>> = { line: 1, matrix: 26 };
 
 /**
  * The most work one run of `generate` may use: below it, every gate seed that succeeds took at most 5 s, half the
@@ -18,10 +21,12 @@ export const MATRIX_ASSIGNMENT_WORK = 26;
 export const WORK_BUDGET = 65_000_000;
 
 export interface WorkMeter {
-  /** Work charged so far. */
+  /** Work charged so far: assignments weighted by kind. */
   readonly used: number;
-  /** Adds work; throws once the run must end. */
-  charge(units: number): void;
+  /** Assignments charged so far per kind, unweighted: what the calibration fits the weights to. */
+  readonly assignments: Readonly<Record<WorkKind, number>>;
+  /** Adds the assignments of one search; throws once the run must end. */
+  charge(kind: WorkKind, assignments: number): void;
 }
 
 export class WorkBudgetExceeded extends Error {
@@ -47,13 +52,16 @@ export interface MeterLimits {
 
 export function meterFor({ budget, timeLimitMs, now = Date.now }: MeterLimits): WorkMeter {
   const deadline = now() + timeLimitMs;
+  const assignments = { line: 0, matrix: 0 };
   let used = 0;
   return {
     get used() {
       return used;
     },
-    charge(units) {
-      used += units;
+    assignments,
+    charge(kind, count) {
+      assignments[kind] += count;
+      used += count * WORK_WEIGHTS[kind];
       // The budget first: a run past both ends the same way on every machine.
       if (used > budget) throw new WorkBudgetExceeded(budget);
       if (now() >= deadline) throw new CutoffReached();
@@ -64,5 +72,6 @@ export function meterFor({ budget, timeLimitMs, now = Date.now }: MeterLimits): 
 /** For the solver outside `generate` (`verify`, `try`, tests): nothing to limit, so nothing is kept. */
 export const UNLIMITED: WorkMeter = {
   used: 0,
+  assignments: { line: 0, matrix: 0 },
   charge() {},
 };
