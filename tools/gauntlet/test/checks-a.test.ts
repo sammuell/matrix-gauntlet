@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { build, cyclic, nominal, ordinal, placeset, singleLayer, symbols, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, failingChecks, messages, runCheck, severities } from './check-helpers.ts';
 import { validLevel4 } from './puzzles.ts';
-import { CHECKS, runChecksIn } from '../src/checks/index.ts';
+import { CHECKS, firstBlockingFindings, GENERATOR_ORDER, runChecksIn, runMatrixChecks } from '../src/checks/index.ts';
 import { createContext } from '../src/checks/context.ts';
 import { finding, type Finding } from '../src/checks/types.ts';
 import { meterFor, UNLIMITED, WorkBudgetExceeded } from '../src/workMeter.ts';
@@ -322,6 +322,52 @@ describe('findings of the checks that depend only on the matrix', () => {
     assert.match(messages(errors(tooLarge)), /Too many unknown fields/);
     const attempt = draft.withOptions(draft.puzzle.options, draft.puzzle.answer);
     assert.deepEqual(attempt.shared('check:everyCase', () => NOT_CACHED), tooLarge);
+  });
+});
+
+describe('the checks in the order of the generator', () => {
+  const NOT_RUN: readonly Finding[] = [finding('bounds', 'info', null, 'not run')];
+  /** An inverse problem with OR, which cannot be computed backward: `questionPosition` blocks it. */
+  const inverseOr: RawPuzzle = {
+    ...singleLayer(placeset('dots', 'corners4', 'setOperation(op=or)/row', [
+      [[0], [1], [0, 1]],
+      [[2], [2, 3], [2, 3]],
+      [[0], [1], [0, 1]],
+    ]), [[0], [1], [2], [3]], 0, 7),
+    question: { row: 2, column: 0 },
+  };
+  const isBlocking = (found: Finding): boolean => found.severity === 'error' || found.severity === 'unsupported';
+
+  it('holds every check exactly once', () => {
+    assert.deepEqual([...GENERATOR_ORDER].sort(), CHECKS.map((check) => check.name).sort());
+  });
+
+  it('stops at the first check that blocks the puzzle and returns its findings alone', () => {
+    const context = createContext(build(inverseOr), 1);
+    const found = firstBlockingFindings(context);
+    const blocker = GENERATOR_ORDER.find((name) => runChecksIn(createContext(build(inverseOr), 1)).some((other) => other.check === name && isBlocking(other)));
+    assert.ok(blocker !== undefined);
+    assert.ok(found.some(isBlocking));
+    assert.ok(found.every((other) => other.check === blocker));
+    const later = GENERATOR_ORDER.slice(GENERATOR_ORDER.indexOf(blocker) + 1);
+    for (const name of later.filter((other) => CHECKS.find((check) => check.name === other)?.dependsOn === 'matrix')) {
+      assert.equal(context.shared(`check:${name}`, () => NOT_RUN), NOT_RUN, `${name} ran after ${blocker}`);
+    }
+  });
+
+  it('returns nothing blocking when every check passes', () => {
+    assert.deepEqual(firstBlockingFindings(createContext(build(validLevel4()), 1)).filter(isBlocking), []);
+  });
+
+  it('runs the checks that depend only on the matrix before any option is drawn, and keeps them for the draft', () => {
+    const context = createContext(build(inverseOr), 1);
+    const found = runMatrixChecks(context);
+    const matrixNames = CHECKS.filter((check) => check.dependsOn === 'matrix').map((check) => check.name);
+    assert.ok(found.some(isBlocking));
+    assert.ok(found.every((other) => matrixNames.includes(other.check)));
+    const kept = matrixNames.filter((name) => context.shared(`check:${name}`, () => NOT_RUN) !== NOT_RUN);
+    assert.ok(kept.length > 0);
+    for (const name of kept) assert.deepEqual(context.shared(`check:${name}`, () => NOT_RUN), found.filter((other) => other.check === name));
   });
 });
 

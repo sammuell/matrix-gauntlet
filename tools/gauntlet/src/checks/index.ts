@@ -46,8 +46,63 @@ export const CHECKS: readonly Check[] = [
   tableCounterRule,
 ];
 
-/** Checks whose failure no other options can fix: the generator draws new values instead. */
-export const MATRIX_DEPENDENT: ReadonlySet<CheckName> = new Set(CHECKS.filter((check) => check.dependsOn === 'matrix').map((check) => check.name));
+/**
+ * The same checks in the order the generator runs them, to reject a doomed draft early: first the checks of the
+ * matrix, which run before any option is drawn, then the others, cheapest and most often blocking first.
+ * Measured on levels V–X: `shortcut` blocks most option attempts at little cost, `decomposition` costs most and
+ * rarely blocks.
+ */
+export const GENERATOR_ORDER: readonly CheckName[] = [
+  'history',
+  'hiddenFields',
+  'questionPosition',
+  'everyCase',
+  'intendedRule',
+  'realWork',
+  'shortcut',
+  'bounds',
+  'options',
+  'noMajority',
+  'noise',
+  'everyRuleNeeded',
+  'noCenter',
+  'tableCounterRule',
+  'uniqueSolution',
+  'distractors',
+  'legibility',
+  'decomposition',
+];
+
+const IN_GENERATOR_ORDER: readonly Check[] = GENERATOR_ORDER.flatMap((name) => CHECKS.filter((check) => check.name === name));
+const MATRIX_CHECKS: readonly Check[] = IN_GENERATOR_ORDER.filter((check) => check.dependsOn === 'matrix');
+
+/** An error, or a part the verifier cannot judge: either keeps the generator from accepting the puzzle. */
+export function isBlocking(found: Finding): boolean {
+  return found.severity === 'error' || found.severity === 'unsupported';
+}
+
+/** The findings of the first check, in generator order, that blocks the puzzle; empty when none does. */
+export function firstBlockingFindings(context: CheckContext): readonly Finding[] {
+  const found = untilBlocking(IN_GENERATOR_ORDER, context);
+  const last = found.at(-1);
+  return last !== undefined && last.some(isBlocking) ? last : [];
+}
+
+/** Runs the checks of the matrix on a draft before any option is drawn, up to the first that blocks; kept per draft. */
+export function runMatrixChecks(context: CheckContext): readonly Finding[] {
+  return untilBlocking(MATRIX_CHECKS, context).flat();
+}
+
+/** The findings of each check run, in order, up to and including the first that blocks. */
+function untilBlocking(checks: readonly Check[], context: CheckContext): readonly (readonly Finding[])[] {
+  const found: (readonly Finding[])[] = [];
+  for (const check of checks) {
+    const findings = findingsOf(check, context);
+    found.push(findings);
+    if (findings.some(isBlocking)) break;
+  }
+  return found;
+}
 
 /** Runs every check on a puzzle file; a search that grows too large becomes an error of that check. */
 export function runChecks(puzzle: Puzzle, margin: number): readonly Finding[] {

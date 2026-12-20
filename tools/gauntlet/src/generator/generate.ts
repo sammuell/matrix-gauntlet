@@ -6,7 +6,7 @@
 
 import { createContext, type CheckContext } from '../checks/context.ts';
 import { SearchTooLargeError } from '../solve.ts';
-import { MATRIX_DEPENDENT, runChecksIn } from '../checks/index.ts';
+import { firstBlockingFindings, isBlocking, runChecksIn, runMatrixChecks } from '../checks/index.ts';
 import type { CheckName, Finding } from '../checks/types.ts';
 import type { Level } from '../level.ts';
 import type { History, Puzzle } from '../model.ts';
@@ -111,10 +111,6 @@ export class GenerateFailure extends Error {
   }
 }
 
-function blocking(findings: readonly Finding[]): readonly Finding[] {
-  return findings.filter((finding) => finding.severity === 'error' || finding.severity === 'unsupported');
-}
-
 function mostFrequent(counts: ReadonlyMap<Stage | CheckName, number>): Stage | CheckName | null {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
@@ -189,6 +185,13 @@ function drawUntilVerified(drawing: Drawing): Generated | undefined {
         continue;
       }
       const draft = createContext(withSolutionOnly(blueprint, features, history), MARGIN, meter);
+      // Other options cannot fix the matrix: a draft that fails a check of the matrix draws new values at once.
+      const matrixBlocker = runMatrixChecks(draft).find(isBlocking);
+      if (matrixBlocker !== undefined) {
+        count(failures.checks, matrixBlocker.check);
+        independentFailures++;
+        continue;
+      }
       const repeats = new Map<CheckName, number>();
       for (let o = 0; o < OPTION_ATTEMPTS; o++) {
         const drawn = tryDrawOptions(random, draft, failures.stages);
@@ -199,16 +202,15 @@ function drawUntilVerified(drawing: Drawing): Generated | undefined {
         const options = draft.withOptions(drawn.options, drawn.answer);
         const puzzle: Puzzle = options.puzzle;
         const scene = drawScene(sceneRandom, blueprint, puzzle);
-        const findings = runChecksIn(options.withScene(scene));
-        const errors = blocking(findings);
-        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
-        for (const error of errors) count(failures.checks, error.check);
-        for (const name of new Set(errors.map((error) => error.check))) count(repeats, name);
-        if ([...repeats.values()].some((times) => times >= SAME_FAILURE_LIMIT)) break;
-        if (errors.some((error) => MATRIX_DEPENDENT.has(error.check))) {
-          independentFailures++;
-          break;
+        const drawnContext = options.withScene(scene);
+        const blocker = firstBlockingFindings(drawnContext).find(isBlocking);
+        if (blocker === undefined) {
+          const findings = runChecksIn(drawnContext);
+          return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
         }
+        count(failures.checks, blocker.check);
+        count(repeats, blocker.check);
+        if ([...repeats.values()].some((times) => times >= SAME_FAILURE_LIMIT)) break;
       }
     }
   }

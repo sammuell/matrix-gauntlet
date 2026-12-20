@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { runChecks, runChecksIn } from '../src/checks/index.ts';
+import { CHECKS, runChecks, runChecksIn } from '../src/checks/index.ts';
 import { createContext } from '../src/checks/context.ts';
 import { meterFor, WORK_BUDGET } from '../src/workMeter.ts';
 import { loadPuzzle } from '../src/model.ts';
@@ -37,6 +37,20 @@ describe('calibration corpus', () => {
   for (const name of fixtures('invalid')) {
     it(`fails ${name}`, () => assert.equal(exitCodeOf(findingsOf('invalid', name)), 1));
   }
+
+  it('reports the findings of every check, not only the first that blocks as the generator does', () => {
+    for (const name of fixtures('invalid')) {
+      const puzzle = loadPuzzle(JSON.parse(readFileSync(join(FIXTURES, 'invalid', name), 'utf8')));
+      const alone = CHECKS.flatMap((check) => {
+        try {
+          return check.run(createContext(puzzle, 1)).map((found) => found.check);
+        } catch {
+          return [check.name];
+        }
+      });
+      assert.deepEqual(new Set(runChecks(puzzle, 1).map((found) => found.check)), new Set(alone), name);
+    }
+  });
 
   for (const name of fixtures('unsupported')) {
     it(`hands ${name} over to be checked by hand`, () => assert.equal(exitCodeOf(findingsOf('unsupported', name)), 2));

@@ -522,12 +522,12 @@ describe('side as sign', () => {
 });
 
 describe('scene of a sectors layer', () => {
-  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines (IX/5; IX/15 until arrow and dart)', () => {
-    const { scene } = generate({ level: 9, seed: 5, history: null, avoid: {} });
+  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines (IX/11; IX/5 until doomed drafts drew no options)', () => {
+    const { scene } = generate({ level: 9, seed: 11, history: null, avoid: {} });
     const outerOf = (picture: Picture | null): Element | undefined => (picture ?? []).find((element) => element.region === 'outer');
     const figures = [...scene.fields.flat(), ...scene.options].map(outerOf).filter((figure) => figure !== undefined);
     assert.ok(figures.every((figure) => figure.sectors !== undefined));
-    assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [8, 0, 2, 1, 8, 1, 2, 0]);
+    assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [3, 0, 3, 4, 2, 2, 0, 4]);
   });
 });
 

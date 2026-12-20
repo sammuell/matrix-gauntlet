@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { runChecks } from '../src/checks/index.ts';
+import { CHECKS, runChecks } from '../src/checks/index.ts';
 import { createContext } from '../src/checks/context.ts';
 import { legibility } from '../src/checks/legibility.ts';
 import { drawBlueprint } from '../src/generator/blueprint.ts';
@@ -340,6 +340,32 @@ describe('a failed generation', () => {
   it('names the most frequent failure over stages and checks together', () => {
     const counts = failure.failureCounts();
     assert.equal(counts.get(failure.mostFrequentFailure ?? 'values'), Math.max(...counts.values()));
+  });
+});
+
+describe('a draft whose matrix fails a check', () => {
+  // The hidden field on the line of the "?" fails a check of the matrix on every draft of values.
+  const pins = parsePins({ layers: ['setOperation(op=xor)/row@places'], question: '2,2', hidden: '2,0' });
+  function failure(): GenerateFailure {
+    try {
+      generate({ level: 6, seed: 1, pins });
+    } catch (error) {
+      if (error instanceof GenerateFailure) return error;
+      throw error;
+    }
+    throw new Error('expected a GenerateFailure');
+  }
+  const failed = failure();
+  const matrixChecks = new Set(CHECKS.filter((check) => check.dependsOn === 'matrix').map((check) => check.name));
+
+  it('draws no options: only checks of the matrix fail, and no option stage', () => {
+    assert.equal(failed.stageFailures.get('options') ?? 0, 0);
+    assert.equal(failed.stageFailures.get('search') ?? 0, 0);
+    assert.ok([...failed.checkFailures.keys()].every((name) => matrixChecks.has(name)), [...failed.checkFailures.keys()].join(', '));
+  });
+
+  it('counts only the first check that blocks each draft', () => {
+    assert.equal(failed.checkFailures.size, 1, [...failed.checkFailures.keys()].join(', '));
   });
 });
 
