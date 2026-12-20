@@ -62,8 +62,16 @@ function cyclicDistance(size: number, a: number, b: number): number {
   return Math.min(forward, size - forward);
 }
 
+/** Domains are asked for in every line search, so each range is built once and shared, frozen. */
+const RANGES = new Map<string, readonly number[]>();
+
 function range(first: number, last: number): readonly number[] {
-  return Array.from({ length: Math.max(0, last - first + 1) }, (_unused, offset) => first + offset);
+  const key = `${first}:${last}`;
+  const known = RANGES.get(key);
+  if (known !== undefined) return known;
+  const built = Object.freeze(Array.from({ length: Math.max(0, last - first + 1) }, (_unused, offset) => first + offset));
+  RANGES.set(key, built);
+  return built;
 }
 
 /** A value as people read it: the name, the list of places, or the number. */

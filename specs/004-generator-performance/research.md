@@ -189,6 +189,11 @@ running time before and after is recorded in the commit message and in `ROADMAP.
 without joining to strings; `range` results per kind are kept in a table; `everyCase` `completions` reuses one table
 copy per case. Each with an existing test as the guard (pure refactor, fingerprint unchanged).
 
+**Measured after R4–R7 (T029)**: a profile of level X seeds 3, 4 and 17 (3.5 s in all) shows `range`, through
+`domainOf`, at 10.9 % inclusive, `sameSet` at 0.7 % and `everyCase` `completions` at 0 % (the split keeps it to
+the intended arrangement, once per draft). Only the domains were changed: each range is built once and shared,
+frozen. Level X seeds 1–20 then take 9.3 s instead of 10.3 s.
+
 ## Baseline (T001, T002)
 
 Measured 2026-12-20 on the reference machine, Node v24.15.0, before any change.

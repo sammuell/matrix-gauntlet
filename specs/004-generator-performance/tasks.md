@@ -102,9 +102,9 @@ fingerprint line. Level X seeds 1–20 take at most half the baseline time.
 
 ### R12: small costs
 
-- [ ] T029 [US2] Profile level X seeds 3, 4 and 17 (quickstart.md, "P2" step 3), and list in `specs/004-generator-performance/research.md` R12 which of `sameSet`, `range` and `everyCase` `completions` is still above 2 %
-- [ ] T030 [P] [US2] If above 2 %: compare sets in `sameSet` in `tools/gauntlet/src/rules/basic.ts` without sorting or string joins, and keep the domain per kind in a table in `tools/gauntlet/src/features.ts`. Pure refactor; the existing tests and the fingerprint are the guard.
-- [ ] T031 [P] [US2] If above 2 %: reuse one table copy per case in `completions` in `tools/gauntlet/src/checks/everyCase.ts`. Pure refactor; the existing tests and the fingerprint are the guard.
+- [X] T029 [US2] Profile level X seeds 3, 4 and 17 (quickstart.md, "P2" step 3), and list in `specs/004-generator-performance/research.md` R12 which of `sameSet`, `range` and `everyCase` `completions` is still above 2 %
+- [X] T030 [P] [US2] If above 2 %: compare sets in `sameSet` in `tools/gauntlet/src/rules/basic.ts` without sorting or string joins, and keep the domain per kind in a table in `tools/gauntlet/src/features.ts`. Pure refactor; the existing tests and the fingerprint are the guard.
+- [X] T031 [P] [US2] If above 2 %: reuse one table copy per case in `completions` in `tools/gauntlet/src/checks/everyCase.ts`. Pure refactor; the existing tests and the fingerprint are the guard.
 
 **Checkpoint**: The solver is faster with the same results. Seed outcomes have changed only for seeds that failed
 before.
