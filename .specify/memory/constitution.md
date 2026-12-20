@@ -48,10 +48,13 @@ and catalogs keep each addition local and safe to refactor.
 - Spelling MUST be American English (color, center, gray).
 - Terms the glossary marks as easily confused MUST NOT be swapped (e.g. matrix vs. grid,
   field vs. place, level vs. grade vs. step, correct vs. right).
-- A new concept MUST get a glossary entry before it gets a name in code.
+- A new concept MUST get a glossary entry before its name is used in prose outside the module
+  that defines it (skill, specs, docs, user-facing output), or when it could be confused with
+  an existing term. Names local to one module are explained by their comment.
 
 Rationale: puzzle explanations, verifier messages and code all speak to the same domain;
-one vocabulary keeps them consistent and searchable.
+one vocabulary keeps them consistent and searchable. The glossary holds the shared
+vocabulary, not every identifier: an entry that only repeats a code comment drifts from it.
 
 ### IV. The Program Generates, the Verifier Guards
 
@@ -124,4 +127,4 @@ would block it.
 - Every spec, plan and review MUST check compliance with these principles; a deviation MUST
   be justified in the plan's complexity tracking.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
+**Version**: 1.2.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-20

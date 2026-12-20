@@ -256,5 +256,5 @@ Task: "T008 Matrix-check cache test in tools/gauntlet/test/checks-a.test.ts"
 
 ## Phase 9: Convergence
 
-- [ ] T058 CRITICAL: Add glossary entries in `CLAUDE.md` for "search limit" (the most work one search may use, `MAX_SEARCH_SHARE` of the work budget, checked against its worst case before it starts) and "generator order" (the order in which the generator runs the checks and stops at the first that blocks; `verify` runs them all), since both now have names in code (`SEARCH_LIMIT`, `GENERATOR_ORDER`), per Constitution (a new concept gets a glossary entry before it gets a name in code) (missing)
+- [X] T058 Dropped: constitution 1.2.0 (2026-12-20) asks for a glossary entry only for names used in prose outside their module or easily confused; `SEARCH_LIMIT` and `GENERATOR_ORDER` are local to one module and explained by their comment
 - [ ] T059 Group the arguments of the solver functions this feature added or changed, so each takes at most three: `lineCompletions`, `completionsOf` and `placeWiseCompletions` in `tools/gauntlet/src/solve.ts` take 4 (e.g. one open-line object holding `line` and `question`), and `completions` in `tools/gauntlet/src/checks/tables.ts` takes 5 (e.g. one table-search object holding `feature`, `line`, `table` and `arrangement`). Keep every draw: `pnpm test` and an unchanged fingerprint, per Constitution F1 (contradicts)
