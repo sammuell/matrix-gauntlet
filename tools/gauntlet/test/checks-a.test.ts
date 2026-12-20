@@ -1,10 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { build, cyclic, nominal, ordinal, placeset, singleLayer, type RawMatrix, type RawPuzzle } from './helpers.ts';
+import { build, cyclic, nominal, ordinal, placeset, singleLayer, symbols, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, failingChecks, messages, runCheck, severities } from './check-helpers.ts';
 import { validLevel4 } from './puzzles.ts';
 import { CHECKS, runChecksIn } from '../src/checks/index.ts';
 import { createContext } from '../src/checks/context.ts';
+import { finding, type Finding } from '../src/checks/types.ts';
 import { meterFor, UNLIMITED, WorkBudgetExceeded } from '../src/workMeter.ts';
 
 function withCount(values: RawPuzzle['features'][number]['values']): RawPuzzle {
@@ -289,6 +290,38 @@ describe('what each check depends on', () => {
 
   it('lets a table per place of another arrangement depend on the options it may lead to', () => {
     assert.ok(namesDependingOn('options').includes('tableCounterRule'));
+  });
+});
+
+describe('findings of the checks that depend only on the matrix', () => {
+  const NOT_CACHED: readonly Finding[] = [finding('bounds', 'info', null, 'not cached')];
+  const matrixChecks = CHECKS.filter((check) => check.dependsOn === 'matrix');
+  const optionChecks = CHECKS.filter((check) => check.dependsOn === 'options');
+
+  it('are kept once per draft and shared by every option attempt, while the other checks run each time', () => {
+    const draft = createContext(build(validLevel4()), 1);
+    const findings = runChecksIn(draft);
+    const attempt = draft.withOptions(draft.puzzle.options, draft.puzzle.answer);
+    for (const check of matrixChecks) {
+      const kept = attempt.shared(`check:${check.name}`, () => NOT_CACHED);
+      assert.deepEqual(kept, findings.filter((found) => found.check === check.name), check.name);
+    }
+    for (const check of optionChecks) assert.equal(attempt.shared(`check:${check.name}`, () => NOT_CACHED), NOT_CACHED, check.name);
+  });
+
+  it('keep a search that grew too large as the error it became', () => {
+    const digits = (seed: number): number[] => Array.from({ length: 9 }, (_, place) => (seed + place * place) % 3);
+    const row = (first: number, second: number): [number[], number[], number[]] => {
+      const [a, b] = [digits(first), digits(second)];
+      return [a, b, a.map((digit, place) => (digit + (b[place] ?? 0)) % 3)];
+    };
+    const marks = symbols('marks', 'grid3x3', 'symbolSum/row', [row(0, 1), row(1, 2), row(2, 0)]);
+    const raw = { ...singleLayer(marks, [row(2, 0)[2], digits(1)], 0, 9), hidden: [{ row: 2, column: 1 }] };
+    const draft = createContext(build(raw), 1);
+    const tooLarge = runChecksIn(draft).filter((found) => found.check === 'everyCase');
+    assert.match(messages(errors(tooLarge)), /Too many unknown fields/);
+    const attempt = draft.withOptions(draft.puzzle.options, draft.puzzle.answer);
+    assert.deepEqual(attempt.shared('check:everyCase', () => NOT_CACHED), tooLarge);
   });
 });
 

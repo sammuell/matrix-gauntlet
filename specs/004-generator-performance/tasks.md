@@ -55,11 +55,11 @@ seeds. This closes roadmap item 1.
 **Independent Test**: Level X seeds 1–20 give at least 17 puzzles. Every seed that succeeded at T001 has the same
 fingerprint line.
 
-- [ ] T008 [US1] Write a failing test in `tools/gauntlet/test/checks-a.test.ts`: over one draft context and three `withOptions` contexts, a matrix check's `run` is called once (count it with a wrapped check), while an options check runs on every context
-- [ ] T009 [US1] Write a failing test in `tools/gauntlet/test/checks-a.test.ts`: a `SearchTooLargeError` thrown by a matrix check becomes the same error finding on a later option context without running the check again
-- [ ] T010 [US1] In `runChecksIn` in `tools/gauntlet/src/checks/index.ts`, cache the findings of every check with `dependsOn: 'matrix'` through `context.shared` under data-model.md `DraftMemo.check:<name>`. Never cache `WorkBudgetExceeded` or `CutoffReached`: they still propagate.
-- [ ] T011 [US1] Check SC-001 and SC-002: run the level X command from quickstart.md, "P1" (expect at least 17/20), and compare the fingerprint with T001 (succeeded seeds identical); record both in the commit message
-- [ ] T012 [US1] Remove item 1 from "Generator code health" in `ROADMAP.md`, and add `specs/004-generator-performance` to the closing note under the list
+- [X] T008 [US1] Write a failing test in `tools/gauntlet/test/checks-a.test.ts`: over one draft context and three `withOptions` contexts, a matrix check's `run` is called once (count it with a wrapped check), while an options check runs on every context
+- [X] T009 [US1] Write a failing test in `tools/gauntlet/test/checks-a.test.ts`: a `SearchTooLargeError` thrown by a matrix check becomes the same error finding on a later option context without running the check again
+- [X] T010 [US1] In `runChecksIn` in `tools/gauntlet/src/checks/index.ts`, cache the findings of every check with `dependsOn: 'matrix'` through `context.shared` under data-model.md `DraftMemo.check:<name>`. Never cache `WorkBudgetExceeded` or `CutoffReached`: they still propagate.
+- [X] T011 [US1] Check SC-001 and SC-002: run the level X command from quickstart.md, "P1" (expect at least 17/20), and compare the fingerprint with T001 (succeeded seeds identical); record both in the commit message
+- [X] T012 [US1] Remove item 1 from "Generator code health" in `ROADMAP.md`, and add `specs/004-generator-performance` to the closing note under the list
 
 **Checkpoint**: The MVP is done. More hard seeds succeed, and no succeeding puzzle has changed.
 

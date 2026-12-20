@@ -49,18 +49,30 @@ export const CHECKS: readonly Check[] = [
 /** Checks whose failure no other options can fix: the generator draws new values instead. */
 export const MATRIX_DEPENDENT: ReadonlySet<CheckName> = new Set(CHECKS.filter((check) => check.dependsOn === 'matrix').map((check) => check.name));
 
-/** Runs every check; a search that grows too large becomes an error of that check. */
+/** Runs every check on a puzzle file; a search that grows too large becomes an error of that check. */
 export function runChecks(puzzle: Puzzle, margin: number): readonly Finding[] {
   return runChecksIn(createContext(puzzle, margin));
 }
 
+/**
+ * Runs every check. A check that depends only on the matrix runs once per draft: its findings are shared by every
+ * option attempt. The end of the work budget or the cutoff is never kept; it ends the run.
+ */
 export function runChecksIn(context: CheckContext): readonly Finding[] {
-  return CHECKS.flatMap((check) => {
-    try {
-      return check.run(context);
-    } catch (error) {
-      if (error instanceof SearchTooLargeError) return [finding(check.name, 'error', null, error.message)];
-      throw error;
-    }
-  });
+  return CHECKS.flatMap((check) => findingsOf(check, context));
+}
+
+function findingsOf(check: Check, context: CheckContext): readonly Finding[] {
+  if (check.dependsOn !== 'matrix') return run(check, context);
+  return context.shared(`check:${check.name}`, () => run(check, context));
+}
+
+/** A search that grows too large becomes an error of the check. */
+function run(check: Check, context: CheckContext): readonly Finding[] {
+  try {
+    return check.run(context);
+  } catch (error) {
+    if (error instanceof SearchTooLargeError) return [finding(check.name, 'error', null, error.message)];
+    throw error;
+  }
 }
