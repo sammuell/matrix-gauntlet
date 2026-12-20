@@ -74,9 +74,9 @@ fingerprint line. Level X seeds 1–20 take at most half the baseline time.
 
 ### R4: the matrix search without allocations
 
-- [ ] T013 [US2] Write failing tests in `tools/gauntlet/test/solve.test.ts`: (a) `solveMatrix` with `firstOnly` charges the same work as before, so the stop point is unchanged (pin the current numbers for one symbolic and one non-symbolic rule); (b) a rule whose `holds` records the matrices it sees gets matrices with the correct values in the old order, the last unknown field stepping fastest
-- [ ] T014 [US2] Replace `assignments` and `fill` in `tools/gauntlet/src/solve.ts` with an odometer over the indices of the unknown fields. It writes each change into one copy of the view's matrix, in the same order. Remove the generator function, which nothing uses anymore (G9).
-- [ ] T015 [US2] Compare the fingerprint with T001 (succeeded seeds identical; work identical for every seed) and record the level X time of quickstart.md "P2" step 2 in the commit message
+- [X] T013 [US2] Write failing tests in `tools/gauntlet/test/solve.test.ts`: (a) `solveMatrix` with `firstOnly` charges the same work as before, so the stop point is unchanged (pin the current numbers for one symbolic and one non-symbolic rule); (b) a rule whose `holds` records the matrices it sees gets matrices with the correct values in the old order, the last unknown field stepping fastest
+- [X] T014 [US2] Replace `assignments` and `fill` in `tools/gauntlet/src/solve.ts` with an odometer over the indices of the unknown fields. It writes each change into one copy of the view's matrix, in the same order. Remove the generator function, which nothing uses anymore (G9).
+- [X] T015 [US2] Compare the fingerprint with T001 (succeeded seeds identical; work identical for every seed) and record the level X time of quickstart.md "P2" step 2 in the commit message
 
 ### R5: line rules place by place
 

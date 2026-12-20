@@ -5,6 +5,7 @@ import { viewsOf, type View } from '../src/derived.ts';
 import { eliminate } from '../src/eliminate.ts';
 import { solutionTable, candidates, solveRule, type Candidate } from '../src/solve.ts';
 import { findRule } from '../src/rules/index.ts';
+import { matrixRule } from '../src/rules/types.ts';
 import { ALL_POSITIONS } from '../src/matrix.ts';
 import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, meterFor } from '../src/workMeter.ts';
 import { build, nominal, ordinal, placeset, singleLayer, type RawPuzzle } from './helpers.ts';
@@ -217,6 +218,27 @@ describe('work of the solver', () => {
   it('charges less when the first completion is enough', () => {
     const full = workOf(progression, 'size', 'progression(start=free,step=2)/row');
     assert.ok(workOf(progression, 'size', 'progression(start=free,step=2)/row', true) < full);
+  });
+
+  it('stops a matrix search at the same assignment when the first completion is enough', () => {
+    // Hidden field 1,2 steps slower than the "?": its correct size 3 is the third of nine, then the "?" 7 the seventh.
+    const sizes: RawPuzzle = {
+      ...singleLayer(ordinal('size', 1, 9, 'progression(across=2,down=1)/matrix', [[1, 3, 5], [2, 4, 6], [3, 5, 7]]), [7, 6, 8, 5], 0),
+      hidden: [{ row: 0, column: 1 }],
+    };
+    assert.equal(workOf(sizes, 'size', 'progression(across=2,down=1)/matrix', true), (2 * 9 + 7) * MATRIX_ASSIGNMENT_WORK);
+    assert.equal(workOf(latin, 'fill', 'latin(orientation=rising)/matrix', true), 9 * MATRIX_ASSIGNMENT_WORK);
+  });
+
+  it('shows a matrix rule every assignment in order, the last unknown field stepping fastest', () => {
+    const target = view(latin, 'fill');
+    const seen: string[] = [];
+    const recording = matrixRule({ family: 'recording', descriptionLength: 0, contributions: [] }, 'matrix', false, (matrix) => {
+      seen.push(`${matrix[0][1]}${matrix[2][2]}`);
+      return false;
+    });
+    solveRule(build(latin), target, recording);
+    assert.deepEqual(seen, ['00', '01', '02', '10', '11', '12', '20', '21', '22']);
   });
 
   it('finds the same solutions with a meter as without', () => {

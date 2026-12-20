@@ -143,16 +143,6 @@ function completionsOf(search: Search, rule: LineRule, line: Line, all: boolean)
   return results;
 }
 
-function* assignments(domain: readonly number[], count: number): Generator<readonly number[]> {
-  if (count === 0) {
-    yield [];
-    return;
-  }
-  for (const value of domain) {
-    for (const rest of assignments(domain, count - 1)) yield [value, ...rest];
-  }
-}
-
 /**
  * Symbolic rules only compare values, so unseen values are interchangeable: the known values plus
  * one fresh value per unknown field cover every case.
@@ -171,29 +161,56 @@ function solveMatrix(search: Search, rule: MatrixRule): Set<number> {
   const total = pool.length ** unknown.length;
   if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
   const solutions = new Set<number>();
+  const odometer = new Odometer(view.values, unknown, pool);
   let uncharged = 0;
-  for (const assignment of assignments(pool, unknown.length)) {
+  do {
     if (++uncharged === MATRIX_CHARGE_CHUNK) {
       meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
       uncharged = 0;
     }
-    const matrix = fill(view.values, unknown, assignment);
-    if (!rule.holds(matrix)) continue;
-    solutions.add(valueAt(matrix, search.question));
+    if (!rule.holds(odometer.matrix)) continue;
+    solutions.add(valueAt(odometer.matrix, search.question));
     if (search.firstOnly) break;
-  }
+  } while (odometer.next());
   meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
   return solutions;
 }
 
-function fill(values: Matrix<number>, unknown: readonly Position[], assignment: readonly number[]): Matrix<number> {
-  const valueFor = (position: Position, value: number): number => {
-    const index = unknown.findIndex((other) => samePosition(other, position));
-    return index < 0 ? value : (assignment[index] ?? value);
-  };
-  return [
-    [valueFor({ row: 0, column: 0 }, values[0][0]), valueFor({ row: 0, column: 1 }, values[0][1]), valueFor({ row: 0, column: 2 }, values[0][2])],
-    [valueFor({ row: 1, column: 0 }, values[1][0]), valueFor({ row: 1, column: 1 }, values[1][1]), valueFor({ row: 1, column: 2 }, values[1][2])],
-    [valueFor({ row: 2, column: 0 }, values[2][0]), valueFor({ row: 2, column: 1 }, values[2][1]), valueFor({ row: 2, column: 2 }, values[2][2])],
-  ];
+/**
+ * Every assignment of the pool to the unknown fields, written into one copy of the matrix: a full search tries up to
+ * millions, so nothing is allocated per assignment. The last unknown field steps fastest.
+ */
+class Odometer {
+  readonly matrix: Matrix<number>;
+  readonly #rows: number[][];
+  readonly #unknown: readonly Position[];
+  readonly #pool: readonly number[];
+  readonly #indices: number[];
+
+  constructor(values: Matrix<number>, unknown: readonly Position[], pool: readonly number[]) {
+    this.#rows = values.map((row) => [...row]);
+    this.matrix = this.#rows as unknown as Matrix<number>;
+    this.#unknown = unknown;
+    this.#pool = pool;
+    this.#indices = unknown.map(() => 0);
+    unknown.forEach((_, slot) => this.#write(slot));
+  }
+
+  /** Steps to the next assignment; false after the last one. */
+  next(): boolean {
+    for (let slot = this.#indices.length - 1; slot >= 0; slot--) {
+      const index = (this.#indices[slot] ?? 0) + 1;
+      const carries = index === this.#pool.length;
+      this.#indices[slot] = carries ? 0 : index;
+      this.#write(slot);
+      if (!carries) return true;
+    }
+    return false;
+  }
+
+  #write(slot: number): void {
+    const position = this.#unknown[slot];
+    const row = position === undefined ? undefined : this.#rows[position.row];
+    if (position !== undefined && row !== undefined) row[position.column] = this.#pool[this.#indices[slot] ?? 0] ?? Number.NaN;
+  }
 }
