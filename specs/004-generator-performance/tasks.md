@@ -161,11 +161,11 @@ closes roadmap item 11.
 **Independent Test**: The fingerprint is identical for every seed. A test shows one computation per room and layer
 per attempt.
 
-- [ ] T049 [P] [US5] Run `pnpm gate` and note its running time as the "before" of FR-017. Skip this if nothing changed since T047, and reuse that time.
-- [ ] T050 [US5] Write failing tests in `tools/gauntlet/test/generator.test.ts`: (a) within one blueprint attempt, the base grade and smallest radius of a layer in one room are computed once, however often `fittingRegions` and `withBaseGrades` ask; (b) rooms that differ in any part of data-model.md `GeometryMemo.roomKey` get separate entries; (c) a new attempt starts with an empty memo
-- [ ] T051 [US5] Add the geometry memo to `Attempt` in `tools/gauntlet/src/generator/blueprint.ts`, keyed as in data-model.md `GeometryMemo.baseGrade` and `GeometryMemo.smallestRadius`, with the key built from data-model.md `GeometryMemo.roomKey`. Route `baseGradeOf` and the `smallestRadius` calls through it. Add a `roomKey(room)` helper in `tools/gauntlet/src/generator/room.ts`.
-- [ ] T052 [US5] Compare the fingerprint with the one before this phase (identical for every seed). Run `pnpm gate` and record its time before and after in the commit message.
-- [ ] T053 [US5] Remove item 11 from "Generator code health" in `ROADMAP.md`, and note the measured effect on the gate's running time in the closing note
+- [X] T049 [P] [US5] Run `pnpm gate` and note its running time as the "before" of FR-017. Skip this if nothing changed since T047, and reuse that time.
+- [X] T050 [US5] Write failing tests in `tools/gauntlet/test/generator.test.ts`: (a) within one blueprint attempt, the base grade and smallest radius of a layer in one room are computed once, however often `fittingRegions` and `withBaseGrades` ask; (b) rooms that differ in any part of data-model.md `GeometryMemo.roomKey` get separate entries; (c) a new attempt starts with an empty memo
+- [X] T051 [US5] Add the geometry memo to `Attempt` in `tools/gauntlet/src/generator/blueprint.ts`, keyed as in data-model.md `GeometryMemo.baseGrade` and `GeometryMemo.smallestRadius`, with the key built from data-model.md `GeometryMemo.roomKey`. Route `baseGradeOf` and the `smallestRadius` calls through it. Add a `roomKey(room)` helper in `tools/gauntlet/src/generator/room.ts`.
+- [X] T052 [US5] Compare the fingerprint with the one before this phase (identical for every seed). Run `pnpm gate` and record its time before and after in the commit message.
+- [X] T053 [US5] Remove item 11 from "Generator code health" in `ROADMAP.md`, and note the measured effect on the gate's running time in the closing note
 
 **Checkpoint**: Every story is done.
 

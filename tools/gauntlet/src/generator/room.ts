@@ -106,3 +106,38 @@ export function spiralStrokesAt(room: Room, layer: number): number {
 export function smallestRadius(room: Room, layer: number): number {
   return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size);
 }
+
+/** A room as the blueprint holds it: each layer may also be drawn as dots, which sizes it differently. */
+export interface MemoRoom extends Room {
+  readonly layers: readonly (Room['layers'][number] & { readonly dots?: boolean })[];
+}
+
+/** Everything the geometry of a room reads, as one key: rooms with the same key have the same geometry. */
+export function roomKey(room: MemoRoom): string {
+  const layers = room.layers.map(({ carrier, layout, dots, baseGrade }) => [carrier, layout, dots ?? false, baseGrade ?? null]);
+  return JSON.stringify([room.arrangement, room.regions, room.division, room.noise, room.spiralGap, layers]);
+}
+
+/**
+ * The base grades and smallest radii of one blueprint attempt: the generator asks for them again and again while it
+ * tries regions, dots and grades on the same rooms, and each costs a walk over the places of the figure.
+ */
+export class GeometryMemo {
+  private readonly baseGrades = new Map<string, number | null>();
+  private readonly smallestRadii = new Map<string, number>();
+
+  baseGrade(room: MemoRoom, layer: number, compute: () => number | null): number | null {
+    return remembered(this.baseGrades, `${roomKey(room)}:${layer}`, compute);
+  }
+
+  smallestRadius(room: MemoRoom, layer: number, compute: () => number): number {
+    return remembered(this.smallestRadii, `${roomKey(room)}:${layer}`, compute);
+  }
+}
+
+function remembered<T>(values: Map<string, T>, key: string, compute: () => T): T {
+  if (values.has(key)) return values.get(key) as T;
+  const value = compute();
+  values.set(key, value);
+  return value;
+}

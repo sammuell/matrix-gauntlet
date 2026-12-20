@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawBlueprint, noveltiesAt, type Blueprint } from '../src/generator/blueprint.ts';
+import { GeometryMemo, roomKey, type MemoRoom } from '../src/generator/room.ts';
 import { candidatesAt, inGroup } from '../src/generator/candidates.ts';
 import { fieldWeight, levelDraw, lineStylesAt } from '../src/generator/levels.ts';
 import { ARROW_SHAPES, BASE_SHAPES, NOISE_KINDS } from '../src/generator/pools.ts';
@@ -537,5 +538,57 @@ describe('level draw', () => {
     }
     assert.deepEqual(levelDraw(3).fieldClasses, ['A']);
     assert.deepEqual(levelDraw(10).fieldClasses, ['D', 'E']);
+  });
+});
+
+describe('the geometry memo of a blueprint attempt', () => {
+  const room: MemoRoom = {
+    arrangement: 'separate',
+    layers: [
+      { carrier: 'count', layout: 'grid3x3', dots: false },
+      { carrier: 'size', layout: null, dots: false },
+    ],
+    noise: null,
+    division: null,
+    regions: 'topToBottom',
+    spiralGap: 4,
+  };
+
+  it('computes each value of a layer in one room once, however often it is asked', () => {
+    const memo = new GeometryMemo();
+    let computed = 0;
+    const compute = (): number => ++computed;
+    for (let ask = 0; ask < 3; ask++) {
+      memo.baseGrade(room, 0, compute);
+      memo.smallestRadius(room, 0, compute);
+    }
+    assert.equal(computed, 2);
+  });
+
+  it('keeps rooms that differ in any part of the room key apart', () => {
+    const variants: readonly MemoRoom[] = [
+      room,
+      { ...room, regions: 'leftToRight' },
+      { ...room, arrangement: 'overlay' },
+      { ...room, division: 'diagonal' },
+      { ...room, noise: 'size' },
+      { ...room, spiralGap: 5 },
+      { ...room, layers: [{ ...room.layers[0]!, carrier: 'type' }, room.layers[1]!] },
+      { ...room, layers: [{ ...room.layers[0]!, layout: 'grid2x2' }, room.layers[1]!] },
+      { ...room, layers: [{ ...room.layers[0]!, dots: true }, room.layers[1]!] },
+      { ...room, layers: [{ ...room.layers[0]!, baseGrade: 3 }, room.layers[1]!] },
+    ];
+    assert.equal(new Set(variants.map(roomKey)).size, variants.length);
+    const memo = new GeometryMemo();
+    let computed = 0;
+    for (const variant of variants) memo.baseGrade(variant, 0, () => ++computed);
+    assert.equal(computed, variants.length);
+  });
+
+  it('starts empty for a new attempt', () => {
+    let computed = 0;
+    new GeometryMemo().baseGrade(room, 0, () => ++computed);
+    new GeometryMemo().baseGrade(room, 0, () => ++computed);
+    assert.equal(computed, 2);
   });
 });

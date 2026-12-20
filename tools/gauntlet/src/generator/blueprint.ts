@@ -21,7 +21,7 @@ import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
 import { BASE_GRADE } from './fieldGeometry.ts';
-import { figureMates, legibleBaseGrade, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './room.ts';
+import { figureMates, GeometryMemo, legibleBaseGrade, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './room.ts';
 import { baseShapesOf } from './scene.ts';
 import { ALL_SECTOR_PIECES, COUNTERCLOCKWISE_CHANCE, divisionPossible, divisionsFor, EITHER_DIRECTION_FROM_LEVEL, runsThroughCorners } from './sectorDivision.ts';
 import type { SectorSetup } from '../model.ts';
@@ -190,8 +190,8 @@ function layerOf(candidate: Candidate): LayerBlueprint {
  * Dots or shapes per count layer, decided once by the worst case (src/legibility.ts, countAsDots): a count element
  * that could fall below the minimum radius in any field or option is a dot everywhere, never mixed.
  */
-function withCountDots(room: LayerRoom): readonly LayerBlueprint[] {
-  return room.layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestRadius(room, index)) ? { ...layer, dots: true } : layer));
+function withCountDots(attempt: Attempt, room: LayerRoom): readonly LayerBlueprint[] {
+  return room.layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestRadiusOf(attempt, room, index)) ? { ...layer, dots: true } : layer));
 }
 
 /**
@@ -215,7 +215,7 @@ function fittingLineStyles(attempt: Attempt, room: LayerRoom): readonly string[]
   const { layers } = room;
   if (layers.some((layer) => layer.carrier === 'lineStyle')) return [SOLID];
   if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return [COUNTED_LINE_STYLE];
-  const drawn = layers.flatMap((layer, index) => (layer.dots ? [] : [smallestRadius(room, index)]));
+  const drawn = layers.flatMap((layer, index) => (layer.dots ? [] : [smallestRadiusOf(attempt, room, index)]));
   const widest = layers.some((layer) => layer.carrier === 'strokeWidth') ? THICKEST : BASE_STROKE_WIDTH;
   return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
 }
@@ -241,7 +241,12 @@ function figureMinimum(attempt: Attempt, room: LayerRoom, layer: number): number
 /** The grade a layer's figure starts at; dots and spirals size themselves. Null when no grade has room. */
 function baseGradeOf(attempt: Attempt, room: LayerRoom, layer: number): number | null {
   const { dots, carrier } = room.layers[layer] ?? { dots: false, carrier: '' };
-  return dots || carrier === SPIRAL ? BASE_GRADE : legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer));
+  if (dots || carrier === SPIRAL) return BASE_GRADE;
+  return attempt.geometry.baseGrade(room, layer, () => legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer)));
+}
+
+function smallestRadiusOf(attempt: Attempt, room: LayerRoom, layer: number): number {
+  return attempt.geometry.smallestRadius(room, layer, () => smallestRadius(room, layer));
 }
 
 /**
@@ -423,6 +428,7 @@ interface Attempt {
   readonly draw: LevelDraw;
   readonly poolOf: (group: string) => readonly Candidate[];
   readonly avoid: Avoid;
+  readonly geometry: GeometryMemo;
 }
 
 /**
@@ -597,9 +603,9 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   if (regions === undefined) return undefined;
   // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
   const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
-  const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
+  const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(attempt, quiet) });
   const noise = drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
-  const dotted = withCountDots({ ...quiet, noise });
+  const dotted = withCountDots(attempt, { ...quiet, noise });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
   const graded = withBaseGrades(attempt, { ...quiet, layers: dotted, noise });
   if (graded === undefined) return undefined;
@@ -695,7 +701,7 @@ export function drawBlueprint(request: DrawRequest, random: Random): Blueprint {
   const { level, seed, pins, avoid = {} } = request;
   if (pins !== undefined) checkPins(pins, level);
   const draw = levelDraw(level);
-  const attempt: Attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid };
+  const attempt: Attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid, geometry: new GeometryMemo() };
   for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
     const blueprint = build(attempt, seed, pins);
     if (blueprint !== undefined) return blueprint;
