@@ -253,3 +253,8 @@ Task: "T008 Matrix-check cache test in tools/gauntlet/test/checks-a.test.ts"
 - Commit after each finding. Each commit message states the fingerprint result or the gate result it was checked
   with.
 - A puzzle that fools the verifier during this work becomes a fixture before its fix (constitution I).
+
+## Phase 9: Convergence
+
+- [ ] T058 CRITICAL: Add glossary entries in `CLAUDE.md` for "search limit" (the most work one search may use, `MAX_SEARCH_SHARE` of the work budget, checked against its worst case before it starts) and "generator order" (the order in which the generator runs the checks and stops at the first that blocks; `verify` runs them all), since both now have names in code (`SEARCH_LIMIT`, `GENERATOR_ORDER`), per Constitution (a new concept gets a glossary entry before it gets a name in code) (missing)
+- [ ] T059 Group the arguments of the solver functions this feature added or changed, so each takes at most three: `lineCompletions`, `completionsOf` and `placeWiseCompletions` in `tools/gauntlet/src/solve.ts` take 4 (e.g. one open-line object holding `line` and `question`), and `completions` in `tools/gauntlet/src/checks/tables.ts` takes 5 (e.g. one table-search object holding `feature`, `line`, `table` and `arrangement`). Keep every draw: `pnpm test` and an unchanged fingerprint, per Constitution F1 (contradicts)
