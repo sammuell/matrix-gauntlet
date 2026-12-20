@@ -1,9 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { cyclic, nominal, ordinal, placeset, singleLayer, type RawMatrix, type RawPuzzle } from './helpers.ts';
+import { build, cyclic, nominal, ordinal, placeset, singleLayer, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, failingChecks, messages, runCheck, severities } from './check-helpers.ts';
 import { validLevel4 } from './puzzles.ts';
-import { CHECKS } from '../src/checks/index.ts';
+import { CHECKS, runChecksIn } from '../src/checks/index.ts';
+import { createContext } from '../src/checks/context.ts';
+import { meterFor, UNLIMITED, WorkBudgetExceeded } from '../src/workMeter.ts';
 
 function withCount(values: RawPuzzle['features'][number]['values']): RawPuzzle {
   const valid = validLevel4();
@@ -283,5 +285,31 @@ describe('what each check depends on', () => {
 
   it('lets every other check depend on the options', () => {
     assert.equal(namesDependingOn('options').length, CHECKS.length - 8);
+  });
+});
+
+describe('the work meter of a check context', () => {
+  const NEVER = Number.POSITIVE_INFINITY;
+
+  it('is charged by the solver searches of the checks', () => {
+    const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
+    const context = createContext(build(validLevel4()), 1, meter);
+    runChecksIn(context);
+    assert.ok(meter.used > 0);
+  });
+
+  it('stays the same with other options', () => {
+    const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
+    const context = createContext(build(validLevel4()), 1, meter);
+    assert.equal(context.withOptions(context.puzzle.options, context.puzzle.answer).meter, meter);
+  });
+
+  it('ends the checks once its budget is used up, instead of becoming a finding', () => {
+    const context = createContext(build(validLevel4()), 1, meterFor({ budget: 1, timeLimitMs: NEVER }));
+    assert.throws(() => runChecksIn(context), WorkBudgetExceeded);
+  });
+
+  it('is unlimited when none is given', () => {
+    assert.equal(createContext(build(validLevel4()), 1).meter, UNLIMITED);
   });
 });

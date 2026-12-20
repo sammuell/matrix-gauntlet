@@ -45,7 +45,7 @@ function explainValues(context: CheckContext, layer: Feature, budget: number): R
     const line = questionLine(context, rule);
     if (line === undefined || !suggestedByVisibleLine(context, layer, rule)) continue;
     const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line, position));
-    for (const value of solveRule(context.puzzle, view, rule, { unknown }) ?? []) if (!found.has(value)) found.set(value, rule);
+    for (const value of solveRule(context.puzzle, view, rule, { unknown, meter: context.meter }) ?? []) if (!found.has(value)) found.set(value, rule);
   }
   return found;
 }

@@ -56,7 +56,7 @@ function checkFeature(context: CheckContext, feature: Feature): readonly Finding
   const problems = [...constantProblems(feature), ...parameterProblems(feature, rule)];
   if (!ruleHolds(rule, feature.values)) problems.push(`${key} does not hold in the full matrix`);
   else {
-    const solutions = solveRule(context.puzzle, context.baseView(feature), rule);
+    const solutions = solveRule(context.puzzle, context.baseView(feature), rule, { meter: context.meter });
     const count = solutions?.size ?? 0;
     if (count > 1) problems.push(`${key} leaves ${count} values for the "?"`);
   }
