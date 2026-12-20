@@ -136,6 +136,9 @@ Use these terms consistently in the skill, code, comments and tests.
 | verifier | the checks in `tools/gauntlet`, run by the generator on every draft and by `gauntlet.mjs verify` |
 | generator | `gauntlet.mjs generate`: draws a blueprint, field values and options, runs the verifier, draws again until it passes |
 | stage | a step of a draft that can fail before any check does: values (none found), options (none found) or search (the verifier's search grows too large); counted beside the failed checks |
+| work | the solver's assignments in one run of `generate`, a matrix assignment weighted more than a line assignment; the same for a request on every machine |
+| work budget | the most work one run of `generate` may use; set so the slowest seeds stay well within the cutoff |
+| cutoff | the time limit that stops a run on a machine far slower than the reference; a safety net, never part of a seed's outcome on a normal machine |
 | blueprint | what the generator draws before any value: novelty, arrangement, layers with rule and carrier, "?", hidden field, noise, anchor |
 | pin | a part of the blueprint fixed from the command line, e.g. `--layer`, for tests and replays |
 | scene | the resolved picture `generate` prints: every element of every field and option, with center and radius in px |
@@ -149,6 +152,7 @@ Use these terms consistently in the skill, code, comments and tests.
 
 **Easily confused**
 - *difficulty* (hand-tuned weight sum, what "easier" means) vs. *description length* (how obvious a rule is, for counter-rules) vs. *level* (where a run is, only an indication of difficulty).
+- *work* (solver effort of one run of `generate`) vs. *difficulty* (how hard the puzzle is for the user); *work budget* (deterministic, ends a run the same way everywhere) vs. *cutoff* (time, depends on the machine).
 - *matrix* (the whole puzzle, 3×3 fields) vs. *grid* (2×2 or 3×3 places inside one field).
 - *field* (a position in the matrix) vs. *place* (a position inside a field).
 - *hidden field* (the covered field) vs. *hidden features* (counted properties).
