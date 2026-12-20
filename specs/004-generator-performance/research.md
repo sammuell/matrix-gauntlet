@@ -212,3 +212,27 @@ Measured 2026-12-20 on the reference machine, Node v24.15.0, before any change.
   | X | 10 / 20 | 67.7 s | 1, 3, 4, 5, 9, 15, 16, 17, 18, 19 |
 
   The gate takes 104 s in all.
+
+## Result
+
+Measured 2026-12-20 on the reference machine, after every step.
+
+| Level | Successful seeds | Time | Was |
+|---|---|---|---|
+| I–VI | 50 / 50 each | 3.5 s together | 50 / 50 each |
+| VII | 20 / 20 | 1.6 s | 20 / 20 |
+| VIII | 20 / 20 | 1.1 s | 19 / 20 |
+| IX | 20 / 20 | 1.7 s | 19 / 20 |
+| X | 20 / 20 | 9.5 s | 10 / 20 in 67.7 s |
+
+- `pnpm gate` takes 17 s (was 104 s), and `REQUIRED` is now the full count on every level.
+- Levels VII–X also give a puzzle for all of seeds 1–50. The slowest successful seed takes 1.75 s, within SC-004's 5 s.
+- Calibration (`scripts/workRate.ts`): `WORK_WEIGHTS` = { line: 1, matrix: 2 }, `WORK_BUDGET` = 21,000,000,
+  `MAX_SEARCH_SHARE` = 1/8.
+- Steps by effect:
+  - Large: the solver (place-wise form, canonical unseen values, P2).
+  - Large: metering and speeding up the tables search of `everyCase`. It was 70 % of the slowest level IX seed and
+    charged no work.
+  - Moderate: matrix checks once per draft (P1).
+  - None measurable on the gate: early exits (P4) and the geometry memo (P5). Once the solver was fast, all checks
+    of one option attempt took under 2.5 ms, and drawing blueprints about 5 % of the gate.
