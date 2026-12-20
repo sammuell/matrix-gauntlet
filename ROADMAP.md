@@ -25,7 +25,7 @@ Nesting and the feature bundle are structures: they need the model and the drawi
 
 ## Generator
 
-- Raise the gate of levels VII–X (`tools/gauntlet/test/gate.ts`, `pnpm gate`) towards 50 of 50 seeds within 5 s. Causes today: the solver needs seconds on layers with many values (3×3 places, symbols) when two fields of one line are unknown; options cannot always block every easier shortcut; side and symbol values rarely show every case; one step can overrun the deadline.
+- Widen the gate of levels VII–X (`tools/gauntlet/test/gate.ts`, `pnpm gate`) from 20 to 50 seeds (`SEEDS_HARD` in `test/gateSeeds.ts`). Since `specs/004-generator-performance` every level gives a puzzle for all of its gate seeds, and levels VII–X for all of seeds 1–50, the slowest in 1.75 s (measured 2026-12-20). The work budget and the limit of one search (`MAX_SEARCH_SHARE`) now bound every run; recalibrate both with `scripts/workRate.ts` when the solver or the checks change.
 - The scene does not yet enforce the minimum radius per line style and stroke width (`tools/gauntlet/docs/drawing.md`, "Minimum radius"), and shows side as sign by its net count only, so canceling is not visible.
 
 ## Generator code health

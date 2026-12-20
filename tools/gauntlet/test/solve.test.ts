@@ -474,9 +474,9 @@ describe('the limit of one search', () => {
     const rule = findRule(target.kind, 'progression(across=2,down=1)/matrix');
     assert.ok(rule !== undefined);
     const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
-    // Six unknown fields over nine sizes: 9^6 assignments, more than its share allows at the weight of a matrix search.
-    const unknown = ALL_POSITIONS.filter((position) => position.row > 0);
-    assert.ok(9 ** 6 * WORK_WEIGHTS.matrix > SEARCH_LIMIT);
+    // Seven unknown fields over nine sizes: 9^7 assignments, more than its share allows at the weight of a matrix search.
+    const unknown = ALL_POSITIONS.filter((position) => position.row > 0 || position.column === 2);
+    assert.ok(9 ** 7 * WORK_WEIGHTS.matrix > SEARCH_LIMIT);
     assert.throws(() => solveRule(build(raw), target, rule, { unknown, meter }), SearchTooLargeError);
     assert.equal(meter.used, 0);
   });

@@ -8,17 +8,18 @@
 export type WorkKind = 'line' | 'matrix';
 
 /**
- * Work per assignment of each kind: one assignment of a line search is the unit. Measured over the gate seeds on
- * 2026-12-20: about 88 ns per line assignment and 2,324 ns per matrix assignment, which fill a whole matrix and test
- * the rule on it.
+ * Work per assignment of each kind: one assignment of a line search is the unit. Fitted by least squares over the
+ * gate seeds on 2026-12-20 (scripts/workRate.ts): about 256 ns per line assignment and 457 ns per matrix assignment,
+ * the line time taking in the work around the solver too.
  */
-export const WORK_WEIGHTS: Readonly<Record<WorkKind, number>> = { line: 1, matrix: 26 };
+export const WORK_WEIGHTS: Readonly<Record<WorkKind, number>> = { line: 1, matrix: 2 };
 
 /**
- * The most work one run of `generate` may use: below it, every gate seed that succeeds took at most 5 s, half the
- * cutoff, on the reference machine (scripts/workRate.ts, 2026-12-20; the cheapest slower seed used 65,983,083).
+ * The most work one run of `generate` may use. Every gate seed finished within 5 s, half the cutoff, on the reference
+ * machine (scripts/workRate.ts, 2026-12-20; the slowest took 1,867 ms for 8,204,862 work), so the budget is the work
+ * that seed would reach at 5 s.
  */
-export const WORK_BUDGET = 65_000_000;
+export const WORK_BUDGET = 21_000_000;
 
 /**
  * The largest worst case one search may have, as a share of the work budget: a search that could use more is refused

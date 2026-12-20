@@ -12,6 +12,9 @@ import { ruleHolds, type Rule } from '../src/rules/types.ts';
 import { build, nominal, singleLayer, symbols, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, messages, runCheck } from './check-helpers.ts';
 import { runChecks } from '../src/checks/index.ts';
+import { createContext } from '../src/checks/context.ts';
+import { everyCase } from '../src/checks/everyCase.ts';
+import { meterFor } from '../src/workMeter.ts';
 
 /** Field 3 = field 1 + field 2 per place, modulo 3; places top left, top right, bottom left, bottom right. */
 export const SYMBOL_ROWS: RawMatrix = [
@@ -156,6 +159,13 @@ describe('tableCounterRule', () => {
 
   it('finds a table per place of another arrangement that leads to an option', () => {
     assert.match(messages(errors(runCheck('tableCounterRule', raw))), /a table per place fitting the full rows, then rotate180 leads to \[2,2,0,0\] \(option B\)/);
+  });
+
+  it('charges the tables it tries as line work, so the work budget bounds them', () => {
+    const meter = meterFor({ budget: Number.POSITIVE_INFINITY, timeLimitMs: Number.POSITIVE_INFINITY });
+    everyCase.run(createContext(build(raw), 1, meter));
+    // The "?" alone is open: every one of the 81 values of a 2×2 grid is tried once.
+    assert.equal(meter.assignments.line, 81);
   });
 
   it('leaves that finding out of everyCase, which depends only on the matrix', () => {

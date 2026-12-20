@@ -1,9 +1,8 @@
 /**
  * The gate of the generator: seeds per level that must come out as a verified puzzle. Attempts and the work budget
- * decide each seed, never the clock, so the counts are the same on every run and every machine. Levels I–VI must
- * succeed on every seed. From level VII the solver is the limit: layers with many values on a line with two unknown
- * fields, and options that cannot block every shortcut, use up the work budget on some seeds, so the bar is what the
- * generator reaches today. Raising it is the work left in the plan, not a reason to lower it.
+ * decide each seed, never the clock, so the counts are the same on every run and every machine. Every level must
+ * succeed on every seed: the work budget, calibrated on the faster solver of specs/004-generator-performance, reaches
+ * all of them. A bar never drops to let a change pass.
  */
 
 import assert from 'node:assert/strict';
@@ -21,9 +20,9 @@ const REQUIRED: Readonly<Record<Level, number>> = {
   5: GATE_SEEDS[5],
   6: GATE_SEEDS[6],
   7: 20,
-  8: 19,
-  9: 19,
-  10: 10,
+  8: 20,
+  9: 20,
+  10: 20,
 };
 
 function succeeded(level: Level): number {

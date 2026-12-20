@@ -313,7 +313,7 @@ describe('a failed generation', () => {
   /** Level X seed 16 fails stages and checks before it has used this much work, on every machine. */
   function drawFailure(): GenerateFailure {
     try {
-      generate({ level: 10, seed: 16, workBudget: 5_000_000 });
+      generate({ level: 10, seed: 16, workBudget: 2_000_000 });
     } catch (error) {
       if (error instanceof GenerateFailure) return error;
       throw error;

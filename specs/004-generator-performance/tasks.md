@@ -125,10 +125,10 @@ successful seed ends within 5 s, and levels VII–X reach more seeds than after 
 - [X] T035 [US3] Add `assignments` to `Generated` and `GenerateFailure` in `tools/gauntlet/src/generator/generate.ts`, read from the meter
 - [X] T036 [US3] Write failing tests in `tools/gauntlet/test/solve.test.ts`: a line search and a matrix search whose worst case times their weight exceeds data-model.md `SearchLimit` (`MAX_SEARCH_SHARE × WORK_BUDGET`) throw `SearchTooLargeError` before trying any assignment, and a search just under it runs
 - [X] T037 [US3] Add `MAX_SEARCH_SHARE` to `tools/gauntlet/src/workMeter.ts` (data-model.md `WorkMeter`, constants), and check it up front as data-model.md `SearchLimit` describes, in `completionsOf`, the place-wise search and `solveMatrix` in `tools/gauntlet/src/solve.ts`, replacing `MAX_ASSIGNMENTS`. Remove `MAX_ASSIGNMENTS`, and `MAX_COMPLETIONS` in `everyCase.ts` if the same limit fits there.
-- [ ] T038 [US3] Change `tools/gauntlet/scripts/workRate.ts` to print line and matrix assignments per seed, fit both weights by least squares with no intercept, apply them, and then print the budget by today's rule (research R9; contracts/interfaces.md, "Scripts")
-- [ ] T039 [US3] Run `node scripts/workRate.ts` on a quiet machine. Set `WORK_WEIGHTS` and `WORK_BUDGET` in `tools/gauntlet/src/workMeter.ts` with the measurement and date in their comments. Tune `MAX_SEARCH_SHARE` so that no gate seed that succeeded after T028 fails.
-- [ ] T040 [US3] Run `pnpm gate` and `workRate.ts`, and check SC-004: every successful seed ends within 5 s. Raise `REQUIRED` for levels VII–X in `tools/gauntlet/test/gate.ts` to the new counts; no bar may drop.
-- [ ] T041 [US3] Update the "Raise the gate of levels VII–X" entry in `ROADMAP.md` with the new bars and the remaining causes. Also replace "one step can overrun the deadline" (now the work budget and the search limit).
+- [X] T038 [US3] Change `tools/gauntlet/scripts/workRate.ts` to print line and matrix assignments per seed, fit both weights by least squares with no intercept, apply them, and then print the budget by today's rule (research R9; contracts/interfaces.md, "Scripts")
+- [X] T039 [US3] Run `node scripts/workRate.ts` on a quiet machine. Set `WORK_WEIGHTS` and `WORK_BUDGET` in `tools/gauntlet/src/workMeter.ts` with the measurement and date in their comments. Tune `MAX_SEARCH_SHARE` so that no gate seed that succeeded after T028 fails.
+- [X] T040 [US3] Run `pnpm gate` and `workRate.ts`, and check SC-004: every successful seed ends within 5 s. Raise `REQUIRED` for levels VII–X in `tools/gauntlet/test/gate.ts` to the new counts; no bar may drop.
+- [X] T041 [US3] Update the "Raise the gate of levels VII–X" entry in `ROADMAP.md` with the new bars and the remaining causes. Also replace "one step can overrun the deadline" (now the work budget and the search limit).
 
 **Checkpoint**: The time saved is turned into puzzles, and the gate pins the new level.
 

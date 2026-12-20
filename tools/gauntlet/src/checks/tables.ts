@@ -23,7 +23,14 @@ export interface Arrangement {
   readonly symmetry: { readonly name: string; readonly permutation: readonly number[] } | null;
 }
 
-type Table = Map<string, number>;
+/** The table entry of each case: index first * 3 + second, NO_ENTRY while the full lines leave it open. */
+type Table = Int8Array;
+const NO_ENTRY = -1;
+const CASES = SYMBOL_BASE * SYMBOL_BASE;
+
+function emptyTable(): Table {
+  return new Int8Array(CASES).fill(NO_ENTRY);
+}
 
 /** Adds a line to the table; false when it contradicts an entry. */
 function fits(table: Table, digits: readonly (readonly number[])[], arrangement: Arrangement): boolean {
@@ -31,9 +38,9 @@ function fits(table: Table, digits: readonly (readonly number[])[], arrangement:
   if (first === undefined || second === undefined || third === undefined) return false;
   for (let place = 0; place < first.length; place++) {
     const target = arrangement.symmetry === null ? place : (arrangement.symmetry.permutation[place] ?? place);
-    const pair = `${first[place]}${second[place]}`;
-    const known = table.get(pair);
-    if (known === undefined) table.set(pair, third[target] ?? 0);
+    const pair = (first[place] ?? 0) * SYMBOL_BASE + (second[place] ?? 0);
+    const known = table[pair] ?? NO_ENTRY;
+    if (known === NO_ENTRY) table[pair] = third[target] ?? 0;
     else if (known !== third[target]) return false;
   }
   return true;
@@ -86,7 +93,7 @@ function searchQuestionValues(context: CheckContext, feature: Feature, arrangeme
   const digitsOf = (values: readonly number[]) => values.map((value) => toDigits(value, size));
   const unknown = unknownPositions(puzzle);
   const lines = linesOf(arrangement.scope);
-  const table: Table = new Map();
+  const table = emptyTable();
   for (const line of lines.filter((candidate) => isFull(candidate, unknown))) {
     if (!fits(table, digitsOf(lineValues(feature.values, line)), arrangement)) return null;
   }
@@ -104,11 +111,20 @@ function completions(context: CheckContext, feature: Feature, line: Line, table:
   // Each case adds one line to a table, about the cost of a line assignment.
   limitSearch('line', total, { view: feature.name, rule: 'everyCase' });
   const questionStep = line.findIndex((position) => samePosition(position, context.puzzle.question));
-  const found = new Set<number>();
+  const digitsOf = Array.from({ length: domain }, (_unused, value) => toDigits(value, size));
   const values = [...lineValues(feature.values, line)];
+  const digits = values.map((value) => toDigits(value, size));
+  // Up to millions of cases: one scratch table and the digits of every value, made once.
+  const scratch = emptyTable();
+  const found = new Set<number>();
   for (let index = 0; index < total; index++) {
-    open.forEach((step, slot) => (values[step] = Math.floor(index / domain ** slot) % domain));
-    if (fits(new Map(table), values.map((value) => toDigits(value, size)), arrangement)) found.add(values[questionStep] ?? 0);
+    open.forEach((step, slot) => {
+      values[step] = Math.floor(index / domain ** slot) % domain;
+      digits[step] = digitsOf[values[step] ?? 0] ?? [];
+    });
+    scratch.set(table);
+    if (fits(scratch, digits, arrangement)) found.add(values[questionStep] ?? 0);
   }
+  context.meter.charge('line', total);
   return found;
 }
