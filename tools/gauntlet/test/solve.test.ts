@@ -6,6 +6,7 @@ import { eliminate } from '../src/eliminate.ts';
 import { solutionTable, candidates, solveRule, type Candidate } from '../src/solve.ts';
 import { findRule } from '../src/rules/index.ts';
 import { ALL_POSITIONS } from '../src/matrix.ts';
+import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, meterFor } from '../src/workMeter.ts';
 import { build, nominal, ordinal, placeset, singleLayer, type RawPuzzle } from './helpers.ts';
 import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle } from './puzzles.ts';
 
@@ -175,5 +176,54 @@ describe('eliminate', () => {
       { view: count, allowed: new Set([3]) },
       { view: color, allowed: new Set([1]) },
     ]), [4]);
+  });
+});
+
+describe('work of the solver', () => {
+  const NEVER = Number.POSITIVE_INFINITY;
+  /** Hidden at the start of the bottom row: that row has one free field before the rule computes the third. */
+  const progression: RawPuzzle = {
+    ...singleLayer(ordinal('size', 1, 9, 'progression(start=free,step=2)/row', [[1, 3, 5], [2, 4, 6], [3, 5, 7]]), [7, 6, 8, 5], 0),
+    hidden: [{ row: 2, column: 0 }],
+  };
+  const latin: RawPuzzle = {
+    ...singleLayer(nominal('fill', ['black', 'white', 'gray'], 'latin(orientation=rising)/matrix', [
+      ['black', 'white', 'gray'],
+      ['white', 'gray', 'black'],
+      ['gray', 'black', 'white'],
+    ]), ['white', 'black', 'gray'], 0, 6),
+    hidden: [{ row: 0, column: 1 }],
+  };
+
+  function workOf(raw: RawPuzzle, viewName: string, ruleId: string, firstOnly = false): number {
+    const target = view(raw, viewName);
+    const rule = findRule(target.kind, ruleId);
+    if (rule === undefined) throw new Error(`No rule ${ruleId}`);
+    const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
+    solveRule(build(raw), target, rule, { firstOnly, meter });
+    return meter.used;
+  }
+
+  it('charges a line search one unit per assignment tried', () => {
+    // Two full rows try one assignment each; the bottom row tries all 9 sizes for its hidden field.
+    assert.equal(workOf(progression, 'size', 'progression(start=free,step=2)/row'), (1 + 1 + 9) * LINE_ASSIGNMENT_WORK);
+  });
+
+  it('charges a matrix search more per assignment', () => {
+    // Two unknown fields over three fills: 9 assignments.
+    assert.equal(workOf(latin, 'fill', 'latin(orientation=rising)/matrix'), 9 * MATRIX_ASSIGNMENT_WORK);
+  });
+
+  it('charges less when the first completion is enough', () => {
+    const full = workOf(progression, 'size', 'progression(start=free,step=2)/row');
+    assert.ok(workOf(progression, 'size', 'progression(start=free,step=2)/row', true) < full);
+  });
+
+  it('finds the same solutions with a meter as without', () => {
+    const target = view(progression, 'size');
+    const rule = findRule(target.kind, 'progression(start=free,step=2)/row');
+    assert.ok(rule !== undefined);
+    const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
+    assert.deepEqual(solveRule(build(progression), target, rule, { meter }), solveRule(build(progression), target, rule));
   });
 });

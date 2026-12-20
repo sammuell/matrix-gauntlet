@@ -9,6 +9,7 @@ import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Line, type Matrix, 
 import type { Puzzle } from './model.ts';
 import { rulesFor } from './rules/index.ts';
 import type { LineRule, MatrixRule, Rule } from './rules/types.ts';
+import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, UNLIMITED, type WorkMeter } from './workMeter.ts';
 
 export interface Candidate {
   readonly rule: Rule;
@@ -24,10 +25,23 @@ export interface SolveOptions {
   readonly unknown?: readonly Position[];
   /** Stop at the first completion: enough to know that the rule fits, much faster. */
   readonly firstOnly?: boolean;
+  /** Charged for every assignment tried; `generate` ends a run through it. */
+  readonly meter?: WorkMeter;
+}
+
+/** What one search runs over. */
+interface Search {
+  readonly view: View;
+  readonly unknown: readonly Position[];
+  readonly question: Position;
+  readonly firstOnly: boolean;
+  readonly meter: WorkMeter;
 }
 
 /** Assignments tried for one matrix rule before giving up; beyond it the result would take too long. */
 const MAX_ASSIGNMENTS = 2_000_000;
+/** A matrix search charges its work in chunks: a full one takes seconds and must stop soon after the budget or the cutoff. */
+const MATRIX_CHARGE_CHUNK = 4096;
 
 export class SearchTooLargeError extends Error {
   constructor(view: string, rule: string, assignments: number) {
@@ -55,12 +69,14 @@ export function candidates(puzzle: Puzzle, view: View, options: SolveOptions = {
 
 /** The values the rule allows for the "?", or null when the rule contradicts the known fields. */
 export function solveRule(puzzle: Puzzle, view: View, rule: Rule, options: SolveOptions = {}): ReadonlySet<number> | null {
-  const unknown = unknownPositions(puzzle, options);
-  const firstOnly = options.firstOnly ?? false;
-  const solutions =
-    rule.form === 'line'
-      ? solveLines(view, rule, unknown, puzzle.question, firstOnly)
-      : solveMatrix(view, rule, unknown, puzzle.question, firstOnly);
+  const search: Search = {
+    view,
+    unknown: unknownPositions(puzzle, options),
+    question: puzzle.question,
+    firstOnly: options.firstOnly ?? false,
+    meter: options.meter ?? UNLIMITED,
+  };
+  const solutions = rule.form === 'line' ? solveLines(search, rule) : solveMatrix(search, rule);
   return solutions.size === 0 ? null : solutions;
 }
 
@@ -79,11 +95,11 @@ function isUnknown(unknown: readonly Position[], position: Position): boolean {
 }
 
 /** Line rules: the lines of a scope are disjoint, so each line is solved on its own. */
-function solveLines(view: View, rule: LineRule, unknown: readonly Position[], question: Position, firstOnly: boolean): Set<number> {
+function solveLines(search: Search, rule: LineRule): Set<number> {
   const solutions = new Set<number>();
   for (const line of linesOf(rule.scope)) {
-    const questionStep = line.findIndex((position) => samePosition(position, question));
-    const found = completionsOf(view, rule, line, unknown, questionStep >= 0 && !firstOnly);
+    const questionStep = line.findIndex((position) => samePosition(position, search.question));
+    const found = completionsOf(search, rule, line, questionStep >= 0 && !search.firstOnly);
     if (found.length === 0) return new Set();
     if (questionStep >= 0) found.forEach((values) => solutions.add(values[questionStep] ?? Number.NaN));
   }
@@ -93,7 +109,8 @@ function solveLines(view: View, rule: LineRule, unknown: readonly Position[], qu
 type Triple = readonly [number, number, number];
 
 /** All completions of a line, or just the first one when only existence matters. */
-function completionsOf(view: View, rule: LineRule, line: Line, unknown: readonly Position[], all: boolean): readonly Triple[] {
+function completionsOf(search: Search, rule: LineRule, line: Line, all: boolean): readonly Triple[] {
+  const { view, unknown } = search;
   const known = line.map((position) => (isUnknown(unknown, position) ? null : valueAt(view.values, position)));
   const domain = domainOf(view.kind);
   const inDomain = new Set(domain);
@@ -106,9 +123,11 @@ function completionsOf(view: View, rule: LineRule, line: Line, unknown: readonly
   if (free.length > 2) throw new RangeError('A line has at most two unknown fields: the "?" and one hidden field');
   const [firstFree, secondFree] = free;
   const choices = (step: number | undefined): readonly (number | null)[] => (step === undefined ? [null] : domain);
+  let tried = 0;
   // Two unknown fields cover 512² cases on a 3×3 grid of places, so this loop avoids allocating per case.
-  for (const a of choices(firstFree)) {
+  everyChoice: for (const a of choices(firstFree)) {
     for (const b of choices(secondFree)) {
+      tried++;
       const values: [number, number, number] = [known[0] ?? Number.NaN, known[1] ?? Number.NaN, known[2] ?? Number.NaN];
       if (firstFree !== undefined && a !== null) values[firstFree] = a;
       if (secondFree !== undefined && b !== null) values[secondFree] = b;
@@ -116,9 +135,11 @@ function completionsOf(view: View, rule: LineRule, line: Line, unknown: readonly
       const third = computeThird && rule.third !== null ? rule.third(first, second) : values[2];
       if (!inDomain.has(third) || !rule.holds(first, second, third)) continue;
       results.push([first, second, third]);
-      if (!all) return results;
+      if (!all) break everyChoice;
     }
   }
+  // At most 512² assignments, a few ms: charged once, after the loop.
+  search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
   return results;
 }
 
@@ -144,17 +165,24 @@ function valuePool(view: View, rule: MatrixRule, unknown: readonly Position[]): 
   return [...known, ...fresh];
 }
 
-function solveMatrix(view: View, rule: MatrixRule, unknown: readonly Position[], question: Position, firstOnly: boolean): Set<number> {
+function solveMatrix(search: Search, rule: MatrixRule): Set<number> {
+  const { view, unknown, meter } = search;
   const pool = valuePool(view, rule, unknown);
   const total = pool.length ** unknown.length;
   if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
   const solutions = new Set<number>();
+  let uncharged = 0;
   for (const assignment of assignments(pool, unknown.length)) {
+    if (++uncharged === MATRIX_CHARGE_CHUNK) {
+      meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
+      uncharged = 0;
+    }
     const matrix = fill(view.values, unknown, assignment);
     if (!rule.holds(matrix)) continue;
-    solutions.add(valueAt(matrix, question));
-    if (firstOnly) break;
+    solutions.add(valueAt(matrix, search.question));
+    if (search.firstOnly) break;
   }
+  meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
   return solutions;
 }
 
