@@ -13,7 +13,7 @@ import type { Rule } from '../rules/types.ts';
 import { findRule } from '../rules/index.ts';
 import { dividesFigure, type Blueprint, type LayerBlueprint } from './blueprint.ts';
 import { carrierNamed, ROTATION, SHAPE, type Carrier } from './carriers.ts';
-import { figureMates } from './scene.ts';
+import { figureMates } from './room.ts';
 import type { Scene } from '../scene.ts';
 import { maxSectorPieces } from '../legibility.ts';
 import { LINE_STYLE_NOISE, NOISE_KINDS, SECTOR_POSITION_NOISE, type NoiseKind } from './pools.ts';
