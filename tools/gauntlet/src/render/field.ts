@@ -1,14 +1,14 @@
 // One field of the matrix, or one option: the separations, then every element of the scene as it stands, in
 // one group that writes their shared fill and stroke once, all offset by the field's corner. An element has a halo
 // when the scene says so (decision H1); separations, dividing lines and frames never have one.
-import { CORNER_SHAPES } from '../generator/pools.ts';
+import { SHAPES } from '../generator/pools.ts';
 import { DOT } from '../legibility.ts';
 import type { Element, Picture, Point, Separation } from '../scene.ts';
 import { FILL_COLORS, GUIDE_COLOR } from './colors.ts';
 import { withHalo } from './halo.ts';
 import { sectorFillOf } from './sectors.ts';
 import { separationOf } from './separations.ts';
-import { outlineOf, spiralOf, type LineStyle, type Shape, type ShapeType, type SpiralCorners, type StrokeWidth } from './shapes.ts';
+import { cornersOf, outlineOf, spiralOf, type LineStyle, type Shape, type ShapeType, type SpiralCorners, type StrokeWidth } from './shapes.ts';
 import { element, groupOf, type SvgElement } from './svg.ts';
 
 export interface FieldContext {
@@ -37,7 +37,7 @@ function elementOf(drawn: Element, id: string, context: FieldContext): SvgElemen
     return element('circle', { cx, cy, r: drawn.radius, fill });
   }
   const shape: Shape = {
-    type: cornersOf(drawn.type),
+    type: shapeTypeOf(drawn.type),
     center: [drawn.center[0], drawn.center[1]],
     radius: drawn.radius,
     fill,
@@ -47,7 +47,7 @@ function elementOf(drawn: Element, id: string, context: FieldContext): SvgElemen
   };
   if (drawn.strokes !== undefined) {
     const { type, fill: _unfilled, ...spiral } = shape;
-    return spiralOf({ ...spiral, corners: type as SpiralCorners, strokes: drawn.strokes, gap: context.spiralGap });
+    return spiralOf({ ...spiral, corners: cornersOf(type) as SpiralCorners, strokes: drawn.strokes, gap: context.spiralGap });
   }
   if (drawn.sectors !== undefined) {
     const fill = { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0, pieces: drawn.sectorPieces ?? EIGHTHS, direction: drawn.sectorDirection ?? CLOCKWISE };
@@ -56,11 +56,10 @@ function elementOf(drawn: Element, id: string, context: FieldContext): SvgElemen
   return outlineOf(shape);
 }
 
-/** Number of corners on the corner scale; throws on an unknown shape, since definitions are read from JSON. */
-function cornersOf(type: string): ShapeType {
-  const corners = CORNER_SHAPES.indexOf(type as (typeof CORNER_SHAPES)[number]);
-  if (corners < 0) throw new Error(`Unknown shape ${type}`);
-  return corners as ShapeType;
+/** The shape a scene names; throws on an unknown shape, since definitions are read from JSON. */
+function shapeTypeOf(type: string): ShapeType {
+  if (!SHAPES.includes(type)) throw new Error(`Unknown shape ${type}`);
+  return type as ShapeType;
 }
 
 function fillOf(name: string): string {

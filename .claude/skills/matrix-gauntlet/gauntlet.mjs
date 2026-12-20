@@ -943,12 +943,18 @@ var MIN_DASHED_RADIUS = 16;
 var MIN_THICK_DASHED_RADIUS = 26;
 var MIN_WAVY_RADIUS = 26;
 var MIN_MANY_CORNERS_RADIUS = 20;
+var MIN_ARROW_RADIUS = 12;
+var MIN_DART_RADIUS = 14;
+var SHAPE_RADIUS = { arrow: MIN_ARROW_RADIUS, dart: MIN_DART_RADIUS };
+var SMALL_SHAPE_FILL = "black";
 var MIN_SECTORS_RADIUS = 20;
 var SECTOR_PIECES = { min: 2, max: 8 };
 var EVEN_SECTOR_PIECES = [2, 4, 8];
 var THIN_SHAPES = ["lens", "teardrop"];
 var MAX_THIN_SECTOR_PIECES = 6;
+var UNDIVIDED_SHAPES = ["arrow", "dart"];
 function maxSectorPieces(type) {
+  if (type !== null && UNDIVIDED_SHAPES.includes(type)) return 0;
   return type === null || THIN_SHAPES.includes(type) ? MAX_THIN_SECTOR_PIECES : SECTOR_PIECES.max;
 }
 var MIN_DOT_RADIUS = 3;
@@ -969,6 +975,7 @@ function minimumRadius(shape) {
   if (DASHED_STYLES.includes(shape.lineStyle)) limits.push(thick ? MIN_THICK_DASHED_RADIUS : MIN_DASHED_RADIUS);
   if (WAVY_STYLES.includes(shape.lineStyle)) limits.push(MIN_WAVY_RADIUS);
   if (MANY_CORNERS.includes(shape.type)) limits.push(MIN_MANY_CORNERS_RADIUS);
+  if (shape.fill !== SMALL_SHAPE_FILL) limits.push(SHAPE_RADIUS[shape.type] ?? MIN_RADIUS);
   if ((shape.sectors ?? 0) > 0) limits.push(MIN_SECTORS_RADIUS);
   return Math.max(...limits);
 }
@@ -1047,6 +1054,8 @@ var HIDDEN_FIELD_OPERATION_DIFFICULTY = 6;
 var BOTTOM_UP_FILL_DIFFICULTY = 0.5;
 var UNEVEN_DIVISION_DIFFICULTY = 0.5;
 var COUNTERCLOCKWISE_FILL_DIFFICULTY = 0.5;
+var TRIANGLE_DIRECTION_DIFFICULTY = 0.5;
+var TRIANGLE = "triangle";
 var LINE_STYLE_DIFFICULTY = 0.5;
 var SOLID2 = "solid";
 var NOISE_FEATURE_DIFFICULTY = 1;
@@ -1069,6 +1078,9 @@ function hiddenFieldDifficulty(puzzle) {
 function unevenDivisions(puzzle) {
   return puzzle.features.filter(({ sectorFill }) => sectorFill !== void 0 && !sectorFill.throughCorners && !EVEN_SECTOR_PIECES.includes(sectorFill.pieces)).length;
 }
+function turnsTriangle(puzzle) {
+  return puzzle.features.some(({ shapes }) => shapes?.includes(TRIANGLE) === true);
+}
 function counterclockwiseCounts(puzzle) {
   return puzzle.features.filter(({ sectorFill }) => sectorFill !== void 0 && sectorFill.filled === void 0 && sectorFill.direction === "counterclockwise").length;
 }
@@ -1086,6 +1098,7 @@ function puzzleDifficulty(puzzle) {
     { name: "fill order", value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
     { name: "sector division", value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
     { name: "sector direction", value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },
+    { name: "triangle direction", value: turnsTriangle(puzzle) ? TRIANGLE_DIRECTION_DIFFICULTY : 0 },
     { name: "line style", value: (puzzle.lineStyle ?? SOLID2) === SOLID2 ? 0 : LINE_STYLE_DIFFICULTY }
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };
@@ -1126,6 +1139,32 @@ function problemOfScene(scene) {
   if (!Array.isArray(separations) || !separations.every(isObject)) return "The scene needs a list of separations";
   return null;
 }
+
+// src/generator/pools.ts
+var COUNT_PLACES_NOISE = "countPlaces";
+var LINE_STYLE_NOISE = "lineStyle";
+var SECTOR_POSITION_NOISE = "sectorPosition";
+var MIN_NOISE_LINE_STYLES = 2;
+var STROKE_WIDTHS = ["thin", "medium", "thick"];
+var BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
+var FILLS = ["black", "white", "gray"];
+var CORNER_SHAPES = ["circle", "teardrop", "lens", "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
+var ARROW_SHAPES = ["arrow", "dart"];
+var SHAPES = [...CORNER_SHAPES, ...ARROW_SHAPES];
+var BASE_SHAPES = ["circle", "teardrop", "lens", "triangle", ...ARROW_SHAPES];
+var LAYOUTS2 = PLACE_LAYOUT_NAMES;
+var SIZE_GRADES = 4;
+var DIRECTIONAL_SHAPES = ["teardrop", "triangle", ...ARROW_SHAPES];
+var NOISE_KINDS = [
+  { name: "rotationPerShape", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
+  { name: "rotationPerField", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
+  { name: "size", carrier: "size", rotation: false, needs: null, kind: { type: "ordinal", min: 1, max: SIZE_GRADES }, attribute: null },
+  { name: "type", carrier: "type", rotation: false, needs: null, kind: { type: "nominal", values: BASE_SHAPES }, attribute: null },
+  { name: SECTOR_POSITION_NOISE, carrier: "sectorStart", rotation: false, needs: "sectors", kind: { type: "cyclic", size: 8 }, attribute: null },
+  // Its values are the styles every element of the puzzle has room for (blueprint.fittingLineStyles), not this list.
+  { name: LINE_STYLE_NOISE, carrier: "lineStyle", rotation: false, needs: null, kind: { type: "nominal", values: [] }, attribute: null },
+  { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: "count", kind: { type: "nominal", values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null }
+];
 
 // src/scene.ts
 var REGION_DIRECTIONS = ["topToBottom", "leftToRight"];
@@ -1271,6 +1310,7 @@ function readFeature(value, path, problems) {
   const placement2 = object["placement"];
   if (placement2 !== void 0 && !isCountPlacement(placement2)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(", ")}`);
   const sectorFill = readSectorSetup(object["sectorFill"], `${path}.sectorFill`, problems);
+  const shapes = readShapes(object["shapes"], `${path}.shapes`, problems);
   return {
     name,
     kind: markEmptyUse(kind, values),
@@ -1280,8 +1320,16 @@ function readFeature(value, path, problems) {
     variants,
     values,
     ...isCountPlacement(placement2) ? { placement: placement2 } : {},
-    ...sectorFill === void 0 ? {} : { sectorFill }
+    ...sectorFill === void 0 ? {} : { sectorFill },
+    ...shapes === void 0 ? {} : { shapes }
   };
+}
+function readShapes(value, path, problems) {
+  if (value === void 0) return void 0;
+  const shapes = readStringList(value, path, problems);
+  const unknown = shapes?.filter((shape) => !SHAPES.includes(shape)) ?? [];
+  if (unknown.length > 0) problems.add(path, `unknown shape ${unknown.map((shape) => `"${shape}"`).join(", ")}`);
+  return unknown.length > 0 ? void 0 : shapes;
 }
 function readSectorSetup(value, path, problems) {
   if (value === void 0) return void 0;
@@ -1725,7 +1773,8 @@ function puzzleRows() {
     ...Object.entries(FIELD_CLASS_DIFFICULTY).map(([fieldClass2, value]) => part(`field class ${fieldClass2}`, value)),
     part("hidden field", HIDDEN_FIELD_DIFFICULTY),
     part("hidden field with an operation", HIDDEN_FIELD_OPERATION_DIFFICULTY),
-    part("noise feature", NOISE_FEATURE_DIFFICULTY)
+    part("noise feature", NOISE_FEATURE_DIFFICULTY),
+    part("triangle direction", TRIANGLE_DIRECTION_DIFFICULTY)
   ];
 }
 function matrixTable() {
@@ -2354,39 +2403,6 @@ var intendedRule = {
   run: (context) => context.ruled.flatMap((feature) => checkFeature(context, feature))
 };
 
-// src/generator/pools.ts
-var COUNT_PLACES_NOISE = "countPlaces";
-var LINE_STYLE_NOISE = "lineStyle";
-var SECTOR_POSITION_NOISE = "sectorPosition";
-var MIN_NOISE_LINE_STYLES = 2;
-var STROKE_WIDTHS = ["thin", "medium", "thick"];
-var BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
-var FILLS = ["black", "white", "gray"];
-var CORNER_SHAPES = ["circle", "teardrop", "lens", "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
-var BASE_SHAPES = ["circle", "teardrop", "lens", "triangle"];
-var LAYOUTS2 = PLACE_LAYOUT_NAMES;
-var SIZE_GRADES = 4;
-var ROTATION_STEPS = 8;
-function gcd(a, b) {
-  return b === 0 ? a : gcd(b, a % b);
-}
-function distinctRotations(type) {
-  const corners = CORNER_SHAPES.indexOf(type);
-  if (corners < 0) throw new RangeError(`No rotations known for shape ${type}; a shape off the corner scale needs its own count`);
-  if (corners === 0) return 1;
-  return ROTATION_STEPS / gcd(ROTATION_STEPS, corners);
-}
-var NOISE_KINDS = [
-  { name: "rotationPerShape", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
-  { name: "rotationPerField", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
-  { name: "size", carrier: "size", rotation: false, needs: null, kind: { type: "ordinal", min: 1, max: SIZE_GRADES }, attribute: null },
-  { name: "type", carrier: "type", rotation: false, needs: null, kind: { type: "nominal", values: BASE_SHAPES }, attribute: null },
-  { name: SECTOR_POSITION_NOISE, carrier: "sectorStart", rotation: false, needs: "sectors", kind: { type: "cyclic", size: 8 }, attribute: null },
-  // Its values are the styles every element of the puzzle has room for (blueprint.fittingLineStyles), not this list.
-  { name: LINE_STYLE_NOISE, carrier: "lineStyle", rotation: false, needs: null, kind: { type: "nominal", values: [] }, attribute: null },
-  { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: "count", kind: { type: "nominal", values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null }
-];
-
 // src/render/colors.ts
 var LINE_COLOR = "var(--text-primary, #1f1e1d)";
 var WHITE = "var(--surface-1, #fff)";
@@ -2441,6 +2457,9 @@ function groupOf(children) {
 // src/render/shapes.ts
 var line = (at2) => ({ at: at2, arcRadius: null });
 var arc = (radius, at2) => ({ at: at2, arcRadius: radius });
+function cornersOf(type) {
+  return CORNER_SHAPES.indexOf(type);
+}
 var STROKE_WIDTH = { thin: 1, medium: 2.5, thick: 4.5 };
 var DOT2 = 0.01;
 var DASH_SETTINGS = {
@@ -2463,6 +2482,13 @@ var SAMPLES_PER_SEGMENT = 200;
 var TEARDROP_BODY_OFFSET = 0.25;
 var TEARDROP_BODY_RADIUS = 0.7;
 var LENS_HALF_HEIGHT = 0.5;
+var ARROW_HEAD_BASE = -0.1;
+var ARROW_HEAD_HALF_WIDTH = 0.6;
+var ARROW_SHAFT_HALF_WIDTH = 0.3;
+var ARROW_TAIL = 0.95;
+var DART_BACK_HALF_WIDTH = 0.63;
+var DART_BACK = 0.77;
+var DART_NOTCH = 0.35;
 var TOP = -Math.PI / 2;
 var SQUARE_CORNERS = 4;
 function at(items, index) {
@@ -2507,9 +2533,11 @@ function lensSegments(radius) {
     arc(arcRadius, (t) => mirror(upperArc(cornerAngle + span * t)))
   ];
 }
+function closedLines(corners) {
+  return corners.map((corner, k) => line(straightLine(corner, at(corners, (k + 1) % corners.length))));
+}
 function polygonSegments(corners, radius) {
-  const vertices = polygonVertices(corners, radius);
-  return vertices.map((vertex, k) => line(straightLine(vertex, at(vertices, (k + 1) % corners))));
+  return closedLines(polygonVertices(corners, radius));
 }
 function polygonVertices(corners, radius) {
   return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + firstCornerTurn(corners) + 2 * Math.PI * k / corners));
@@ -2517,16 +2545,28 @@ function polygonVertices(corners, radius) {
 function firstCornerTurn(corners) {
   return corners === SQUARE_CORNERS ? Math.PI / 4 : 0;
 }
+function arrowSegments(radius) {
+  const [head, headWidth, shaftWidth, tail] = [ARROW_HEAD_BASE, ARROW_HEAD_HALF_WIDTH, ARROW_SHAFT_HALF_WIDTH, ARROW_TAIL].map((share) => share * radius);
+  return closedLines([[0, -radius], [headWidth, head], [shaftWidth, head], [shaftWidth, tail], [-shaftWidth, tail], [-shaftWidth, head], [-headWidth, head]]);
+}
+function dartSegments(radius) {
+  const [backWidth, back, notch] = [DART_BACK_HALF_WIDTH, DART_BACK, DART_NOTCH].map((share) => share * radius);
+  return closedLines([[0, -radius], [backWidth, back], [0, notch], [-backWidth, back]]);
+}
 function segmentsFor(type, radius) {
   switch (type) {
-    case 0:
+    case "circle":
       return circleSegments(radius);
-    case 1:
+    case "teardrop":
       return teardropSegments(radius);
-    case 2:
+    case "lens":
       return lensSegments(radius);
+    case "arrow":
+      return arrowSegments(radius);
+    case "dart":
+      return dartSegments(radius);
     default:
-      return polygonSegments(type, radius);
+      return polygonSegments(cornersOf(type), radius);
   }
 }
 function sample({ at: segment, arcRadius }) {
@@ -2706,7 +2746,7 @@ function checkSpiral(spiral) {
 function spiralPoints(spiral) {
   const { corners, radius, strokes, gap } = spiral;
   const type = checkSpiral(spiral);
-  const [shiftX, shiftY] = geometry(corners, radius).shift;
+  const [shiftX, shiftY] = geometry(type, radius).shift;
   const outer = polygonVertices(corners, radius).map(([x, y]) => [x + shiftX, y + shiftY]);
   const xs = outer.map(([x]) => x);
   const ys = outer.map(([, y]) => y);
@@ -3615,8 +3655,6 @@ function checkPins(pins, level) {
 var DEGREES_PER_STEP = 45;
 var SPIRAL_TYPES = Object.keys(SPIRAL_STROKE_CAPS);
 var SPIRAL_CARRIER = "spiral";
-var ORIENTED_SHAPES = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
-var OUTER_ORIENTED_SHAPES = OUTER_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 var SYMBOL_FILLS = ["black", "white"];
 var NO_DIVISION = "horizontal";
 var MARGIN = 5;
@@ -3677,7 +3715,7 @@ function figureIndex(arrangement, layer) {
   return arrangement === "bundle" || arrangement === "single" ? 0 : layer;
 }
 function figureIn(region, base, grade) {
-  if (region === "outer") return { ...base, region, type: base.outerType, fill: OUTER_FILL, size: OUTER_GRADE };
+  if (region === "outer") return { ...base, region, type: base.outerType, fill: OUTER_FILL, size: OUTER_GRADE, rotation: 0 };
   return { ...base, region, size: grade };
 }
 function nominalName(kind, value) {
@@ -3753,8 +3791,9 @@ function applyNoise(figures, noise2, kind, value) {
   for (const figure of figures) {
     if (noise2 === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
     if (figure.dots) continue;
-    if (noise2 === "rotationPerShape" || noise2 === "rotationPerField") figure.rotation = value * DEGREES_PER_STEP;
-    else if (noise2 === "size" && figure.region !== "outer") figure.size = value;
+    if (noise2 === "rotationPerShape" || noise2 === "rotationPerField") {
+      if (figure.region !== "outer") figure.rotation = value * DEGREES_PER_STEP;
+    } else if (noise2 === "size" && figure.region !== "outer") figure.size = value;
     else if (noise2 === "type" && figure.region !== "outer") figure.type = formatValue(kind, value);
     else if (noise2 === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
     else if (noise2 === SECTOR_POSITION_NOISE) figure.sectorStart = value;
@@ -3804,7 +3843,7 @@ function boxAround(center, side) {
 }
 function overlayLooks(random, blueprint) {
   if (blueprint.arrangement !== "overlay") return [];
-  const types = rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES;
+  const types = rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
   const looks = [];
   for (const layer of blueprint.layers) {
     const free = types.flatMap((type) => gradesFrom(layer.baseGrade).map((size) => ({ type, size }))).filter((look2) => !looks.some((taken) => taken.type === look2.type && taken.size === look2.size));
@@ -3815,14 +3854,15 @@ function overlayLooks(random, blueprint) {
 function gradesFrom(grade) {
   return Array.from({ length: SIZE_GRADES - grade + 1 }, (_unused, index) => grade + index);
 }
-function pictureOf(puzzle, blueprint, base, looks, valueOf) {
+function pictureOf(puzzle, blueprint, base, looks, black, valueOf) {
   const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== void 0);
   const regions = regionsOf(blueprint.arrangement, layers.length);
   const figures = [];
   for (const [index, feature] of layers.entries()) {
     const slot = figureIndex(blueprint.arrangement, index);
     const layer = blueprint.layers[index];
-    figures[slot] ??= { ...figureIn(regions[slot] ?? "whole", base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot] };
+    const region = regions[slot] ?? "whole";
+    figures[slot] ??= { ...figureIn(region, base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot], ...black.has(region) ? { fill: SMALL_SHAPE_FILL } : {} };
     const figure = figures[slot];
     if (figure === void 0 || layer === void 0) continue;
     applyValue(figure, layer, feature.kind, valueOf(feature.name));
@@ -3917,10 +3957,7 @@ function rotates(blueprint) {
   return blueprint.layers.some((layer) => layer.carrier === ROTATION) || NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise);
 }
 function baseShapesOf(blueprint) {
-  return rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES;
-}
-function outerShapesOf(blueprint) {
-  return rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES;
+  return rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
 }
 function drawBaseFigure(random, blueprint) {
   return {
@@ -3960,23 +3997,36 @@ function mostStrokes(blueprint, puzzle) {
 }
 function drawScene(random, blueprint, puzzle) {
   const drawn = drawBaseFigure(random, blueprint);
-  const outerType = blueprint.arrangement === "nesting" ? blueprint.outerShape ?? random.pick(outerShapesOf(blueprint)) : "";
+  const outerType = blueprint.arrangement === "nesting" ? blueprint.outerShape ?? random.pick(OUTER_SHAPES) : "";
   const most = mostStrokes(blueprint, puzzle);
   const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
   const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);
   const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius, blueprint.spiralGap), mostStrokes: most };
   const looks = overlayLooks(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
-  const fieldPicture = (position) => {
-    if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
-    return pictureOf(puzzle, blueprint, base, looks, (name) => {
-      const feature = featureByName.get(name);
-      return feature === void 0 ? 0 : valueAt(feature.values, position);
-    });
+  const sceneIn = (black2) => {
+    const fieldPicture = (position) => {
+      if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
+      return pictureOf(puzzle, blueprint, base, looks, black2, (name) => {
+        const feature = featureByName.get(name);
+        return feature === void 0 ? 0 : valueAt(feature.values, position);
+      });
+    };
+    const optionPicture = (option) => pictureOf(puzzle, blueprint, base, looks, black2, (name) => option.get(name) ?? 0);
+    const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
+    return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
   };
-  const optionPicture = (option) => pictureOf(puzzle, blueprint, base, looks, (name) => option.get(name) ?? 0);
-  const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
-  return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
+  const drawnScene = sceneIn(/* @__PURE__ */ new Set());
+  const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
+  return black.size === 0 ? drawnScene : sceneIn(black);
+}
+var FILL_CARRIERS = ["fill", "symbols"];
+function regionsInBlack(blueprint, pictures2) {
+  if (blueprint.arrangement === "overlay") return /* @__PURE__ */ new Set();
+  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
+  const fillTold = new Set(blueprint.layers.flatMap((layer, index) => FILL_CARRIERS.includes(layer.carrier) ? [regions[figureIndex(blueprint.arrangement, index)]] : []));
+  const rescued = pictures2.flatMap((picture) => picture ?? []).filter((element2) => !isLegibleSize(element2) && isLegibleSize({ ...element2, fill: SMALL_SHAPE_FILL }));
+  return new Set(rescued.map((element2) => element2.region).filter((region) => !fillTold.has(region)));
 }
 function dividingLine(box, division) {
   const { divider, name } = layoutOf(SIDE_LAYOUTS[division]);
@@ -4190,11 +4240,18 @@ function carrierOf(layer) {
   if (carrier2 === void 0) throw new RangeError(`Unknown carrier ${layer.carrier}`);
   return carrier2;
 }
+function withTurnedShapes(puzzle, scene) {
+  const elements = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()];
+  const shapes = [...new Set(elements.filter((element2) => element2.rotation !== 0).map((element2) => element2.type))].sort();
+  const features = puzzle.features.map((feature) => feature.attribute === ROTATION && shapes.length > 0 ? { ...feature, shapes } : feature);
+  return { ...puzzle, features };
+}
 function drawFeatures(random, blueprint) {
   const names = featureNames(blueprint.layers);
   const layers = [];
   for (const [index, layer] of blueprint.layers.entries()) {
-    const kind = kindOfLayer(blueprint.lineStyles, layer);
+    const drawnKind = kindOfLayer(blueprint.lineStyles, layer);
+    const kind = carrierOf(layer).writes === SHAPE && figureMates(blueprint, index).some(dividesFigure) ? divisible(drawnKind) : drawnKind;
     const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
     if (rule === void 0) return void 0;
     const values = drawLayerValues(random, kind, rule);
@@ -4207,10 +4264,14 @@ function drawFeatures(random, blueprint) {
   const noise2 = drawNoiseFeature(random, blueprint);
   return noise2 === void 0 ? layers : [...layers, noise2];
 }
+function divisible(kind) {
+  return kind.type === "nominal" ? { ...kind, values: kind.values.filter((value) => maxSectorPieces(value) > 0) } : kind;
+}
 function noiseKindOf(blueprint, kind) {
   if (kind.name === LINE_STYLE_NOISE) return { type: "nominal", values: blueprint.fittingLineStyles };
   const pieces = blueprint.layers.find((layer) => layer.sectorFill !== null)?.sectorFill?.pieces;
-  return kind.name === SECTOR_POSITION_NOISE && pieces !== void 0 ? { type: "cyclic", size: pieces } : kind.kind;
+  if (kind.name === SECTOR_POSITION_NOISE && pieces !== void 0) return { type: "cyclic", size: pieces };
+  return kind.carrier === "type" && blueprint.layers.some(dividesFigure) ? divisible(kind.kind) : kind.kind;
 }
 function drawNoiseFeature(random, blueprint) {
   const kind = NOISE_KINDS.find((candidate) => candidate.name === blueprint.noise);
@@ -4515,7 +4576,7 @@ function withSectorDivision(attempt, room, pins) {
     const layer = room.layers[index];
     return [index, ALL_SECTOR_PIECES.filter((pieces) => layer !== void 0 && (pinned === void 0 || pieces === pinned) && fitsPieces(attempt, room, layer, pieces))];
   }));
-  const outerShapes = room.arrangement === "nesting" ? outerShapesOf(room) : [null];
+  const outerShapes = room.arrangement === "nesting" ? OUTER_SHAPES : [null];
   const choices = baseShapes.flatMap((shape) => outerShapes.map((outerShape) => {
     const shapes2 = { shape, outerShape };
     const perLayer2 = sectored.map((index) => {
@@ -4568,7 +4629,7 @@ function clashesWithRotation(a, b) {
   const clashes = (carrier2) => carrier2.writes === SHAPE || carrier2.writes === SECTOR_FILL;
   return a.name === ROTATION && clashes(b) || b.name === ROTATION && clashes(a);
 }
-var OUTER_FIXED = ["count", "position", "fill", "size", "type", "corners"];
+var OUTER_FIXED = ["count", "position", "fill", "size", "type", "corners", ROTATION];
 var OVERLAID_CARRIERS = ["places", "sides"];
 function fitsArrangement(arrangement, chosen, candidate) {
   const { carrier: carrier2 } = candidate;
@@ -4846,7 +4907,7 @@ function generate(request) {
         const scene = drawScene(sceneRandom, blueprint, puzzle);
         const findings = runChecksIn(options2.withScene(scene));
         const errors = blocking(findings);
-        if (errors.length === 0) return { blueprint, puzzle, scene, findings };
+        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings };
         for (const error of errors) failures.set(error.check, (failures.get(error.check) ?? 0) + 1);
         for (const name of new Set(errors.map((error) => error.check))) repeats.set(name, (repeats.get(name) ?? 0) + 1);
         if ([...repeats.values()].some((count) => count >= SAME_FAILURE_LIMIT)) break;
@@ -5133,7 +5194,7 @@ function isFilled(piece, { sectors, sectorStart, pieces, direction }) {
   return (ahead + pieces) % pieces < sectors;
 }
 function firstBoundary(shape, pieces) {
-  const throughCorners = shape.type === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
+  const throughCorners = cornersOf(shape.type) === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
   return TOP2 + (shape.rotation ?? 0) * Math.PI / DEGREES + (throughCorners ? firstCornerTurn(pieces) : 0);
 }
 function sectorFillOf(shape, fill2, clipId) {
@@ -5209,7 +5270,7 @@ function elementOf(drawn, id, context) {
     return element("circle", { cx, cy, r: drawn.radius, fill: fill2 });
   }
   const shape = {
-    type: cornersOf(drawn.type),
+    type: shapeTypeOf(drawn.type),
     center: [drawn.center[0], drawn.center[1]],
     radius: drawn.radius,
     fill: fill2,
@@ -5219,7 +5280,7 @@ function elementOf(drawn, id, context) {
   };
   if (drawn.strokes !== void 0) {
     const { type, fill: _unfilled, ...spiral } = shape;
-    return spiralOf({ ...spiral, corners: type, strokes: drawn.strokes, gap: context.spiralGap });
+    return spiralOf({ ...spiral, corners: cornersOf(type), strokes: drawn.strokes, gap: context.spiralGap });
   }
   if (drawn.sectors !== void 0) {
     const fill3 = { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0, pieces: drawn.sectorPieces ?? EIGHTHS, direction: drawn.sectorDirection ?? CLOCKWISE2 };
@@ -5227,10 +5288,9 @@ function elementOf(drawn, id, context) {
   }
   return outlineOf(shape);
 }
-function cornersOf(type) {
-  const corners = CORNER_SHAPES.indexOf(type);
-  if (corners < 0) throw new Error(`Unknown shape ${type}`);
-  return corners;
+function shapeTypeOf(type) {
+  if (!SHAPES.includes(type)) throw new Error(`Unknown shape ${type}`);
+  return type;
 }
 function fillOf(name) {
   const color = FILL_COLORS[name];

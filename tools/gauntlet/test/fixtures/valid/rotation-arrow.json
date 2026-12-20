@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "level": 5,
+  "features": [
+    { "name": "rotation", "kind": {"type": "cyclic", "size": 8}, "role": "layer", "rule": "progression(start=free,step=1)/row", "attribute": "rotation", "shapes": ["arrow"],
+      "values": [[5, 6, 7], [4, 5, 6], [0, 1, 2]] },
+    { "name": "lineStyle", "kind": {"type": "nominal", "values": ["solid", "longDash", "dotted", "shortDash", "dashDot"]}, "role": "layer", "rule": "distributeThree/row",
+      "values": [["longDash", "shortDash", "dotted"], ["dotted", "shortDash", "longDash"], ["dotted", "shortDash", "longDash"]] }
+  ],
+  "hidden": [],
+  "question": { "row": 1, "column": 2 },
+  "options": [
+    { "rotation": 6, "lineStyle": "longDash" }, { "rotation": 4, "lineStyle": "longDash" }, { "rotation": 5, "lineStyle": "longDash" }, { "rotation": 3, "lineStyle": "longDash" },
+    { "rotation": 6, "lineStyle": "shortDash" }, { "rotation": 3, "lineStyle": "shortDash" }, { "rotation": 5, "lineStyle": "shortDash" }, { "rotation": 4, "lineStyle": "shortDash" }
+  ],
+  "answer": 0
+}

@@ -57,7 +57,7 @@ Variants:
 
 Rotation or mirroring from field to field (e.g. 90° clockwise, top-bottom); mirroring is easily confused with rotation.
 
-Rotation of a single shape is a progression of its angle and takes the same forms as progression: in both directions (the start angle also turns from row to row or column to column), or later with a free start angle. In the verifier JSON, mark the angle with the attribute `rotation`.
+Rotation of a single shape is a progression of its angle and takes the same forms as progression: in both directions (the start angle also turns from row to row or column to column), or later with a free start angle. Only directional shapes turn: teardrop, arrow, dart and triangle, each picked with equal chance; the triangle does not point one way, so a turning triangle adds 0.5 difficulty. The outer figure of a nesting never turns. In the verifier JSON, mark the angle with the attribute `rotation` and list the turned shapes in `shapes`.
 
 A sector fill that turns is a rotation too: a progression of its start piece on the cycle of its k pieces, with the count of filled pieces the same in every field. Its step is at most half the pieces, since at k/2 both ways round give the same picture. In the verifier JSON, mark the start piece with the attribute `sectorStart`.
 
@@ -246,7 +246,7 @@ Features that follow no rule and vary at random. They test whether irrelevant di
 
 Rules:
 - At most one noise feature per puzzle; from which level on is in `src/generator/levels.ts`.
-- Never on a feature that carries a rule, and no rotation as noise if the puzzle contains a rotation or mirroring rule. Rotation only for shapes on which it can be seen (not circles or dots).
+- Never on a feature that carries a rule, and no rotation as noise if the puzzle contains a rotation or mirroring rule. Rotation only on directional shapes (teardrop, arrow, dart, triangle), on which every step of 45° can be seen; never on the outer figure of a nesting.
 - The options get noise in the same way as the fields. No option may stand out just because its shapes are more uniform or more mixed than the others. (raven-gen has exactly this flaw: there, wrong options have mixed values within the field, the correct one never.)
 
 ## Incomplete information (hidden field)

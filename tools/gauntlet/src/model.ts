@@ -1,5 +1,6 @@
 /** The puzzle file: loading, validating and the types every other module works with. */
 
+import { SHAPES } from './generator/pools.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from './countPlaces.ts';
 import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from './scene.ts';
 
@@ -42,6 +43,8 @@ export interface Feature {
   readonly placement?: CountPlacement;
   /** How a sectors layer divides its figure, which no value carries. Absent for every other feature. */
   readonly sectorFill?: SectorSetup;
+  /** The shapes a rotation turns, as the scene draws them; the difficulty reads it, since it never sees the scene. */
+  readonly shapes?: readonly string[];
 }
 
 /** The division of a sectors layer, constant in the layer (SF2, SF12). */
@@ -167,11 +170,21 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
   const placement = object['placement'];
   if (placement !== undefined && !isCountPlacement(placement)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(', ')}`);
   const sectorFill = readSectorSetup(object['sectorFill'], `${path}.sectorFill`, problems);
+  const shapes = readShapes(object['shapes'], `${path}.shapes`, problems);
   return {
     name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values,
     ...(isCountPlacement(placement) ? { placement } : {}),
     ...(sectorFill === undefined ? {} : { sectorFill }),
+    ...(shapes === undefined ? {} : { shapes }),
   };
+}
+
+function readShapes(value: unknown, path: string, problems: ProblemList): readonly string[] | undefined {
+  if (value === undefined) return undefined;
+  const shapes = readStringList(value, path, problems);
+  const unknown = shapes?.filter((shape) => !SHAPES.includes(shape)) ?? [];
+  if (unknown.length > 0) problems.add(path, `unknown shape ${unknown.map((shape) => `"${shape}"`).join(', ')}`);
+  return unknown.length > 0 ? undefined : shapes;
 }
 
 function readSectorSetup(value: unknown, path: string, problems: ProblemList): SectorSetup | undefined {

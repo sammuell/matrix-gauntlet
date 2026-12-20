@@ -40,6 +40,11 @@ describe('calibration corpus', () => {
   }
 
 
+  it('rejects rotation noise on arrows next to a mirroring rule, whose turn it would hide', () => {
+    const messages = findingsOf('invalid', 'rotation-noise-arrow-mirror.json').filter((item) => item.severity === 'error').map((item) => item.message);
+    assert.deepEqual(messages, ['noise: rotation noise next to a turning or mirroring rule']);
+  });
+
   it('finds the counting shortcut in the puzzle of 9 December 2026', () => {
     const messages = findingsOf('invalid', 'or-flip-count-shortcut.json').map((item) => item.message);
     assert.ok(messages.some((message) => /circles\.bottom: linear\(a=1,b=0,offset=1\)\/row \(difficulty 5\) alone leads to option E/.test(message)));

@@ -64,6 +64,7 @@ The puzzle has a hidden field when `scene.fields` of `generate` holds a `null` f
 1. **Feedback first**: ✅ **Correct!** or ❌ **Sorry, that's wrong.** The solution is **X** (X = the letter of `answer`).
 2. **Explain the logic** from the solution block, in the user's language, without computing anything yourself:
    - one bullet per entry of `solution.layers`: what the rule does (`description`, `direction`, `carrier`) and the concrete values of the line with the "?" (`solutionLine`, field 1 to 3);
+     a `rotation` value is a step of 45° clockwise from tip up; name it as a direction the shape points: 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left;
    - if `solution.noise` is set, a bullet saying which feature was random and doesn't matter;
    - if `solution.hidden` is set, a bullet with its content and the visible lines (`visibleLines`) from which the rule could still be inferred;
    - for a wrong answer (including "don't know"), a last bullet from the chosen option's entry in `solution.options`: which layers it gets correct (`correct`) and, for each miss (`missed`), the correct value next to the option's `value`. Never say or guess what the player thought.

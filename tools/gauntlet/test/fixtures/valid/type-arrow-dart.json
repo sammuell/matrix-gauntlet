@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "level": 4,
+  "features": [
+    { "name": "type", "kind": {"type": "nominal", "values": ["circle", "teardrop", "lens", "triangle", "arrow", "dart"]}, "role": "layer", "rule": "distributeThree/row",
+      "values": [["triangle", "arrow", "dart"], ["triangle", "arrow", "dart"], ["triangle", "dart", "arrow"]] },
+    { "name": "corners", "kind": {"type": "ordinal", "min": 0, "max": 8}, "role": "layer", "rule": "progression(start=free,step=1)/column", "attribute": "corners",
+      "values": [[6, 6, 5], [7, 7, 6], [8, 8, 7]] }
+  ],
+  "hidden": [],
+  "question": { "row": 2, "column": 2 },
+  "options": [
+    { "type": "triangle", "corners": 5 }, { "type": "arrow", "corners": 7 }, { "type": "triangle", "corners": 4 }, { "type": "triangle", "corners": 3 },
+    { "type": "arrow", "corners": 5 }, { "type": "triangle", "corners": 7 }, { "type": "arrow", "corners": 4 }, { "type": "arrow", "corners": 3 }
+  ],
+  "answer": 1
+}

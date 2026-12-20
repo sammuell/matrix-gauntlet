@@ -6,7 +6,7 @@ import { SECTOR_PIECES } from '../legibility.ts';
 import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from '../scene.ts';
 
 export type { SectorDirection };
-import { STROKE_WIDTH, circumcenter, firstCornerTurn, outlineOf, type Point, type Shape } from './shapes.ts';
+import { STROKE_WIDTH, circumcenter, cornersOf, firstCornerTurn, outlineOf, type Point, type Shape } from './shapes.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
 
 export interface SectorFill {
@@ -57,7 +57,7 @@ function isFilled(piece: number, { sectors, sectorStart, pieces, direction }: Se
  * dividing lines run through the corners and piece 0 starts at the first corner clockwise from the top (SF12).
  */
 function firstBoundary(shape: Shape, pieces: number): number {
-  const throughCorners = shape.type === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
+  const throughCorners = cornersOf(shape.type) === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
   return TOP + ((shape.rotation ?? 0) * Math.PI) / DEGREES + (throughCorners ? firstCornerTurn(pieces) : 0);
 }
 

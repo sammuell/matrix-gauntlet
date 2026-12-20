@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPuzzle, optionValue, PuzzleFormatError } from '../src/model.ts';
-import { build, nominal, ordinal, placeset, singleLayer, type RawPuzzle } from './helpers.ts';
+import { build, nominal, ordinal, placeset, singleLayer, type RawFeature, type RawPuzzle } from './helpers.ts';
 
 const COUNT = ordinal('count', 1, 9, 'progression(start=free,step=1)/row', [
   [1, 2, 3],
@@ -9,6 +9,7 @@ const COUNT = ordinal('count', 1, 9, 'progression(start=free,step=1)/row', [
   [3, 4, 5],
 ]);
 const VALID: RawPuzzle = singleLayer(COUNT, [5, 4, 6, 3], 0);
+const ROTATION: RawFeature = { name: 'rotation', kind: { type: 'cyclic', size: 8 }, role: 'layer', rule: 'progression(start=free,step=1)/row', attribute: 'rotation', values: [[0, 1, 2], [1, 2, 3], [2, 3, 4]] };
 
 function problemsOf(raw: unknown): readonly string[] {
   try {
@@ -84,6 +85,17 @@ describe('model', () => {
     ).join('\n');
     assert.match(problems, /features\[0\]\.kind\.layout: unknown layout "hexagon"/);
     assert.match(problems, /features\[1\]\.values\[1\]\[1\]: unknown value "red"/);
+  });
+
+  it('reads the shapes a rotation turns', () => {
+    const puzzle = build(singleLayer({ ...ROTATION, shapes: ['arrow', 'triangle'] }, [5, 4, 6, 3], 0));
+    assert.deepEqual(puzzle.features[0]?.shapes, ['arrow', 'triangle']);
+    assert.equal(build(singleLayer(ROTATION, [5, 4, 6, 3], 0)).features[0]?.shapes, undefined);
+  });
+
+  it('rejects an unknown shape among the shapes a rotation turns', () => {
+    const problems = problemsOf(JSON.parse(JSON.stringify(singleLayer({ ...ROTATION, shapes: ['arrow', 'kite'] }, [5, 4, 6, 3], 0)))).join('\n');
+    assert.match(problems, /features\[0\]\.shapes/);
   });
 
   it('requires a rule for layers and forbids one for noise', () => {

@@ -5,7 +5,7 @@ import { LINE_COLOR, WHITE } from '../../src/render/colors.ts';
 import { circumcenter, outlineOf, type Point, type Shape } from '../../src/render/shapes.ts';
 import type { SvgElement } from '../../src/render/svg.ts';
 
-const SQUARE: Shape = { type: 4, center: [50, 50], radius: 30 };
+const SQUARE: Shape = { type: 'square', center: [50, 50], radius: 30 };
 const CLIP_ID = 'm-clip-1';
 
 const childrenOf = (node: SvgElement | undefined): SvgElement[] => node?.children ?? [];
@@ -56,7 +56,7 @@ describe('sector fill', () => {
   });
 
   it('starts every piece at the circumcenter, which lies below the center of a triangle', () => {
-    const triangle: Shape = { type: 3, center: [50, 50], radius: 30 };
+    const triangle: Shape = { type: 'triangle', center: [50, 50], radius: 30 };
     const [x, y] = circumcenter(triangle);
     assert.ok(y > 50);
     for (const piece of partsOf(triangle, 2, 0).pieces) {
@@ -74,7 +74,7 @@ describe('sector fill', () => {
   });
 
   it('clips pieces and dividing lines by a copy of the outline', () => {
-    const shape: Shape = { type: 5, center: [30, 70], radius: 25, rotation: 45, lineStyle: 'zigzag' };
+    const shape: Shape = { type: 'pentagon', center: [30, 70], radius: 25, rotation: 45, lineStyle: 'zigzag' };
     const { clip, clipped } = partsOf(shape, 2, 1);
     const outline = outlineOf(shape);
     assert.equal(clip?.tag, 'clipPath');
@@ -140,14 +140,14 @@ const linesIn = (color: string, sectors: number, sectorStart: number): number[] 
   };
 
   it('turns the pieces with the shape: piece 0 starts at the top of the shape (SF4)', () => {
-    assert.equal(startAngle({ type: 0, center: [50, 50], radius: 30, rotation: 90 }, 3), 90);
-    assert.equal(startAngle({ type: 0, center: [50, 50], radius: 30 }, 3), 0);
+    assert.equal(startAngle({ type: 'circle', center: [50, 50], radius: 30, rotation: 90 }, 3), 90);
+    assert.equal(startAngle({ type: 'circle', center: [50, 50], radius: 30 }, 3), 0);
   });
 
   it('runs the dividing lines through the corners when k equals them, piece 0 from the first corner clockwise from the top (SF12)', () => {
     assert.equal(startAngle(SQUARE, 4), 45);
-    assert.equal(startAngle({ type: 5, center: [50, 50], radius: 30 }, 5), 0);
-    assert.equal(startAngle({ type: 4, center: [50, 50], radius: 30, rotation: 90 }, 4), 135);
+    assert.equal(startAngle({ type: 'pentagon', center: [50, 50], radius: 30 }, 5), 0);
+    assert.equal(startAngle({ type: 'square', center: [50, 50], radius: 30, rotation: 90 }, 4), 135);
     assert.equal(startAngle(SQUARE, 5), 0);
   });
 });

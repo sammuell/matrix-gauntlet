@@ -19,7 +19,7 @@ const isWavy = (style: string): boolean => style === 'wavy' || style === 'zigzag
 const pointsOf = (spiral: Spiral): Point[] =>
   attribute(spiralOf(spiral).children[0], 'points').split(' ').map((point) => point.split(',').map(Number) as Point);
 const outlinePoints = (corners: SpiralCorners, radius: number): Point[] =>
-  String(outlineOf({ type: corners, center: [0, 0], radius }).attributes['d']).slice(1, -1).split('L').map((point) => point.split(',').map(Number) as Point);
+  String(outlineOf({ type: CORNER_SHAPES[corners], center: [0, 0], radius }).attributes['d']).slice(1, -1).split('L').map((point) => point.split(',').map(Number) as Point);
 const distanceToLine = (point: Point, [a, b]: [Point, Point]): number =>
   Math.abs((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
 const full = (corners: SpiralCorners, gap = NARROW_GAP): Spiral => ({ corners, center: [50, 50], radius: FULL_RADIUS, strokes: maxStrokes(corners), gap });

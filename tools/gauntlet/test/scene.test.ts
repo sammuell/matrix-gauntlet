@@ -155,6 +155,12 @@ describe('overlay', () => {
 });
 
 describe('nesting', () => {
+  it('never turns the outer figure: rotation noise turns only the inner figure', () => {
+    const outer = ['rotationPerField', 'rotationPerShape'].flatMap((noise) => arrangementPictures('nesting', 6, 150, noise)).flat().filter((element) => element.region === 'outer');
+    assert.ok(outer.length > 0);
+    for (const element of outer) assert.equal(element.rotation, 0, element.type);
+  });
+
   it('draws the outer figure single, in the middle, white, at size grade 4', () => {
     const pictures = [...arrangementPictures('nesting', 6, 150), ...arrangementPictures('nesting', 9, 150, 'size')];
     assert.ok(pictures.length > 20);
@@ -514,12 +520,12 @@ describe('side as sign', () => {
 });
 
 describe('scene of a sectors layer', () => {
-  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines (M-01, IX/15)', () => {
-    const { scene } = generate({ level: 9, seed: 15, history: null, avoid: {} });
+  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines (M-01, IX/5; IX/15 until arrow and dart)', () => {
+    const { scene } = generate({ level: 9, seed: 5, history: null, avoid: {} });
     const outerOf = (picture: Picture | null): Element | undefined => (picture ?? []).find((element) => element.region === 'outer');
     const figures = [...scene.fields.flat(), ...scene.options].map(outerOf).filter((figure) => figure !== undefined);
     assert.ok(figures.every((figure) => figure.sectors !== undefined));
-    assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [0, 5, 0, 1, 5, 1, 4, 4]);
+    assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [8, 0, 2, 1, 8, 1, 2, 0]);
   });
 });
 
@@ -531,14 +537,14 @@ describe('halo (decision H1)', () => {
   const halos = (pictures: readonly Picture[], region: string): (boolean | undefined)[] =>
     [...new Set(pictures.flat().filter((element) => element.region === region).map((element) => element.halo))];
 
-  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/15)', () => {
-    const pictures = scenePictures(9, 15);
+  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/5)', () => {
+    const pictures = scenePictures(9, 5);
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
   });
 
-  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/28; X/36 draws another puzzle since D-02)', () => {
-    const pictures = scenePictures(10, 28);
+  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/2; seeds move as the pools grow)', () => {
+    const pictures = scenePictures(10, 2);
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'whole'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
@@ -551,5 +557,33 @@ describe('halo (decision H1)', () => {
     for (const elements of sceneElements(4, ['progression(start=free,step=1)/row@count', 'distributeThree/row@fill'], 3)) {
       assert.ok(elements.every((element) => element.halo === undefined));
     }
+  });
+});
+
+describe('small arrow and dart in black (FR-007a)', () => {
+  /** The elements of every field and option of scenes with the base figure pinned to `shape`. */
+  function pinnedShapeElements(shape: string, layers: readonly string[]): readonly Element[] {
+    const pins = parsePins({ layers });
+    return Array.from({ length: SEEDS }, (_unused, seed) => {
+      const blueprint = { ...drawBlueprint({ level: 4, seed, pins }, randomFrom(seed)), shape };
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      assert.ok(features, `values for seed ${seed}`);
+      const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+      return [...scene.fields.flat(), ...scene.options].flatMap((picture) => picture ?? []);
+    }).flat();
+  }
+
+  it('fills an arrow or a dart black where white or gray would fall below its fill limit', () => {
+    for (const shape of ['arrow', 'dart']) {
+      const small = pinnedShapeElements(shape, [COUNT_LAYER]).filter((element) => element.type === shape && element.radius < minimumRadius(element));
+      const rescued = pinnedShapeElements(shape, [COUNT_LAYER]).filter((element) => element.type === shape && element.fill === 'black' && element.radius < minimumRadius({ ...element, fill: 'white' }));
+      assert.deepEqual(small, [], `${shape}: no element below its minimum`);
+      assert.ok(rescued.length > 0, `${shape}: some small element drawn black`);
+    }
+  });
+
+  it('leaves the fill to a fill rule, which needs every fill it draws', () => {
+    const fills = new Set(pinnedShapeElements('arrow', [COUNT_LAYER, 'distributeThree/row@fill']).filter((element) => element.type === 'arrow').map((element) => element.fill));
+    assert.ok(fills.size > 1, `fills ${[...fills].join(', ')}`);
   });
 });

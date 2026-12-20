@@ -21,7 +21,7 @@ Nesting and the feature bundle are structures: they need the model and the drawi
 
 ## Shapes
 
-- Add shapes with a clear orientation, e.g. an arrow, later a cross. Rotation (rule or noise) then has shapes that show every step. Each shape needs its number of distinct rotations in 45° steps: a cross shows 2, an arrow 8.
+- Add a cross. It shows only 2 distinct rotations in 45° steps, so it is no directional shape: rotation would need its own limit on the steps it may turn.
 
 ## Generator
 

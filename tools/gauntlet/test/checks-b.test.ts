@@ -142,6 +142,13 @@ describe('noise', () => {
     assert.deepEqual(runCheck('noise', withNoise(PATTERNLESS)), []);
   });
 
+  it('rejects rotation noise on arrows next to a mirroring rule (FR-009)', () => {
+    const mirrored = orFlipPuzzle();
+    const noise: RawFeature = { name: 'turn', kind: { type: 'cyclic', size: 8 }, role: 'noise', attribute: 'rotation', shapes: ['arrow', 'dart'], values: [[1, 6, 2], [7, 2, 0], [4, 0, 5]] };
+    const puzzle = { ...mirrored, features: [...mirrored.features, noise], options: mirrored.options.map((option, index) => ({ ...option, turn: index % 8 })) };
+    assert.match(messages(errors(runCheck('noise', puzzle))), /turn: rotation noise next to a turning or mirroring rule/);
+  });
+
   it('reports noise that happens to form a rule in a line', () => {
     const findings = runCheck('noise', withNoise([[2, 2, 2], [5, 3, 6], [1, 6, 3]]));
     assert.match(messages(errors(findings)), /size: noise forms constant in row 1/);

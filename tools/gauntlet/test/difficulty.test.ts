@@ -111,6 +111,17 @@ describe('puzzle difficulty', () => {
     assert.equal(hiddenFieldPart({ ...singleLayer(distributeThree, ['black', 'white', 'gray'], 2, 8), hidden: HIDDEN }), 3);
   });
 
+  const ROTATION = { name: 'rotation', kind: { type: 'cyclic', size: 8 }, role: 'layer', rule: 'progression(start=free,step=1)/row', attribute: 'rotation', values: [[0, 1, 2], [1, 2, 3], [2, 3, 4]] } as const;
+  const turning = (shapes?: readonly string[]): RawPuzzle => singleLayer({ ...ROTATION, ...(shapes === undefined ? {} : { shapes }) }, [5, 4, 6, 3], 0);
+  const trianglePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'triangle direction')?.value;
+
+  it('adds 0.5 once when a rotation turns a triangle, nothing for teardrop, arrow, dart or without shapes', () => {
+    assert.equal(trianglePart(turning(['triangle'])), 0.5);
+    assert.equal(trianglePart(turning(['arrow', 'triangle'])), 0.5);
+    assert.equal(trianglePart(turning(['teardrop', 'arrow', 'dart'])), 0);
+    assert.equal(trianglePart(turning()), 0);
+  });
+
   const lineStylePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'line style')?.value;
 
   it('adds 0.5 for a constant line style other than solid', () => {

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { drawBlueprint, noveltiesAt, type Blueprint } from '../src/generator/blueprint.ts';
 import { candidatesAt, inGroup } from '../src/generator/candidates.ts';
 import { fieldWeight, levelDraw, lineStylesAt } from '../src/generator/levels.ts';
-import { NOISE_KINDS } from '../src/generator/pools.ts';
+import { ARROW_SHAPES, BASE_SHAPES, NOISE_KINDS } from '../src/generator/pools.ts';
+import { isConfusable, minimumRadius } from '../src/legibility.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { DrawError } from '../src/generator/drawError.ts';
 import { levelOfPins, parsePins } from '../src/generator/pins.ts';
@@ -39,6 +40,28 @@ function rulesOf(blueprint: Blueprint): readonly Rule[] {
 }
 
 const same = (a: Position, b: Position): boolean => a.row === b.row && a.column === b.column;
+
+describe('arrow and dart as types', () => {
+  it('lets a type layer and type noise draw arrow and dart', () => {
+    const kind = carrierNamed('type')?.kindOf({ lineStyles: ['solid'], layout: null, withEmpty: false });
+    const noise = NOISE_KINDS.find((candidate) => candidate.name === 'type')?.kind;
+    for (const shape of ARROW_SHAPES) {
+      assert.ok(kind?.type === 'nominal' && kind.values.includes(shape), `type layer ${shape}`);
+      assert.ok(noise?.type === 'nominal' && noise.values.includes(shape), `type noise ${shape}`);
+    }
+  });
+
+  it('mixes arrow and dart with every other base shape: no pair is confusable (FR-004a)', () => {
+    for (const shape of ARROW_SHAPES) {
+      for (const other of BASE_SHAPES) {
+        for (const lineStyle of ['solid', 'dotted', 'wavy']) {
+          const radius = Math.max(minimumRadius({ type: shape, lineStyle, strokeWidth: 'thin' }), minimumRadius({ type: other, lineStyle, strokeWidth: 'thin' }));
+          assert.equal(isConfusable(shape, other, { lineStyle, radius }), false, `${shape} ${other} ${lineStyle}`);
+        }
+      }
+    }
+  });
+});
 
 describe('draw per level', () => {
   for (const level of LEVELS) {

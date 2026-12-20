@@ -19,8 +19,9 @@ node gauntlet.mjs generate --level N [--after wrong]
   - `format`: 1, the version of this puzzle definition; `render` refuses a definition without it or of a format
     it does not know.
   - `scene`: per field (`null` on the "?" and the hidden field) and per option the elements with `region`, `place`,
-    `center` and `radius` in px of a 100 × 100 field, size grade, `type` (`dot` for a count drawn as dots), `fill`,
-    `lineStyle`, `strokeWidth`, `rotation`, and `sectors`, `sectorStart`, `sectorPieces` (the division k), `sectorDirection` or `strokes` (counted from the outer end)
+    `center` and `radius` in px of a 100 × 100 field, size grade, `type` (`circle`, `teardrop`, `lens`, `arrow`, `dart`,
+    `triangle` to `octagon`; `dot` for a count drawn as dots), `fill`, `lineStyle`, `strokeWidth`, `rotation` (degrees,
+    clockwise in steps of 45°; 0 is tip up on a directional shape, and the outer figure of a nesting never turns), and `sectors`, `sectorStart`, `sectorPieces` (the division k), `sectorDirection` or `strokes` (counted from the outer end)
     where they apply; and `separations`, what the rules need drawn besides the elements: the dividing line of side
     as sign, or the places of a set operation that fills empty places as guide lines or faint dots. No anchor.
   - The scene is the one the `legibility` check passed: every element reaches the minimum radius of its shape
@@ -106,7 +107,7 @@ level, a group and a difficulty (`src/rules/axes.ts`). For a rule:
   description length. The `shortcut` check calls a rule easier when its difficulty is lower.
 
 A puzzle's difficulty adds the layers (rule difficulty) to the puzzle parts: field class of the "?", hidden field,
-noise. Levels are only an indication of approximate difficulty. Output of `node gauntlet.mjs matrix` (a test keeps
+noise, a turning triangle. Levels are only an indication of approximate difficulty. Output of `node gauntlet.mjs matrix` (a test keeps
 this table in step with the code; change a weight, run `node scripts/printMatrix.ts` and paste it):
 
 | source | value | level | group | difficulty | toolkit |
@@ -170,6 +171,7 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | puzzle | hidden field |  |  | 3 |  |
 | puzzle | hidden field with an operation |  |  | 6 |  |
 | puzzle | noise feature |  |  | 1 |  |
+| puzzle | triangle direction |  |  | 0.5 |  |
 
 ## Development
 
@@ -202,7 +204,8 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 
 Attributes name the drawn property where a check or a rule level depends on it: `corners` (number of corners of a
 shape: no arithmetic), `size` (4 grades, only ±1, no arithmetic), `rotation` (angle of a shape: as a layer a progression is a
-rotation; as noise it is checked against turning rules), `spiral` (strokes of a spiral with one end, at most ±2),
+rotation; as noise it is checked against turning rules; an optional `shapes` lists the shapes it turns, as the scene
+draws them, and a `triangle` among them adds the part `triangle direction`; an unknown name is a read error), `spiral` (strokes of a spiral with one end, at most ±2),
 `movement` (position of one of two moving elements), `sectorStart` (first filled piece of a sector fill: as a layer a
 progression is a rotation). `gauntlet.mjs explain <rule id> --carrier <attribute>` shows what
 each adds to level and difficulty. Without an attribute a feature is only its kind.

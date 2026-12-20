@@ -130,14 +130,14 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
   },
   {
     title: 'Random count places (A-11)',
-    cases: [generated('count places as noise', ['--level', '9', '--seed', '15'], noise('countPlaces'))],
+    cases: [generated('count places as noise', ['--level', '9', '--seed', '14'], noise('countPlaces'))],
   },
   {
     title: 'Nesting (A-04, A-05, A-12)',
     note: 'An inner figure in a spiral has no case: in 600 puzzles of levels VIII–X (seeds 1–200), no outer figure was a spiral.',
     cases: [
       generated('outer grade 4, one inner figure', ['--level', '6', '--seed', '3'], both(outer, inner)),
-      generated('inner count on 2×2', ['--level', '9', '--seed', '15'], both(outer, some('an inner count', (element) => element.region === 'inner' && (element.place?.startsWith('grid2x2') ?? false)))),
+      generated('inner count on 2×2', ['--level', '9', '--seed', '11'], both(outer, some('an inner count', (element) => element.region === 'inner' && (element.place?.startsWith('grid2x2') ?? false)))),
     ],
   },
   {
@@ -145,7 +145,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     cases: [
       generated('constant dash-dot', ['--level', '3', '--seed', '1', '--line-style', 'dashDot'], lineStyle('dashDot')),
       generated('constant wavy', ['--level', '3', '--seed', '2', '--line-style', 'wavy'], lineStyle('wavy')),
-      generated('line style as noise', ['--level', '6', '--seed', '86'], noise('lineStyle')),
+      generated('line style as noise', ['--level', '6', '--seed', '170'], noise('lineStyle')),
     ],
   },
   {
@@ -214,6 +214,16 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     cases: (['clockwise', 'counterclockwise'] as const).map((direction) =>
       generated(`${direction}, level IV`, ['--level', '4', '--seed', '1', '--layer', SECTORS_ROW, '--sector-pieces', '8', '--sector-direction', direction],
         some(`a ${direction} fill`, (element) => (element.sectorDirection ?? 'clockwise') === direction && (element.sectors ?? 0) > 1))),
+  },
+  {
+    title: 'Arrow and dart (001)',
+    note: 'Directional shapes: arrow and dart as types next to the other base shapes, turned by a rotation rule and as rotation noise. Rotation 0 points up, each step turns 45° clockwise.',
+    cases: [
+      generated('type layer, level IV', ['--level', '4', '--seed', '4', '--layer', 'distributeThree/row@type'], both(some('an arrow', (element) => element.type === 'arrow'), some('a dart', (element) => element.type === 'dart'))),
+      generated('turning arrow, level V', ['--level', '5', '--seed', '2', '--layer', 'progression(start=free,step=1)/row@rotation'], some('a turning arrow', (element) => element.type === 'arrow' && element.rotation !== 0)),
+      generated('turning dart, level V', ['--level', '5', '--seed', '3', '--layer', 'progression(start=free,step=1)/row@rotation'], some('a turning dart', (element) => element.type === 'dart' && element.rotation !== 0)),
+      generated('rotation noise, level VII', ['--level', '7', '--seed', '92'], some('an arrow or dart turned by noise', (element) => ['arrow', 'dart'].includes(element.type) && element.rotation !== 0)),
+    ],
   },
   {
     title: 'Visual checks (M-01): fresh state per seed',

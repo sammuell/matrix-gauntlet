@@ -8,8 +8,12 @@ import {
   spiralHoleRadius,
   isConfusable,
   isLegibleSize,
+  maxSectorPieces,
+  MIN_ARROW_RADIUS,
+  MIN_DART_RADIUS,
   lineStylesThatFit,
   MIN_DOT_RADIUS,
+  MIN_RADIUS,
   minimumRadius,
   OUTER_FILL,
   OUTER_GRADE,
@@ -77,6 +81,46 @@ describe('legibility limits', () => {
   it('draws a count element as a dot when it would be below 7 px', () => {
     assert.equal(countAsDots(7), false);
     assert.equal(countAsDots(7 - PX), true);
+  });
+});
+
+describe('arrow and dart limits', () => {
+  const plain = { lineStyle: 'solid', strokeWidth: 'medium' };
+
+  it('draws an arrow no smaller than its shaft can be read', () => {
+    assert.equal(minimumRadius({ type: 'arrow', ...plain }), MIN_ARROW_RADIUS);
+  });
+
+  it('draws a dart no smaller than its notch shows', () => {
+    assert.equal(minimumRadius({ type: 'dart', ...plain }), MIN_DART_RADIUS);
+  });
+
+  it('draws a black arrow or dart down to the 7 px of every shape: no fill inside has to read (FR-007a)', () => {
+    for (const type of ['arrow', 'dart']) assert.equal(minimumRadius({ type, ...plain, fill: 'black' }), MIN_RADIUS);
+  });
+
+  it('keeps the fill limits for white and gray', () => {
+    assert.equal(minimumRadius({ type: 'arrow', ...plain, fill: 'white' }), MIN_ARROW_RADIUS);
+    assert.equal(minimumRadius({ type: 'dart', ...plain, fill: 'gray' }), MIN_DART_RADIUS);
+  });
+
+  it('keeps the thick and dashed limits for a black arrow or dart', () => {
+    for (const type of ['arrow', 'dart']) {
+      assert.equal(minimumRadius({ type, lineStyle: 'solid', strokeWidth: 'thick', fill: 'black' }), minimumRadius({ type: 'circle', lineStyle: 'solid', strokeWidth: 'thick' }));
+      assert.equal(minimumRadius({ type, lineStyle: 'dotted', strokeWidth: 'medium', fill: 'black' }), minimumRadius({ type: 'circle', lineStyle: 'dotted', strokeWidth: 'medium' }));
+    }
+  });
+
+  it('keeps the larger limits of line styles and stroke widths for both', () => {
+    for (const type of ['arrow', 'dart']) assert.equal(minimumRadius({ type, lineStyle: 'wavy', strokeWidth: 'medium' }), minimumRadius({ type: 'circle', lineStyle: 'wavy', strokeWidth: 'medium' }));
+  });
+
+  it('never divides an arrow or a dart into sectors', () => {
+    for (const type of ['arrow', 'dart']) assert.equal(maxSectorPieces(type), 0);
+  });
+
+  it('never makes an arrow or a dart the outer figure of a nesting', () => {
+    for (const type of ['arrow', 'dart']) assert.equal(outerShapeAllowed(type), false);
   });
 });
 

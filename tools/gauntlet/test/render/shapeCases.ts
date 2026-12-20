@@ -1,9 +1,10 @@
 // Every shape × line style × stroke width as cases with a stable key, and the hashes of their outlines.
 // test/golden/outlines.json holds those hashes (scripts/writeGolden.ts); shapes.test.ts checks against it.
 import { createHash } from 'node:crypto';
+import { ARROW_SHAPES, CORNER_SHAPES } from '../../src/generator/pools.ts';
 import { circumcenter, outlineOf, type Shape } from '../../src/render/shapes.ts';
 
-export const SHAPE_TYPES = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+export const SHAPE_TYPES = [...CORNER_SHAPES, ...ARROW_SHAPES] as const;
 export const LINE_STYLES = ['solid', 'longDash', 'shortDash', 'dashDot', 'dotted', 'wavy', 'zigzag'] as const;
 export const STROKE_WIDTHS = ['thin', 'medium', 'thick'] as const;
 

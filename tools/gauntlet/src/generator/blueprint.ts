@@ -20,7 +20,7 @@ import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
-import { BASE_GRADE, baseShapesOf, figureMates, legibleBaseGrade, outerShapesOf, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
+import { BASE_GRADE, baseShapesOf, figureMates, legibleBaseGrade, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
 import { ALL_SECTOR_PIECES, COUNTERCLOCKWISE_CHANCE, divisionPossible, divisionsFor, EITHER_DIRECTION_FROM_LEVEL, runsThroughCorners } from './sectorDivision.ts';
 import type { SectorSetup } from '../model.ts';
 import { kindOfLayer, MAX_WRONG_VALUES } from './draft.ts';
@@ -35,7 +35,7 @@ interface LayerRoom extends Room {
   readonly layers: readonly LayerBlueprint[];
 }
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
-import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, maxSectorPieces, minimumRadius, spiralGap } from '../legibility.ts';
+import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, maxSectorPieces, minimumRadius, OUTER_SHAPES, spiralGap } from '../legibility.ts';
 import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
@@ -270,7 +270,7 @@ function withSpiralStrokes(attempt: Attempt, room: LayerRoom): readonly LayerBlu
 }
 
 /** A sectors or start-piece layer: it divides its figure into k pieces. */
-function dividesFigure(layer: Pick<LayerBlueprint, 'carrier'>): boolean {
+export function dividesFigure(layer: Pick<LayerBlueprint, 'carrier'>): boolean {
   return carrierNamed(layer.carrier)?.writes === SECTOR_FILL;
 }
 
@@ -343,7 +343,7 @@ function withSectorDivision(attempt: Attempt, room: LayerRoom, pins: Pins | unde
     const layer = room.layers[index];
     return [index, ALL_SECTOR_PIECES.filter((pieces) => layer !== undefined && (pinned === undefined || pieces === pinned) && fitsPieces(attempt, room, layer, pieces))];
   }));
-  const outerShapes = room.arrangement === 'nesting' ? outerShapesOf(room) : [null];
+  const outerShapes = room.arrangement === 'nesting' ? OUTER_SHAPES : [null];
   const choices = baseShapes.flatMap((shape) => outerShapes.map((outerShape) => {
     const shapes = { shape, outerShape };
     const perLayer = sectored.map((index) => {
@@ -435,9 +435,10 @@ function clashesWithRotation(a: Carrier, b: Carrier): boolean {
 /**
  * The outer figure of a nesting is single, in the middle, white and at the largest grade, so the inner figure has room
  * and shows on it: no rule may place, fill or resize it. Type and corners would draw teardrop, lens or triangle, which
- * leave no room inside (src/legibility.ts, outerShapeAllowed).
+ * leave no room inside (src/legibility.ts, outerShapeAllowed). Rotation would need a directional shape, and none
+ * leaves room inside.
  */
-const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'type', 'corners'];
+const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'type', 'corners', ROTATION];
 
 /** Overlaid layers draw bare outlines (O1), so symbols, which tell their values by fill, are never overlaid. */
 const OVERLAID_CARRIERS: readonly string[] = ['places', 'sides'];

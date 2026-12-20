@@ -148,3 +148,30 @@ describe('difficulty of the division (SF11)', () => {
     assert.equal(division(puzzleWith(undefined)), 0);
   });
 });
+
+describe('shapes that are never divided', () => {
+  it('never puts a sector fill on an arrow or a dart, whether the shape is constant, a type layer or type noise', () => {
+    const cases: readonly { readonly level: Level; readonly raw: Partial<RawPins>; readonly noise?: string }[] = [
+      { level: 2, raw: {} },
+      { level: 5, raw: { layers: [SECTORS, 'distributeThree/row@type'] } },
+      { level: 6, raw: {}, noise: 'type' },
+    ];
+    let divided = 0;
+    for (const { level, raw, noise } of cases) {
+      for (const seed of seeds) {
+        const pins = parsePins({ layers: [SECTORS], ...raw });
+        const drawnBlueprint = drawBlueprint({ level, seed, pins }, randomFrom(seed));
+        const blueprint = noise === undefined ? drawnBlueprint : { ...drawnBlueprint, noise };
+        const features = drawFeatures(randomFrom(seed), blueprint);
+        if (features === undefined) continue;
+        const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+        for (const element of [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()]) {
+          if (element.sectors === undefined) continue;
+          divided += 1;
+          assert.ok(!['arrow', 'dart'].includes(element.type), `level ${level} seed ${seed}: ${element.type} divided`);
+        }
+      }
+    }
+    assert.ok(divided > 0);
+  });
+});

@@ -79,6 +79,7 @@ describe('gauntlet matrix', () => {
     assert.equal(text.trimEnd(), matrixTable());
     assert.match(text, /\| axis \| step = 3 \| VI \| stepThree \| 5 \| yes \|/);
     assert.match(text, /\| puzzle \| hidden field \|/);
+    assert.match(text, /\| puzzle \| triangle direction \|  \|  \| 0.5 \|/);
   });
 
   it('is the table in the README, so the weights can be reviewed there', () => {

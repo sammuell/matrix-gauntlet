@@ -37,6 +37,10 @@ export const UNEVEN_DIVISION_DIFFICULTY = 0.5;
  */
 export const COUNTERCLOCKWISE_FILL_DIFFICULTY = 0.5;
 
+/** A triangle does not point one way: its direction is read from the one corner opposite an edge, with effort. */
+export const TRIANGLE_DIRECTION_DIFFICULTY = 0.5;
+const TRIANGLE = 'triangle';
+
 /** A constant line style other than solid makes every shape a little harder to recognize. */
 export const LINE_STYLE_DIFFICULTY = 0.5;
 const SOLID = 'solid';
@@ -82,6 +86,10 @@ function unevenDivisions(puzzle: Puzzle): number {
   return puzzle.features.filter(({ sectorFill }) => sectorFill !== undefined && !sectorFill.throughCorners && !EVEN_SECTOR_PIECES.includes(sectorFill.pieces)).length;
 }
 
+function turnsTriangle(puzzle: Puzzle): boolean {
+  return puzzle.features.some(({ shapes }) => shapes?.includes(TRIANGLE) === true);
+}
+
 function counterclockwiseCounts(puzzle: Puzzle): number {
   return puzzle.features.filter(({ sectorFill }) => sectorFill !== undefined && sectorFill.filled === undefined && sectorFill.direction === 'counterclockwise').length;
 }
@@ -101,6 +109,7 @@ export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
     { name: 'fill order', value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
     { name: 'sector division', value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
     { name: 'sector direction', value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },
+    { name: 'triangle direction', value: turnsTriangle(puzzle) ? TRIANGLE_DIRECTION_DIFFICULTY : 0 },
     { name: 'line style', value: (puzzle.lineStyle ?? SOLID) === SOLID ? 0 : LINE_STYLE_DIFFICULTY },
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };

@@ -1,2 +1,4 @@
 node_modules/
 preview.html
+*.log
+.env*

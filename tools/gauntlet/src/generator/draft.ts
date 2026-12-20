@@ -11,8 +11,11 @@ import { matrixFrom, valueAt, type Matrix } from '../matrix.ts';
 import { parseRuleId } from '../rules/id.ts';
 import type { Rule } from '../rules/types.ts';
 import { findRule } from '../rules/index.ts';
-import type { Blueprint, LayerBlueprint } from './blueprint.ts';
-import { carrierNamed, type Carrier } from './carriers.ts';
+import { dividesFigure, type Blueprint, type LayerBlueprint } from './blueprint.ts';
+import { carrierNamed, ROTATION, SHAPE, type Carrier } from './carriers.ts';
+import { figureMates } from './scene.ts';
+import type { Scene } from '../scene.ts';
+import { maxSectorPieces } from '../legibility.ts';
 import { LINE_STYLE_NOISE, NOISE_KINDS, SECTOR_POSITION_NOISE, type NoiseKind } from './pools.ts';
 import type { Random } from './random.ts';
 import { drawLayerValues, drawValue } from './values.ts';
@@ -47,12 +50,21 @@ export function carrierOf(layer: LayerBlueprint): Carrier {
   return carrier;
 }
 
+/** The puzzle with the shapes the scene turns written on its rotation feature, which the difficulty reads. */
+export function withTurnedShapes(puzzle: Puzzle, scene: Scene): Puzzle {
+  const elements = [...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()];
+  const shapes = [...new Set(elements.filter((element) => element.rotation !== 0).map((element) => element.type))].sort();
+  const features = puzzle.features.map((feature) => (feature.attribute === ROTATION && shapes.length > 0 ? { ...feature, shapes } : feature));
+  return { ...puzzle, features };
+}
+
 /** Layers and noise with their values in the matrix; undefined when a layer finds no values. */
 export function drawFeatures(random: Random, blueprint: Blueprint): readonly Feature[] | undefined {
   const names = featureNames(blueprint.layers);
   const layers: Feature[] = [];
   for (const [index, layer] of blueprint.layers.entries()) {
-    const kind = kindOfLayer(blueprint.lineStyles, layer);
+    const drawnKind = kindOfLayer(blueprint.lineStyles, layer);
+    const kind = carrierOf(layer).writes === SHAPE && figureMates(blueprint, index).some(dividesFigure) ? divisible(drawnKind) : drawnKind;
     const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
     if (rule === undefined) return undefined;
     const values = drawLayerValues(random, kind, rule);
@@ -66,6 +78,11 @@ export function drawFeatures(random: Random, blueprint: Blueprint): readonly Fea
   return noise === undefined ? layers : [...layers, noise];
 }
 
+/** A divided figure never takes a shape that cannot be divided (legibility.ts, maxSectorPieces). */
+function divisible(kind: FeatureKind): FeatureKind {
+  return kind.type === 'nominal' ? { ...kind, values: kind.values.filter((value) => maxSectorPieces(value) > 0) } : kind;
+}
+
 /**
  * Line style noise draws from the styles every element has room for; sector position noise from the pieces of the sectors
  * layer; every other noise from its own list.
@@ -73,7 +90,8 @@ export function drawFeatures(random: Random, blueprint: Blueprint): readonly Fea
 function noiseKindOf(blueprint: Blueprint, kind: NoiseKind): FeatureKind {
   if (kind.name === LINE_STYLE_NOISE) return { type: 'nominal', values: blueprint.fittingLineStyles };
   const pieces = blueprint.layers.find((layer) => layer.sectorFill !== null)?.sectorFill?.pieces;
-  return kind.name === SECTOR_POSITION_NOISE && pieces !== undefined ? { type: 'cyclic', size: pieces } : kind.kind;
+  if (kind.name === SECTOR_POSITION_NOISE && pieces !== undefined) return { type: 'cyclic', size: pieces };
+  return kind.carrier === 'type' && blueprint.layers.some(dividesFigure) ? divisible(kind.kind) : kind.kind;
 }
 
 function drawNoiseFeature(random: Random, blueprint: Blueprint): Feature | undefined {

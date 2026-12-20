@@ -4,10 +4,10 @@ import { runChecks } from '../src/checks/index.ts';
 import { createContext } from '../src/checks/context.ts';
 import { legibility } from '../src/checks/legibility.ts';
 import { drawBlueprint } from '../src/generator/blueprint.ts';
-import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
+import { drawFeatures, withSolutionOnly, withTurnedShapes } from '../src/generator/draft.ts';
 import { generate } from '../src/generator/generate.ts';
 import { parsePins } from '../src/generator/pins.ts';
-import { distinctRotations } from '../src/generator/pools.ts';
+import { BASE_SHAPES, DIRECTIONAL_SHAPES } from '../src/generator/pools.ts';
 import { drawScene, radiusOf } from '../src/generator/scene.ts';
 import { SPIRAL_STROKE_CAPS, spiralGap, spiralMaxStrokes } from '../src/legibility.ts';
 import { randomFrom } from '../src/generator/random.ts';
@@ -104,24 +104,48 @@ describe('generate', () => {
     });
   }
 
-  it('draws rotation noise only on shapes that show all 8 rotations', () => {
-    for (const element of elementsDrawn(2, ['progression(start=free,step=1)/row@count'], 'rotationPerField')) assert.equal(distinctRotations(element.type), 8, element.type);
+  it('draws rotation noise only on directional shapes', () => {
+    for (const element of elementsDrawn(2, ['progression(start=free,step=1)/row@count'], 'rotationPerField')) assert.ok(DIRECTIONAL_SHAPES.includes(element.type), element.type);
   });
 
-  it('draws a rotation progression only on shapes that show all 8 rotations', () => {
+  it('draws a rotation progression only on directional shapes', () => {
     const layers = ['progression(start=free,step=1)/row@rotation', 'progression(start=free,step=1)/row@count'];
     // The count layer of the other region is dots, which carry only their count.
     const shapes = elementsDrawn(4, layers, null).filter((element) => element.type !== 'dot');
     assert.ok(shapes.length > 0);
-    for (const element of shapes) assert.equal(distinctRotations(element.type), 8, element.type);
+    for (const element of shapes) assert.ok(DIRECTIONAL_SHAPES.includes(element.type), element.type);
   });
 
-  it('counts the rotations in steps of 45° that look different', () => {
-    assert.deepEqual(['circle', 'teardrop', 'lens', 'triangle', 'square', 'hexagon', 'heptagon', 'octagon'].map(distinctRotations), [1, 8, 4, 8, 2, 4, 8, 1]);
+  it('writes on rotation noise the directional shapes it turns', () => {
+    const pins = parsePins({ layers: ['progression(start=free,step=1)/row@count'] });
+    let seen = 0;
+    for (let seed = 0; seed < 10; seed++) {
+      const blueprint = { ...drawBlueprint({ level: 2, seed, pins }, randomFrom(seed)), noise: 'rotationPerShape' };
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      assert.ok(features);
+      const puzzle = withSolutionOnly(blueprint, features, null);
+      const shapes = withTurnedShapes(puzzle, drawScene(randomFrom(seed), blueprint, puzzle)).features.find((feature) => feature.role === 'noise')?.shapes ?? [];
+      for (const shape of shapes) assert.ok(DIRECTIONAL_SHAPES.includes(shape), shape);
+      seen += shapes.length;
+    }
+    assert.ok(seen > 0);
   });
 
-  it('knows no rotations of a shape outside the corner scale', () => {
-    assert.throws(() => distinctRotations('arrow'), /arrow/);
+  it('lists the directional shapes by name: polygons with more corners never turn', () => {
+    assert.deepEqual([...DIRECTIONAL_SHAPES].sort(), ['arrow', 'dart', 'teardrop', 'triangle']);
+    assert.ok(DIRECTIONAL_SHAPES.every((shape) => BASE_SHAPES.includes(shape)));
+  });
+
+  it('writes on a rotation feature the shapes the scene turns', () => {
+    let seen = 0;
+    for (let seed = 0; seed < 6; seed++) {
+      const { puzzle, scene } = generate({ level: 5, seed, pins: parsePins({ layers: ['progression(start=free,step=1)/row@rotation'] }), history: null, avoid: {} });
+      const turned = [...new Set([...scene.fields.flat().flatMap((picture) => picture ?? []), ...scene.options.flat()].filter((element) => element.rotation % 360 !== 0).map((element) => element.type))].sort();
+      const rotation = puzzle.features.find((feature) => feature.attribute === 'rotation');
+      assert.deepEqual(rotation?.shapes, turned, `seed ${seed}`);
+      seen += turned.length;
+    }
+    assert.ok(seen > 0);
   });
 
   it('winds every spiral of a scene on one shape whose stroke cap holds all its strokes', () => {

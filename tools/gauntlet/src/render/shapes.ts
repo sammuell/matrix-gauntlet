@@ -1,6 +1,6 @@
 // Outlines (shape, line style, stroke width) and polygon spirals as SVG elements.
 // Merged from tools/shapes (C-01): the same geometry, without the DOM.
-import { CORNER_SHAPES } from '../generator/pools.ts';
+import { ARROW_SHAPES, CORNER_SHAPES } from '../generator/pools.ts';
 import { SPIRAL_GAPS, SPIRAL_MAX_EXTENT, SPIRAL_STROKE_CAPS, spiralGap, spiralMaxStrokes, spiralLineStyleAllowed, spiralStrokeWidthAllowed } from '../legibility.ts';
 import { LINE_COLOR, WHITE } from './colors.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
@@ -19,8 +19,13 @@ interface Piece {
 const line = (at: Segment): Piece => ({ at, arcRadius: null });
 const arc = (radius: number, at: Segment): Piece => ({ at, arcRadius: radius });
 
-/** Number of corners, as on the skill's corner scale: 0 circle, 1 teardrop, 2 lens, 3–8 polygon. */
-export type ShapeType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+/** A shape by name: the corner scale, circle to octagon, and the arrows off it. */
+export type ShapeType = (typeof CORNER_SHAPES)[number] | (typeof ARROW_SHAPES)[number];
+
+/** The number of corners of a shape on the corner scale: 0 circle, 1 teardrop, 2 lens, 3–8 polygon; −1 off the scale. */
+export function cornersOf(type: ShapeType): number {
+  return (CORNER_SHAPES as readonly string[]).indexOf(type);
+}
 
 type DashedStyle = 'longDash' | 'shortDash' | 'dashDot' | 'dotted';
 type WavyStyle = 'wavy' | 'zigzag';
@@ -97,6 +102,18 @@ const TEARDROP_BODY_OFFSET = 0.25;
 const TEARDROP_BODY_RADIUS = 0.7;
 const LENS_HALF_HEIGHT = 0.5;
 
+/**
+ * Proportions of arrow and dart, relative to the radius; tip at (0, −r), every corner within r of (0, 0). The shaft
+ * is wide enough to read at the minimum radius, the head wide enough to show its direction at 45° steps.
+ */
+const ARROW_HEAD_BASE = -0.1;
+const ARROW_HEAD_HALF_WIDTH = 0.6;
+const ARROW_SHAFT_HALF_WIDTH = 0.3;
+const ARROW_TAIL = 0.95;
+const DART_BACK_HALF_WIDTH = 0.63;
+const DART_BACK = 0.77;
+const DART_NOTCH = 0.35;
+
 
 // ---------- Shape geometry ----------
 
@@ -154,10 +171,14 @@ function lensSegments(radius: number): Piece[] {
   ];
 }
 
+/** Straight lines through the given corners, closed back to the first. */
+function closedLines(corners: readonly Point[]): Piece[] {
+  return corners.map((corner, k) => line(straightLine(corner, at(corners, (k + 1) % corners.length))));
+}
+
 /** Regular polygon with a corner at the top; the square stands on an edge. */
 function polygonSegments(corners: number, radius: number): Piece[] {
-  const vertices = polygonVertices(corners, radius);
-  return vertices.map((vertex, k) => line(straightLine(vertex, at(vertices, (k + 1) % corners))));
+  return closedLines(polygonVertices(corners, radius));
 }
 
 /** Corners of the regular polygon around (0, 0), clockwise from the top; the square is turned to stand on an edge. */
@@ -170,12 +191,26 @@ export function firstCornerTurn(corners: number): number {
   return corners === SQUARE_CORNERS ? Math.PI / 4 : 0;
 }
 
+/** A shaft with a triangular head, tip at the top; corners clockwise from the tip. */
+function arrowSegments(radius: number): Piece[] {
+  const [head, headWidth, shaftWidth, tail] = [ARROW_HEAD_BASE, ARROW_HEAD_HALF_WIDTH, ARROW_SHAFT_HALF_WIDTH, ARROW_TAIL].map((share) => share * radius) as [number, number, number, number];
+  return closedLines([[0, -radius], [headWidth, head], [shaftWidth, head], [shaftWidth, tail], [-shaftWidth, tail], [-shaftWidth, head], [-headWidth, head]]);
+}
+
+/** A triangular head with a notch at the back, tip at the top; corners clockwise from the tip. */
+function dartSegments(radius: number): Piece[] {
+  const [backWidth, back, notch] = [DART_BACK_HALF_WIDTH, DART_BACK, DART_NOTCH].map((share) => share * radius) as [number, number, number];
+  return closedLines([[0, -radius], [backWidth, back], [0, notch], [-backWidth, back]]);
+}
+
 function segmentsFor(type: ShapeType, radius: number): Piece[] {
   switch (type) {
-    case 0: return circleSegments(radius);
-    case 1: return teardropSegments(radius);
-    case 2: return lensSegments(radius);
-    default: return polygonSegments(type, radius);
+    case 'circle': return circleSegments(radius);
+    case 'teardrop': return teardropSegments(radius);
+    case 'lens': return lensSegments(radius);
+    case 'arrow': return arrowSegments(radius);
+    case 'dart': return dartSegments(radius);
+    default: return polygonSegments(cornersOf(type), radius);
   }
 }
 
@@ -450,7 +485,7 @@ export function spiralGapOf(elements: Iterable<{ readonly strokes?: number; read
 }
 
 /** Checks the settings of a spiral; throws, since definitions are read from JSON. */
-function checkSpiral(spiral: Spiral): string {
+function checkSpiral(spiral: Spiral): ShapeType {
   const { corners, radius, strokes, gap, lineStyle = 'solid', strokeWidth = 'thin' } = spiral;
   const type = CORNER_SHAPES[corners];
   if (type === undefined || SPIRAL_STROKE_CAPS[type] === undefined) throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
@@ -469,7 +504,7 @@ function checkSpiral(spiral: Spiral): string {
 function spiralPoints(spiral: Spiral): Point[] {
   const { corners, radius, strokes, gap } = spiral;
   const type = checkSpiral(spiral);
-  const [shiftX, shiftY] = geometry(corners, radius).shift;
+  const [shiftX, shiftY] = geometry(type, radius).shift;
   const outer = polygonVertices(corners, radius).map(([x, y]): Point => [x + shiftX, y + shiftY]);
   const xs = outer.map(([x]) => x);
   const ys = outer.map(([, y]) => y);

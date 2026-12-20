@@ -6,6 +6,7 @@ import { createContext } from '../src/checks/context.ts';
 import { readDefinition } from '../src/definition.ts';
 import { legibility } from '../src/checks/legibility.ts';
 import type { Element, Picture, Scene } from '../src/scene.ts';
+import { MIN_ARROW_RADIUS, MIN_DART_RADIUS } from '../src/legibility.ts';
 import { build } from './helpers.ts';
 import { orFlipPuzzle } from './puzzles.ts';
 
@@ -43,6 +44,31 @@ describe('legibility check', () => {
       assert.deepEqual(errorsOn(sceneWith([divided(type, 6)])), []);
     }
     assert.deepEqual(errorsOn(sceneWith([divided('circle', 8)])), []);
+  });
+
+  it('rejects an arrow or a dart below its minimum radius, accepts it at the minimum', () => {
+    for (const [type, radius] of [['arrow', MIN_ARROW_RADIUS], ['dart', MIN_DART_RADIUS]] as const) {
+      assert.equal(errorsOn(sceneWith([element({ type, radius: radius - 1 })])).length, 1, type);
+      assert.deepEqual(errorsOn(sceneWith([element({ type, radius })])), [], type);
+    }
+  });
+
+  it('accepts a black arrow or dart down to 7 px, rejects a white or gray one below its fill limit (FR-007a)', () => {
+    for (const type of ['arrow', 'dart']) {
+      for (const radius of [7, 11]) assert.deepEqual(errorsOn(sceneWith([element({ type, radius, fill: 'black' })])), [], `black ${type} at ${radius} px`);
+      for (const fill of ['white', 'gray']) assert.equal(errorsOn(sceneWith([element({ type, radius: 11, fill })])).length, 1, `${fill} ${type} at 11 px`);
+      assert.equal(errorsOn(sceneWith([element({ type, radius: 7 - 1, fill: 'black' })])).length, 1, `black ${type} below 7 px`);
+    }
+  });
+
+  it('accepts generated VI/7, whose arrows below 12 px are black, and rejects it once they are white (FR-007a)', () => {
+    const definition = readDefinition(readFileSync(join(import.meta.dirname, 'fixtures', 'scenes', 'level-06-seed-7-black-arrow.json'), 'utf8'));
+    assert.ok(typeof definition !== 'string', String(definition));
+    const { scene } = definition;
+    assert.ok([...scene.fields.flat(), ...scene.options].flat().some((drawn) => drawn !== null && drawn.type === 'arrow' && drawn.radius < MIN_ARROW_RADIUS), 'an arrow below the fill limit');
+    assert.deepEqual(errorsOn(scene), []);
+    const white = (picture: Picture | null): Picture | null => picture?.map((drawn) => ({ ...drawn, fill: 'white' })) ?? null;
+    assert.ok(errorsOn({ ...scene, fields: scene.fields.map((row) => row.map(white)), options: scene.options.map((picture) => white(picture) ?? []) }).length > 0);
   });
 
   it('accepts a scene whose elements reach their minimum radius', () => {

@@ -40,7 +40,7 @@ describe('field', () => {
 
   it('draws a shape by its corners, with its fill, line style, stroke width and rotation', () => {
     const [drawn] = elementsOf(drawField([SHAPE], [], [0, 0], CONTEXT));
-    assert.deepEqual(drawn, outlineOf({ type: 5, center: [50, 50], radius: 20, fill: GRAY, lineStyle: 'dashDot', strokeWidth: 'medium', rotation: 45 }));
+    assert.deepEqual(drawn, outlineOf({ type: 'pentagon', center: [50, 50], radius: 20, fill: GRAY, lineStyle: 'dashDot', strokeWidth: 'medium', rotation: 45 }));
   });
 
   it('draws a dot as a filled circle without outline', () => {
@@ -58,7 +58,7 @@ describe('field', () => {
   it('draws a sector fill clipped by an id unique to the field and element', () => {
     const sectored: Element = { ...SHAPE, radius: 30, lineStyle: 'solid', sectors: 3, sectorStart: 2 };
     const [, drawn] = elementsOf(drawField([SHAPE, sectored], [], [0, 0], CONTEXT));
-    const shape: Shape = { type: 5, center: [50, 50], radius: 30, fill: GRAY, lineStyle: 'solid', strokeWidth: 'medium', rotation: 45 };
+    const shape: Shape = { type: 'pentagon', center: [50, 50], radius: 30, fill: GRAY, lineStyle: 'solid', strokeWidth: 'medium', rotation: 45 };
     assert.deepEqual(drawn, sectorFillOf(shape, { sectors: 3, sectorStart: 2, pieces: 8, direction: 'clockwise' }, 'm-4-1'));
   });
 
@@ -71,7 +71,7 @@ describe('field', () => {
 
   it('fills in the direction of the element, clockwise when a stored definition names none (D-04)', () => {
     const sectored: Element = { ...SHAPE, radius: 30, lineStyle: 'solid', sectors: 3, sectorStart: 2 };
-    const shape: Shape = { type: 5, center: [50, 50], radius: 30, fill: GRAY, lineStyle: 'solid', strokeWidth: 'medium', rotation: 45 };
+    const shape: Shape = { type: 'pentagon', center: [50, 50], radius: 30, fill: GRAY, lineStyle: 'solid', strokeWidth: 'medium', rotation: 45 };
     const [, drawn] = elementsOf(drawField([SHAPE, { ...sectored, sectorDirection: 'counterclockwise' }], [], [0, 0], CONTEXT));
     assert.deepEqual(drawn, sectorFillOf(shape, { sectors: 3, sectorStart: 2, pieces: 8, direction: 'counterclockwise' }, 'm-4-1'));
   });
@@ -87,7 +87,7 @@ describe('field', () => {
 
   it('draws an element without fill as a bare outline (O1)', () => {
     const [drawn] = elementsOf(drawField([{ ...SHAPE, fill: 'none' }], [], [0, 0], CONTEXT));
-    assert.deepEqual(drawn, outlineOf({ type: 5, center: [50, 50], radius: 20, fill: 'none', lineStyle: 'dashDot', strokeWidth: 'medium', rotation: 45 }));
+    assert.deepEqual(drawn, outlineOf({ type: 'pentagon', center: [50, 50], radius: 20, fill: 'none', lineStyle: 'dashDot', strokeWidth: 'medium', rotation: 45 }));
   });
 
   it('refuses an unknown shape or fill, since definitions are read from JSON', () => {

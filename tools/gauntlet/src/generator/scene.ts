@@ -14,7 +14,7 @@ import type { Arrangement } from './structures.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
-import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, SECTOR_POSITION_NOISE, distinctRotations, FILLS, NOISE_KINDS, ROTATION_STEPS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
+import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, SECTOR_POSITION_NOISE, DIRECTIONAL_SHAPES, FILLS, NOISE_KINDS, BASE_SHAPES, CORNER_SHAPES, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Point, Region, RegionDirection, RegionPosition, Scene, SectorDirection, Separation } from '../scene.ts';
 import { needsVisiblePlaces } from './constraints.ts';
@@ -36,6 +36,8 @@ import {
   spiralHoleRadius,
   spiralInnerRoom,
   spiralMaxStrokes,
+  isLegibleSize,
+  SMALL_SHAPE_FILL,
 } from '../legibility.ts';
 
 interface Figure {
@@ -78,9 +80,6 @@ interface Figure {
 const DEGREES_PER_STEP = 45;
 const SPIRAL_TYPES: readonly string[] = Object.keys(SPIRAL_STROKE_CAPS);
 const SPIRAL_CARRIER = 'spiral';
-/** The base shapes a rotation, as rule or noise, may use: those that show every step. */
-const ORIENTED_SHAPES: readonly string[] = BASE_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
-const OUTER_ORIENTED_SHAPES: readonly string[] = OUTER_SHAPES.filter((type) => distinctRotations(type) === ROTATION_STEPS);
 const SYMBOL_FILLS: readonly string[] = ['black', 'white'];
 /** The division of a puzzle without side as sign, so every figure has a sides layout. */
 const NO_DIVISION: Division = 'horizontal';
@@ -115,6 +114,11 @@ function boxOf(region: Region, regions: number, direction: RegionDirection): Box
 /** Pixels to a tenth: finer is invisible, and the scene stays short. */
 function px(value: number): number {
   return Math.round(value * 10) / 10;
+}
+
+/** Centers and place size of a layout across the whole field, or of its middle alone: for hand-made scenes (preview). */
+export function placesInField(layout: LayoutName | null): { readonly centers: readonly Point[]; readonly size: number } {
+  return placesIn(WHOLE, layout === null ? MIDDLE : layoutOf(layout));
 }
 
 /** A figure of `grade` on a place of size `place`. */
@@ -182,7 +186,7 @@ function figureIndex(arrangement: Arrangement, layer: number): number {
 
 /** The outer figure of a nesting is white and as large as it gets, so the inner figure shows inside it. */
 function figureIn(region: Region, base: Figure, grade: number): Figure {
-  if (region === 'outer') return { ...base, region, type: base.outerType, fill: OUTER_FILL, size: OUTER_GRADE };
+  if (region === 'outer') return { ...base, region, type: base.outerType, fill: OUTER_FILL, size: OUTER_GRADE, rotation: 0 };
   return { ...base, region, size: grade };
 }
 
@@ -264,8 +268,8 @@ function applyNoise(figures: readonly Figure[], noise: string | null, kind: Feat
     // Random places arrange the dots of a count; any other noise would not show on a dot.
     if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
     if (figure.dots) continue;
-    if (noise === 'rotationPerShape' || noise === 'rotationPerField') figure.rotation = value * DEGREES_PER_STEP;
-    // The outer figure keeps its grade and its shape, or the inner figure would lose its room.
+    // The outer figure keeps its rotation, grade and shape: no outer shape is directional, and the inner figure needs its room.
+    if (noise === 'rotationPerShape' || noise === 'rotationPerField') { if (figure.region !== 'outer') figure.rotation = value * DEGREES_PER_STEP; }
     else if (noise === 'size' && figure.region !== 'outer') figure.size = value;
     else if (noise === 'type' && figure.region !== 'outer') figure.type = formatValue(kind, value);
     else if (noise === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
@@ -338,7 +342,7 @@ interface Look {
  */
 function overlayLooks(random: Random, blueprint: Blueprint): readonly Look[] {
   if (blueprint.arrangement !== 'overlay') return [];
-  const types = rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES;
+  const types = rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
   const looks: Look[] = [];
   for (const layer of blueprint.layers) {
     const free = types.flatMap((type) => gradesFrom(layer.baseGrade).map((size) => ({ type, size }))).filter((look) => !looks.some((taken) => taken.type === look.type && taken.size === look.size));
@@ -351,14 +355,15 @@ function gradesFrom(grade: number): readonly number[] {
   return Array.from({ length: SIZE_GRADES - grade + 1 }, (_unused, index) => grade + index);
 }
 
-function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: readonly Look[], valueOf: (feature: string) => number): Picture {
+function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: readonly Look[], black: ReadonlySet<Region>, valueOf: (feature: string) => number): Picture {
   const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== undefined);
   const regions = regionsOf(blueprint.arrangement, layers.length);
   const figures: Figure[] = [];
   for (const [index, feature] of layers.entries()) {
     const slot = figureIndex(blueprint.arrangement, index);
     const layer = blueprint.layers[index];
-    figures[slot] ??= { ...figureIn(regions[slot] ?? 'whole', base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot] };
+    const region = regions[slot] ?? 'whole';
+    figures[slot] ??= { ...figureIn(region, base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot], ...(black.has(region) ? { fill: SMALL_SHAPE_FILL } : {}) };
     const figure = figures[slot];
     if (figure === undefined || layer === undefined) continue;
     applyValue(figure, layer, feature.kind, valueOf(feature.name));
@@ -513,14 +518,9 @@ function rotates(blueprint: Pick<Blueprint, 'layers' | 'noise'>): boolean {
   return blueprint.layers.some((layer) => layer.carrier === ROTATION) || NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise);
 }
 
-/** The shapes the figure of a puzzle may take: oriented ones when something turns it, so every turn shows. */
+/** The shapes the figure of a puzzle may take: directional ones when something turns it, so every turn shows. */
 export function baseShapesOf(blueprint: Pick<Blueprint, 'layers' | 'noise'>): readonly string[] {
-  return rotates(blueprint) ? ORIENTED_SHAPES : BASE_SHAPES;
-}
-
-/** The shapes the outer figure of a nesting may take. */
-export function outerShapesOf(blueprint: Pick<Blueprint, 'layers' | 'noise'>): readonly string[] {
-  return rotates(blueprint) ? OUTER_ORIENTED_SHAPES : OUTER_SHAPES;
+  return rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
 }
 
 function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
@@ -565,23 +565,45 @@ function mostStrokes(blueprint: Blueprint, puzzle: Puzzle): number {
 
 export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): Scene {
   const drawn = drawBaseFigure(random, blueprint);
-  const outerType = blueprint.arrangement === 'nesting' ? (blueprint.outerShape ?? random.pick(outerShapesOf(blueprint))) : '';
+  const outerType = blueprint.arrangement === 'nesting' ? (blueprint.outerShape ?? random.pick(OUTER_SHAPES)) : '';
   const most = mostStrokes(blueprint, puzzle);
   const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
   const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);
   const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius, blueprint.spiralGap), mostStrokes: most };
   const looks = overlayLooks(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
-  const fieldPicture = (position: Position): Picture | null => {
-    if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
-    return pictureOf(puzzle, blueprint, base, looks, (name) => {
-      const feature = featureByName.get(name);
-      return feature === undefined ? 0 : valueAt(feature.values, position);
-    });
+  const sceneIn = (black: ReadonlySet<Region>): Scene => {
+    const fieldPicture = (position: Position): Picture | null => {
+      if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
+      return pictureOf(puzzle, blueprint, base, looks, black, (name) => {
+        const feature = featureByName.get(name);
+        return feature === undefined ? 0 : valueAt(feature.values, position);
+      });
+    };
+    const optionPicture = (option: Option): Picture => pictureOf(puzzle, blueprint, base, looks, black, (name) => option.get(name) ?? 0);
+    const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
+    return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
   };
-  const optionPicture = (option: Option): Picture => pictureOf(puzzle, blueprint, base, looks, (name) => option.get(name) ?? 0);
-  const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
-  return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
+  // A figure's fill holds in every field and option, so it turns black only once all of them are drawn (FR-007a).
+  const drawnScene = sceneIn(new Set());
+  const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
+  return black.size === 0 ? drawnScene : sceneIn(black);
+}
+
+/** Rules that tell their values by fill: their figure keeps every fill they draw. */
+const FILL_CARRIERS: readonly string[] = ['fill', 'symbols'];
+
+/**
+ * The regions whose figure is drawn black (FR-007a): an arrow or a dart that its fill leaves below the minimum radius
+ * and black makes legible, in some field or option. Never where a rule tells its values by fill, and never overlaid:
+ * an overlay draws bare outlines, and black would hide what the other layers draw on the same places.
+ */
+function regionsInBlack(blueprint: Blueprint, pictures: readonly (Picture | null)[]): ReadonlySet<Region> {
+  if (blueprint.arrangement === 'overlay') return new Set();
+  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
+  const fillTold = new Set(blueprint.layers.flatMap((layer, index) => (FILL_CARRIERS.includes(layer.carrier) ? [regions[figureIndex(blueprint.arrangement, index)]] : [])));
+  const rescued = pictures.flatMap((picture) => picture ?? []).filter((element) => !isLegibleSize(element) && isLegibleSize({ ...element, fill: SMALL_SHAPE_FILL }));
+  return new Set(rescued.map((element) => element.region).filter((region) => !fillTold.has(region)));
 }
 
 /** The divider of the division's layout across the box: edge to edge when straight, corner to corner when diagonal. */

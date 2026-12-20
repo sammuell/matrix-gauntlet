@@ -2,7 +2,7 @@
 
 import type { Io } from '../io.ts';
 import { toRoman } from '../level.ts';
-import { FIELD_CLASS_DIFFICULTY, HIDDEN_FIELD_DIFFICULTY, HIDDEN_FIELD_OPERATION_DIFFICULTY, NOISE_FEATURE_DIFFICULTY } from '../difficulty.ts';
+import { FIELD_CLASS_DIFFICULTY, HIDDEN_FIELD_DIFFICULTY, HIDDEN_FIELD_OPERATION_DIFFICULTY, NOISE_FEATURE_DIFFICULTY, TRIANGLE_DIRECTION_DIFFICULTY } from '../difficulty.ts';
 import { allRows } from '../rules/axes.ts';
 import type { ExitCode } from '../report.ts';
 import { markdownTable } from './format.ts';
@@ -27,6 +27,7 @@ function puzzleRows(): readonly (readonly string[])[] {
     part('hidden field', HIDDEN_FIELD_DIFFICULTY),
     part('hidden field with an operation', HIDDEN_FIELD_OPERATION_DIFFICULTY),
     part('noise feature', NOISE_FEATURE_DIFFICULTY),
+    part('triangle direction', TRIANGLE_DIRECTION_DIFFICULTY),
   ];
 }
 

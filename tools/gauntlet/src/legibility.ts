@@ -11,6 +11,8 @@ export interface Shape {
   readonly strokeWidth: string;
   /** Filled sectors, when the shape is divided into sectors. */
   readonly sectors?: number;
+  /** Unknown means any fill: the limits that guard a fill then apply. */
+  readonly fill?: string;
 }
 
 export interface SizedShape extends Shape {
@@ -33,6 +35,17 @@ const MIN_THICK_DASHED_RADIUS = 26;
 const MIN_WAVY_RADIUS = 26;
 /** Heptagon and octagon below 20 px are indistinguishable from the hexagon and the circle. */
 const MIN_MANY_CORNERS_RADIUS = 20;
+/** Below 12 px the arrow's shaft, 0.6 of the radius wide, leaves too little inside a medium outline for its fill to read. */
+export const MIN_ARROW_RADIUS = 12;
+/** Below 14 px a medium outline fills the dart between tip and notch, so a white dart reads as black. */
+export const MIN_DART_RADIUS = 14;
+const SHAPE_RADIUS: Readonly<Record<string, number>> = { arrow: MIN_ARROW_RADIUS, dart: MIN_DART_RADIUS };
+/**
+ * Arrow and dart limits guard the fill inside them, not the outline: solid black has no inside left to read, so it
+ * keeps the 7 px of every shape, where head, shaft and notch still show in all 8 directions (FR-007a, by eye at 6–12 px;
+ * at 6 px a medium outline merges the arrow's head and shaft).
+ */
+export const SMALL_SHAPE_FILL = 'black';
 /** Sectors below 20 px are too thin to count; 8 pieces are the narrowest a shape is divided into, so this covers every k. */
 const MIN_SECTORS_RADIUS = 20;
 /** A shape is divided into 2 to 8 pieces: fewer is no division, more pieces are too narrow to count at 20 px. */
@@ -45,9 +58,12 @@ export const EVEN_SECTOR_PIECES: readonly number[] = [2, 4, 8];
  */
 const THIN_SHAPES: readonly string[] = ['lens', 'teardrop'];
 export const MAX_THIN_SECTOR_PIECES = 6;
+/** Arrow and dart are never divided: their pieces would be slivers along the shaft and across the notch. */
+const UNDIVIDED_SHAPES: readonly string[] = ['arrow', 'dart'];
 
-/** The most pieces a shape may be divided into; null for a shape that may change within the layer, which may be thin. */
+/** The most pieces a shape may be divided into, 0 for one never divided; null for a shape that may change within the layer, which may be thin. */
 export function maxSectorPieces(type: string | null): number {
+  if (type !== null && UNDIVIDED_SHAPES.includes(type)) return 0;
   return type === null || THIN_SHAPES.includes(type) ? MAX_THIN_SECTOR_PIECES : SECTOR_PIECES.max;
 }
 /**
@@ -82,6 +98,7 @@ export function minimumRadius(shape: Shape): number {
   if (DASHED_STYLES.includes(shape.lineStyle)) limits.push(thick ? MIN_THICK_DASHED_RADIUS : MIN_DASHED_RADIUS);
   if (WAVY_STYLES.includes(shape.lineStyle)) limits.push(MIN_WAVY_RADIUS);
   if (MANY_CORNERS.includes(shape.type)) limits.push(MIN_MANY_CORNERS_RADIUS);
+  if (shape.fill !== SMALL_SHAPE_FILL) limits.push(SHAPE_RADIUS[shape.type] ?? MIN_RADIUS);
   if ((shape.sectors ?? 0) > 0) limits.push(MIN_SECTORS_RADIUS);
   return Math.max(...limits);
 }

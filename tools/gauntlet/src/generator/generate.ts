@@ -10,7 +10,7 @@ import type { Finding } from '../checks/types.ts';
 import type { Level } from '../level.ts';
 import type { History, Puzzle } from '../model.ts';
 import { drawBlueprint, type Avoid, type Blueprint, type Pins } from './blueprint.ts';
-import { drawFeatures, drawOptions, withSolutionOnly } from './draft.ts';
+import { drawFeatures, drawOptions, withSolutionOnly, withTurnedShapes } from './draft.ts';
 import { randomFrom, type Random } from './random.ts';
 import { drawScene } from './scene.ts';
 import type { Scene } from '../scene.ts';
@@ -116,7 +116,7 @@ export function generate(request: GenerateRequest): Generated {
         const scene = drawScene(sceneRandom, blueprint, puzzle);
         const findings = runChecksIn(options.withScene(scene));
         const errors = blocking(findings);
-        if (errors.length === 0) return { blueprint, puzzle, scene, findings };
+        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings };
         for (const error of errors) failures.set(error.check, (failures.get(error.check) ?? 0) + 1);
         for (const name of new Set(errors.map((error) => error.check))) repeats.set(name, (repeats.get(name) ?? 0) + 1);
         if ([...repeats.values()].some((count) => count >= SAME_FAILURE_LIMIT)) break;

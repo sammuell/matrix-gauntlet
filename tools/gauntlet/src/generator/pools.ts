@@ -19,35 +19,28 @@ export const BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
 export const FILLS = ['black', 'white', 'gray'] as const;
 /** The ordered scale of corners; the index is the number of corners: 0 circle, 1 teardrop, 2 lens, 3 triangle … 8 octagon. */
 export const CORNER_SHAPES = ['circle', 'teardrop', 'lens', 'triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'] as const;
+/** Shapes that point one way and are off the corner scale: their corners say nothing a rule could count. */
+export const ARROW_SHAPES = ['arrow', 'dart'] as const;
+/** Every shape the renderer draws. */
+export const SHAPES: readonly string[] = [...CORNER_SHAPES, ...ARROW_SHAPES];
 /** The shapes of the base figure, of the type carrier and of type noise; a new shape joins here, not on the corner scale. */
-export const BASE_SHAPES: readonly string[] = ['circle', 'teardrop', 'lens', 'triangle'];
+export const BASE_SHAPES: readonly string[] = ['circle', 'teardrop', 'lens', 'triangle', ...ARROW_SHAPES];
 export const LAYOUTS = PLACE_LAYOUT_NAMES;
 /** Size has 4 grades: more are hard to tell apart (docs/drawing.md, "Dimensions"). */
 export const SIZE_GRADES = 4;
 
-/** Rotations in steps of 45°. */
-export const ROTATION_STEPS = 8;
-
-function gcd(a: number, b: number): number {
-  return b === 0 ? a : gcd(b, a % b);
-}
-
 /**
- * How many of the 8 rotations in steps of 45° look different: a shape with n corners repeats every 360° / n, so
- * it shows 8 / gcd(8, n). The circle looks the same in every rotation; the teardrop has one tip and shows all 8.
+ * The shapes a rotation (rule or noise) may turn: those whose 8 steps of 45° look different and whose direction can
+ * be read. A list, not derived from the corners: the pentagon and the heptagon show 8 different rotations too, but
+ * their direction cannot be read. The triangle can, with effort.
  */
-export function distinctRotations(type: string): number {
-  const corners = CORNER_SHAPES.indexOf(type as (typeof CORNER_SHAPES)[number]);
-  if (corners < 0) throw new RangeError(`No rotations known for shape ${type}; a shape off the corner scale needs its own count`);
-  if (corners === 0) return 1;
-  return ROTATION_STEPS / gcd(ROTATION_STEPS, corners);
-}
+export const DIRECTIONAL_SHAPES: readonly string[] = ['teardrop', 'triangle', ...ARROW_SHAPES];
 
 /** A feature that varies at random and carries no rule; `carrier` is the carrier it would conflict with. */
 export interface NoiseKind {
   readonly name: string;
   readonly carrier: string | null;
-  /** Rotation shows only on shapes that have an orientation, and conflicts with mirroring rules. */
+  /** Rotation shows only on directional shapes, and conflicts with mirroring rules. */
   readonly rotation: boolean;
   /** The carrier a layer must use for the noise to show, e.g. sectors for where the filled sectors start. */
   readonly needs: string | null;
