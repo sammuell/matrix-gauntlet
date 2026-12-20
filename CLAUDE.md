@@ -112,6 +112,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | step | the change per field in a progression |
 | set operation | XOR, AND, OR, NOR, XNOR, difference on places |
 | post-processing | a step applied after an operation, e.g. mirroring |
+| place-wise form | a line rule that holds group by group, each group being one place of each field; the solver searches it group by group |
 | inversion | NOT: color inversion or place complement |
 | inverse problem | the "?" on field 1 or 2 of an invertible operation |
 | novelty | one entry of a level in "New on each level": a rule or a structure that first appears on that level; never "new thing" |

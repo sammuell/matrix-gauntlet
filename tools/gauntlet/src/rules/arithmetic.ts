@@ -28,7 +28,7 @@ function linear(a: number, b: number, offset: number): readonly LineRule[] {
     contributions: [FAMILIES.linear],
     operation: a !== 0 && b !== 0 ? ('invertible' as const) : ('forwardOnly' as const),
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute });
 }
 
 function absoluteDifference(offset: number): readonly LineRule[] {
@@ -40,10 +40,10 @@ function absoluteDifference(offset: number): readonly LineRule[] {
     contributions: [FAMILIES.absoluteDifference],
     operation: 'forwardOnly' as const,
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute });
 }
 
 function constantSum(sum: number): readonly LineRule[] {
   const spec = { family: 'constantSum', params: { sum }, ...ARITHMETIC.constantSum, contributions: [FAMILIES.constantSum], needsCompleteLine: true };
-  return inEveryScope(spec, (a, b, c) => a + b + c === sum, (a, b) => sum - a - b);
+  return inEveryScope(spec, { holds: (a, b, c) => a + b + c === sum, third: (a, b) => sum - a - b });
 }

@@ -35,7 +35,7 @@ function freeStart(step: number, wrap: Wrap): readonly Rule[] {
     descriptionLength: PROGRESSION.freeStart.descriptionLength + stepDescriptionLength(step),
     contributions: [FAMILIES.progression, axisContribution(PROGRESSION_START, 'free'), axisContribution(PROGRESSION_STEP, Math.abs(step))],
   };
-  return inEveryScope(spec, (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, (_a, b) => wrap(b + step));
+  return inEveryScope(spec, { holds: (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, third: (_a, b) => wrap(b + step) });
 }
 
 /** Every field follows from its row and its column: value = start + column * across + row * down. */
@@ -55,11 +55,10 @@ function bothDirections(across: number, down: number, wrap: Wrap): Rule {
 /** Within each line the step changes: field 2 = field 1 + first, field 3 = field 2 + first + change. */
 function variableStep(first: number, change: number, wrap: Wrap): readonly Rule[] {
   const spec = { family: 'variableStep', params: { first, change }, ...PROGRESSION.variableStep, contributions: [FAMILIES.variableStep] };
-  return inEveryScope(
-    spec,
-    (a, b, c) => wrap(a + first) === b && wrap(b + first + change) === c,
-    (_a, b) => wrap(b + first + change),
-  );
+  return inEveryScope(spec, {
+    holds: (a, b, c) => wrap(a + first) === b && wrap(b + first + change) === c,
+    third: (_a, b) => wrap(b + first + change),
+  });
 }
 
 /** Line i of the scope runs with step first + i * change. */

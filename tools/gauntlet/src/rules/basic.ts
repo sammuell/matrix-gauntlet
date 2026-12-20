@@ -11,7 +11,7 @@ type Orientation = (typeof ORIENTATIONS)[number];
 
 export function basicRules(): readonly Rule[] {
   return [
-    ...inEveryScope({ family: 'constant', ...BASIC.constant, contributions: [FAMILIES.constant] }, (a, b, c) => a === b && b === c, (_a, b) => b),
+    ...inEveryScope({ family: 'constant', ...BASIC.constant, contributions: [FAMILIES.constant] }, { holds: (a, b, c) => a === b && b === c, third: (_a, b) => b }),
     ...ORIENTATIONS.map((orientation) =>
       matrixRule({ family: 'latin', params: { orientation }, ...BASIC.latin, contributions: [FAMILIES.latin] }, 'matrix', true, (matrix) => isLatin(matrix, orientation)),
     ),

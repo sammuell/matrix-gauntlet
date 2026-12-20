@@ -40,6 +40,30 @@ export interface LineRule extends RuleBase {
   holds(first: number, second: number, third: number): boolean;
   /** Computes field 3 from fields 1 and 2, so solving needs no search over field 3. */
   readonly third: ((first: number, second: number) => number) | null;
+  /** Set for a rule in place-wise form: the solver then searches group by group instead of whole fields. */
+  readonly placeWise: PlaceWise | null;
+}
+
+/**
+ * The place-wise form of a line rule on values over places: each place of field 3 depends on one place of fields
+ * 1 and 2. `holds` is true exactly when `holdsAt` is true for every group.
+ */
+export interface PlaceWise {
+  /** Digits per place: 2 for a set of places, 3 for symbol values. */
+  readonly base: number;
+  readonly places: number;
+  /** For each group, the place it reads in fields 1, 2 and 3; each field's places occur in exactly one group. */
+  readonly groups: readonly (readonly [number, number, number])[];
+  /** The rule on one group's three digits. */
+  holdsAt(first: number, second: number, third: number): boolean;
+}
+
+/** What a line rule computes, grouped so the builders take at most three arguments. */
+export interface LineForm {
+  holds(first: number, second: number, third: number): boolean;
+  /** Absent when field 3 cannot be computed from fields 1 and 2. */
+  readonly third?: (first: number, second: number) => number;
+  readonly placeWise?: PlaceWise;
 }
 
 /** A rule that needs all nine fields at once, e.g. "every row holds the same three values". */
@@ -95,13 +119,8 @@ export function onCarrier<R extends Rule>(rule: R, added: readonly Contribution[
   return { ...rule, contributions, ...summarize(contributions) };
 }
 
-export function lineRule(
-  spec: RuleSpec,
-  scope: LineScope,
-  holds: (first: number, second: number, third: number) => boolean,
-  third: ((first: number, second: number) => number) | null = null,
-): LineRule {
-  return { ...identify(spec, scope), form: 'line', scope, holds, third };
+export function lineRule(spec: RuleSpec, scope: LineScope, form: LineForm): LineRule {
+  return { ...identify(spec, scope), form: 'line', scope, holds: form.holds, third: form.third ?? null, placeWise: form.placeWise ?? null };
 }
 
 export function matrixRule(spec: RuleSpec, scope: RuleScope, symbolic: boolean, holds: (matrix: Matrix<number>) => boolean): MatrixRule {
@@ -109,12 +128,8 @@ export function matrixRule(spec: RuleSpec, scope: RuleScope, symbolic: boolean, 
 }
 
 /** Builds the same line rule for every line scope. */
-export function inEveryScope(
-  spec: RuleSpec,
-  holds: (first: number, second: number, third: number) => boolean,
-  third: ((first: number, second: number) => number) | null = null,
-): readonly LineRule[] {
-  return LINE_SCOPES.map((scope) => lineRule(spec, scope, holds, third));
+export function inEveryScope(spec: RuleSpec, form: LineForm): readonly LineRule[] {
+  return LINE_SCOPES.map((scope) => lineRule(spec, scope, form));
 }
 
 export const LINE_SCOPES: readonly LineScope[] = ['row', 'column', 'diagonal', 'antiDiagonal'];

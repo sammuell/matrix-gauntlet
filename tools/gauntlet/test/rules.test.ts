@@ -1,10 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPlaces as p } from '../src/bits.ts';
-import type { FeatureKind } from '../src/features.ts';
+import { domainOf, type FeatureKind } from '../src/features.ts';
 import type { Matrix } from '../src/matrix.ts';
 import { findRule, rulesFor } from '../src/rules/index.ts';
-import { ruleHolds, type Rule } from '../src/rules/types.ts';
+import { ruleHolds, type LineRule, type PlaceWise, type Rule } from '../src/rules/types.ts';
+import { PLACE_LAYOUT_NAMES, type LayoutName } from '../src/layouts.ts';
 import { SET_OPERATIONS, applySetOperation } from '../src/rules/sets.ts';
 import { formatRuleId } from '../src/rules/id.ts';
 import { sameFunction } from '../src/rules/equivalence.ts';
@@ -280,5 +281,66 @@ describe('equivalent rules', () => {
     assert.equal(sameFunction(kind, rule('setOperation(op=xor)/row'), rule('setOperation(op=xnor)/row')), false);
     assert.equal(sameFunction(kind, rule('setOperation(op=xnor)/column'), rule('setOperation(op=xnor)/row')), false);
     assert.equal(sameFunction(kind, rule('latin(orientation=rising)/matrix'), rule('latin(orientation=rising)/matrix')), false);
+  });
+});
+
+describe('the place-wise form of a line rule', () => {
+  const SMALL_LAYOUTS = ['corners4', 'edges4', 'grid2x2'] as const;
+  const kindsOf = (layout: LayoutName): readonly FeatureKind[] => [{ type: 'placeset', layout }, { type: 'symbols', layout }];
+  const placeWiseRules = (kind: FeatureKind): readonly (LineRule & { readonly placeWise: PlaceWise })[] =>
+    rulesFor(kind).flatMap((found) => (found.form === 'line' && found.placeWise !== null && found.scope === 'row' ? [{ ...found, placeWise: found.placeWise }] : []));
+  const digitAt = (value: number, place: number, base: number): number => Math.floor(value / base ** place) % base;
+  const holdsEveryGroup = (form: PlaceWise, values: readonly [number, number, number]): boolean =>
+    form.groups.every((group) => form.holdsAt(...(group.map((place, step) => digitAt(values[step] ?? 0, place, form.base)) as [number, number, number])));
+
+  it('is given to every set operation, transform step and symbol operation', () => {
+    for (const layout of PLACE_LAYOUT_NAMES) {
+      for (const kind of kindsOf(layout)) {
+        const lineRules = rulesFor(kind).filter((found): found is LineRule => found.form === 'line');
+        const families = new Set(lineRules.filter((found) => (found.placeWise ?? null) === null).map((found) => found.id.family));
+        for (const family of ['setOperation', 'inversion', 'symmetryStep', 'symbolSum', 'symbolDifference']) assert.ok(!families.has(family), `${layout} ${family}`);
+      }
+    }
+  });
+
+  it('reads each place of each field in exactly one group', () => {
+    for (const layout of PLACE_LAYOUT_NAMES) {
+      for (const kind of kindsOf(layout)) {
+        for (const found of placeWiseRules(kind)) {
+          const { groups, places } = found.placeWise;
+          for (const step of [0, 1, 2]) {
+            assert.deepEqual(groups.map((group) => group[step]).sort((a, b) => (a ?? 0) - (b ?? 0)), Array.from({ length: places }, (_, place) => place), `${found.key} on ${layout}`);
+          }
+        }
+      }
+    }
+  });
+
+  it('holds exactly when every group holds, on the layouts of four places', () => {
+    for (const layout of SMALL_LAYOUTS) {
+      for (const found of placeWiseRules({ type: 'placeset', layout })) {
+        const domain = domainOf({ type: 'placeset', layout });
+        for (const a of domain) for (const b of domain) for (const c of domain) {
+          assert.equal(holdsEveryGroup(found.placeWise, [a, b, c]), found.holds(a, b, c), `${found.key} on ${layout}: ${a} ${b} ${c}`);
+        }
+      }
+      for (const found of placeWiseRules({ type: 'symbols', layout })) {
+        // Symbol operations give one field 3 per pair: it and every value one digit away decide the equivalence.
+        const domain = domainOf({ type: 'symbols', layout });
+        for (const a of domain) for (const b of domain) {
+          const third = found.third?.(a, b) ?? 0;
+          const near = [third, ...[0, 1, 2, 3].flatMap((place) => [1, 2].map((shift) => third + ((digitAt(third, place, 3) + shift) % 3 - digitAt(third, place, 3)) * 3 ** place))];
+          for (const c of near) assert.equal(holdsEveryGroup(found.placeWise, [a, b, c]), found.holds(a, b, c), `${found.key} on ${layout}: ${a} ${b} ${c}`);
+        }
+      }
+    }
+  });
+
+  it('covers the whole domain: every product of group digits is a value of the kind', () => {
+    for (const layout of PLACE_LAYOUT_NAMES) {
+      for (const kind of kindsOf(layout)) {
+        for (const found of placeWiseRules(kind)) assert.equal(domainOf(kind).length, found.placeWise.base ** found.placeWise.places, `${found.key} on ${layout}`);
+      }
+    }
   });
 });

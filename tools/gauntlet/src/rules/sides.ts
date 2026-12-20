@@ -32,7 +32,7 @@ function sideRule(operation: Operation, swapSides: boolean): readonly LineRule[]
     contributions: [FAMILIES[operation.family]],
     operation: 'invertible' as const,
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute });
 }
 
 export function sideRules(): readonly LineRule[] {

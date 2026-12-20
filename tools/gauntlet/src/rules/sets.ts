@@ -36,7 +36,13 @@ type SetOperation = (typeof SET_OPERATIONS)[number];
 interface Transform {
   readonly name: string;
   apply(mask: number): number;
+  /** Where each place moves to: the identity for the complement. */
+  readonly target: readonly number[];
+  /** True for the complement, which swaps occupied and empty instead of moving places. */
+  readonly inverts: boolean;
 }
+
+const SET_BASE = 2;
 
 function tableBit(table: number, first: boolean, second: boolean): boolean {
   return ((table >> ((first ? 2 : 0) + (second ? 1 : 0))) & 1) === 1;
@@ -79,8 +85,21 @@ function transformsOf(layout: LayoutName): readonly Transform[] {
   const symmetries = layoutOf(layout).symmetries.map((symmetry: Symmetry): Transform => ({
     name: symmetry.name,
     apply: (mask) => permute(mask, symmetry.permutation),
+    target: symmetry.permutation,
+    inverts: false,
   }));
-  return [...symmetries, { name: 'complement', apply: (mask) => complement(mask, size) }];
+  const identity = Array.from({ length: size }, (_unused, place) => place);
+  return [...symmetries, { name: 'complement', apply: (mask) => complement(mask, size), target: identity, inverts: true }];
+}
+
+/** Place s of fields 1 and 2 decides place target[s] of field 3. */
+function operationGroups(size: number, post: Transform | null): readonly (readonly [number, number, number])[] {
+  return Array.from({ length: size }, (_unused, place) => [place, place, post?.target[place] ?? place] as const);
+}
+
+/** Place s of field 1 moves to target[s] in field 2 and on to target[target[s]] in field 3. */
+function stepGroups(transform: Transform): readonly (readonly [number, number, number])[] {
+  return transform.target.map((place, start) => [start, place, transform.target[place] ?? place] as const);
 }
 
 export function setRules(layout: LayoutName): readonly LineRule[] {
@@ -105,7 +124,14 @@ function setOperation(operation: SetOperation, size: number, post: Transform | n
     contributions: [axisContribution(SET_OPERATION, operation.name), ...postContributions(post?.name ?? null)],
     operation: operationKind(operation.table),
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  const inverts = post?.inverts ?? false;
+  const placeWise = {
+    base: SET_BASE,
+    places: size,
+    groups: operationGroups(size, post),
+    holdsAt: (first: number, second: number, third: number) => tableBit(operation.table, first === 1, second === 1) !== inverts === (third === 1),
+  };
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute, placeWise });
 }
 
 /** Every field is the previous one transformed: turned, mirrored or inverted. */
@@ -114,9 +140,16 @@ function transformStep(transform: Transform): readonly LineRule[] {
     transform.name === 'complement'
       ? { family: 'inversion', ...SET_RULES.inversion, contributions: [FAMILIES.inversion] }
       : { family: 'symmetryStep', params: { by: transform.name }, ...SET_RULES.symmetryStep, contributions: [FAMILIES.symmetryStep] };
-  return inEveryScope(
-    spec,
-    (a, b, c) => transform.apply(a) === b && transform.apply(b) === c,
-    (_a, b) => transform.apply(b),
-  );
+  const step = (digit: number): number => (transform.inverts ? 1 - digit : digit);
+  const placeWise = {
+    base: SET_BASE,
+    places: transform.target.length,
+    groups: stepGroups(transform),
+    holdsAt: (first: number, second: number, third: number) => step(first) === second && step(second) === third,
+  };
+  return inEveryScope(spec, {
+    holds: (a, b, c) => transform.apply(a) === b && transform.apply(b) === c,
+    third: (_a, b) => transform.apply(b),
+    placeWise,
+  });
 }

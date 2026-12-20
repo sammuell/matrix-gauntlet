@@ -19,9 +19,14 @@ interface Operation {
 interface Transform {
   readonly name: string;
   apply(value: number): number;
+  /** Where each place moves to: the identity for swapping symbols. */
+  readonly target: readonly number[];
+  /** What happens to one digit: swapping exchanges the symbols, a symmetry keeps them. */
+  digit(value: number): number;
 }
 
 const rest = (value: number): number => ((value % SYMBOL_BASE) + SYMBOL_BASE) % SYMBOL_BASE;
+const identityDigit = (digit: number): number => digit;
 
 const OPERATIONS: readonly Operation[] = [
   { family: 'symbolSum', params: {}, descriptionLength: SYMBOL_RULES.sum.descriptionLength, combine: (a, b) => rest(a + b) },
@@ -31,8 +36,15 @@ const OPERATIONS: readonly Operation[] = [
 
 function transformsOf(layout: LayoutName): readonly Transform[] {
   const { size, symmetries } = layoutOf(layout);
-  const swap: Transform = { name: 'swap', apply: (value) => combineDigits(value, 0, size, (digit) => rest(-digit)) };
-  return [...symmetries.map((symmetry) => ({ name: symmetry.name, apply: (value: number) => permuteDigits(value, symmetry.permutation) })), swap];
+  const identity = Array.from({ length: size }, (_unused, place) => place);
+  const swap: Transform = { name: 'swap', apply: (value) => combineDigits(value, 0, size, (digit) => rest(-digit)), target: identity, digit: (digit) => rest(-digit) };
+  const moves = symmetries.map((symmetry): Transform => ({
+    name: symmetry.name,
+    apply: (value) => permuteDigits(value, symmetry.permutation),
+    target: symmetry.permutation,
+    digit: (digit) => digit,
+  }));
+  return [...moves, swap];
 }
 
 function symbolRule(operation: Operation, size: number, post: Transform | null): readonly LineRule[] {
@@ -47,7 +59,14 @@ function symbolRule(operation: Operation, size: number, post: Transform | null):
     contributions: [FAMILIES[operation.family]],
     operation: 'invertible' as const,
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  const placeWise = {
+    base: SYMBOL_BASE,
+    places: size,
+    // Place s of fields 1 and 2 decides place target[s] of field 3.
+    groups: Array.from({ length: size }, (_unused, place) => [place, place, post?.target[place] ?? place] as const),
+    holdsAt: (first: number, second: number, third: number) => (post?.digit ?? identityDigit)(operation.combine(first, second)) === third,
+  };
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute, placeWise });
 }
 
 export function symbolRules(layout: LayoutName): readonly LineRule[] {
