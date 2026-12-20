@@ -11,6 +11,7 @@ import type { Avoid, Pins } from './generator/blueprint.ts';
 import { levelOfPins, parsePins, type RawPins } from './generator/pins.ts';
 import { solutionBlock } from './generator/solution.ts';
 import { deserialize, historyOf, serialize, type LastPuzzle } from './generator/state.ts';
+import { definedOnly } from './optional.ts';
 
 const USAGE = [
   'Usage: node gauntlet.mjs generate --level N [--after wrong]',
@@ -113,7 +114,7 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
   const file = options.state ?? io.stateFile;
   const last = readLast(io, file);
   const seed = options.seed ?? io.newSeed();
-  const request = { level, seed, ...(pins === undefined ? {} : { pins }), history: last === null ? null : historyOf(last) };
+  const request = { level, seed, ...definedOnly({ pins }), history: last === null ? null : historyOf(last) };
   const notes: string[] = [];
   try {
     let generated;

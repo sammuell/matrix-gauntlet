@@ -31,15 +31,15 @@ import { randomFrom } from './random.ts';
 import { findRule } from '../rules/index.ts';
 import { parseRuleId } from '../rules/id.ts';
 import { DIVISIONS, type Division } from '../layouts.ts';
+import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
+import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, maxSectorPieces, minimumRadius, OUTER_SHAPES, spiralGap } from '../legibility.ts';
+import type { Random } from './random.ts';
+import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
 /** The room of the elements, with the layers as the blueprint has them so far. */
 interface LayerRoom extends Room {
   readonly layers: readonly LayerBlueprint[];
 }
-import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
-import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, maxSectorPieces, minimumRadius, OUTER_SHAPES, spiralGap } from '../legibility.ts';
-import type { Random } from './random.ts';
-import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
 export type Direction = 'row' | 'column' | 'diagonal' | 'antiDiagonal' | 'both';
 
@@ -425,7 +425,6 @@ interface Attempt {
   readonly avoid: Avoid;
 }
 
-/** A rotation shows only on a shape that shows every step, so no other layer of its figure may change the shape. */
 /**
  * Rotation shows only on a shape that keeps its type, and never turns a sectors figure: the start piece carries every
  * change of the fill's position (SF5).

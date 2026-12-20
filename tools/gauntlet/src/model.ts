@@ -4,8 +4,6 @@ import { SHAPES } from './generator/pools.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from './countPlaces.ts';
 import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from './scene.ts';
 
-/** Puzzles written before D-04 fill every sectors layer clockwise. */
-const CLOCKWISE: SectorDirection = 'clockwise';
 import { fromPlaces } from './bits.ts';
 import type { FeatureKind } from './features.ts';
 import { samePosition, type Index, type Matrix, type Position } from './matrix.ts';
@@ -25,6 +23,10 @@ import {
   readStringList,
   type JsonObject,
 } from './reader.ts';
+import { definedOnly } from './optional.ts';
+
+/** Puzzles written before D-04 fill every sectors layer clockwise. */
+const CLOCKWISE: SectorDirection = 'clockwise';
 
 export type Role = 'layer' | 'constant' | 'noise';
 
@@ -117,7 +119,7 @@ function readPuzzle(raw: unknown, problems: ProblemList): Puzzle | undefined {
   const lineStyle = object['lineStyle'] === undefined ? undefined : readString(object['lineStyle'], 'lineStyle', problems);
   if (level === undefined || features === undefined || question === undefined) return undefined;
   if (hidden === undefined || options === undefined || answer === undefined || history === undefined) return undefined;
-  return { level, features, hidden, question, options, answer, history, ...(lineStyle === undefined ? {} : { lineStyle }) };
+  return { level, features, hidden, question, options, answer, history, ...definedOnly({ lineStyle }) };
 }
 
 function readLevel(value: unknown, problems: ProblemList): Level | undefined {
@@ -174,8 +176,7 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
   return {
     name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values,
     ...(isCountPlacement(placement) ? { placement } : {}),
-    ...(sectorFill === undefined ? {} : { sectorFill }),
-    ...(shapes === undefined ? {} : { shapes }),
+    ...definedOnly({ sectorFill, shapes }),
   };
 }
 
@@ -198,7 +199,7 @@ function readSectorSetup(value: unknown, path: string, problems: ProblemList): S
   const direction = object['direction'] ?? CLOCKWISE;
   if (!isSectorDirection(direction)) problems.add(`${path}.direction`, `expected one of ${SECTOR_DIRECTIONS.join(', ')}`);
   if (pieces === undefined || typeof throughCorners !== 'boolean' || !isSectorDirection(direction)) return undefined;
-  return { pieces, throughCorners, direction, ...(filled === undefined ? {} : { filled }) };
+  return { pieces, throughCorners, direction, ...definedOnly({ filled }) };
 }
 
 /** Records whether a nominal feature with the value `empty` shows it in the matrix (docs/rules.md, card "Latin and Distribute Three"). */

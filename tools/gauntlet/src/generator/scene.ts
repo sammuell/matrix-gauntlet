@@ -85,20 +85,16 @@ function figureIn(region: Region, base: Figure, grade: number): Figure {
   return { ...base, region, size: grade };
 }
 
-function nominalName(kind: FeatureKind, value: number): string {
-  return formatValue(kind, value);
-}
-
 function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, value: number): void {
   switch (layer.carrier) {
     case 'type':
-      figure.type = nominalName(kind, value);
+      figure.type = formatValue(kind, value);
       break;
     case 'fill':
-      figure.fill = nominalName(kind, value);
+      figure.fill = formatValue(kind, value);
       break;
     case 'lineStyle':
-      figure.lineStyle = nominalName(kind, value);
+      figure.lineStyle = formatValue(kind, value);
       break;
     case 'strokeWidth':
       figure.strokeWidth = STROKE_WIDTHS[value - 1] ?? STROKE_WIDTHS[0];

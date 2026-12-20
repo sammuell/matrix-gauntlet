@@ -18,6 +18,7 @@ import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { isSectorDirection, PLACE_DISPLAYS, REGION_DIRECTIONS, SECTOR_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
 import { SECTOR_PIECES } from '../legibility.ts';
+import { definedOnly, mapDefined } from '../optional.ts';
 
 export interface RawPins {
   readonly layers: readonly string[];
@@ -91,15 +92,17 @@ export function parsePins(raw: RawPins): Pins {
   if (raw.lineStyle !== undefined && !ALL_LINE_STYLES.includes(raw.lineStyle)) fail(`--line-style "${raw.lineStyle}": unknown; use ${ALL_LINE_STYLES.join(', ')}`);
   return {
     layers: raw.layers.map((text) => ({ candidate: resolveLayer(text) })),
-    ...(question === undefined ? {} : { question }),
-    ...(hidden === undefined ? {} : { hidden }),
-    ...(fillOrder === undefined ? {} : { fillOrder }),
-    ...(raw.lineStyle === undefined ? {} : { lineStyle: raw.lineStyle }),
-    ...(raw.regions === undefined ? {} : { regions: parseRegions(raw.regions) }),
-    ...(raw.separation === undefined ? {} : { separation: parseSeparation(raw.separation) }),
-    ...(raw.division === undefined ? {} : { division: parseDivision(raw.division) }),
-    ...(raw.sectorPieces === undefined ? {} : { sectorPieces: parseSectorPieces(raw.sectorPieces) }),
-    ...(raw.sectorDirection === undefined ? {} : { sectorDirection: parseSectorDirection(raw.sectorDirection) }),
+    ...definedOnly({
+      question,
+      hidden,
+      fillOrder,
+      lineStyle: raw.lineStyle,
+      regions: mapDefined(raw.regions, parseRegions),
+      separation: mapDefined(raw.separation, parseSeparation),
+      division: mapDefined(raw.division, parseDivision),
+      sectorPieces: mapDefined(raw.sectorPieces, parseSectorPieces),
+      sectorDirection: mapDefined(raw.sectorDirection, parseSectorDirection),
+    }),
   };
 }
 

@@ -4,10 +4,10 @@
 import { LINE_COLOR, WHITE } from './colors.ts';
 import { SECTOR_PIECES } from '../legibility.ts';
 import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from '../scene.ts';
-
-export type { SectorDirection };
 import { STROKE_WIDTH, circumcenter, cornersOf, firstCornerTurn, outlineOf, type Point, type Shape } from './shapes.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
+
+export type { SectorDirection };
 
 export interface SectorFill {
   /** Pieces filled black, 0 to `pieces`: at 0 the figure shows only its dividing lines. */

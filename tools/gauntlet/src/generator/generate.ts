@@ -14,6 +14,7 @@ import { drawFeatures, drawOptions, withSolutionOnly, withTurnedShapes } from '.
 import { randomFrom, sceneSeedOf, type Random } from './random.ts';
 import { drawScene } from './scene.ts';
 import type { Scene } from '../scene.ts';
+import { definedOnly } from '../optional.ts';
 
 const OPTION_ATTEMPTS = 20;
 const VALUE_ATTEMPTS = 10;
@@ -109,7 +110,7 @@ export function generate(request: GenerateRequest): Generated {
   let last: Blueprint | null = null;
   const timeLeft = (): boolean => Date.now() < deadline;
   for (let b = 0; b < BLUEPRINT_ATTEMPTS && timeLeft(); b++) {
-    const blueprint = drawBlueprint({ level, seed, ...(pins === undefined ? {} : { pins }), ...(avoid === undefined ? {} : { avoid }) }, random);
+    const blueprint = drawBlueprint({ level, seed, ...definedOnly({ pins, avoid }) }, random);
     last = blueprint;
     let independentFailures = 0;
     for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE && timeLeft(); v++) {
