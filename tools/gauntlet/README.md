@@ -183,6 +183,9 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 - `pnpm test`: `node --test` runs the TypeScript directly (Node 24 strips the types itself)
 - `pnpm gate`: the generator gate (`test/gate.ts`), seeds per level that must give a verified puzzle within the time
   limit; it takes about 2 minutes, so `pnpm test` and `pnpm build` leave it out
+- `node scripts/fingerprint.ts`: one hash per level and seed (I–X, seeds 0–9) of what `generate` returns, for
+  refactorings that must not change any draw: save the output before, diff it after. About 2 minutes; a 60 s limit
+  per run keeps the clock out, but a stalled machine can still change a hash, so rerun before hunting a bug
 - Test-driven: every check, rule family and the solver have their own tests. A puzzle that fools the
   verifier becomes a fixture first.
 - Calibration corpus: `test/fixtures/valid` holds a valid puzzle for every level. If a change of
