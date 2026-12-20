@@ -28,6 +28,8 @@ export class GenerateFailure extends Error {
   readonly checkFailures: ReadonlyMap<CheckName, number>;
   /** Top key of both maps summed per key: what the CLI prints as "most frequent failure". */
   readonly mostFrequentFailure: Stage | CheckName | null;
+  /** Stages and checks summed per key: the one place they add up. */
+  failureCounts(): ReadonlyMap<Stage | CheckName, number>;
 }
 
 // src/generator/random.ts
@@ -35,6 +37,7 @@ export function sceneSeedOf(seed: number): number;
 
 // src/optional.ts
 export function definedOnly<T extends object>(fields: T): { [K in keyof T]?: Exclude<T[K], undefined> };
+export function mapDefined<T, R>(value: T | undefined, convert: (present: T) => R): R | undefined;
 
 // src/generator/levels.ts
 export interface LevelDraw { /* as today */ readonly sameDirection: boolean }

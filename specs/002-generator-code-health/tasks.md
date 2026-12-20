@@ -185,3 +185,12 @@ T030 src/generator/blueprint.ts  |  T031 src/generator/scene.ts
 - **Incremental**: then US2, US3, US4, each ending in a green test run, an equal fingerprint and its own commit.
 - **Stop rule**: if a fingerprint differs, the commit changed a draw. Find why before going on; never update the
   baseline to make it pass.
+
+---
+
+## Phase 8: Convergence
+
+- [X] T039 CRITICAL: Give `GenerateFailure` in `tools/gauntlet/src/generator/generate.ts` one exported way to read stage and check failures summed per key, and use it in `mostFrequent`, in `failureCounts` of `tools/gauntlet/scripts/fingerprint.ts` and in the "most frequent failure" test of `tools/gauntlet/test/generate.test.ts`, so the summing lives in one function per Constitution II (contradicts)
+- [X] T041 Name the rule level of a plain by-row or by-column direction in `tools/gauntlet/src/generator/groups.ts` (`contribution.level === 1`) as a constant, so no level is compared with a literal number outside `levels.ts` per SC-005 (partial)
+- [X] T042 Remove the backlog IDs C-12b and FR-007a from comments in `tools/gauntlet/scripts/previewCases.ts` and `tools/gauntlet/scripts/previewShapes.ts`, keeping the rule in words, and extend the repository test in `tools/gauntlet/test/repository.test.ts` to scan `scripts/` too, per FR-008 and SC-003 (partial)
+- [X] T043 Review `mapDefined` in `tools/gauntlet/src/optional.ts`, added for the parsed pins in `pins.ts` but named in neither data-model.md "Named values" nor contracts/interfaces.md; keep it and record it in the feature docs, or inline it (unrequested)

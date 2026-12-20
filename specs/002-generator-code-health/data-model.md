@@ -25,6 +25,7 @@ in-code shapes that this feature adds to or changes.
 | `checkFailures` | `ReadonlyMap<CheckName, number>` | **new** |
 | `failures` | `ReadonlyMap<string, number>` | **removed**, replaced by the two above |
 | `mostFrequentFailure` | `Stage \| CheckName \| null` | replaces `mostFrequentCheck`; the top key of both maps summed per key, so the CLI line "most frequent failure" prints what it did |
+| `failureCounts()` | `ReadonlyMap<Stage \| CheckName, number>` | **new**; both maps summed per key, read by `mostFrequentFailure`, the fingerprint and its test |
 
 - Rule: a stage failure and a check failure of the same name (`options`) are counted apart.
 
@@ -66,3 +67,4 @@ One row per level in `LEVELS: Record<Level, LevelEntry>`:
 | `EQUAL_DIFFICULTY_TIE_CHANCE` | `draft.ts` | 0.5 | `random.chance(0.5)` in `wideLayerOf` |
 | `sceneSeedOf(seed)` | `random.ts` | `seed + 1` | `randomFrom(seed + 1)` in `generate` |
 | `definedOnly(fields)` | `src/optional.ts` | object without undefined values | 16 `...(x === undefined ? {} : { x })` |
+| `mapDefined(value, convert)` | `src/optional.ts` | `convert(value)`, or undefined when the value is missing | the conditional parses of the pins in `pins.ts`, so they fit `definedOnly` |

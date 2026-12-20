@@ -84,10 +84,11 @@ function isOnLine(line2, position) {
 }
 
 // src/level.ts
+var MIN_LEVEL = 1;
 var MAX_LEVEL = 10;
 var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 function isLevel(value) {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_LEVEL;
+  return typeof value === "number" && Number.isInteger(value) && value >= MIN_LEVEL && value <= MAX_LEVEL;
 }
 function levelFrom(value) {
   if (isLevel(value)) return value;
@@ -1699,7 +1700,7 @@ function levelDraw(level) {
 function groupLevels() {
   const found = /* @__PURE__ */ new Map();
   for (const { contribution } of allRows()) {
-    const isPlainDirection = contribution.source === "scope" && contribution.level === 1;
+    const isPlainDirection = contribution.source === "scope" && contribution.level === MIN_LEVEL;
     if (!contribution.toolkit || isPlainDirection) continue;
     const known = found.get(contribution.group);
     if (known === void 0 || contribution.level < known) found.set(contribution.group, contribution.level);
@@ -4886,7 +4887,7 @@ var GenerateFailure = class extends Error {
   blueprint;
   stageFailures;
   checkFailures;
-  /** Over stages and checks together: a stage and a check of the same name add up, as the report has always read. */
+  /** The top of `failureCounts`, as the report has always read. */
   mostFrequentFailure;
   constructor(message, seed, blueprint, failures) {
     super(message);
@@ -4895,16 +4896,20 @@ var GenerateFailure = class extends Error {
     this.blueprint = blueprint;
     this.stageFailures = failures.stages;
     this.checkFailures = failures.checks;
-    this.mostFrequentFailure = mostFrequent(failures);
+    this.mostFrequentFailure = mostFrequent(this.failureCounts());
+  }
+  /** Stages and checks together: a stage and a check of the same name add up. */
+  failureCounts() {
+    const counts = new Map(this.stageFailures);
+    for (const [check, times] of this.checkFailures) counts.set(check, (counts.get(check) ?? 0) + times);
+    return counts;
   }
 };
 function blocking(findings) {
   return findings.filter((finding2) => finding2.severity === "error" || finding2.severity === "unsupported");
 }
-function mostFrequent({ stages, checks }) {
-  const summed = new Map(stages);
-  for (const [check, count2] of checks) summed.set(check, (summed.get(check) ?? 0) + count2);
-  return [...summed].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+function mostFrequent(counts) {
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 function count(tally, key) {
   tally.set(key, (tally.get(key) ?? 0) + 1);
