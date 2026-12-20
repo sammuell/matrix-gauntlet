@@ -1994,8 +1994,45 @@ function describeDomain(kind) {
   }
 }
 
+// src/workMeter.ts
+var LINE_ASSIGNMENT_WORK = 1;
+var MATRIX_ASSIGNMENT_WORK = 26;
+var WORK_BUDGET = 65e6;
+var WorkBudgetExceeded = class extends Error {
+  constructor(budget) {
+    super(`Work budget of ${budget} units used up`);
+    this.name = "WorkBudgetExceeded";
+  }
+};
+var CutoffReached = class extends Error {
+  constructor() {
+    super("Time limit reached");
+    this.name = "CutoffReached";
+  }
+};
+function meterFor({ budget, timeLimitMs, now = Date.now }) {
+  const deadline = now() + timeLimitMs;
+  let used = 0;
+  return {
+    get used() {
+      return used;
+    },
+    charge(units) {
+      used += units;
+      if (used > budget) throw new WorkBudgetExceeded(budget);
+      if (now() >= deadline) throw new CutoffReached();
+    }
+  };
+}
+var UNLIMITED = {
+  used: 0,
+  charge() {
+  }
+};
+
 // src/solve.ts
 var MAX_ASSIGNMENTS = 2e6;
+var MATRIX_CHARGE_CHUNK = 4096;
 var SearchTooLargeError = class extends Error {
   constructor(view2, rule, assignments2) {
     super(`Too many unknown fields to try ${rule} on ${view2}: ${assignments2} assignments`);
@@ -2015,25 +2052,31 @@ function candidates(puzzle, view2, options2 = {}) {
   });
 }
 function solveRule(puzzle, view2, rule, options2 = {}) {
-  const unknown = unknownPositions(puzzle, options2);
-  const firstOnly = options2.firstOnly ?? false;
-  const solutions = rule.form === "line" ? solveLines(view2, rule, unknown, puzzle.question, firstOnly) : solveMatrix(view2, rule, unknown, puzzle.question, firstOnly);
+  const search = {
+    view: view2,
+    unknown: unknownPositions(puzzle, options2),
+    question: puzzle.question,
+    firstOnly: options2.firstOnly ?? false,
+    meter: options2.meter ?? UNLIMITED
+  };
+  const solutions = rule.form === "line" ? solveLines(search, rule) : solveMatrix(search, rule);
   return solutions.size === 0 ? null : solutions;
 }
 function isUnknown(unknown, position) {
   return unknown.some((other) => samePosition(other, position));
 }
-function solveLines(view2, rule, unknown, question, firstOnly) {
+function solveLines(search, rule) {
   const solutions = /* @__PURE__ */ new Set();
   for (const line2 of linesOf(rule.scope)) {
-    const questionStep = line2.findIndex((position) => samePosition(position, question));
-    const found = completionsOf(view2, rule, line2, unknown, questionStep >= 0 && !firstOnly);
+    const questionStep = line2.findIndex((position) => samePosition(position, search.question));
+    const found = completionsOf(search, rule, line2, questionStep >= 0 && !search.firstOnly);
     if (found.length === 0) return /* @__PURE__ */ new Set();
     if (questionStep >= 0) found.forEach((values) => solutions.add(values[questionStep] ?? Number.NaN));
   }
   return solutions;
 }
-function completionsOf(view2, rule, line2, unknown, all) {
+function completionsOf(search, rule, line2, all) {
+  const { view: view2, unknown } = search;
   const known = line2.map((position) => isUnknown(unknown, position) ? null : valueAt(view2.values, position));
   const domain = domainOf(view2.kind);
   const inDomain = new Set(domain);
@@ -2046,8 +2089,10 @@ function completionsOf(view2, rule, line2, unknown, all) {
   if (free.length > 2) throw new RangeError('A line has at most two unknown fields: the "?" and one hidden field');
   const [firstFree, secondFree] = free;
   const choices = (step) => step === void 0 ? [null] : domain;
-  for (const a of choices(firstFree)) {
+  let tried = 0;
+  everyChoice: for (const a of choices(firstFree)) {
     for (const b of choices(secondFree)) {
+      tried++;
       const values = [known[0] ?? Number.NaN, known[1] ?? Number.NaN, known[2] ?? Number.NaN];
       if (firstFree !== void 0 && a !== null) values[firstFree] = a;
       if (secondFree !== void 0 && b !== null) values[secondFree] = b;
@@ -2055,9 +2100,10 @@ function completionsOf(view2, rule, line2, unknown, all) {
       const third = computeThird && rule.third !== null ? rule.third(first, second) : values[2];
       if (!inDomain.has(third) || !rule.holds(first, second, third)) continue;
       results.push([first, second, third]);
-      if (!all) return results;
+      if (!all) break everyChoice;
     }
   }
+  search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
   return results;
 }
 function* assignments(domain, count2) {
@@ -2076,17 +2122,24 @@ function valuePool(view2, rule, unknown) {
   const fresh = domain.filter((value) => !known.has(value)).slice(0, unknown.length);
   return [...known, ...fresh];
 }
-function solveMatrix(view2, rule, unknown, question, firstOnly) {
+function solveMatrix(search, rule) {
+  const { view: view2, unknown, meter } = search;
   const pool = valuePool(view2, rule, unknown);
   const total = pool.length ** unknown.length;
   if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view2.name, rule.key, total);
   const solutions = /* @__PURE__ */ new Set();
+  let uncharged = 0;
   for (const assignment of assignments(pool, unknown.length)) {
+    if (++uncharged === MATRIX_CHARGE_CHUNK) {
+      meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
+      uncharged = 0;
+    }
     const matrix = fill(view2.values, unknown, assignment);
     if (!rule.holds(matrix)) continue;
-    solutions.add(valueAt(matrix, question));
-    if (firstOnly) break;
+    solutions.add(valueAt(matrix, search.question));
+    if (search.firstOnly) break;
   }
+  meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
   return solutions;
 }
 function fill(values, unknown, assignment) {
@@ -2102,10 +2155,11 @@ function fill(values, unknown, assignment) {
 }
 
 // src/checks/context.ts
-function createContext(puzzle, margin) {
-  return contextOver(puzzle, margin, viewsOf(puzzle), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), null);
+function createContext(puzzle, margin, meter = UNLIMITED) {
+  return contextOver(puzzle, { margin, meter, views: viewsOf(puzzle), candidateCache: /* @__PURE__ */ new Map(), memo: /* @__PURE__ */ new Map() }, null);
 }
-function contextOver(puzzle, margin, views, candidateCache, memo, scene) {
+function contextOver(puzzle, draft, scene) {
+  const { margin, meter, views, candidateCache, memo } = draft;
   const solutionOption = puzzle.options[puzzle.answer];
   if (solutionOption === void 0) throw new RangeError("The answer index lies outside the options");
   return {
@@ -2115,20 +2169,21 @@ function contextOver(puzzle, margin, views, candidateCache, memo, scene) {
     ruled: puzzle.features.filter((feature) => feature.role !== "noise"),
     solutionOption,
     scene,
+    meter,
     viewsOfFeature: (feature) => views.filter((view2) => view2.sources.length === 1 && view2.sources[0] === feature.name),
     baseView: featureView,
     candidatesOf(view2) {
       const cached = candidateCache.get(view2.name);
       if (cached !== void 0) return cached;
-      const list = candidates(puzzle, view2);
+      const list = candidates(puzzle, view2, { meter });
       candidateCache.set(view2.name, list);
       return list;
     },
     intendedRule: (feature) => feature.rule === null ? void 0 : findRule(feature.kind, feature.rule, feature.attribute),
     truthOf: (view2) => valueAt(view2.values, puzzle.question),
     solutionValue: (feature) => optionValue(solutionOption, feature.name),
-    withOptions: (options2, answer) => contextOver({ ...puzzle, options: options2, answer }, margin, views, candidateCache, memo, null),
-    withScene: (drawn) => contextOver(puzzle, margin, views, candidateCache, memo, drawn),
+    withOptions: (options2, answer) => contextOver({ ...puzzle, options: options2, answer }, draft, null),
+    withScene: (drawn) => contextOver(puzzle, draft, drawn),
     shared(key, compute) {
       if (!memo.has(key)) memo.set(key, compute());
       return memo.get(key);
@@ -2258,7 +2313,7 @@ function explainValues(context, layer, budget) {
     const line2 = questionLine(context, rule);
     if (line2 === void 0 || !suggestedByVisibleLine(context, layer, rule)) continue;
     const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line2, position));
-    for (const value of solveRule(context.puzzle, view2, rule, { unknown }) ?? []) if (!found.has(value)) found.set(value, rule);
+    for (const value of solveRule(context.puzzle, view2, rule, { unknown, meter: context.meter }) ?? []) if (!found.has(value)) found.set(value, rule);
   }
   return found;
 }
@@ -2408,7 +2463,7 @@ function checkFeature(context, feature) {
   const problems = [...constantProblems(feature), ...parameterProblems(feature, rule)];
   if (!ruleHolds(rule, feature.values)) problems.push(`${key} does not hold in the full matrix`);
   else {
-    const solutions = solveRule(context.puzzle, context.baseView(feature), rule);
+    const solutions = solveRule(context.puzzle, context.baseView(feature), rule, { meter: context.meter });
     const count2 = solutions?.size ?? 0;
     if (count2 > 1) problems.push(`${key} leaves ${count2} values for the "?"`);
   }
@@ -3133,7 +3188,7 @@ function excludedByPartlyHiddenLine(context, layer) {
     const scope = VISIBLE_LINE_SCOPES.find((candidate) => candidate === rule.id.scope) ?? "row";
     return fullyVisibleLines(context, scope).some((line2) => {
       const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line2, position));
-      return solveRule(context.puzzle, view2, rule, { unknown, firstOnly: true }) !== null;
+      return solveRule(context.puzzle, view2, rule, { unknown, firstOnly: true, meter: context.meter }) !== null;
     });
   });
 }
@@ -4883,17 +4938,21 @@ var VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE = 3;
 var TIME_LIMIT_MS = 1e4;
 var MARGIN2 = 1;
 var GenerateFailure = class extends Error {
+  endedBy;
+  workUsed;
   seed;
   blueprint;
   stageFailures;
   checkFailures;
   /** The top of `failureCounts`, as the report has always read. */
   mostFrequentFailure;
-  constructor(message, seed, blueprint, failures) {
+  constructor(message, run3, failures) {
     super(message);
     this.name = "GenerateFailure";
-    this.seed = seed;
-    this.blueprint = blueprint;
+    this.endedBy = run3.endedBy;
+    this.workUsed = run3.workUsed;
+    this.seed = run3.seed;
+    this.blueprint = run3.blueprint;
     this.stageFailures = failures.stages;
     this.checkFailures = failures.checks;
     this.mostFrequentFailure = mostFrequent(this.failureCounts());
@@ -4923,27 +4982,48 @@ function tryDrawOptions(random, draft, stageFailures) {
     return void 0;
   }
 }
+var ENDING_TEXT = {
+  attempts: "every attempt failed",
+  work: "work budget used up",
+  cutoff: "time limit reached"
+};
 function generate(request) {
+  const { level, seed } = request;
+  const drawing = {
+    request,
+    random: randomFrom(seed),
+    sceneRandom: randomFrom(sceneSeedOf(seed)),
+    meter: meterFor({ budget: request.workBudget ?? WORK_BUDGET, timeLimitMs: request.timeLimitMs ?? TIME_LIMIT_MS }),
+    failures: { stages: /* @__PURE__ */ new Map(), checks: /* @__PURE__ */ new Map() },
+    last: null
+  };
+  const ended = (endedBy) => new GenerateFailure(`No puzzle for level ${level}: ${ENDING_TEXT[endedBy]}`, { endedBy, workUsed: drawing.meter.used, seed, blueprint: drawing.last }, drawing.failures);
+  try {
+    const generated = drawUntilVerified(drawing);
+    if (generated === void 0) throw ended("attempts");
+    return generated;
+  } catch (error) {
+    if (error instanceof WorkBudgetExceeded) throw ended("work");
+    if (error instanceof CutoffReached) throw ended("cutoff");
+    throw error;
+  }
+}
+function drawUntilVerified(drawing) {
+  const { request, random, sceneRandom, meter, failures } = drawing;
   const { level, seed, pins, avoid, history: history2 = null } = request;
-  const random = randomFrom(seed);
-  const sceneRandom = randomFrom(sceneSeedOf(seed));
-  const deadline = Date.now() + (request.timeLimitMs ?? TIME_LIMIT_MS);
-  const failures = { stages: /* @__PURE__ */ new Map(), checks: /* @__PURE__ */ new Map() };
-  let last = null;
-  const timeLeft = () => Date.now() < deadline;
-  for (let b = 0; b < BLUEPRINT_ATTEMPTS && timeLeft(); b++) {
+  for (let b = 0; b < BLUEPRINT_ATTEMPTS; b++) {
     const blueprint = drawBlueprint({ level, seed, ...definedOnly({ pins, avoid }) }, random);
-    last = blueprint;
+    drawing.last = blueprint;
     let independentFailures = 0;
-    for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE && timeLeft(); v++) {
+    for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE; v++) {
       const features = drawFeatures(random, blueprint);
       if (features === void 0) {
         count(failures.stages, "values");
         continue;
       }
-      const draft = createContext(withSolutionOnly(blueprint, features, history2), MARGIN2);
+      const draft = createContext(withSolutionOnly(blueprint, features, history2), MARGIN2, meter);
       const repeats = /* @__PURE__ */ new Map();
-      for (let o = 0; o < OPTION_ATTEMPTS && timeLeft(); o++) {
+      for (let o = 0; o < OPTION_ATTEMPTS; o++) {
         const drawn = tryDrawOptions(random, draft, failures.stages);
         if (drawn === void 0) {
           count(failures.stages, "options");
@@ -4954,7 +5034,7 @@ function generate(request) {
         const scene = drawScene(sceneRandom, blueprint, puzzle);
         const findings = runChecksIn(options2.withScene(scene));
         const errors = blocking(findings);
-        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings };
+        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used };
         for (const error of errors) count(failures.checks, error.check);
         for (const name of new Set(errors.map((error) => error.check))) count(repeats, name);
         if ([...repeats.values()].some((times) => times >= SAME_FAILURE_LIMIT)) break;
@@ -4965,7 +5045,7 @@ function generate(request) {
       }
     }
   }
-  throw new GenerateFailure(`No puzzle for level ${level} within ${request.timeLimitMs ?? TIME_LIMIT_MS} ms`, seed, last, failures);
+  return void 0;
 }
 
 // src/generator/solution.ts
@@ -5186,7 +5266,7 @@ ${USAGE}`);
     return 0;
   } catch (error) {
     if (error instanceof GenerateFailure) {
-      io.print([`${error.message} (limit ${TIME_LIMIT_MS} ms)`, `seed ${error.seed}`, `most frequent failure: ${error.mostFrequentFailure ?? "none"}`, `blueprint: ${JSON.stringify(error.blueprint)}`].join("\n"));
+      io.print(failureReport(error));
       return 1;
     }
     if (error instanceof DrawError) {
@@ -5195,6 +5275,15 @@ ${USAGE}`);
     }
     throw error;
   }
+}
+function failureReport(failure) {
+  return [
+    failure.message,
+    `ended by: ${failure.endedBy} (${failure.workUsed} work)`,
+    `seed ${failure.seed}`,
+    `most frequent failure: ${failure.mostFrequentFailure ?? "none"}`,
+    `blueprint: ${JSON.stringify(failure.blueprint)}`
+  ].join("\n");
 }
 
 // src/renderCommand.ts

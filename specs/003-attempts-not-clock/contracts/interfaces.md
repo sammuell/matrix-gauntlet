@@ -18,8 +18,8 @@ After:
 
 ```text
 No puzzle for level 10: work budget used up
+ended by: work (65087515 work)
 seed 4
-ended by: work (57000000 of 57000000 units)
 most frequent failure: …
 blueprint: {…}
 ```
@@ -43,7 +43,7 @@ export interface WorkMeter {
   charge(units: number): void;
 }
 export const UNLIMITED: WorkMeter;
-export function meterFor(limits: { readonly budget: number; readonly deadline: number; readonly now?: () => number }): WorkMeter;
+export function meterFor(limits: { readonly budget: number; readonly timeLimitMs: number; readonly now?: () => number }): WorkMeter;
 export class WorkBudgetExceeded extends Error {}
 export class CutoffReached extends Error {}
 export const LINE_ASSIGNMENT_WORK: number;
@@ -67,6 +67,9 @@ export type EndedBy = (typeof ENDINGS)[number];
 export interface GenerateRequest { /* … */ readonly timeLimitMs?: number; readonly workBudget?: number }
 export interface Generated { /* … */ readonly workUsed: number }
 export class GenerateFailure extends Error { readonly endedBy: EndedBy; readonly workUsed: number; /* … unchanged … */ }
+
+// src/generateCommand.ts
+export function failureReport(failure: GenerateFailure): string;
 ```
 
 Callers outside `generate` that build a `CheckContext` (`verify`, `try`, tests) pass no meter and keep

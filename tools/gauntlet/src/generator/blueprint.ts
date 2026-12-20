@@ -651,7 +651,7 @@ function sharesLine(a: Position, b: Position): boolean {
 
 /**
  * A layer with so many values that the solver needs seconds when the "?" and the hidden field share a line: it tries
- * every pair of values on that line against every rule. The draw avoids the combination to stay within the time limit.
+ * every pair of values on that line against every rule. The draw avoids the combination to stay within the work budget.
  */
 function isCostly(attempt: Attempt, candidate: Candidate): boolean {
   const kind = candidate.carrier.kindOf({ lineStyles: attempt.draw.lineStyles, layout: candidate.layout, withEmpty: candidate.withEmpty });

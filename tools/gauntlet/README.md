@@ -30,7 +30,7 @@ node gauntlet.mjs generate --level N [--after wrong]
     the noise feature; the hidden field with its content and the visible lines that still show each rule; per option
     the layers it gets correct and, for every layer it misses, its value there; the difficulty.
   - `warnings` never block a puzzle; `notes` say when `--after wrong` had to drop its exclusion.
-- Exit 1: no puzzle within 10 s; prints the seed, the blueprint and the most frequent failing check.
+- Exit 1: no puzzle; prints what ended the run (attempts, work budget or the 10 s cutoff) with the work used, the seed, the most frequent failure and the blueprint.
 - The output is also written to `os.tmpdir()/matrix-gauntlet/puzzle.json`, which `render` reads by default.
 - The previous puzzle is kept in `os.tmpdir()/matrix-gauntlet/last.json`. The next puzzle avoids its "?" field and its
   rule combination; with `--after wrong` also the rule type it introduced. A missing or unreadable file

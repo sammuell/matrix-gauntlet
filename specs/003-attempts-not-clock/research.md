@@ -88,24 +88,26 @@ swallows them, and a run ends at once. A test pins this down.
 
 ## R4. Calibrating the budget
 
-**Decision**: The work budget is 5 s of work on the reference machine (half the 10 s cutoff, SC-003).
-From R2, that is about 57 million units at 88 ns per unit. Measurements under parallel load overstate
-the time, so the implementation recalibrates in a quiet single-process run. It prints work used and
-milliseconds per seed (FR-010), and takes the budget as the work of 5 s at the median rate. The rule
-and the date go in the constant's comment.
+**Decision**: `WORK_BUDGET` = 65,000,000. `scripts/workRate.ts` ran every gate seed without a budget on a quiet
+machine, one process. The budget is the work of the cheapest seed that took longer than 5 s, rounded down to
+a million. That seed was level X seed 17, at 65,983,083 work and 6.8 s. Below this budget, every gate seed
+that succeeds took at most 5 s (SC-003). The slowest success was level X seed 12, at 4.7 s.
 
-With the budget set at "predicted over 5 s fails", the 13 slow seeds of R1 fail on work:
+**Alternative rejected**: 5 s at the median rate, which comes to 75,000,000. Work per ms ranges from 8,400
+to 19,900 between seeds, so seeds with slow work would still succeed after up to 6.8 s.
 
-| Level | Succeed today, bar | Succeed with a 5 s budget |
+With the final budget:
+
+| Level | Bar before | Succeed now, new bar |
 |---|---|---|
 | VII | 17 | 20 |
 | VIII | 17 | 19 |
 | IX | 13 | 19 |
-| X | 7 | 9 |
+| X | 7 | 10 |
 
-These counts come from the fit, not a run; the implementation confirms them. A failing seed may still
-end in another blueprint first, which only raises the count. Gate bars are then raised to the counts
-measured with the final budget. A deterministic gate has no noise to leave room for (FR-006, SC-002).
+Runs that end by work take 5.6–7.9 s on the reference machine. That is within the cutoff, but a machine
+about 1.3 times slower would end them by the cutoff instead. Their outcome is a failure either way, but the
+ending they report would differ.
 
 ## R5. Failure cause
 
@@ -124,8 +126,9 @@ a seed's outcome).
 
 | Test | Today | Change |
 |---|---|---|
-| `generate.test.ts` "a failed generation" | level X seed 4, `timeLimitMs: 500` | A small `workBudget` in the request, `endedBy` `work`; a second case with `timeLimitMs: 0`, `endedBy` `cutoff`, which is reached on every machine because the deadline has passed at the first charge |
-| `gate.ts` | `timeLimitMs: 5000` | Default request; bars from R4 |
+| `generate.test.ts` "a failed generation" | level X seed 4, `timeLimitMs: 500` | Level X seed 16 with `workBudget: 5_000_000`, which has stage and check failures before it ends by `work`; a second case with `timeLimitMs: 0`, `endedBy` `cutoff`, which is reached on every machine because the deadline has passed at the first charge |
+| `gate.ts` | `timeLimitMs: 5000` | Default request; bars from R4; seed counts moved to `gateSeeds.ts`, shared with `scripts/workRate.ts` |
+| `corpus.test.ts` "running time" | verifier run < 2 s by `performance.now()` | One run of the checks on the heavy puzzle uses less than a tenth of the work budget (about 1M of 6.5M) |
 | `generator.test.ts` "draws a blueprint of every level within a small fraction of the time limit" | `Date.now()` < 2000 ms | Blueprint draws do not run the solver (R1: under 0.2 s), so the meter cannot measure them. Removed; it guarded speed, not correctness, and SC-004 rules it out. A slow blueprint draw would show in the gate's run time |
 | `scripts/fingerprint.ts` | `TIME_LIMIT_MS = 60_000`, so attempt counts end every run | Default request; prints work used to stderr. The fingerprints of the slow seeds change once (they now fail on work); recorded in the commit that adds the budget |
 

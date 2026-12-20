@@ -38,14 +38,13 @@ Found in a tech-debt review on 2026-12-18. Ordered by priority, (impact + risk) 
 4. **Count blueprint rejections.** `build` returns `undefined` without a reason, so `GenerateFailure` cannot see why level X needs up to 400 attempts. Make its steps a named list that reports why it rejected, and count those reasons like the failed checks.
 5. **Split `blueprint.ts`** (700 lines) after item 4: choosing layers, fitting steps, assembly. `drawRemaining` repeats the `drawLayers` loop.
 6. **Resolve the rule once.** `LayerBlueprint.rule` is a string with family, level, type and difficulty copied beside it; `parseRuleId` and `findRule` run again in `draft.ts`, `withSpiralStrokes` and `fitsPieces`, and the trial draw is written twice. Store the found rule and add one helper that tells whether a rule finds values.
-7. **Attempts, not the clock.** `timeLeft()` is checked in all three attempt loops of `generate.ts`, so a slow machine can fail a seed that passes elsewhere. Let the attempt counts set the budget and keep the time limit as an outer cutoff.
-8. **Shared reasoning module.** `draft.ts` imports helpers of the checks (`alternativesFor`, `easierCandidates`, `plausibleWrongValues`, noise patterns). Move them to a module that checks and generator both use. Low priority.
-9. **Feasibility from one sample.** `fitsPieces` and `withSpiralStrokes` judge whether a rule finds values with one trial draw (`TRIAL_SEED = 0`). A rule can pass that draw and still fail on others. Judge on several draws, through the one helper of item 6.
-10. **Compatibility rules as a table.** Pairwise rules are if-chains in `fitsArrangement`, the `drawNoise` filter, `clashesWithRotation`, `spiralKeepsFullSize` and `dotsCarryOnlyCount`. Make them a list of named predicates, each with its own test.
-11. **One return convention.** Blueprint steps return `undefined`, `null` or throw `DrawError` for "redraw" and "impossible pin". Use one result type (ok, redraw with reason, error). This also serves item 4.
-12. **Room geometry computed once.** `baseGradeOf` and `smallestRadius` run again per direction and per layer (`fittingRegions`, `build`). Memoize per attempt and check the effect against the 10 s budget.
+7. **Shared reasoning module.** `draft.ts` imports helpers of the checks (`alternativesFor`, `easierCandidates`, `plausibleWrongValues`, noise patterns). Move them to a module that checks and generator both use. Low priority.
+8. **Feasibility from one sample.** `fitsPieces` and `withSpiralStrokes` judge whether a rule finds values with one trial draw (`TRIAL_SEED = 0`). A rule can pass that draw and still fail on others. Judge on several draws, through the one helper of item 6.
+9. **Compatibility rules as a table.** Pairwise rules are if-chains in `fitsArrangement`, the `drawNoise` filter, `clashesWithRotation`, `spiralKeepsFullSize` and `dotsCarryOnlyCount`. Make them a list of named predicates, each with its own test.
+10. **One return convention.** Blueprint steps return `undefined`, `null` or throw `DrawError` for "redraw" and "impossible pin". Use one result type (ok, redraw with reason, error). This also serves item 4.
+11. **Room geometry computed once.** `baseGradeOf` and `smallestRadius` run again per direction and per layer (`fittingRegions`, `build`). Memoize per attempt and check the effect on the gate's running time; it is not solver work, so the work budget does not count it.
 
-The last four items came from a later pass over the same review and are scored the same way. Items 4, 6, 10, 16, 17 and the typing half of item 1 of the review were done in `specs/002-generator-code-health`.
+The last four items came from a later pass over the same review and are scored the same way. Items 4, 6, 10, 16, 17 and the typing half of item 1 of the review were done in `specs/002-generator-code-health`. The former item 7, attempts instead of the clock, was done in `specs/003-attempts-not-clock`: time sat inside single draws, so a work budget counted from the solver bounds a run, and the time limit is only a cutoff.
 
 ## Known limits
 

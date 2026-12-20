@@ -72,7 +72,7 @@ interface Failures {
   readonly checks: Map<CheckName, number>;
 }
 
-/** No puzzle within the limit: carries what is needed to replay and to see what kept failing. */
+/** No puzzle: carries what ended the run, what is needed to replay it, and what kept failing. */
 export class GenerateFailure extends Error {
   readonly endedBy: EndedBy;
   readonly workUsed: number;

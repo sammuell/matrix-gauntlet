@@ -9,7 +9,7 @@ What one run of `generate` may spend, and how much it has spent.
 | Field / method | Meaning |
 |---|---|
 | `used: number` | Work charged so far, in work units |
-| `charge(units: number): void` | Adds `units`; throws `WorkBudgetExceeded` once `used` exceeds the budget, else `CutoffReached` once the clock is at or past the deadline |
+| `charge(units: number): void` | Adds `units`; throws `WorkBudgetExceeded` once `used` exceeds the budget, else `CutoffReached` once the time limit has passed since the meter was made |
 
 Constants, each with the measurement as its reason (research R2, R4):
 
@@ -17,14 +17,14 @@ Constants, each with the measurement as its reason (research R2, R4):
 |---|---|---|
 | `LINE_ASSIGNMENT_WORK` | 1 | Unit: one assignment of a line search, about 88 ns |
 | `MATRIX_ASSIGNMENT_WORK` | 26 | One assignment of a matrix search, about 2,324 ns |
-| `WORK_BUDGET` | about 57,000,000, set by calibration | 5 s of work on the reference machine, half the cutoff |
-| `MATRIX_CHARGE_CHUNK` | e.g. 4,096 assignments | A matrix search charges in chunks, so it stops within a few ms of the budget or the deadline |
+| `WORK_BUDGET` | 65,000,000, set by `scripts/workRate.ts` | Below it, every gate seed that succeeds took at most 5 s, half the cutoff |
+| `MATRIX_CHARGE_CHUNK` (in `solve.ts`) | 4,096 assignments | A matrix search charges in chunks, so it stops within a few ms of the budget or the cutoff |
 
 Constructors:
-- `meterFor({ budget, deadline, now })`: used by `generate`. `now` defaults to `Date.now`. Tests never
-  need to inject a clock (see R6), but the default keeps the clock read in one place.
-- `UNLIMITED`: a meter that counts but never throws, the solver's default. `verify`, `try` and existing
-  tests use it.
+- `meterFor({ budget, timeLimitMs, now })`: used by `generate`; the deadline counts from its creation.
+  `now` defaults to `Date.now`, the one place the generator reads the clock.
+- `UNLIMITED`: a meter that ignores every charge (`used` stays 0), the solver's default. `verify`, `try`
+  and existing tests use it; keeping no count avoids shared state between runs.
 
 Rules:
 - The budget is checked before the deadline, so a run that has used up its work reports `work` on every
@@ -36,7 +36,7 @@ Rules:
 | Class | Thrown when | Caught by |
 |---|---|---|
 | `WorkBudgetExceeded` | `used` > budget | `generate` only, which turns it into `GenerateFailure` with `endedBy: 'work'` |
-| `CutoffReached` | clock ≥ deadline | `generate` only, which turns it into `GenerateFailure` with `endedBy: 'cutoff'` |
+| `CutoffReached` | time limit passed | `generate` only, which turns it into `GenerateFailure` with `endedBy: 'cutoff'` |
 
 Neither extends `SearchTooLargeError`, so `runChecksIn` and `tryDrawOptions` let them through.
 
@@ -50,7 +50,7 @@ Neither extends `SearchTooLargeError`, so `runChecksIn` and `tryDrawOptions` let
 
 | Field | Change |
 |---|---|
-| `meter: WorkMeter` | New. Set by `createContext(puzzle, margin, meter = UNLIMITED)`; `withOptions` and `withScene` keep it. `candidatesOf` and every `solveRule` call of a check pass it on |
+| `meter: WorkMeter` | New. Set by `createContext(puzzle, margin, meter = UNLIMITED)`; `withOptions` and `withScene` keep it, through one `Draft` object of per-draft state. `candidatesOf` and every `solveRule` call of a check pass it on |
 
 ## GenerateRequest (`src/generator/generate.ts`, changed)
 
