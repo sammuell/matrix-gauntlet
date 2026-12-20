@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { fromPlaces as p } from '../src/bits.ts';
 import { viewsOf, type View } from '../src/derived.ts';
 import { eliminate } from '../src/eliminate.ts';
-import { solutionTable, candidates, solveRule, type Candidate } from '../src/solve.ts';
+import { solutionTable, candidates, solveRule, unknownPositions, type Candidate } from '../src/solve.ts';
 import { findRule, rulesFor } from '../src/rules/index.ts';
 import { matrixRule } from '../src/rules/types.ts';
-import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Position } from '../src/matrix.ts';
+import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Matrix, type Position } from '../src/matrix.ts';
 import { domainOf, type FeatureKind } from '../src/features.ts';
 import { layoutOf, type LayoutName } from '../src/layouts.ts';
 import { toPlaces } from '../src/bits.ts';
 import { toDigits } from '../src/symbols.ts';
 import type { Puzzle } from '../src/model.ts';
-import type { LineRule } from '../src/rules/types.ts';
+import type { LineRule, MatrixRule } from '../src/rules/types.ts';
 import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, meterFor } from '../src/workMeter.ts';
 import { build, nominal, ordinal, placeset, singleLayer, symbols, type RawMatrix, type RawPuzzle, type RawValue } from './helpers.ts';
 import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle } from './puzzles.ts';
@@ -346,5 +346,82 @@ describe('line rules in place-wise form', () => {
     const puzzle = puzzleFor(kind, rule, { row: 2, column: 0 }, false);
     const solved = solveRule(puzzle, marksOf(puzzle), rule, { unknown: [{ row: 2, column: 1 }] });
     assert.equal(solved?.size, 3 ** 9);
+  });
+});
+
+describe('symbolic matrix rules with unseen values', () => {
+  const NEVER = Number.POSITIVE_INFINITY;
+  const LATIN: RawMatrix = [[1, 2, 3], [2, 3, 1], [3, 1, 2]];
+  const DIFFERENT: RawMatrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+  const RULES = ['latin(orientation=rising)/matrix', 'latin(orientation=falling)/matrix', 'distributeThree/row', 'distributeThree/column', 'allDifferent/matrix'];
+  /** Six fields off one fully visible line, as `realWork` asks; the "?" sits at the bottom right. */
+  const OFF_LINE: readonly (readonly Position[])[] = [
+    ALL_POSITIONS.filter((position) => position.row > 0),
+    ALL_POSITIONS.filter((position) => position.column > 0),
+    ALL_POSITIONS.filter((position) => position.row !== 1),
+  ];
+
+  /** Sizes up to `max`: the larger the scale, the more unseen values and the longer the search in this test. */
+  function sizes(values: RawMatrix, max: number): Puzzle {
+    return build(singleLayer(ordinal('size', 1, max, 'latin(orientation=rising)/matrix', values), [max], 0, 6));
+  }
+
+  /** Every assignment of the known values and one unseen value per unknown field, the last field stepping fastest. */
+  function fullSearch(puzzle: Puzzle, target: View, rule: MatrixRule, unknown: readonly Position[]): readonly number[] {
+    const isUnknown = (position: Position): boolean => unknown.some((other) => samePosition(other, position));
+    const known = new Set(ALL_POSITIONS.filter((position) => !isUnknown(position)).map((position) => valueAt(target.values, position)));
+    const pool = [...known, ...domainOf(target.kind).filter((value) => !known.has(value)).slice(0, unknown.length)];
+    const solutions = new Set<number>();
+    const matrix = target.values.map((row) => [...row]);
+    for (let index = 0; index < pool.length ** unknown.length; index++) {
+      unknown.forEach((position, slot) => {
+        const row = matrix[position.row];
+        if (row !== undefined) row[position.column] = pool[Math.floor(index / pool.length ** (unknown.length - 1 - slot)) % pool.length] ?? 0;
+      });
+      if (rule.holds(matrix as unknown as Matrix<number>)) solutions.add(valueAt(matrix as unknown as Matrix<number>, puzzle.question));
+    }
+    return [...solutions];
+  }
+
+  function matrixRuleOf(target: View, id: string): MatrixRule {
+    const found = findRule(target.kind, id);
+    assert.ok(found !== undefined && found.form === 'matrix', id);
+    return found;
+  }
+
+  it('finds the same values for the "?" as the search over every unseen value, in its order', () => {
+    const samples = [
+      { values: LATIN, max: 6, rules: RULES, lines: OFF_LINE },
+      { values: DIFFERENT, max: 9, rules: ['allDifferent/matrix'], lines: OFF_LINE.slice(0, 1) },
+    ];
+    for (const { values, max, rules, lines } of samples) {
+      const puzzle = sizes(values, max);
+      const target = viewsOf(puzzle).find((candidate) => candidate.name === 'size');
+      assert.ok(target !== undefined);
+      for (const id of rules) {
+        const rule = matrixRuleOf(target, id);
+        for (const unknown of lines) {
+          const solved = solveRule(puzzle, target, rule, { unknown });
+          assert.deepEqual(solved === null ? [] : [...solved], fullSearch(puzzle, target, rule, unknownPositions(puzzle, { unknown })), `${id}, ${JSON.stringify(unknown[0])}`);
+        }
+      }
+    }
+  });
+
+  it('gives the "?" every unseen value of the pool when it takes one', () => {
+    const puzzle = sizes(DIFFERENT, 9);
+    const target = viewsOf(puzzle).find((candidate) => candidate.name === 'size');
+    assert.ok(target !== undefined);
+    const solved = solveRule(puzzle, target, matrixRuleOf(target, 'allDifferent/matrix'), { unknown: OFF_LINE[0] ?? [] });
+    assert.deepEqual(solved === null ? [] : [...solved].sort((a, b) => a - b), [4, 5, 6, 7, 8, 9]);
+  });
+
+  it('tries each renaming of the unseen values once: six unknown fields and three known values', () => {
+    const puzzle = sizes(DIFFERENT, 9);
+    const target = viewsOf(puzzle).find((candidate) => candidate.name === 'size');
+    assert.ok(target !== undefined);
+    const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
+    solveRule(puzzle, target, matrixRuleOf(target, 'allDifferent/matrix'), { unknown: OFF_LINE[0] ?? [], meter });
+    assert.ok(meter.used <= 10_481 * MATRIX_ASSIGNMENT_WORK, `${meter.used / MATRIX_ASSIGNMENT_WORK} assignments`);
   });
 });

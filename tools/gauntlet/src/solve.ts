@@ -5,10 +5,11 @@
 
 import type { View } from './derived.ts';
 import { domainOf } from './features.ts';
-import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Line, type Matrix, type Position } from './matrix.ts';
+import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Line, type Position } from './matrix.ts';
 import type { Puzzle } from './model.ts';
 import { rulesFor } from './rules/index.ts';
 import type { LineRule, MatrixRule, PlaceWise, Rule } from './rules/types.ts';
+import { compareAssignments, firstRenaming, Odometer } from './odometer.ts';
 import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, UNLIMITED, type WorkMeter } from './workMeter.ts';
 
 export interface Candidate {
@@ -181,7 +182,7 @@ function placeWiseCompletions(search: Search, form: PlaceWise, line: Line, quest
   search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
   if (open.indexOf(question.step) < 0) return [0];
   return completionsByGroup({ form, open, question }, allowed)
-    .sort((a, b) => compareFields(a.fields, b.fields))
+    .sort((a, b) => compareAssignments(a.fields, b.fields))
     .map((completion) => completion.question);
 }
 
@@ -226,38 +227,36 @@ function completionsByGroup(line: OpenLine, allowed: readonly (readonly number[]
   return completions;
 }
 
-/** The brute force tries the unknown fields in line order, each from its smallest value. */
-function compareFields(a: readonly number[], b: readonly number[]): number {
-  for (let slot = 0; slot < a.length; slot++) {
-    const difference = (a[slot] ?? 0) - (b[slot] ?? 0);
-    if (difference !== 0) return difference;
-  }
-  return 0;
-}
-
 function digitAt(value: number, place: number, base: number): number {
   return Math.floor(value / base ** place) % base;
+}
+
+/** The values a matrix search tries, the seen ones first; `seen` counts them, null when no value is left out. */
+interface ValuePool {
+  readonly values: readonly number[];
+  readonly seen: number | null;
 }
 
 /**
  * Symbolic rules only compare values, so unseen values are interchangeable: the known values plus
  * one fresh value per unknown field cover every case.
  */
-function valuePool(view: View, rule: MatrixRule, unknown: readonly Position[]): readonly number[] {
+function valuePool(view: View, rule: MatrixRule, unknown: readonly Position[]): ValuePool {
   const domain = domainOf(view.kind);
-  if (!rule.symbolic) return domain;
+  if (!rule.symbolic) return { values: domain, seen: null };
   const known = new Set(ALL_POSITIONS.filter((position) => !isUnknown(unknown, position)).map((position) => valueAt(view.values, position)));
   const fresh = domain.filter((value) => !known.has(value)).slice(0, unknown.length);
-  return [...known, ...fresh];
+  return { values: [...known, ...fresh], seen: known.size };
 }
 
 function solveMatrix(search: Search, rule: MatrixRule): Set<number> {
   const { view, unknown, meter } = search;
-  const pool = valuePool(view, rule, unknown);
+  const { values: pool, seen } = valuePool(view, rule, unknown);
   const total = pool.length ** unknown.length;
   if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
-  const solutions = new Set<number>();
-  const odometer = new Odometer(view.values, unknown, pool);
+  const odometer = new Odometer({ values: view.values, unknown, pool, seen });
+  const slot = unknown.findIndex((position) => samePosition(position, search.question));
+  const found = new FoundValues({ seen, slot, poolSize: pool.length });
   let uncharged = 0;
   do {
     if (++uncharged === MATRIX_CHARGE_CHUNK) {
@@ -265,48 +264,54 @@ function solveMatrix(search: Search, rule: MatrixRule): Set<number> {
       uncharged = 0;
     }
     if (!rule.holds(odometer.matrix)) continue;
-    solutions.add(valueAt(odometer.matrix, search.question));
-    if (search.firstOnly) break;
+    // The first assignment that fits is the full search's first: it alone answers whether the rule fits.
+    if (search.firstOnly) {
+      meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
+      return new Set([valueAt(odometer.matrix, search.question)]);
+    }
+    found.add(odometer.indices);
   } while (odometer.next());
   meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
-  return solutions;
+  return new Set(found.inSearchOrder().map((index) => pool[index] ?? Number.NaN));
+}
+
+/** Where the "?" sits among the unknown fields of a matrix search, and how its pool is made up. */
+interface FoundSpec {
+  readonly slot: number;
+  readonly seen: number | null;
+  readonly poolSize: number;
 }
 
 /**
- * Every assignment of the pool to the unknown fields, written into one copy of the matrix: a full search tries up to
- * millions, so nothing is allocated per assignment. The last unknown field steps fastest.
+ * The pool indices the "?" takes, each with the first assignment that gave it. With unseen values tried once,
+ * an unseen "?" stands for every unseen value of the pool: each one's first assignment is the first renaming that
+ * gives it, so the values come in the order of the full search.
  */
-class Odometer {
-  readonly matrix: Matrix<number>;
-  readonly #rows: number[][];
-  readonly #unknown: readonly Position[];
-  readonly #pool: readonly number[];
-  readonly #indices: number[];
+class FoundValues {
+  readonly #spec: FoundSpec;
+  readonly #firsts = new Map<number, readonly number[]>();
+  readonly #unseenHits: (readonly number[])[] = [];
 
-  constructor(values: Matrix<number>, unknown: readonly Position[], pool: readonly number[]) {
-    this.#rows = values.map((row) => [...row]);
-    this.matrix = this.#rows as unknown as Matrix<number>;
-    this.#unknown = unknown;
-    this.#pool = pool;
-    this.#indices = unknown.map(() => 0);
-    unknown.forEach((_, slot) => this.#write(slot));
+  constructor(spec: FoundSpec) {
+    this.#spec = spec;
   }
 
-  /** Steps to the next assignment; false after the last one. */
-  next(): boolean {
-    for (let slot = this.#indices.length - 1; slot >= 0; slot--) {
-      const index = (this.#indices[slot] ?? 0) + 1;
-      const carries = index === this.#pool.length;
-      this.#indices[slot] = carries ? 0 : index;
-      this.#write(slot);
-      if (!carries) return true;
+  add(indices: readonly number[]): void {
+    const { slot, seen } = this.#spec;
+    const index = indices[slot] ?? 0;
+    if (seen !== null && index >= seen) this.#unseenHits.push([...indices]);
+    else if (!this.#firsts.has(index)) this.#firsts.set(index, [...indices]);
+  }
+
+  inSearchOrder(): readonly number[] {
+    const { slot, seen, poolSize } = this.#spec;
+    const found = [...this.#firsts];
+    if (seen !== null && this.#unseenHits.length > 0) {
+      for (let target = seen; target < poolSize; target++) {
+        const renamed = this.#unseenHits.map((indices) => firstRenaming({ indices, slot, seen }, target));
+        found.push([target, renamed.reduce((best, candidate) => (compareAssignments(candidate, best) < 0 ? candidate : best))]);
+      }
     }
-    return false;
-  }
-
-  #write(slot: number): void {
-    const position = this.#unknown[slot];
-    const row = position === undefined ? undefined : this.#rows[position.row];
-    if (position !== undefined && row !== undefined) row[position.column] = this.#pool[this.#indices[slot] ?? 0] ?? Number.NaN;
+    return found.sort(([, a], [, b]) => compareAssignments(a, b)).map(([index]) => index);
   }
 }

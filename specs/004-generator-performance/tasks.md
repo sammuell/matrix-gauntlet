@@ -91,8 +91,8 @@ fingerprint line. Level X seeds 1–20 take at most half the baseline time.
 
 ### R6: unseen values tried once
 
-- [ ] T024 [US2] Write failing tests in `tools/gauntlet/test/solve.test.ts`: (a) for every symbolic matrix rule (`latin`, `distributeThree`, `allDifferent`) and the unknown-field sets used by `realWork` (six fields off one fully visible line) on sample matrices, the solutions equal those of the full search; (b) when the "?" takes an unseen value, every unseen value of the pool is a solution; (c) six unknown fields with three known values try at most 10,481 assignments
-- [ ] T025 [US2] In `solveMatrix` in `tools/gauntlet/src/solve.ts`, step unseen values in canonical order for symbolic rules: an unseen value appears only after every earlier one has. When the "?" holds an unseen value, add every unseen value of the pool.
+- [X] T024 [US2] Write failing tests in `tools/gauntlet/test/solve.test.ts`: (a) for every symbolic matrix rule (`latin`, `distributeThree`, `allDifferent`) and the unknown-field sets used by `realWork` (six fields off one fully visible line) on sample matrices, the solutions equal those of the full search; (b) when the "?" takes an unseen value, every unseen value of the pool is a solution; (c) six unknown fields with three known values try at most 10,481 assignments
+- [X] T025 [US2] In `solveMatrix` in `tools/gauntlet/src/solve.ts`, step unseen values in canonical order for symbolic rules: an unseen value appears only after every earlier one has. When the "?" holds an unseen value, add every unseen value of the pool.
 
 ### R7: distractor explanations on the line of the "?"
 
