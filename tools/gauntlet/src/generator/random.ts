@@ -11,6 +11,11 @@ export interface Random {
   pickWeighted<T>(items: readonly T[], weightOf: (item: T) => number): T;
 }
 
+/** The scene draws from its own stream, so drawing a scene leaves the draws of values and options as they were. */
+export function sceneSeedOf(seed: number): number {
+  return seed + 1;
+}
+
 /** mulberry32: small, fast and good enough for drawing puzzles. */
 export function randomFrom(seed: number): Random {
   let state = seed >>> 0;

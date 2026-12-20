@@ -1,8 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomFrom } from '../src/generator/random.ts';
+import { randomFrom, sceneSeedOf } from '../src/generator/random.ts';
 
 describe('random', () => {
+  it('derives the seed of the scene from the seed of the puzzle', () => {
+    assert.equal(sceneSeedOf(0), 1);
+    assert.equal(sceneSeedOf(7), 8);
+  });
+
   it('draws the same numbers for the same seed', () => {
     const [a, b] = [randomFrom(42), randomFrom(42)];
     assert.deepEqual([a.int(1000), a.int(1000), a.int(1000)], [b.int(1000), b.int(1000), b.int(1000)]);

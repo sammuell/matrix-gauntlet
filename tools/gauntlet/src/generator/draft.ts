@@ -170,10 +170,13 @@ function pickWrong(random: Random, context: CheckContext, layer: Feature, intend
   return picked;
 }
 
+/** On equal difficulty either layer may get the 4 values, with the same chance. */
+const EQUAL_DIFFICULTY_TIE_CHANCE = 0.5;
+
 /** The layer with the higher difficulty gets the 4 values, unless it has fewer than 4 to give (docs/options.md). */
 function wideLayerOf(random: Random, context: CheckContext, pools: readonly (readonly number[])[]): number | undefined {
   const [first = 0, second = 0] = context.layers.map((layer) => context.intendedRule(layer)?.difficulty ?? 0);
-  const preferred = first === second ? (random.chance(0.5) ? 0 : 1) : first > second ? 0 : 1;
+  const preferred = first === second ? (random.chance(EQUAL_DIFFICULTY_TIE_CHANCE) ? 0 : 1) : first > second ? 0 : 1;
   const fits = (index: number): boolean => (pools[index]?.length ?? 0) >= MAX_WRONG_VALUES;
   if (fits(preferred)) return preferred;
   const layer = context.layers[preferred];

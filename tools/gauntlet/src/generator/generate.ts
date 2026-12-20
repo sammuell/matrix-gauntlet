@@ -11,7 +11,7 @@ import type { Level } from '../level.ts';
 import type { History, Puzzle } from '../model.ts';
 import { drawBlueprint, type Avoid, type Blueprint, type Pins } from './blueprint.ts';
 import { drawFeatures, drawOptions, withSolutionOnly, withTurnedShapes } from './draft.ts';
-import { randomFrom, type Random } from './random.ts';
+import { randomFrom, sceneSeedOf, type Random } from './random.ts';
 import { drawScene } from './scene.ts';
 import type { Scene } from '../scene.ts';
 
@@ -103,8 +103,7 @@ function tryDrawOptions(random: Random, draft: CheckContext, stageFailures: Map<
 export function generate(request: GenerateRequest): Generated {
   const { level, seed, pins, avoid, history = null } = request;
   const random = randomFrom(seed);
-  // Its own stream, so drawing a scene leaves the draws of values and options as they were.
-  const sceneRandom = randomFrom(seed + 1);
+  const sceneRandom = randomFrom(sceneSeedOf(seed));
   const deadline = Date.now() + (request.timeLimitMs ?? TIME_LIMIT_MS);
   const failures: Failures = { stages: new Map(), checks: new Map() };
   let last: Blueprint | null = null;

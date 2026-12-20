@@ -465,21 +465,21 @@ function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[],
 }
 
 /** Layers of level III run in the same direction; the novelty "different directions" runs in different ones. */
-function fitsDirection(level: Level, novelty: Novelty | null, chosen: readonly Candidate[], candidate: Candidate): boolean {
+function fitsDirection(draw: LevelDraw, novelty: Novelty | null, chosen: readonly Candidate[], candidate: Candidate): boolean {
   const first = chosen[0];
   if (first === undefined) return true;
-  if (level === 3) return first.rule.id.scope === candidate.rule.id.scope;
+  if (draw.sameDirection) return first.rule.id.scope === candidate.rule.id.scope;
   if (novelty?.name === 'differentDirections') return chosen.every((other) => other.rule.id.scope !== candidate.rule.id.scope);
   return true;
 }
 
 function drawLayer(attempt: Attempt, group: string, arrangement: Arrangement, novelty: Novelty | null, chosen: readonly Candidate[]): Candidate | undefined {
-  const { random, avoid, level } = attempt;
+  const { random, avoid, draw } = attempt;
   const fits = attempt.poolOf(group).filter(
     (candidate) =>
       !avoid.types?.has(candidate.rule.type) &&
       fitsArrangement(arrangement, chosen, candidate) &&
-      fitsDirection(level, novelty, chosen, candidate),
+      fitsDirection(draw, novelty, chosen, candidate),
   );
   if (fits.length === 0) return undefined;
   // Family first, then carrier, then the rule itself: a family with many variants does not crowd out the others.

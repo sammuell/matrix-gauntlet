@@ -8,43 +8,21 @@ import type { FieldClass } from '../matrix.ts';
 
 const FIELD_CLASSES: readonly FieldClass[] = ['A', 'B', 'C', 'D', 'E'];
 
-/** Weight of each field of a class, per level (docs/question.md, "Weights per field"). */
-const FIELD_WEIGHTS: readonly { readonly upTo: Level; readonly weights: Readonly<Record<FieldClass, number>> }[] = [
-  { upTo: 3, weights: { A: 1, B: 0, C: 0, D: 0, E: 0 } },
-  { upTo: 4, weights: { A: 4, B: 3, C: 2, D: 0, E: 0 } },
-  { upTo: 5, weights: { A: 3, B: 3, C: 2, D: 1, E: 1 } },
-  { upTo: 7, weights: { A: 2, B: 2, C: 2, D: 2, E: 2 } },
-  { upTo: 9, weights: { A: 1, B: 1, C: 2, D: 3, E: 3 } },
-  { upTo: 10, weights: { A: 0, B: 0, C: 0, D: 1, E: 1 } },
-];
-
 /** Counts are placed as dice up to level III; from IV a count layer may fill its places in a fixed order instead. */
 export const FILL_ORDER_FROM_LEVEL: Level = 4;
 
-/** Line styles in the order they become available (docs/drawing.md, "Ordered scales"). */
-export function lineStylesAt(level: Level): readonly string[] {
-  if (level >= 7) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot', 'wavy', 'zigzag'];
-  if (level >= 5) return ['solid', 'longDash', 'dotted', 'shortDash', 'dashDot'];
-  if (level >= 3) return ['solid', 'longDash', 'dotted'];
-  return ['solid'];
-}
+/** Line styles in the order they become available (docs/drawing.md, "Ordered scales"); each list extends the last. */
+const SOLID_ONLY: readonly string[] = ['solid'];
+const BASIC_LINE_STYLES: readonly string[] = [...SOLID_ONLY, 'longDash', 'dotted'];
+const MORE_LINE_STYLES: readonly string[] = [...BASIC_LINE_STYLES, 'shortDash', 'dashDot'];
+const ALL_LINE_STYLES: readonly string[] = [...MORE_LINE_STYLES, 'wavy', 'zigzag'];
 
-/** Number of layers a level draws; a three-feature bundle may add one from level VI. */
-function layersAt(level: Level): number {
-  if (level <= 2) return 1;
-  if (level <= 9) return 2;
-  return 3;
-}
+type FieldWeights = Readonly<Record<FieldClass, number>>;
 
-/**
- * Rule levels whose rules count as new on this level. Level III adds no rule, only a second layer of basic rules;
- * level X asks for a packed rule of levels VII to IX.
- */
-export function ruleLevelsNamedAt(level: Level): readonly Level[] {
-  if (level === 3) return [1, 2, 3];
-  if (level === 10) return [7, 8, 9, 10];
-  return [level];
-}
+/** Weight of each field of a class (docs/question.md, "Weights per field"). */
+const CLASS_A_ONLY: FieldWeights = { A: 1, B: 0, C: 0, D: 0, E: 0 };
+const EVEN_WEIGHTS: FieldWeights = { A: 2, B: 2, C: 2, D: 2, E: 2 };
+const HARDER_WEIGHTS: FieldWeights = { A: 1, B: 1, C: 2, D: 3, E: 3 };
 
 /** The chance of noise and of a hidden field where they are possible: "in about 40% of puzzles". */
 export const OPTIONAL_FEATURE_CHANCE = 0.4;
@@ -62,21 +40,64 @@ export interface LevelDraw {
   readonly noise: boolean;
   /** On levels VI–VII noise and hidden field exclude each other. */
   readonly noiseExcludesHidden: boolean;
+  /** Layers of level III run in the same direction. */
+  readonly sameDirection: boolean;
+}
+
+/** What one level allows; `levelDraw` hands it to the blueprint. */
+interface LevelEntry {
+  /** Number of layers; a three-feature bundle may add one from level VI. */
+  readonly layers: number;
+  readonly fieldWeights: FieldWeights;
+  readonly lineStyles: readonly string[];
+  readonly hidden: LevelDraw['hidden'];
+  readonly hiddenPlacement: HiddenPlacement;
+  readonly noise: boolean;
+  readonly noiseExcludesHidden: boolean;
+  /**
+   * Rule levels whose rules count as new on this level. Level III adds no rule, only a second layer of basic rules;
+   * level X asks for a packed rule of levels VII to IX.
+   */
+  readonly ruleLevelsNamed: readonly Level[];
+  readonly sameDirection: boolean;
+}
+
+const LEVELS: Readonly<Record<Level, LevelEntry>> = {
+  1: { layers: 1, fieldWeights: CLASS_A_ONLY, lineStyles: SOLID_ONLY, hidden: 'never', hiddenPlacement: 'sharesLine', noise: false, noiseExcludesHidden: false, ruleLevelsNamed: [1], sameDirection: false },
+  2: { layers: 1, fieldWeights: CLASS_A_ONLY, lineStyles: SOLID_ONLY, hidden: 'never', hiddenPlacement: 'sharesLine', noise: false, noiseExcludesHidden: false, ruleLevelsNamed: [2], sameDirection: false },
+  3: { layers: 2, fieldWeights: CLASS_A_ONLY, lineStyles: BASIC_LINE_STYLES, hidden: 'never', hiddenPlacement: 'sharesLine', noise: false, noiseExcludesHidden: false, ruleLevelsNamed: [1, 2, 3], sameDirection: true },
+  4: { layers: 2, fieldWeights: { A: 4, B: 3, C: 2, D: 0, E: 0 }, lineStyles: BASIC_LINE_STYLES, hidden: 'never', hiddenPlacement: 'sharesLine', noise: false, noiseExcludesHidden: false, ruleLevelsNamed: [4], sameDirection: false },
+  5: { layers: 2, fieldWeights: { A: 3, B: 3, C: 2, D: 1, E: 1 }, lineStyles: MORE_LINE_STYLES, hidden: 'never', hiddenPlacement: 'sharesLine', noise: false, noiseExcludesHidden: false, ruleLevelsNamed: [5], sameDirection: false },
+  6: { layers: 2, fieldWeights: EVEN_WEIGHTS, lineStyles: MORE_LINE_STYLES, hidden: 'maybe', hiddenPlacement: 'sharesLine', noise: true, noiseExcludesHidden: true, ruleLevelsNamed: [6], sameDirection: false },
+  7: { layers: 2, fieldWeights: EVEN_WEIGHTS, lineStyles: ALL_LINE_STYLES, hidden: 'maybe', hiddenPlacement: 'sharesLine', noise: true, noiseExcludesHidden: true, ruleLevelsNamed: [7], sameDirection: false },
+  8: { layers: 2, fieldWeights: HARDER_WEIGHTS, lineStyles: ALL_LINE_STYLES, hidden: 'maybe', hiddenPlacement: 'anywhere', noise: true, noiseExcludesHidden: false, ruleLevelsNamed: [8], sameDirection: false },
+  9: { layers: 2, fieldWeights: HARDER_WEIGHTS, lineStyles: ALL_LINE_STYLES, hidden: 'maybe', hiddenPlacement: 'anywhere', noise: true, noiseExcludesHidden: false, ruleLevelsNamed: [9], sameDirection: false },
+  10: { layers: 3, fieldWeights: { A: 0, B: 0, C: 0, D: 1, E: 1 }, lineStyles: ALL_LINE_STYLES, hidden: 'always', hiddenPlacement: 'offLine', noise: true, noiseExcludesHidden: false, ruleLevelsNamed: [7, 8, 9, 10], sameDirection: false },
+};
+
+/** Line styles a level allows, in their order on the scale. */
+export function lineStylesAt(level: Level): readonly string[] {
+  return LEVELS[level].lineStyles;
+}
+
+export function ruleLevelsNamedAt(level: Level): readonly Level[] {
+  return LEVELS[level].ruleLevelsNamed;
 }
 
 export function fieldWeight(level: Level, fieldClass: FieldClass): number {
-  const row = FIELD_WEIGHTS.find((candidate) => level <= candidate.upTo);
-  return row?.weights[fieldClass] ?? 0;
+  return LEVELS[level].fieldWeights[fieldClass];
 }
 
 export function levelDraw(level: Level): LevelDraw {
+  const { layers, lineStyles, hidden, hiddenPlacement, noise, noiseExcludesHidden, sameDirection } = LEVELS[level];
   return {
-    layers: layersAt(level),
+    layers,
     fieldClasses: FIELD_CLASSES.filter((fieldClass) => fieldWeight(level, fieldClass) > 0),
-    lineStyles: lineStylesAt(level),
-    hidden: level === 10 ? 'always' : level >= 6 ? 'maybe' : 'never',
-    hiddenPlacement: level === 10 ? 'offLine' : level >= 8 ? 'anywhere' : 'sharesLine',
-    noise: level >= 6,
-    noiseExcludesHidden: level === 6 || level === 7,
+    lineStyles,
+    hidden,
+    hiddenPlacement,
+    noise,
+    noiseExcludesHidden,
+    sameDirection,
   };
 }
