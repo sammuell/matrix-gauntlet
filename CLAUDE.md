@@ -141,6 +141,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | work budget | the most work one run of `generate` may use; set so the slowest seeds stay well within the cutoff |
 | cutoff | the time limit that stops a run on a machine far slower than the reference; a safety net, never part of a seed's outcome on a normal machine |
 | blueprint | what the generator draws before any value: novelty, arrangement, layers with rule and carrier, "?", hidden field, noise, anchor |
+| draft | one draw of field values for a blueprint, shared by its option attempts; the checks of the matrix run once per draft |
 | pin | a part of the blueprint fixed from the command line, e.g. `--layer`, for tests and replays |
 | scene | the resolved picture `generate` prints: every element of every field and option, with center and radius in px |
 | solution block | the structured facts `generate` prints for the explanation; never shown before the answer |

@@ -353,14 +353,14 @@ function onCarrier(rule, added) {
   const contributions = inDeclaredOrder([...rule.contributions, ...added]);
   return { ...rule, contributions, ...summarize(contributions) };
 }
-function lineRule(spec, scope, holds, third = null) {
-  return { ...identify(spec, scope), form: "line", scope, holds, third };
+function lineRule(spec, scope, form) {
+  return { ...identify(spec, scope), form: "line", scope, holds: form.holds, third: form.third ?? null, placeWise: form.placeWise ?? null };
 }
 function matrixRule(spec, scope, symbolic, holds) {
   return { ...identify(spec, scope), form: "matrix", symbolic, holds };
 }
-function inEveryScope(spec, holds, third = null) {
-  return LINE_SCOPES.map((scope) => lineRule(spec, scope, holds, third));
+function inEveryScope(spec, form) {
+  return LINE_SCOPES.map((scope) => lineRule(spec, scope, form));
 }
 var LINE_SCOPES = ["row", "column", "diagonal", "antiDiagonal"];
 function ruleHolds(rule, matrix) {
@@ -389,7 +389,7 @@ function linear(a, b, offset) {
     contributions: [FAMILIES.linear],
     operation: a !== 0 && b !== 0 ? "invertible" : "forwardOnly"
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute });
 }
 function absoluteDifference(offset) {
   const compute = (first, second) => Math.abs(first - second) + offset;
@@ -400,18 +400,18 @@ function absoluteDifference(offset) {
     contributions: [FAMILIES.absoluteDifference],
     operation: "forwardOnly"
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute });
 }
 function constantSum(sum) {
   const spec = { family: "constantSum", params: { sum }, ...ARITHMETIC.constantSum, contributions: [FAMILIES.constantSum], needsCompleteLine: true };
-  return inEveryScope(spec, (a, b, c) => a + b + c === sum, (a, b) => sum - a - b);
+  return inEveryScope(spec, { holds: (a, b, c) => a + b + c === sum, third: (a, b) => sum - a - b });
 }
 
 // src/rules/basic.ts
 var ORIENTATIONS = ["rising", "falling"];
 function basicRules() {
   return [
-    ...inEveryScope({ family: "constant", ...BASIC.constant, contributions: [FAMILIES.constant] }, (a, b, c) => a === b && b === c, (_a, b) => b),
+    ...inEveryScope({ family: "constant", ...BASIC.constant, contributions: [FAMILIES.constant] }, { holds: (a, b, c) => a === b && b === c, third: (_a, b) => b }),
     ...ORIENTATIONS.map(
       (orientation) => matrixRule({ family: "latin", params: { orientation }, ...BASIC.latin, contributions: [FAMILIES.latin] }, "matrix", true, (matrix) => isLatin(matrix, orientation))
     ),
@@ -473,7 +473,7 @@ function freeStart(step, wrap) {
     descriptionLength: PROGRESSION.freeStart.descriptionLength + stepDescriptionLength(step),
     contributions: [FAMILIES.progression, axisContribution(PROGRESSION_START, "free"), axisContribution(PROGRESSION_STEP, Math.abs(step))]
   };
-  return inEveryScope(spec, (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, (_a, b) => wrap(b + step));
+  return inEveryScope(spec, { holds: (a, b, c) => wrap(a + step) === b && wrap(b + step) === c, third: (_a, b) => wrap(b + step) });
 }
 function bothDirections(across, down, wrap) {
   const spec = {
@@ -489,11 +489,10 @@ function bothDirections(across, down, wrap) {
 }
 function variableStep(first, change, wrap) {
   const spec = { family: "variableStep", params: { first, change }, ...PROGRESSION.variableStep, contributions: [FAMILIES.variableStep] };
-  return inEveryScope(
-    spec,
-    (a, b, c) => wrap(a + first) === b && wrap(b + first + change) === c,
-    (_a, b) => wrap(b + first + change)
-  );
+  return inEveryScope(spec, {
+    holds: (a, b, c) => wrap(a + first) === b && wrap(b + first + change) === c,
+    third: (_a, b) => wrap(b + first + change)
+  });
 }
 function stepByLine(first, change, scope, wrap) {
   const spec = { family: "stepByLine", params: { first, change }, ...PROGRESSION.stepByLine, contributions: [FAMILIES.stepByLine] };
@@ -684,6 +683,7 @@ var SET_OPERATIONS = [
   { name: "or", table: 14, descriptionLength: 1 },
   { name: "full", table: 15, descriptionLength: 6 }
 ];
+var SET_BASE = 2;
 function tableBit(table, first, second) {
   return (table >> (first ? 2 : 0) + (second ? 1 : 0) & 1) === 1;
 }
@@ -711,9 +711,18 @@ function transformsOf(layout) {
   const size = layoutOf(layout).size;
   const symmetries = layoutOf(layout).symmetries.map((symmetry) => ({
     name: symmetry.name,
-    apply: (mask) => permute(mask, symmetry.permutation)
+    apply: (mask) => permute(mask, symmetry.permutation),
+    target: symmetry.permutation,
+    inverts: false
   }));
-  return [...symmetries, { name: "complement", apply: (mask) => complement(mask, size) }];
+  const identity = Array.from({ length: size }, (_unused, place) => place);
+  return [...symmetries, { name: "complement", apply: (mask) => complement(mask, size), target: identity, inverts: true }];
+}
+function operationGroups(size, post) {
+  return Array.from({ length: size }, (_unused, place) => [place, place, post?.target[place] ?? place]);
+}
+function stepGroups(transform) {
+  return transform.target.map((place, start) => [start, place, transform.target[place] ?? place]);
 }
 function setRules(layout) {
   const size = layoutOf(layout).size;
@@ -736,15 +745,29 @@ function setOperation(operation, size, post) {
     contributions: [axisContribution(SET_OPERATION, operation.name), ...postContributions(post?.name ?? null)],
     operation: operationKind(operation.table)
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  const inverts = post?.inverts ?? false;
+  const placeWise = {
+    base: SET_BASE,
+    places: size,
+    groups: operationGroups(size, post),
+    holdsAt: (first, second, third) => tableBit(operation.table, first === 1, second === 1) !== inverts === (third === 1)
+  };
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute, placeWise });
 }
 function transformStep(transform) {
   const spec = transform.name === "complement" ? { family: "inversion", ...SET_RULES.inversion, contributions: [FAMILIES.inversion] } : { family: "symmetryStep", params: { by: transform.name }, ...SET_RULES.symmetryStep, contributions: [FAMILIES.symmetryStep] };
-  return inEveryScope(
-    spec,
-    (a, b, c) => transform.apply(a) === b && transform.apply(b) === c,
-    (_a, b) => transform.apply(b)
-  );
+  const step = (digit) => transform.inverts ? 1 - digit : digit;
+  const placeWise = {
+    base: SET_BASE,
+    places: transform.target.length,
+    groups: stepGroups(transform),
+    holdsAt: (first, second, third) => step(first) === second && step(second) === third
+  };
+  return inEveryScope(spec, {
+    holds: (a, b, c) => transform.apply(a) === b && transform.apply(b) === c,
+    third: (_a, b) => transform.apply(b),
+    placeWise
+  });
 }
 
 // src/rules/sides.ts
@@ -765,7 +788,7 @@ function sideRule(operation, swapSides) {
     contributions: [FAMILIES[operation.family]],
     operation: "invertible"
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute });
 }
 function sideRules() {
   return OPERATIONS.flatMap((operation) => [...sideRule(operation, false), ...sideRule(operation, true)]);
@@ -802,6 +825,7 @@ function placesWith(value, places, accept) {
 
 // src/rules/symbols.ts
 var rest = (value) => (value % SYMBOL_BASE + SYMBOL_BASE) % SYMBOL_BASE;
+var identityDigit = (digit) => digit;
 var OPERATIONS2 = [
   { family: "symbolSum", params: {}, descriptionLength: SYMBOL_RULES.sum.descriptionLength, combine: (a, b) => rest(a + b) },
   { family: "symbolDifference", params: { order: "firstMinusSecond" }, descriptionLength: SYMBOL_RULES.difference.descriptionLength, combine: (a, b) => rest(a - b) },
@@ -809,8 +833,15 @@ var OPERATIONS2 = [
 ];
 function transformsOf2(layout) {
   const { size, symmetries } = layoutOf(layout);
-  const swap = { name: "swap", apply: (value) => combineDigits(value, 0, size, (digit) => rest(-digit)) };
-  return [...symmetries.map((symmetry) => ({ name: symmetry.name, apply: (value) => permuteDigits(value, symmetry.permutation) })), swap];
+  const identity = Array.from({ length: size }, (_unused, place) => place);
+  const swap = { name: "swap", apply: (value) => combineDigits(value, 0, size, (digit) => rest(-digit)), target: identity, digit: (digit) => rest(-digit) };
+  const moves = symmetries.map((symmetry) => ({
+    name: symmetry.name,
+    apply: (value) => permuteDigits(value, symmetry.permutation),
+    target: symmetry.permutation,
+    digit: (digit) => digit
+  }));
+  return [...moves, swap];
 }
 function symbolRule(operation, size, post) {
   const compute = (first, second) => {
@@ -824,7 +855,14 @@ function symbolRule(operation, size, post) {
     contributions: [FAMILIES[operation.family]],
     operation: "invertible"
   };
-  return inEveryScope(spec, (first, second, third) => compute(first, second) === third, compute);
+  const placeWise = {
+    base: SYMBOL_BASE,
+    places: size,
+    // Place s of fields 1 and 2 decides place target[s] of field 3.
+    groups: Array.from({ length: size }, (_unused, place) => [place, place, post?.target[place] ?? place]),
+    holdsAt: (first, second, third) => (post?.digit ?? identityDigit)(operation.combine(first, second)) === third
+  };
+  return inEveryScope(spec, { holds: (first, second, third) => compute(first, second) === third, third: compute, placeWise });
 }
 function symbolRules(layout) {
   const size = layoutOf(layout).size;
@@ -1959,8 +1997,14 @@ function cyclicDistance(size, a, b) {
   const forward = ((a - b) % size + size) % size;
   return Math.min(forward, size - forward);
 }
+var RANGES = /* @__PURE__ */ new Map();
 function range(first, last) {
-  return Array.from({ length: Math.max(0, last - first + 1) }, (_unused, offset) => first + offset);
+  const key = `${first}:${last}`;
+  const known = RANGES.get(key);
+  if (known !== void 0) return known;
+  const built = Object.freeze(Array.from({ length: Math.max(0, last - first + 1) }, (_unused, offset) => first + offset));
+  RANGES.set(key, built);
+  return built;
 }
 function formatValue(kind, value) {
   switch (kind.type) {
@@ -1994,10 +2038,91 @@ function describeDomain(kind) {
   }
 }
 
+// src/odometer.ts
+var Odometer = class {
+  matrix;
+  #rows;
+  #spec;
+  #indices;
+  constructor(spec) {
+    this.#spec = spec;
+    this.#rows = spec.values.map((row) => [...row]);
+    this.matrix = this.#rows;
+    this.#indices = spec.unknown.map(() => 0);
+    spec.unknown.forEach((_unused, slot) => this.#write(slot));
+  }
+  /** The pool index of each unknown field's value in the current assignment. */
+  get indices() {
+    return this.#indices;
+  }
+  /** Steps to the next assignment; false after the last one. */
+  next() {
+    for (let slot = this.#indices.length - 1; slot >= 0; slot--) {
+      const index = (this.#indices[slot] ?? 0) + 1;
+      const carries = index >= this.#limit(slot);
+      this.#indices[slot] = carries ? 0 : index;
+      this.#write(slot);
+      if (!carries) return true;
+    }
+    return false;
+  }
+  /** How many values of the pool this field may take, given the fields before it. */
+  #limit(slot) {
+    const { pool, seen } = this.#spec;
+    if (seen === null) return pool.length;
+    let unseenSoFar = 0;
+    for (let earlier = 0; earlier < slot; earlier++) unseenSoFar = Math.max(unseenSoFar, (this.#indices[earlier] ?? 0) - seen + 1);
+    return Math.min(pool.length, seen + unseenSoFar + 1);
+  }
+  #write(slot) {
+    const position = this.#spec.unknown[slot];
+    const row = position === void 0 ? void 0 : this.#rows[position.row];
+    if (position !== void 0 && row !== void 0) row[position.column] = this.#spec.pool[this.#indices[slot] ?? 0] ?? Number.NaN;
+  }
+};
+function assignmentCount(spec) {
+  const { unknown, pool, seen } = spec;
+  if (seen === null) return pool.length ** unknown.length;
+  let ways = [1];
+  for (let field = 0; field < unknown.length; field++) {
+    const next = new Array(ways.length + 1).fill(0);
+    ways.forEach((count2, used) => {
+      next[used] = (next[used] ?? 0) + count2 * Math.min(pool.length, seen + used);
+      if (seen + used < pool.length) next[used + 1] = (next[used + 1] ?? 0) + count2;
+    });
+    ways = next;
+  }
+  return ways.reduce((sum, count2) => sum + count2, 0);
+}
+function firstRenaming(renaming, target) {
+  const { indices, slot, seen } = renaming;
+  const renamed = /* @__PURE__ */ new Map();
+  const taken = /* @__PURE__ */ new Set([target]);
+  const from = indices[slot];
+  return indices.map((index) => {
+    if (index < seen) return index;
+    const known = renamed.get(index);
+    if (known !== void 0) return known;
+    let label = target;
+    if (index !== from) for (label = seen; taken.has(label); label++) ;
+    renamed.set(index, label);
+    taken.add(label);
+    return label;
+  });
+}
+function compareAssignments(a, b) {
+  for (let slot = 0; slot < a.length; slot++) {
+    const difference = (a[slot] ?? 0) - (b[slot] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
 // src/workMeter.ts
-var LINE_ASSIGNMENT_WORK = 1;
-var MATRIX_ASSIGNMENT_WORK = 26;
-var WORK_BUDGET = 65e6;
+var WORK_WEIGHTS = { line: 1, matrix: 2 };
+var WORK_BUDGET = 21e6;
+var MAX_SEARCH_SHARE = 1 / 8;
+var SEARCH_LIMIT = MAX_SEARCH_SHARE * WORK_BUDGET;
 var WorkBudgetExceeded = class extends Error {
   constructor(budget) {
     super(`Work budget of ${budget} units used up`);
@@ -2012,13 +2137,16 @@ var CutoffReached = class extends Error {
 };
 function meterFor({ budget, timeLimitMs, now = Date.now }) {
   const deadline = now() + timeLimitMs;
+  const assignments = { line: 0, matrix: 0 };
   let used = 0;
   return {
     get used() {
       return used;
     },
-    charge(units) {
-      used += units;
+    assignments,
+    charge(kind, count2) {
+      assignments[kind] += count2;
+      used += count2 * WORK_WEIGHTS[kind];
       if (used > budget) throw new WorkBudgetExceeded(budget);
       if (now() >= deadline) throw new CutoffReached();
     }
@@ -2026,19 +2154,22 @@ function meterFor({ budget, timeLimitMs, now = Date.now }) {
 }
 var UNLIMITED = {
   used: 0,
+  assignments: { line: 0, matrix: 0 },
   charge() {
   }
 };
 
 // src/solve.ts
-var MAX_ASSIGNMENTS = 2e6;
 var MATRIX_CHARGE_CHUNK = 4096;
 var SearchTooLargeError = class extends Error {
-  constructor(view2, rule, assignments2) {
-    super(`Too many unknown fields to try ${rule} on ${view2}: ${assignments2} assignments`);
+  constructor(view2, rule, assignments) {
+    super(`Too many unknown fields to try ${rule} on ${view2}: ${assignments} assignments`);
     this.name = "SearchTooLargeError";
   }
 };
+function limitSearch(kind, cases, subject) {
+  if (cases * WORK_WEIGHTS[kind] > SEARCH_LIMIT) throw new SearchTooLargeError(subject.view, subject.rule, cases);
+}
 function unknownPositions(puzzle, options2 = {}) {
   const extra = options2.unknown ?? [];
   return ALL_POSITIONS.filter(
@@ -2052,15 +2183,28 @@ function candidates(puzzle, view2, options2 = {}) {
   });
 }
 function solveRule(puzzle, view2, rule, options2 = {}) {
-  const search = {
-    view: view2,
-    unknown: unknownPositions(puzzle, options2),
-    question: puzzle.question,
+  const search = searchOf({ puzzle, view: view2 }, options2);
+  const solutions = rule.form === "line" ? solveLines(search, rule) : solveMatrix(search, rule);
+  return solutions.size === 0 ? null : solutions;
+}
+function questionLineValues(question, options2 = {}) {
+  const { puzzle, rule } = question;
+  const line2 = linesOf(rule.scope).find((candidate) => candidate.some((position) => samePosition(position, puzzle.question)));
+  if (line2 === void 0) return null;
+  const unknown = ALL_POSITIONS.filter((position) => !line2.some((other) => samePosition(other, position)));
+  const search = searchOf(question, { ...options2, unknown });
+  const step = line2.findIndex((position) => samePosition(position, puzzle.question));
+  const found = lineCompletions(search, rule, line2, { step, all: !search.firstOnly });
+  return found.length === 0 ? null : new Set(found);
+}
+function searchOf(source, options2) {
+  return {
+    view: source.view,
+    unknown: unknownPositions(source.puzzle, options2),
+    question: source.puzzle.question,
     firstOnly: options2.firstOnly ?? false,
     meter: options2.meter ?? UNLIMITED
   };
-  const solutions = rule.form === "line" ? solveLines(search, rule) : solveMatrix(search, rule);
-  return solutions.size === 0 ? null : solutions;
 }
 function isUnknown(unknown, position) {
   return unknown.some((other) => samePosition(other, position));
@@ -2069,13 +2213,17 @@ function solveLines(search, rule) {
   const solutions = /* @__PURE__ */ new Set();
   for (const line2 of linesOf(rule.scope)) {
     const questionStep = line2.findIndex((position) => samePosition(position, search.question));
-    const found = completionsOf(search, rule, line2, questionStep >= 0 && !search.firstOnly);
+    const question = { step: questionStep, all: questionStep >= 0 && !search.firstOnly };
+    const found = lineCompletions(search, rule, line2, question);
     if (found.length === 0) return /* @__PURE__ */ new Set();
-    if (questionStep >= 0) found.forEach((values) => solutions.add(values[questionStep] ?? Number.NaN));
+    if (questionStep >= 0) found.forEach((value) => solutions.add(value));
   }
   return solutions;
 }
-function completionsOf(search, rule, line2, all) {
+function lineCompletions(search, rule, line2, question) {
+  return rule.placeWise === null ? completionsOf(search, rule, line2, question) : placeWiseCompletions(search, rule.placeWise, line2, question);
+}
+function completionsOf(search, rule, line2, question) {
   const { view: view2, unknown } = search;
   const known = line2.map((position) => isUnknown(unknown, position) ? null : valueAt(view2.values, position));
   const domain = domainOf(view2.kind);
@@ -2085,7 +2233,7 @@ function completionsOf(search, rule, line2, all) {
   const free = searched.filter((step) => known[step] === null);
   const results = [];
   const cases = domain.length ** free.length;
-  if (cases > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view2.name, rule.key, cases);
+  limitSearch("line", cases, { view: view2.name, rule: rule.key });
   if (free.length > 2) throw new RangeError('A line has at most two unknown fields: the "?" and one hidden field');
   const [firstFree, secondFree] = free;
   const choices = (step) => step === void 0 ? [null] : domain;
@@ -2099,60 +2247,119 @@ function completionsOf(search, rule, line2, all) {
       const [first, second] = values;
       const third = computeThird && rule.third !== null ? rule.third(first, second) : values[2];
       if (!inDomain.has(third) || !rule.holds(first, second, third)) continue;
-      results.push([first, second, third]);
-      if (!all) break everyChoice;
+      results.push([first, second, third][Math.max(question.step, 0)] ?? Number.NaN);
+      if (!question.all) break everyChoice;
     }
   }
-  search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
+  search.meter.charge("line", tried);
   return results;
 }
-function* assignments(domain, count2) {
-  if (count2 === 0) {
-    yield [];
-    return;
+function placeWiseCompletions(search, form, line2, question) {
+  const { view: view2, unknown } = search;
+  const known = line2.map((position) => isUnknown(unknown, position) ? null : valueAt(view2.values, position));
+  const open = [0, 1, 2].filter((step) => known[step] === null);
+  const cases = form.base ** open.length;
+  const digits = [0, 0, 0];
+  const allowed = [];
+  let tried = 0;
+  for (const group of form.groups) {
+    const fitting = [];
+    for (let index = 0; index < cases; index++) {
+      tried++;
+      group.forEach((place, step) => digits[step] = digitAt(known[step] ?? 0, place, form.base));
+      open.forEach((step, slot) => digits[step] = Math.floor(index / form.base ** (open.length - 1 - slot)) % form.base);
+      if (form.holdsAt(...digits)) fitting.push(index);
+    }
+    if (fitting.length === 0) {
+      search.meter.charge("line", tried);
+      return [];
+    }
+    allowed.push(fitting);
   }
-  for (const value of domain) {
-    for (const rest2 of assignments(domain, count2 - 1)) yield [value, ...rest2];
-  }
+  search.meter.charge("line", tried);
+  if (open.indexOf(question.step) < 0) return [0];
+  return completionsByGroup({ form, open, question }, allowed).sort((a, b) => compareAssignments(a.fields, b.fields)).map((completion) => completion.question);
+}
+function completionsByGroup(line2, allowed) {
+  const { form, open, question } = line2;
+  const digitOf = (index, slot) => Math.floor(index / form.base ** (open.length - 1 - slot)) % form.base;
+  const questionSlot = open.indexOf(question.step);
+  let completions2 = [{ question: 0, fields: open.map(() => 0) }];
+  allowed.forEach((fitting, group) => {
+    const places = form.groups[group] ?? [0, 0, 0];
+    const placeOf = (step) => places[step] ?? 0;
+    const firstByDigit = /* @__PURE__ */ new Map();
+    for (const index of question.all ? fitting : fitting.slice(0, 1)) {
+      const digit = digitOf(index, questionSlot);
+      if (!firstByDigit.has(digit)) firstByDigit.set(digit, index);
+    }
+    completions2 = completions2.flatMap(
+      (completion) => [...firstByDigit].map(([digit, index]) => ({
+        question: completion.question + digit * form.base ** placeOf(question.step),
+        fields: completion.fields.map((value, slot) => value + digitOf(index, slot) * form.base ** placeOf(open[slot] ?? 0))
+      }))
+    );
+  });
+  return completions2;
+}
+function digitAt(value, place, base) {
+  return Math.floor(value / base ** place) % base;
 }
 function valuePool(view2, rule, unknown) {
   const domain = domainOf(view2.kind);
-  if (!rule.symbolic) return domain;
+  if (!rule.symbolic) return { values: domain, seen: null };
   const known = new Set(ALL_POSITIONS.filter((position) => !isUnknown(unknown, position)).map((position) => valueAt(view2.values, position)));
   const fresh = domain.filter((value) => !known.has(value)).slice(0, unknown.length);
-  return [...known, ...fresh];
+  return { values: [...known, ...fresh], seen: known.size };
 }
 function solveMatrix(search, rule) {
   const { view: view2, unknown, meter } = search;
-  const pool = valuePool(view2, rule, unknown);
-  const total = pool.length ** unknown.length;
-  if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view2.name, rule.key, total);
-  const solutions = /* @__PURE__ */ new Set();
+  const { values: pool, seen } = valuePool(view2, rule, unknown);
+  limitSearch("matrix", assignmentCount({ unknown, pool, seen }), { view: view2.name, rule: rule.key });
+  const odometer = new Odometer({ values: view2.values, unknown, pool, seen });
+  const slot = unknown.findIndex((position) => samePosition(position, search.question));
+  const found = new FoundValues({ seen, slot, poolSize: pool.length });
   let uncharged = 0;
-  for (const assignment of assignments(pool, unknown.length)) {
+  do {
     if (++uncharged === MATRIX_CHARGE_CHUNK) {
-      meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
+      meter.charge("matrix", uncharged);
       uncharged = 0;
     }
-    const matrix = fill(view2.values, unknown, assignment);
-    if (!rule.holds(matrix)) continue;
-    solutions.add(valueAt(matrix, search.question));
-    if (search.firstOnly) break;
+    if (!rule.holds(odometer.matrix)) continue;
+    if (search.firstOnly) {
+      meter.charge("matrix", uncharged);
+      return /* @__PURE__ */ new Set([valueAt(odometer.matrix, search.question)]);
+    }
+    found.add(odometer.indices);
+  } while (odometer.next());
+  meter.charge("matrix", uncharged);
+  return new Set(found.inSearchOrder().map((index) => pool[index] ?? Number.NaN));
+}
+var FoundValues = class {
+  #spec;
+  #firsts = /* @__PURE__ */ new Map();
+  #unseenHits = [];
+  constructor(spec) {
+    this.#spec = spec;
   }
-  meter.charge(uncharged * MATRIX_ASSIGNMENT_WORK);
-  return solutions;
-}
-function fill(values, unknown, assignment) {
-  const valueFor = (position, value) => {
-    const index = unknown.findIndex((other) => samePosition(other, position));
-    return index < 0 ? value : assignment[index] ?? value;
-  };
-  return [
-    [valueFor({ row: 0, column: 0 }, values[0][0]), valueFor({ row: 0, column: 1 }, values[0][1]), valueFor({ row: 0, column: 2 }, values[0][2])],
-    [valueFor({ row: 1, column: 0 }, values[1][0]), valueFor({ row: 1, column: 1 }, values[1][1]), valueFor({ row: 1, column: 2 }, values[1][2])],
-    [valueFor({ row: 2, column: 0 }, values[2][0]), valueFor({ row: 2, column: 1 }, values[2][1]), valueFor({ row: 2, column: 2 }, values[2][2])]
-  ];
-}
+  add(indices) {
+    const { slot, seen } = this.#spec;
+    const index = indices[slot] ?? 0;
+    if (seen !== null && index >= seen) this.#unseenHits.push([...indices]);
+    else if (!this.#firsts.has(index)) this.#firsts.set(index, [...indices]);
+  }
+  inSearchOrder() {
+    const { slot, seen, poolSize } = this.#spec;
+    const found = [...this.#firsts];
+    if (seen !== null && this.#unseenHits.length > 0) {
+      for (let target = seen; target < poolSize; target++) {
+        const renamed = this.#unseenHits.map((indices) => firstRenaming({ indices, slot, seen }, target));
+        found.push([target, renamed.reduce((best, candidate) => compareAssignments(candidate, best) < 0 ? candidate : best)]);
+      }
+    }
+    return found.sort(([, a], [, b]) => compareAssignments(a, b)).map(([index]) => index);
+  }
+};
 
 // src/checks/context.ts
 function createContext(puzzle, margin, meter = UNLIMITED) {
@@ -2209,7 +2416,8 @@ var CHECK_NAMES = [
   "history",
   "distractors",
   "shortcut",
-  "everyCase"
+  "everyCase",
+  "tableCounterRule"
 ];
 function finding(check, severity, subject, message) {
   return { check, severity, subject, message: subject === null ? message : `${subject}: ${message}` };
@@ -2292,9 +2500,6 @@ var decomposition = {
 // src/checks/distractors.ts
 var MISTAKE_DESCRIPTION_LENGTH_SLACK = 2;
 var FITTED_FAMILIES = ["constantSum"];
-function questionLine(context, rule) {
-  return linesOf(rule.scope).find((line2) => isOnLine(line2, context.puzzle.question));
-}
 function suggestedByVisibleLine(context, layer, rule) {
   if (!FITTED_FAMILIES.includes(rule.id.family)) return true;
   const { hidden, question } = context.puzzle;
@@ -2310,10 +2515,9 @@ function explainValues(context, layer, budget) {
   const lineRules = rulesFor(layer.kind, layer.attribute).filter((rule) => rule.form === "line" && rule.descriptionLength <= budget).sort((a, b) => a.descriptionLength - b.descriptionLength);
   const found = /* @__PURE__ */ new Map();
   for (const rule of lineRules) {
-    const line2 = questionLine(context, rule);
-    if (line2 === void 0 || !suggestedByVisibleLine(context, layer, rule)) continue;
-    const unknown = ALL_POSITIONS.filter((position) => !isOnLine(line2, position));
-    for (const value of solveRule(context.puzzle, view2, rule, { unknown, meter: context.meter }) ?? []) if (!found.has(value)) found.set(value, rule);
+    if (!suggestedByVisibleLine(context, layer, rule)) continue;
+    const values = questionLineValues({ puzzle: context.puzzle, view: view2, rule }, { meter: context.meter }) ?? [];
+    for (const value of values) if (!found.has(value)) found.set(value, rule);
   }
   return found;
 }
@@ -2769,14 +2973,14 @@ function outlineOf(shape) {
     radius,
     lineStyle = "solid",
     strokeWidth = "thin",
-    fill: fill2 = WHITE,
+    fill = WHITE,
     rotation = 0
   } = shape;
   const px2 = strokePx(strokeWidth);
   const { d, length } = outline(type, radius, lineStyle);
   const attributes = {
     d,
-    fill: fill2,
+    fill,
     stroke: LINE_COLOR,
     "stroke-width": String(lineStyle === "dotted" ? px2 + DOT_EXTRA_WIDTH : px2),
     transform: placement(center, rotation)
@@ -3278,20 +3482,22 @@ var shortcut = {
   run
 };
 
-// src/checks/everyCase.ts
+// src/checks/tables.ts
 var SYMBOL_FAMILIES = ["symbolSum", "symbolDifference"];
-var SIDE_FAMILIES = ["sideSum", "sideDifference"];
 var DIRECTIONS = ["row", "column"];
-var MAX_COMPLETIONS = 2e6;
-var REQUIRED_CASES = [["11"], ["12", "21"], ["22"]];
+var NO_ENTRY = -1;
+var CASES = SYMBOL_BASE * SYMBOL_BASE;
+function emptyTable() {
+  return new Int8Array(CASES).fill(NO_ENTRY);
+}
 function fits(table, digits, arrangement) {
   const [first, second, third] = digits;
   if (first === void 0 || second === void 0 || third === void 0) return false;
   for (let place = 0; place < first.length; place++) {
     const target = arrangement.symmetry === null ? place : arrangement.symmetry.permutation[place] ?? place;
-    const pair = `${first[place]}${second[place]}`;
-    const known = table.get(pair);
-    if (known === void 0) table.set(pair, third[target] ?? 0);
+    const pair = (first[place] ?? 0) * SYMBOL_BASE + (second[place] ?? 0);
+    const known = table[pair] ?? NO_ENTRY;
+    if (known === NO_ENTRY) table[pair] = third[target] ?? 0;
     else if (known !== third[target]) return false;
   }
   return true;
@@ -3299,50 +3505,13 @@ function fits(table, digits, arrangement) {
 function isFull(line2, unknown) {
   return !line2.some((position) => unknown.some((other) => samePosition(other, position)));
 }
-function questionValues(context, feature, size, arrangement) {
-  const { puzzle } = context;
-  const digitsOf = (values) => values.map((value) => toDigits(value, size));
-  const unknown = unknownPositions(puzzle);
-  const lines = linesOf(arrangement.scope);
-  const table = /* @__PURE__ */ new Map();
-  for (const line2 of lines.filter((candidate) => isFull(candidate, unknown))) {
-    if (!fits(table, digitsOf(lineValues(feature.values, line2)), arrangement)) return null;
-  }
-  const questionLine2 = lines.find((line2) => line2.some((position) => samePosition(position, puzzle.question)));
-  if (questionLine2 === void 0) return null;
-  return completions(context, feature, questionLine2, unknown, size, table, arrangement);
+function intendedSymbolRule(context, feature) {
+  const intended = context.intendedRule(feature);
+  if (feature.kind.type !== "symbols" || intended === void 0 || intended.form !== "line") return void 0;
+  return SYMBOL_FAMILIES.includes(intended.id.family) ? intended : void 0;
 }
-function completions(context, feature, line2, unknown, size, table, arrangement) {
-  const open = line2.flatMap((position, step) => unknown.some((other) => samePosition(other, position)) ? [step] : []);
-  const domain = SYMBOL_BASE ** size;
-  const total = domain ** open.length;
-  if (total > MAX_COMPLETIONS) throw new SearchTooLargeError(feature.name, "everyCase", total);
-  const questionStep = line2.findIndex((position) => samePosition(position, context.puzzle.question));
-  const found = /* @__PURE__ */ new Set();
-  const values = [...lineValues(feature.values, line2)];
-  for (let index = 0; index < total; index++) {
-    open.forEach((step, slot) => values[step] = Math.floor(index / domain ** slot) % domain);
-    if (fits(new Map(table), values.map((value) => toDigits(value, size)), arrangement)) found.add(values[questionStep] ?? 0);
-  }
-  return found;
-}
-function optionsShowing(context, feature, value) {
-  const others = context.layers.filter((layer) => layer.name !== feature.name);
-  return context.puzzle.options.flatMap(
-    (option, index) => index !== context.puzzle.answer && optionValue(option, feature.name) === value && others.every((layer) => optionValue(option, layer.name) === context.solutionValue(layer)) ? [index] : []
-  );
-}
-function missingCases(context, feature, scope, size) {
-  const unknown = unknownPositions(context.puzzle);
-  const pairs = /* @__PURE__ */ new Set();
-  for (const line2 of linesOf(scope).filter((candidate) => isFull(candidate, unknown))) {
-    const [first, second] = lineValues(feature.values, line2).map((value) => toDigits(value, size));
-    first?.forEach((digit, place) => pairs.add(`${digit}${second?.[place] ?? 0}`));
-  }
-  return REQUIRED_CASES.filter((alternatives) => !alternatives.some((pair) => pairs.has(pair))).map((alternatives) => {
-    const [a, b] = [...alternatives[0] ?? ""];
-    return finding("everyCase", "error", feature.name, `the full ${scope}s never show ${a} + ${b}`);
-  });
+function placesOf2(feature) {
+  return feature.kind.type === "symbols" ? layoutOf(feature.kind.layout).size : 0;
 }
 function arrangementsOf(feature, intendedScope) {
   if (feature.kind.type !== "symbols") return [];
@@ -3353,8 +3522,70 @@ function arrangementsOf(feature, intendedScope) {
 function symmetryOfPost(post) {
   return post === void 0 || post === "swap" ? void 0 : String(post);
 }
-function describe2(arrangement) {
+function isIntendedArrangement(rule, arrangement) {
+  return arrangement.scope === rule.scope && arrangement.symmetry?.name === symmetryOfPost(rule.id.params["post"]);
+}
+function describeArrangement(arrangement) {
   return `${arrangement.scope}s${arrangement.symmetry === null ? "" : `, then ${arrangement.symmetry.name}`}`;
+}
+function questionValues(context, feature, arrangement) {
+  const key = `everyCase:questionValues:${feature.name}:${describeArrangement(arrangement)}`;
+  return context.shared(key, () => searchQuestionValues(context, feature, arrangement));
+}
+function searchQuestionValues(context, feature, arrangement) {
+  const { puzzle } = context;
+  const size = placesOf2(feature);
+  const digitsOf = (values) => values.map((value) => toDigits(value, size));
+  const unknown = unknownPositions(puzzle);
+  const lines = linesOf(arrangement.scope);
+  const table = emptyTable();
+  for (const line2 of lines.filter((candidate) => isFull(candidate, unknown))) {
+    if (!fits(table, digitsOf(lineValues(feature.values, line2)), arrangement)) return null;
+  }
+  const questionLine = lines.find((line2) => line2.some((position) => samePosition(position, puzzle.question)));
+  if (questionLine === void 0) return null;
+  return completions(context, feature, questionLine, table, arrangement);
+}
+function completions(context, feature, line2, table, arrangement) {
+  const unknown = unknownPositions(context.puzzle);
+  const size = placesOf2(feature);
+  const open = line2.flatMap((position, step) => unknown.some((other) => samePosition(other, position)) ? [step] : []);
+  const domain = SYMBOL_BASE ** size;
+  const total = domain ** open.length;
+  limitSearch("line", total, { view: feature.name, rule: "everyCase" });
+  const questionStep = line2.findIndex((position) => samePosition(position, context.puzzle.question));
+  const digitsOf = Array.from({ length: domain }, (_unused, value) => toDigits(value, size));
+  const values = [...lineValues(feature.values, line2)];
+  const digits = values.map((value) => toDigits(value, size));
+  const scratch = emptyTable();
+  const found = /* @__PURE__ */ new Set();
+  for (let index = 0; index < total; index++) {
+    open.forEach((step, slot) => {
+      values[step] = Math.floor(index / domain ** slot) % domain;
+      digits[step] = digitsOf[values[step] ?? 0] ?? [];
+    });
+    scratch.set(table);
+    if (fits(scratch, digits, arrangement)) found.add(values[questionStep] ?? 0);
+  }
+  context.meter.charge("line", total);
+  return found;
+}
+
+// src/checks/everyCase.ts
+var SIDE_FAMILIES = ["sideSum", "sideDifference"];
+var REQUIRED_CASES = [["11"], ["12", "21"], ["22"]];
+function missingCases(context, feature, scope) {
+  const size = placesOf2(feature);
+  const unknown = unknownPositions(context.puzzle);
+  const pairs = /* @__PURE__ */ new Set();
+  for (const line2 of linesOf(scope).filter((candidate) => isFull(candidate, unknown))) {
+    const [first, second] = lineValues(feature.values, line2).map((value) => toDigits(value, size));
+    first?.forEach((digit, place) => pairs.add(`${digit}${second?.[place] ?? 0}`));
+  }
+  return REQUIRED_CASES.filter((alternatives) => !alternatives.some((pair) => pairs.has(pair))).map((alternatives) => {
+    const [a, b] = [...alternatives[0] ?? ""];
+    return finding("everyCase", "error", feature.name, `the full ${scope}s never show ${a} + ${b}`);
+  });
 }
 function sideCases(context, feature) {
   const intended = context.intendedRule(feature);
@@ -3367,34 +3598,54 @@ function sideCases(context, feature) {
   });
   return cancels ? [] : [finding("everyCase", "error", feature.name, `the full ${intended.scope}s never show elements canceling`)];
 }
-function checkFeature2(context, feature) {
-  const intended = context.intendedRule(feature);
-  if (feature.kind.type === "sides") return sideCases(context, feature);
-  if (feature.kind.type !== "symbols" || intended === void 0 || intended.form !== "line") return [];
-  if (!SYMBOL_FAMILIES.includes(intended.id.family)) return [];
-  const size = layoutOf(feature.kind.layout).size;
+function openCases(context, feature) {
+  const intended = intendedSymbolRule(context, feature);
+  if (intended === void 0) return [];
   const truth = context.solutionValue(feature);
-  const post = intended.id.params["post"];
-  const findings = [...missingCases(context, feature, intended.scope, size)];
+  const arrangement = arrangementsOf(feature, intended.scope).find((candidate) => isIntendedArrangement(intended, candidate));
+  const values = arrangement === void 0 ? null : questionValues(context, feature, arrangement);
+  if (arrangement === void 0 || values === null) return [];
+  return [...values].filter((value) => value !== truth).map((value) => finding("everyCase", "error", feature.name, `the full ${describeArrangement(arrangement)} leave a case open: the "?" could also be ${formatValue(feature.kind, value)}`));
+}
+function checkFeature2(context, feature) {
+  if (feature.kind.type === "sides") return sideCases(context, feature);
+  const intended = intendedSymbolRule(context, feature);
+  if (intended === void 0) return [];
+  return [...missingCases(context, feature, intended.scope), ...openCases(context, feature)];
+}
+var everyCase = {
+  name: "everyCase",
+  dependsOn: "matrix",
+  run: (context) => context.layers.flatMap((feature) => checkFeature2(context, feature))
+};
+
+// src/checks/tableCounterRule.ts
+function optionsShowing(context, feature, value) {
+  const others = context.layers.filter((layer) => layer.name !== feature.name);
+  return context.puzzle.options.flatMap(
+    (option, index) => index !== context.puzzle.answer && optionValue(option, feature.name) === value && others.every((layer) => optionValue(option, layer.name) === context.solutionValue(layer)) ? [index] : []
+  );
+}
+function checkFeature3(context, feature) {
+  const intended = intendedSymbolRule(context, feature);
+  if (intended === void 0) return [];
+  const truth = context.solutionValue(feature);
+  const findings = [];
   for (const arrangement of arrangementsOf(feature, intended.scope)) {
-    const values = questionValues(context, feature, size, arrangement);
-    if (values === null) continue;
-    const isIntended = arrangement.scope === intended.scope && arrangement.symmetry?.name === symmetryOfPost(post);
-    for (const value of values) {
-      if (value === truth) continue;
-      const reached = optionsShowing(context, feature, value);
-      const shown = reached.length === 0 ? "" : ` (option ${reached.map(optionLetter).join(", ")})`;
-      if (isIntended) findings.push(finding("everyCase", "error", feature.name, `the full ${describe2(arrangement)} leave a case open: the "?" could also be ${formatValue(feature.kind, value)}${shown}`));
-      else if (reached.length > 0) findings.push(finding("everyCase", "error", feature.name, `a table per place fitting the full ${describe2(arrangement)} leads to ${formatValue(feature.kind, value)}${shown}`));
+    if (isIntendedArrangement(intended, arrangement)) continue;
+    for (const value of questionValues(context, feature, arrangement) ?? []) {
+      const reached = value === truth ? [] : optionsShowing(context, feature, value);
+      if (reached.length === 0) continue;
+      const letters = reached.map(optionLetter).join(", ");
+      findings.push(finding("tableCounterRule", "error", feature.name, `a table per place fitting the full ${describeArrangement(arrangement)} leads to ${formatValue(feature.kind, value)} (option ${letters})`));
     }
   }
   return findings;
 }
-var everyCase = {
-  name: "everyCase",
-  // It reads the options, but a table entry the full lines leave open stays open whatever the options show.
-  dependsOn: "matrix",
-  run: (context) => context.layers.flatMap((feature) => checkFeature2(context, feature))
+var tableCounterRule = {
+  name: "tableCounterRule",
+  dependsOn: "options",
+  run: (context) => context.layers.flatMap((feature) => checkFeature3(context, feature))
 };
 
 // src/checks/uniqueSolution.ts
@@ -3429,7 +3680,7 @@ function report2(context, alternative, budget) {
   if (reached.length === 0) return finding("uniqueSolution", "warning", view2.name, `${gives} (${length}); no option shows it`);
   return finding("uniqueSolution", "error", view2.name, `${gives} (${length}) and leads to option ${reached.map(optionLetter).join(", ")}`);
 }
-function checkFeature3(context, feature) {
+function checkFeature4(context, feature) {
   const intended = context.intendedRule(feature);
   if (intended === void 0) return [];
   const budget = intended.descriptionLength + context.margin;
@@ -3438,7 +3689,7 @@ function checkFeature3(context, feature) {
 var uniqueSolution = {
   name: "uniqueSolution",
   dependsOn: "options",
-  run: (context) => context.ruled.flatMap((feature) => checkFeature3(context, feature))
+  run: (context) => context.ruled.flatMap((feature) => checkFeature4(context, feature))
 };
 
 // src/checks/index.ts
@@ -3459,21 +3710,68 @@ var CHECKS = [
   history,
   distractors,
   shortcut,
-  everyCase
+  everyCase,
+  tableCounterRule
 ];
-var MATRIX_DEPENDENT = new Set(CHECKS.filter((check) => check.dependsOn === "matrix").map((check) => check.name));
+var GENERATOR_ORDER = [
+  "history",
+  "hiddenFields",
+  "questionPosition",
+  "everyCase",
+  "intendedRule",
+  "realWork",
+  "shortcut",
+  "bounds",
+  "options",
+  "noMajority",
+  "noise",
+  "everyRuleNeeded",
+  "noCenter",
+  "tableCounterRule",
+  "uniqueSolution",
+  "distractors",
+  "legibility",
+  "decomposition"
+];
+var IN_GENERATOR_ORDER = GENERATOR_ORDER.flatMap((name) => CHECKS.filter((check) => check.name === name));
+var MATRIX_CHECKS = IN_GENERATOR_ORDER.filter((check) => check.dependsOn === "matrix");
+function isBlocking(found) {
+  return found.severity === "error" || found.severity === "unsupported";
+}
+function firstBlockingFindings(context) {
+  const found = untilBlocking(IN_GENERATOR_ORDER, context);
+  const last = found.at(-1);
+  return last !== void 0 && last.some(isBlocking) ? last : [];
+}
+function runMatrixChecks(context) {
+  return untilBlocking(MATRIX_CHECKS, context).flat();
+}
+function untilBlocking(checks, context) {
+  const found = [];
+  for (const check of checks) {
+    const findings = findingsOf(check, context);
+    found.push(findings);
+    if (findings.some(isBlocking)) break;
+  }
+  return found;
+}
 function runChecks(puzzle, margin) {
   return runChecksIn(createContext(puzzle, margin));
 }
 function runChecksIn(context) {
-  return CHECKS.flatMap((check) => {
-    try {
-      return check.run(context);
-    } catch (error) {
-      if (error instanceof SearchTooLargeError) return [finding(check.name, "error", null, error.message)];
-      throw error;
-    }
-  });
+  return CHECKS.flatMap((check) => findingsOf(check, context));
+}
+function findingsOf(check, context) {
+  if (check.dependsOn !== "matrix") return run2(check, context);
+  return context.shared(`check:${check.name}`, () => run2(check, context));
+}
+function run2(check, context) {
+  try {
+    return check.run(context);
+  } catch (error) {
+    if (error instanceof SearchTooLargeError) return [finding(check.name, "error", null, error.message)];
+    throw error;
+  }
 }
 
 // src/generator/constraints.ts
@@ -3731,8 +4029,8 @@ function checkPins(pins, level) {
   if (repeated !== void 0) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
   const { question, hidden } = pins;
   if (question !== void 0) {
-    const blocking2 = rules.find((rule) => !allowsQuestionAt(rule, question, level));
-    if (blocking2 !== void 0) fail(`--question ${question.row},${question.column}: ${blocking2.key} cannot be solved for that field on level ${level}`);
+    const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level));
+    if (blocking !== void 0) fail(`--question ${question.row},${question.column}: ${blocking.key} cannot be solved for that field on level ${level}`);
   }
   if (question !== void 0 && hidden !== void 0 && hidden !== null && samePosition(question, hidden)) fail("--hidden is the same field as --question");
 }
@@ -3863,6 +4161,26 @@ function spiralStrokesAt(room, layer) {
 }
 function smallestRadius(room, layer) {
   return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size);
+}
+function roomKey(room) {
+  const layers = room.layers.map(({ carrier: carrier2, layout, dots, baseGrade }) => [carrier2, layout, dots ?? false, baseGrade ?? null]);
+  return JSON.stringify([room.arrangement, room.regions, room.division, room.noise, room.spiralGap, layers]);
+}
+var GeometryMemo = class {
+  baseGrades = /* @__PURE__ */ new Map();
+  smallestRadii = /* @__PURE__ */ new Map();
+  baseGrade(room, layer, compute) {
+    return remembered(this.baseGrades, `${roomKey(room)}:${layer}`, compute);
+  }
+  smallestRadius(room, layer, compute) {
+    return remembered(this.smallestRadii, `${roomKey(room)}:${layer}`, compute);
+  }
+};
+function remembered(values, key, compute) {
+  if (values.has(key)) return values.get(key);
+  const value = compute();
+  values.set(key, value);
+  return value;
 }
 
 // src/generator/scene.ts
@@ -4573,8 +4891,8 @@ function layerOf(candidate) {
     sectorFill: null
   };
 }
-function withCountDots(room) {
-  return room.layers.map((layer, index) => layer.carrier === "count" && countAsDots(smallestRadius(room, index)) ? { ...layer, dots: true } : layer);
+function withCountDots(attempt, room) {
+  return room.layers.map((layer, index) => layer.carrier === "count" && countAsDots(smallestRadiusOf(attempt, room, index)) ? { ...layer, dots: true } : layer);
 }
 function withPlacement(attempt, layer, pinned) {
   if (layer.carrier !== "count") return layer;
@@ -4588,7 +4906,7 @@ function fittingLineStyles(attempt, room) {
   const { layers } = room;
   if (layers.some((layer) => layer.carrier === "lineStyle")) return [SOLID3];
   if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return [COUNTED_LINE_STYLE];
-  const drawn = layers.flatMap((layer, index) => layer.dots ? [] : [smallestRadius(room, index)]);
+  const drawn = layers.flatMap((layer, index) => layer.dots ? [] : [smallestRadiusOf(attempt, room, index)]);
   const widest = layers.some((layer) => layer.carrier === "strokeWidth") ? THICKEST : BASE_STROKE_WIDTH;
   return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
 }
@@ -4605,7 +4923,11 @@ function figureMinimum(attempt, room, layer) {
 }
 function baseGradeOf(attempt, room, layer) {
   const { dots, carrier: carrier2 } = room.layers[layer] ?? { dots: false, carrier: "" };
-  return dots || carrier2 === SPIRAL ? BASE_GRADE : legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer));
+  if (dots || carrier2 === SPIRAL) return BASE_GRADE;
+  return attempt.geometry.baseGrade(room, layer, () => legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer)));
+}
+function smallestRadiusOf(attempt, room, layer) {
+  return attempt.geometry.smallestRadius(room, layer, () => smallestRadius(room, layer));
 }
 function withBaseGrades(attempt, room) {
   const grades = room.layers.map((_layer, index) => baseGradeOf(attempt, room, index));
@@ -4842,9 +5164,9 @@ function build(attempt, seed, pins) {
   const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null, spiralGap: spiralGapOfPuzzle }, pins?.regions);
   if (regions === void 0) return void 0;
   const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
-  const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(quiet) });
+  const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(attempt, quiet) });
   const noise2 = drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
-  const dotted = withCountDots({ ...quiet, noise: noise2 });
+  const dotted = withCountDots(attempt, { ...quiet, noise: noise2 });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise2) || !spiralKeepsFullSize(arrangement, dotted)) return void 0;
   const graded = withBaseGrades(attempt, { ...quiet, layers: dotted, noise: noise2 });
   if (graded === void 0) return void 0;
@@ -4921,7 +5243,7 @@ function drawBlueprint(request, random) {
   const { level, seed, pins, avoid = {} } = request;
   if (pins !== void 0) checkPins(pins, level);
   const draw = levelDraw(level);
-  const attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid };
+  const attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid, geometry: new GeometryMemo() };
   for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
     const blueprint = build(attempt, seed, pins);
     if (blueprint !== void 0) return blueprint;
@@ -4940,19 +5262,21 @@ var MARGIN2 = 1;
 var GenerateFailure = class extends Error {
   endedBy;
   workUsed;
+  assignments;
   seed;
   blueprint;
   stageFailures;
   checkFailures;
   /** The top of `failureCounts`, as the report has always read. */
   mostFrequentFailure;
-  constructor(message, run3, failures) {
+  constructor(message, run4, failures) {
     super(message);
     this.name = "GenerateFailure";
-    this.endedBy = run3.endedBy;
-    this.workUsed = run3.workUsed;
-    this.seed = run3.seed;
-    this.blueprint = run3.blueprint;
+    this.endedBy = run4.endedBy;
+    this.workUsed = run4.workUsed;
+    this.assignments = run4.assignments;
+    this.seed = run4.seed;
+    this.blueprint = run4.blueprint;
     this.stageFailures = failures.stages;
     this.checkFailures = failures.checks;
     this.mostFrequentFailure = mostFrequent(this.failureCounts());
@@ -4964,9 +5288,6 @@ var GenerateFailure = class extends Error {
     return counts;
   }
 };
-function blocking(findings) {
-  return findings.filter((finding2) => finding2.severity === "error" || finding2.severity === "unsupported");
-}
 function mostFrequent(counts) {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
@@ -4997,7 +5318,7 @@ function generate(request) {
     failures: { stages: /* @__PURE__ */ new Map(), checks: /* @__PURE__ */ new Map() },
     last: null
   };
-  const ended = (endedBy) => new GenerateFailure(`No puzzle for level ${level}: ${ENDING_TEXT[endedBy]}`, { endedBy, workUsed: drawing.meter.used, seed, blueprint: drawing.last }, drawing.failures);
+  const ended = (endedBy) => new GenerateFailure(`No puzzle for level ${level}: ${ENDING_TEXT[endedBy]}`, { endedBy, workUsed: drawing.meter.used, assignments: { ...drawing.meter.assignments }, seed, blueprint: drawing.last }, drawing.failures);
   try {
     const generated = drawUntilVerified(drawing);
     if (generated === void 0) throw ended("attempts");
@@ -5022,6 +5343,12 @@ function drawUntilVerified(drawing) {
         continue;
       }
       const draft = createContext(withSolutionOnly(blueprint, features, history2), MARGIN2, meter);
+      const matrixBlocker = runMatrixChecks(draft).find(isBlocking);
+      if (matrixBlocker !== void 0) {
+        count(failures.checks, matrixBlocker.check);
+        independentFailures++;
+        continue;
+      }
       const repeats = /* @__PURE__ */ new Map();
       for (let o = 0; o < OPTION_ATTEMPTS; o++) {
         const drawn = tryDrawOptions(random, draft, failures.stages);
@@ -5032,16 +5359,15 @@ function drawUntilVerified(drawing) {
         const options2 = draft.withOptions(drawn.options, drawn.answer);
         const puzzle = options2.puzzle;
         const scene = drawScene(sceneRandom, blueprint, puzzle);
-        const findings = runChecksIn(options2.withScene(scene));
-        const errors = blocking(findings);
-        if (errors.length === 0) return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used };
-        for (const error of errors) count(failures.checks, error.check);
-        for (const name of new Set(errors.map((error) => error.check))) count(repeats, name);
-        if ([...repeats.values()].some((times) => times >= SAME_FAILURE_LIMIT)) break;
-        if (errors.some((error) => MATRIX_DEPENDENT.has(error.check))) {
-          independentFailures++;
-          break;
+        const drawnContext = options2.withScene(scene);
+        const blocker = firstBlockingFindings(drawnContext).find(isBlocking);
+        if (blocker === void 0) {
+          const findings = runChecksIn(drawnContext);
+          return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
         }
+        count(failures.checks, blocker.check);
+        count(repeats, blocker.check);
+        if ([...repeats.values()].some((times) => times >= SAME_FAILURE_LIMIT)) break;
       }
     }
   }
@@ -5049,7 +5375,7 @@ function drawUntilVerified(drawing) {
 }
 
 // src/generator/solution.ts
-function describe3(rule) {
+function describe2(rule) {
   const id = parseRuleId(rule);
   const params = Object.entries(id.params).map(([key, value]) => `${key} ${String(value)}`);
   return [id.family, ...params, id.scope === "matrix" ? "whole matrix" : `by ${id.scope}`].join(", ");
@@ -5075,7 +5401,7 @@ function layerFacts(context, blueprint, layer, index) {
     type: spec?.type ?? "",
     direction: spec?.direction ?? "",
     carrier: spec?.carrier ?? "",
-    description: describe3(spec?.rule ?? ""),
+    description: describe2(spec?.rule ?? ""),
     solutionLine: values
   };
 }
@@ -5333,9 +5659,9 @@ function firstBoundary(shape, pieces) {
   const throughCorners = cornersOf(shape.type) === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
   return TOP2 + (shape.rotation ?? 0) * Math.PI / DEGREES + (throughCorners ? firstCornerTurn(pieces) : 0);
 }
-function sectorFillOf(shape, fill2, clipId) {
-  checkFill(fill2);
-  const { pieces: count2 } = fill2;
+function sectorFillOf(shape, fill, clipId) {
+  checkFill(fill);
+  const { pieces: count2 } = fill;
   const center = circumcenter(shape);
   const reach = shape.radius * PIECE_REACH;
   const start = firstBoundary(shape, count2);
@@ -5347,9 +5673,9 @@ function sectorFillOf(shape, fill2, clipId) {
   const indexes = Array.from({ length: count2 }, (_, index) => index);
   const pieces = indexes.map((index) => element("path", {
     d: `M${pointData(center)}L${pointData(boundary(index))}L${pointData(boundary(index + 1))}Z`,
-    fill: isFilled(index, fill2) ? LINE_COLOR : WHITE
+    fill: isFilled(index, fill) ? LINE_COLOR : WHITE
   }));
-  const betweenFilled = (index) => isFilled(index, fill2) && isFilled((index + count2 - 1) % count2, fill2);
+  const betweenFilled = (index) => isFilled(index, fill) && isFilled((index + count2 - 1) % count2, fill);
   const linesIn = (color, lines) => lines.length === 0 ? [] : [element("path", {
     d: lines.map((index) => `M${pointData(center)}L${pointData(boundary(index))}`).join(""),
     stroke: color
@@ -5400,16 +5726,16 @@ function drawField(elements, separations, [x, y], context) {
   ]);
 }
 function elementOf(drawn, id, context) {
-  const fill2 = fillOf(drawn.fill);
+  const fill = fillOf(drawn.fill);
   if (drawn.type === DOT) {
     const [cx, cy] = drawn.center;
-    return element("circle", { cx, cy, r: drawn.radius, fill: fill2 });
+    return element("circle", { cx, cy, r: drawn.radius, fill });
   }
   const shape = {
     type: shapeTypeOf(drawn.type),
     center: [drawn.center[0], drawn.center[1]],
     radius: drawn.radius,
-    fill: fill2,
+    fill,
     lineStyle: drawn.lineStyle,
     strokeWidth: drawn.strokeWidth,
     rotation: drawn.rotation
@@ -5419,8 +5745,8 @@ function elementOf(drawn, id, context) {
     return spiralOf({ ...spiral, corners: cornersOf(type), strokes: drawn.strokes, gap: context.spiralGap });
   }
   if (drawn.sectors !== void 0) {
-    const fill3 = { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0, pieces: drawn.sectorPieces ?? EIGHTHS, direction: drawn.sectorDirection ?? CLOCKWISE2 };
-    return sectorFillOf(shape, fill3, id);
+    const fill2 = { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0, pieces: drawn.sectorPieces ?? EIGHTHS, direction: drawn.sectorDirection ?? CLOCKWISE2 };
+    return sectorFillOf(shape, fill2, id);
   }
   return outlineOf(shape);
 }
@@ -5778,7 +6104,7 @@ var USAGE5 = [
   "Commands:",
   ...Object.values(COMMANDS).map((command) => `  ${command.summary}`)
 ].join("\n");
-function run2(argv, io) {
+function run3(argv, io) {
   const [name, ...rest2] = argv;
   const command = name === void 0 ? void 0 : COMMANDS[name];
   if (command === void 0) {
@@ -5789,7 +6115,7 @@ function run2(argv, io) {
 }
 
 // src/main.ts
-process.exitCode = run2(process.argv.slice(2), {
+process.exitCode = run3(process.argv.slice(2), {
   readFile: (path) => readFileSync(path, "utf8"),
   writeFile: (path, content) => {
     mkdirSync(dirname(path), { recursive: true });
