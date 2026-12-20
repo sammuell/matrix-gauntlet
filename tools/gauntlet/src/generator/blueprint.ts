@@ -20,7 +20,8 @@ import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
-import { BASE_GRADE, baseShapesOf, figureMates, legibleBaseGrade, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
+import { BASE_GRADE } from './fieldGeometry.ts';
+import { baseShapesOf, figureMates, legibleBaseGrade, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './scene.ts';
 import { ALL_SECTOR_PIECES, COUNTERCLOCKWISE_CHANCE, divisionPossible, divisionsFor, EITHER_DIRECTION_FROM_LEVEL, runsThroughCorners } from './sectorDivision.ts';
 import type { SectorSetup } from '../model.ts';
 import { kindOfLayer, MAX_WRONG_VALUES } from './draft.ts';

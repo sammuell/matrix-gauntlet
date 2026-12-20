@@ -9,7 +9,8 @@ import { generate, GenerateFailure, STAGES } from '../src/generator/generate.ts'
 import { CHECK_NAMES } from '../src/checks/types.ts';
 import { parsePins } from '../src/generator/pins.ts';
 import { BASE_SHAPES, DIRECTIONAL_SHAPES } from '../src/generator/pools.ts';
-import { drawScene, radiusOf } from '../src/generator/scene.ts';
+import { drawScene } from '../src/generator/scene.ts';
+import { radiusOf } from '../src/generator/fieldGeometry.ts';
 import { SPIRAL_STROKE_CAPS, spiralGap, spiralMaxStrokes } from '../src/legibility.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { spiralGapOf } from '../src/render/shapes.ts';

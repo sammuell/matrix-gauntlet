@@ -3,7 +3,7 @@
 // eye that the direction reads at the smallest size the generator may draw (testing scope: legibility by eye).
 import { FILLS, STROKE_WIDTHS } from '../src/generator/pools.ts';
 import { isLegibleSize, minimumRadius, SMALL_SHAPE_FILL } from '../src/legibility.ts';
-import { placesInField, radiusOf } from '../src/generator/scene.ts';
+import { placesInField, radiusOf } from '../src/generator/fieldGeometry.ts';
 import { SIZE_GRADES } from '../src/generator/pools.ts';
 import type { LayoutName } from '../src/layouts.ts';
 import { LINE_STYLES } from '../test/render/shapeCases.ts';
