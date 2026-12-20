@@ -35,5 +35,6 @@ function withinLayer(context: CheckContext, layer: Feature): readonly Finding[] 
 
 export const noCenter: Check = {
   name: 'noCenter',
+  dependsOn: 'options',
   run: (context) => [...overall(context), ...context.layers.flatMap((layer) => withinLayer(context, layer))],
 };

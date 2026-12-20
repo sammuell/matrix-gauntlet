@@ -5,7 +5,7 @@
 
 import { createContext, type CheckContext } from '../checks/context.ts';
 import { SearchTooLargeError } from '../solve.ts';
-import { runChecksIn } from '../checks/index.ts';
+import { MATRIX_DEPENDENT, runChecksIn } from '../checks/index.ts';
 import type { Finding } from '../checks/types.ts';
 import type { Level } from '../level.ts';
 import type { History, Puzzle } from '../model.ts';
@@ -20,9 +20,7 @@ const VALUE_ATTEMPTS = 10;
 const BLUEPRINT_ATTEMPTS = 40;
 /** The same check failing this often on one draft of the matrix means other options will not help either. */
 const SAME_FAILURE_LIMIT = 5;
-/** Checks that read the matrix and the blueprint only: other options cannot change their outcome. */
-const OPTION_INDEPENDENT = ['intendedRule', 'realWork', 'hiddenFields', 'questionPosition', 'history', 'everyCase'];
-/** Values drawn again after an option-independent failure before the blueprint itself is drawn again. */
+/** Values drawn again after a failure of a check that depends on the matrix before the blueprint itself is drawn again. */
 const VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE = 3;
 /** The budget a player may wait. */
 export const TIME_LIMIT_MS = 10_000;
@@ -120,7 +118,7 @@ export function generate(request: GenerateRequest): Generated {
         for (const error of errors) failures.set(error.check, (failures.get(error.check) ?? 0) + 1);
         for (const name of new Set(errors.map((error) => error.check))) repeats.set(name, (repeats.get(name) ?? 0) + 1);
         if ([...repeats.values()].some((count) => count >= SAME_FAILURE_LIMIT)) break;
-        if (errors.some((error) => OPTION_INDEPENDENT.includes(error.check))) {
+        if (errors.some((error) => MATRIX_DEPENDENT.has(error.check))) {
           independentFailures++;
           break;
         }

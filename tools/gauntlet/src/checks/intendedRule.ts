@@ -65,5 +65,6 @@ function checkFeature(context: CheckContext, feature: Feature): readonly Finding
 
 export const intendedRule: Check = {
   name: 'intendedRule',
+  dependsOn: 'matrix',
   run: (context) => context.ruled.flatMap((feature) => checkFeature(context, feature)),
 };

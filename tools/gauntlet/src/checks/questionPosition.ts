@@ -19,5 +19,6 @@ function operationProblem(context: CheckContext, layer: Feature): readonly Findi
 
 export const questionPosition: Check = {
   name: 'questionPosition',
+  dependsOn: 'matrix',
   run: (context) => context.layers.flatMap((layer) => operationProblem(context, layer)),
 };

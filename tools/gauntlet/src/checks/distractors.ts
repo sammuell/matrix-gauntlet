@@ -88,5 +88,6 @@ function checkLayer(context: CheckContext, layer: Feature): readonly Finding[] {
 
 export const distractors: Check = {
   name: 'distractors',
+  dependsOn: 'options',
   run: (context) => context.layers.flatMap((layer) => checkLayer(context, layer)),
 };

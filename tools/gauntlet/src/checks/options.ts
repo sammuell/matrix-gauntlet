@@ -75,6 +75,7 @@ function constants(context: CheckContext): readonly Finding[] {
 
 export const options: Check = {
   name: 'options',
+  dependsOn: 'options',
   run: (context) => [
     ...countProblems(context),
     ...duplicates(context),

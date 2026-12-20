@@ -160,5 +160,7 @@ function checkFeature(context: CheckContext, feature: Feature): readonly Finding
 
 export const everyCase: Check = {
   name: 'everyCase',
+  // It reads the options, but a table entry the full lines leave open stays open whatever the options show.
+  dependsOn: 'matrix',
   run: (context) => context.layers.flatMap((feature) => checkFeature(context, feature)),
 };

@@ -75,6 +75,7 @@ function hidesTurning(context: CheckContext, feature: Feature): readonly Finding
 
 export const noise: Check = {
   name: 'noise',
+  dependsOn: 'options',
   run: (context) =>
     context.puzzle.features
       .filter((feature) => feature.role === 'noise')

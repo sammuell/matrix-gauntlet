@@ -5,6 +5,7 @@ import { finding, type Check } from './types.ts';
 
 export const noMajority: Check = {
   name: 'noMajority',
+  dependsOn: 'options',
   run: (context) =>
     context.layers.flatMap((layer) => {
       const counts = new Map<number, number>();

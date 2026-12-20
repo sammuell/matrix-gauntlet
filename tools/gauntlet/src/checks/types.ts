@@ -35,8 +35,13 @@ export interface Finding {
   readonly message: string;
 }
 
+/** The smallest part of a draft whose redraw can change a check's outcome. */
+export type CheckDependency = 'matrix' | 'options' | 'scene';
+
 export interface Check {
   readonly name: CheckName;
+  /** The generator draws this part again after a failure: other options cannot fix a check that depends on the matrix. */
+  readonly dependsOn: CheckDependency;
   run(context: CheckContext): readonly Finding[];
 }
 

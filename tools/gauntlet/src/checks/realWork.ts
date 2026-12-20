@@ -42,6 +42,7 @@ function excludedByPartlyHiddenLine(context: CheckContext, layer: Feature): bool
 
 export const realWork: Check = {
   name: 'realWork',
+  dependsOn: 'matrix',
   run: (context) => {
     if (context.puzzle.hidden.length === 0) return [];
     if (context.layers.some((layer) => excludedByPartlyHiddenLine(context, layer))) return [];

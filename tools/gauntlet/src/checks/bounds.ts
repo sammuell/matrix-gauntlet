@@ -33,6 +33,7 @@ function solutionMismatch(context: CheckContext): readonly Finding[] {
 
 export const bounds: Check = {
   name: 'bounds',
+  dependsOn: 'options',
   run: (context) => [
     ...context.puzzle.features.flatMap((feature) => [...fieldsOutside(feature), ...optionsOutside(context, feature)]),
     ...solutionMismatch(context),

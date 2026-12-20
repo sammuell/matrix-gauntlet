@@ -118,6 +118,7 @@ function confusions(context: CheckContext): readonly Finding[] {
 
 export const legibility: Check = {
   name: 'legibility',
+  dependsOn: 'scene',
   run: (context) => {
     const located = pictures(context);
     // Every spiral of a puzzle is drawn with one gap, as render derives it.

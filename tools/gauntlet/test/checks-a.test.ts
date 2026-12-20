@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { cyclic, nominal, ordinal, placeset, singleLayer, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, failingChecks, messages, runCheck, severities } from './check-helpers.ts';
 import { validLevel4 } from './puzzles.ts';
+import { CHECKS } from '../src/checks/index.ts';
 
 function withCount(values: RawPuzzle['features'][number]['values']): RawPuzzle {
   const valid = validLevel4();
@@ -266,4 +267,21 @@ describe('questionPosition', () => {
   });
 
 
+});
+
+describe('what each check depends on', () => {
+  const namesDependingOn = (dependency: string): readonly string[] =>
+    CHECKS.filter((check) => check.dependsOn === dependency).map((check) => check.name).sort();
+
+  it('names the checks whose outcome only a new matrix can change', () => {
+    assert.deepEqual(namesDependingOn('matrix'), ['everyCase', 'hiddenFields', 'history', 'intendedRule', 'questionPosition', 'realWork']);
+  });
+
+  it('names the checks that read the drawn scene', () => {
+    assert.deepEqual(namesDependingOn('scene'), ['decomposition', 'legibility']);
+  });
+
+  it('lets every other check depend on the options', () => {
+    assert.equal(namesDependingOn('options').length, CHECKS.length - 8);
+  });
 });

@@ -39,6 +39,7 @@ function sameLooking(options: readonly Located[]): readonly Finding[] {
 
 export const decomposition: Check = {
   name: 'decomposition',
+  dependsOn: 'scene',
   run: (context) => {
     const located = pictures(context);
     return [...located.flatMap(coincidences), ...sameLooking(located.filter(({ kind }) => kind === 'option'))];

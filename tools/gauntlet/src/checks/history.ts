@@ -20,6 +20,7 @@ function sameRules(context: CheckContext, previous: readonly string[]): boolean 
 
 export const history: Check = {
   name: 'history',
+  dependsOn: 'matrix',
   run: (context) => {
     const previous = context.puzzle.history;
     if (previous === null) return [];

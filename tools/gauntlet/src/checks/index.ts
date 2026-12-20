@@ -19,7 +19,7 @@ import { everyCase } from './everyCase.ts';
 import type { Puzzle } from '../model.ts';
 import { SearchTooLargeError } from '../solve.ts';
 import { createContext, type CheckContext } from './context.ts';
-import { finding, type Check, type Finding } from './types.ts';
+import { finding, type Check, type CheckName, type Finding } from './types.ts';
 import { uniqueSolution } from './uniqueSolution.ts';
 
 export type { CheckName } from './types.ts';
@@ -43,6 +43,9 @@ export const CHECKS: readonly Check[] = [
   shortcut,
   everyCase,
 ];
+
+/** Checks whose failure no other options can fix: the generator draws new values instead. */
+export const MATRIX_DEPENDENT: ReadonlySet<CheckName> = new Set(CHECKS.filter((check) => check.dependsOn === 'matrix').map((check) => check.name));
 
 /** Runs every check; a search that grows too large becomes an error of that check. */
 export function runChecks(puzzle: Puzzle, margin: number): readonly Finding[] {

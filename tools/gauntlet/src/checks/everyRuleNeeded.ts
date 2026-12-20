@@ -5,6 +5,7 @@ import { finding, type Check } from './types.ts';
 
 export const everyRuleNeeded: Check = {
   name: 'everyRuleNeeded',
+  dependsOn: 'options',
   run: (context) =>
     context.layers.flatMap((layer) => {
       const missesOnlyLayer = context.puzzle.options.some((option) =>

@@ -61,5 +61,6 @@ function checkFeature(context: CheckContext, feature: Feature): readonly Finding
 
 export const uniqueSolution: Check = {
   name: 'uniqueSolution',
+  dependsOn: 'options',
   run: (context) => context.ruled.flatMap((feature) => checkFeature(context, feature)),
 };

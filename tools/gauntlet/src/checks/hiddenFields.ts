@@ -35,6 +35,7 @@ function lineProblems(context: CheckContext, layer: Feature): readonly Finding[]
 
 export const hiddenFields: Check = {
   name: 'hiddenFields',
+  dependsOn: 'matrix',
   run: (context) => [
     ...countProblems(context),
     ...context.layers.flatMap((layer) => lineProblems(context, layer)),

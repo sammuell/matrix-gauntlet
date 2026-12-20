@@ -89,5 +89,6 @@ function run(context: CheckContext): readonly Finding[] {
 
 export const shortcut: Check = {
   name: 'shortcut',
+  dependsOn: 'options',
   run,
 };
