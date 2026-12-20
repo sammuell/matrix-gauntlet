@@ -173,7 +173,7 @@ per attempt.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T054 Run `pnpm build` in `tools/gauntlet` (type check, tests, compile, smoke) and commit the rebuilt `.claude/skills/matrix-gauntlet/gauntlet.mjs`
+- [X] T054 Run `pnpm build` in `tools/gauntlet` (type check, tests, compile, smoke) and commit the rebuilt `.claude/skills/matrix-gauntlet/gauntlet.mjs`
 - [X] T055 [P] Search `tools/gauntlet/docs/` and `tools/gauntlet/README.md` for `MAX_ASSIGNMENTS`, `LINE_ASSIGNMENT_WORK`, `MATRIX_ASSIGNMENT_WORK`, "once per option attempt" and the old weights; update them to `MAX_SEARCH_SHARE`, `WORK_WEIGHTS` and the new values
 - [X] T056 [P] Check the glossary in `CLAUDE.md`: is "draft" used as a term in code, specs and now in tests? If so, add an entry (a draw of field values for one blueprint, shared by its option attempts)
 - [X] T057 Run every validation in `specs/004-generator-performance/quickstart.md`. Delete `fingerprint-before.txt` and `fingerprint-after.txt`, and record the final numbers (level X seeds, level X time, gate time) at the end of `specs/004-generator-performance/research.md`
