@@ -47,9 +47,17 @@ differ. stderr lists them with their work used.
 
 ## 3. Calibration (once, in the budget commit)
 
-On a quiet machine, run all gate seeds with an unlimited budget and print milliseconds and work used per
-seed. Set `WORK_BUDGET` to the work of 5 s at the median rate (research R4), and write the rule and the
-date in its comment.
+Run this on a quiet machine, with nothing else running:
+
+```powershell
+node scripts/workRate.ts
+```
+
+It runs every gate seed without a budget, then prints milliseconds and work per seed, and finally the budget.
+The budget is the work of the cheapest seed that took longer than 5 s, rounded down to a million (research R4).
+Below it, every gate seed that succeeds finished within 5 s. A median rate would not do, because the rate
+varies about twofold between seeds. Set `WORK_BUDGET` to the printed budget, and update the cheapest seed's work
+and the date in its comment.
 
 ## 4. Gate (after calibration, SC-002, SC-003)
 

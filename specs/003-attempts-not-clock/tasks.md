@@ -190,3 +190,11 @@ Task: "T017 failureReport test in tools/gauntlet/test/output.test.ts"
 - No distribution tests (memory: testing scope); the gate is the one seed-count test and stays so.
 - Golden files are not rewritten; the puzzle definition `format` is unchanged.
 - Stop and ask if calibration would lower any gate bar.
+
+---
+
+## Phase 7: Convergence
+
+- [X] T026 Add why-comments to `OPTION_ATTEMPTS`, `VALUE_ATTEMPTS` and `BLUEPRINT_ATTEMPTS` in `tools/gauntlet/src/generator/generate.ts`, saying why each count has its value now that attempts and work, not the clock, end a run, per FR-008 (partial)
+- [X] T027 Update §3 of `specs/003-attempts-not-clock/quickstart.md` to the calibration rule `scripts/workRate.ts` implements (the work of the cheapest seed slower than 5 s, rounded down to a million) instead of "5 s at the median rate", which T013 named, per plan: calibration decision (contradicts)
+- [X] T028 Remove the `export` of `TIME_LIMIT_MS` in `tools/gauntlet/src/generator/generate.ts`, which nothing outside the module uses since `generateCommand.ts` stopped printing the limit, per Constitution II (unrequested)

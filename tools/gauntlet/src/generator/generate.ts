@@ -18,15 +18,18 @@ import type { Scene } from '../scene.ts';
 import { definedOnly } from '../optional.ts';
 import { CutoffReached, meterFor, WORK_BUDGET, WorkBudgetExceeded, type WorkMeter } from '../workMeter.ts';
 
+/** Option draws are the cheapest stage: they reuse what was solved from the matrix. SAME_FAILURE_LIMIT ends a draft whose options keep failing one check well before this. */
 const OPTION_ATTEMPTS = 20;
+/** Per blueprint. Failures of checks that depend on the matrix move on after VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE, so this binds only when values keep failing to be found. */
 const VALUE_ATTEMPTS = 10;
+/** A ceiling about three times the 13 blueprints the hardest gate seed within the work budget needs (level X seed 11, 2026-12-20); the work budget ends harder seeds first. */
 const BLUEPRINT_ATTEMPTS = 40;
 /** The same check failing this often on one draft of the matrix means other options will not help either. */
 const SAME_FAILURE_LIMIT = 5;
 /** Values drawn again after a failure of a check that depends on the matrix before the blueprint itself is drawn again. */
 const VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE = 3;
 /** The cutoff: the longest a player may wait. */
-export const TIME_LIMIT_MS = 10_000;
+const TIME_LIMIT_MS = 10_000;
 /** How much longer an alternative rule may be than the intended one and still count. */
 const MARGIN = 1;
 
