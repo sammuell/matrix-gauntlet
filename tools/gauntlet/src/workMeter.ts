@@ -20,6 +20,13 @@ export const WORK_WEIGHTS: Readonly<Record<WorkKind, number>> = { line: 1, matri
  */
 export const WORK_BUDGET = 65_000_000;
 
+/**
+ * The largest worst case one search may have, as a share of the work budget: a search that could use more is refused
+ * before it starts, the same in `generate` and `verify`, so no single search can use up a run.
+ */
+export const MAX_SEARCH_SHARE = 1 / 8;
+export const SEARCH_LIMIT = MAX_SEARCH_SHARE * WORK_BUDGET;
+
 export interface WorkMeter {
   /** Work charged so far: assignments weighted by kind. */
   readonly used: number;

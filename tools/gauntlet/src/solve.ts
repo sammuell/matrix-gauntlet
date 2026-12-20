@@ -9,8 +9,8 @@ import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Line, type Position
 import type { Puzzle } from './model.ts';
 import { rulesFor } from './rules/index.ts';
 import type { LineRule, MatrixRule, PlaceWise, Rule } from './rules/types.ts';
-import { compareAssignments, firstRenaming, Odometer } from './odometer.ts';
-import { UNLIMITED, type WorkMeter } from './workMeter.ts';
+import { assignmentCount, compareAssignments, firstRenaming, Odometer } from './odometer.ts';
+import { SEARCH_LIMIT, UNLIMITED, WORK_WEIGHTS, type WorkKind, type WorkMeter } from './workMeter.ts';
 
 export interface Candidate {
   readonly rule: Rule;
@@ -39,8 +39,6 @@ interface Search {
   readonly meter: WorkMeter;
 }
 
-/** Assignments tried for one matrix rule before giving up; beyond it the result would take too long. */
-const MAX_ASSIGNMENTS = 2_000_000;
 /** A matrix search charges its work in chunks: a full one takes seconds and must stop soon after the budget or the cutoff. */
 const MATRIX_CHARGE_CHUNK = 4096;
 
@@ -49,6 +47,17 @@ export class SearchTooLargeError extends Error {
     super(`Too many unknown fields to try ${rule} on ${view}: ${assignments} assignments`);
     this.name = 'SearchTooLargeError';
   }
+}
+
+/** What a search runs on, for the message when it is refused. */
+export interface SearchSubject {
+  readonly view: string;
+  readonly rule: string;
+}
+
+/** Refuses a search before it starts when its worst case, weighted by its kind, exceeds the limit of one search. */
+export function limitSearch(kind: WorkKind, cases: number, subject: SearchSubject): void {
+  if (cases * WORK_WEIGHTS[kind] > SEARCH_LIMIT) throw new SearchTooLargeError(subject.view, subject.rule, cases);
 }
 
 export function unknownPositions(puzzle: Puzzle, options: SolveOptions = {}): readonly Position[] {
@@ -158,7 +167,7 @@ function completionsOf(search: Search, rule: LineRule, line: Line, question: Lin
   const free = searched.filter((step) => known[step] === null);
   const results: number[] = [];
   const cases = domain.length ** free.length;
-  if (cases > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, cases);
+  limitSearch('line', cases, { view: view.name, rule: rule.key });
   if (free.length > 2) throw new RangeError('A line has at most two unknown fields: the "?" and one hidden field');
   const [firstFree, secondFree] = free;
   const choices = (step: number | undefined): readonly (number | null)[] => (step === undefined ? [null] : domain);
@@ -183,7 +192,8 @@ function completionsOf(search: Search, rule: LineRule, line: Line, question: Lin
 }
 
 /**
- * A rule in place-wise form, solved group by group: each group tries at most base² digits for its unknown fields,
+ * A rule in place-wise form, solved group by group: each group tries at most base² digits for its unknown fields
+ * (at most 81 cases on a line, far below the limit of one search),
  * and the groups are independent, so the "?" takes every product of the digits its groups allow. The first
  * completion is the brute force's first: the smallest digits of the earlier unknown field, group by group.
  */
@@ -282,8 +292,7 @@ function valuePool(view: View, rule: MatrixRule, unknown: readonly Position[]): 
 function solveMatrix(search: Search, rule: MatrixRule): Set<number> {
   const { view, unknown, meter } = search;
   const { values: pool, seen } = valuePool(view, rule, unknown);
-  const total = pool.length ** unknown.length;
-  if (total > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, total);
+  limitSearch('matrix', assignmentCount({ unknown, pool, seen }), { view: view.name, rule: rule.key });
   const odometer = new Odometer({ values: view.values, unknown, pool, seen });
   const slot = unknown.findIndex((position) => samePosition(position, search.question));
   const found = new FoundValues({ seen, slot, poolSize: pool.length });

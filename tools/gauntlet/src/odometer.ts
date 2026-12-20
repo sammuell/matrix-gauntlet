@@ -65,6 +65,23 @@ export class Odometer {
   }
 }
 
+/** How many assignments the odometer steps through: with unseen values tried once, far fewer than pool^fields. */
+export function assignmentCount(spec: Pick<OdometerSpec, 'unknown' | 'pool' | 'seen'>): number {
+  const { unknown, pool, seen } = spec;
+  if (seen === null) return pool.length ** unknown.length;
+  // ways[u]: assignments of the fields so far that use u unseen values.
+  let ways = [1];
+  for (let field = 0; field < unknown.length; field++) {
+    const next = new Array<number>(ways.length + 1).fill(0);
+    ways.forEach((count, used) => {
+      next[used] = (next[used] ?? 0) + count * Math.min(pool.length, seen + used);
+      if (seen + used < pool.length) next[used + 1] = (next[used + 1] ?? 0) + count;
+    });
+    ways = next;
+  }
+  return ways.reduce((sum, count) => sum + count, 0);
+}
+
 /** An assignment of pool indices, and the field among them whose unseen value is to be renamed. */
 export interface Renaming {
   readonly indices: readonly number[];

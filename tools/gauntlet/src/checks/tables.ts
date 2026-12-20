@@ -10,13 +10,12 @@ import { layoutOf } from '../layouts.ts';
 import type { Feature } from '../model.ts';
 import type { ParamValue } from '../rules/id.ts';
 import type { LineRule } from '../rules/types.ts';
-import { SearchTooLargeError, unknownPositions } from '../solve.ts';
+import { limitSearch, unknownPositions } from '../solve.ts';
 import { SYMBOL_BASE, toDigits } from '../symbols.ts';
 import type { CheckContext } from './context.ts';
 
 const SYMBOL_FAMILIES = ['symbolSum', 'symbolDifference'];
 const DIRECTIONS: readonly LineScope[] = ['row', 'column'];
-const MAX_COMPLETIONS = 2_000_000;
 
 export interface Arrangement {
   readonly scope: LineScope;
@@ -102,7 +101,8 @@ function completions(context: CheckContext, feature: Feature, line: Line, table:
   const open = line.flatMap((position, step) => (unknown.some((other) => samePosition(other, position)) ? [step] : []));
   const domain = SYMBOL_BASE ** size;
   const total = domain ** open.length;
-  if (total > MAX_COMPLETIONS) throw new SearchTooLargeError(feature.name, 'everyCase', total);
+  // Each case adds one line to a table, about the cost of a line assignment.
+  limitSearch('line', total, { view: feature.name, rule: 'everyCase' });
   const questionStep = line.findIndex((position) => samePosition(position, context.puzzle.question));
   const found = new Set<number>();
   const values = [...lineValues(feature.values, line)];

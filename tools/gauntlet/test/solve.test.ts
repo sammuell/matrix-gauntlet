@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { fromPlaces as p } from '../src/bits.ts';
 import { viewsOf, type View } from '../src/derived.ts';
 import { eliminate } from '../src/eliminate.ts';
-import { solutionTable, candidates, questionLineValues, solveRule, unknownPositions, type Candidate } from '../src/solve.ts';
+import { solutionTable, candidates, limitSearch, questionLineValues, SearchTooLargeError, solveRule, unknownPositions, type Candidate } from '../src/solve.ts';
 import { findRule, rulesFor } from '../src/rules/index.ts';
-import { matrixRule } from '../src/rules/types.ts';
+import { lineRule, matrixRule } from '../src/rules/types.ts';
 import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Matrix, type Position } from '../src/matrix.ts';
 import { domainOf, type FeatureKind } from '../src/features.ts';
 import { layoutOf, type LayoutName } from '../src/layouts.ts';
@@ -13,7 +13,7 @@ import { toPlaces } from '../src/bits.ts';
 import { toDigits } from '../src/symbols.ts';
 import type { Puzzle } from '../src/model.ts';
 import type { LineRule, MatrixRule } from '../src/rules/types.ts';
-import { meterFor, WORK_WEIGHTS } from '../src/workMeter.ts';
+import { meterFor, SEARCH_LIMIT, WORK_WEIGHTS } from '../src/workMeter.ts';
 import { build, nominal, ordinal, placeset, singleLayer, symbols, type RawMatrix, type RawPuzzle, type RawValue } from './helpers.ts';
 import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle } from './puzzles.ts';
 
@@ -452,5 +452,43 @@ describe('values for the "?" on its own line', () => {
       }
     }
     assert.ok(compared > 100);
+  });
+});
+
+describe('the limit of one search', () => {
+  const NEVER = Number.POSITIVE_INFINITY;
+  const SIZES: RawMatrix = [[1, 3, 5], [2, 4, 6], [3, 5, 7]];
+
+  it('lets a search run whose worst case stays within its share of the work budget, and refuses one beyond', () => {
+    const subject = { view: 'size', rule: 'any' };
+    for (const kind of ['line', 'matrix'] as const) {
+      const largest = Math.floor(SEARCH_LIMIT / WORK_WEIGHTS[kind]);
+      assert.doesNotThrow(() => limitSearch(kind, largest, subject), kind);
+      assert.throws(() => limitSearch(kind, largest + 1, subject), SearchTooLargeError, kind);
+    }
+  });
+
+  it('refuses a matrix search too large before trying any assignment', () => {
+    const raw = singleLayer(ordinal('size', 1, 9, 'progression(across=2,down=1)/matrix', SIZES), [7], 0);
+    const target = view(raw, 'size');
+    const rule = findRule(target.kind, 'progression(across=2,down=1)/matrix');
+    assert.ok(rule !== undefined);
+    const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
+    // Six unknown fields over nine sizes: 9^6 assignments, more than its share allows at the weight of a matrix search.
+    const unknown = ALL_POSITIONS.filter((position) => position.row > 0);
+    assert.ok(9 ** 6 * WORK_WEIGHTS.matrix > SEARCH_LIMIT);
+    assert.throws(() => solveRule(build(raw), target, rule, { unknown, meter }), SearchTooLargeError);
+    assert.equal(meter.used, 0);
+  });
+
+  it('refuses a line search too large before trying any assignment', () => {
+    const values = Math.ceil(Math.sqrt(SEARCH_LIMIT / WORK_WEIGHTS.line)) + 1;
+    // The "?" and the hidden field on the top row: the first line searched is the one too large.
+    const raw = { ...singleLayer(ordinal('size', 1, values, 'progression(start=free,step=2)/row', SIZES), [5], 0), question: { row: 0, column: 2 }, hidden: [{ row: 0, column: 1 }] };
+    const target = view(raw, 'size');
+    const anyTriple = lineRule({ family: 'anyTriple', descriptionLength: 0, contributions: [] }, 'row', { holds: () => true });
+    const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
+    assert.throws(() => solveRule(build(raw), target, anyTriple, { meter }), SearchTooLargeError);
+    assert.equal(meter.used, 0);
   });
 });
