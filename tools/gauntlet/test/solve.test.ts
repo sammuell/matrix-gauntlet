@@ -4,11 +4,17 @@ import { fromPlaces as p } from '../src/bits.ts';
 import { viewsOf, type View } from '../src/derived.ts';
 import { eliminate } from '../src/eliminate.ts';
 import { solutionTable, candidates, solveRule, type Candidate } from '../src/solve.ts';
-import { findRule } from '../src/rules/index.ts';
+import { findRule, rulesFor } from '../src/rules/index.ts';
 import { matrixRule } from '../src/rules/types.ts';
-import { ALL_POSITIONS } from '../src/matrix.ts';
+import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Position } from '../src/matrix.ts';
+import { domainOf, type FeatureKind } from '../src/features.ts';
+import { layoutOf, type LayoutName } from '../src/layouts.ts';
+import { toPlaces } from '../src/bits.ts';
+import { toDigits } from '../src/symbols.ts';
+import type { Puzzle } from '../src/model.ts';
+import type { LineRule } from '../src/rules/types.ts';
 import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, meterFor } from '../src/workMeter.ts';
-import { build, nominal, ordinal, placeset, singleLayer, type RawPuzzle } from './helpers.ts';
+import { build, nominal, ordinal, placeset, singleLayer, symbols, type RawMatrix, type RawPuzzle, type RawValue } from './helpers.ts';
 import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle } from './puzzles.ts';
 
 function view(raw: RawPuzzle, name: string): View {
@@ -247,5 +253,98 @@ describe('work of the solver', () => {
     assert.ok(rule !== undefined);
     const meter = meterFor({ budget: NEVER, timeLimitMs: NEVER });
     assert.deepEqual(solveRule(build(progression), target, rule, { meter }), solveRule(build(progression), target, rule));
+  });
+});
+
+describe('line rules in place-wise form', () => {
+  const LAYOUTS = ['corners4', 'edges4', 'grid2x2'] as const;
+  type Kind = { readonly type: 'placeset' | 'symbols'; readonly layout: string };
+  const INTENDED = { placeset: 'setOperation(op=xor)/row', symbols: 'symbolSum/row' } as const;
+  /** The "?" and the fields treated as unknown besides it: one unknown field per line, two on the "?" line, and one off it. */
+  const UNKNOWNS: readonly (readonly [Position, readonly Position[]])[] = [
+    [{ row: 2, column: 0 }, []],
+    [{ row: 2, column: 1 }, []],
+    [{ row: 2, column: 2 }, []],
+    [{ row: 2, column: 0 }, [{ row: 2, column: 1 }]],
+    [{ row: 2, column: 1 }, [{ row: 2, column: 2 }]],
+    [{ row: 2, column: 2 }, [{ row: 2, column: 0 }]],
+    [{ row: 2, column: 2 }, [{ row: 1, column: 0 }]],
+  ];
+
+  function rawValue(kind: Kind, value: number): RawValue {
+    const places = layoutOf(kind.layout as LayoutName).size;
+    return kind.type === 'placeset' ? toPlaces(value) : toDigits(value, places);
+  }
+
+  function marksOf(puzzle: Puzzle): View {
+    const found = viewsOf(puzzle).find((candidate) => candidate.name === 'marks');
+    if (found === undefined) throw new Error('No view marks');
+    return found;
+  }
+
+  /** Rows that follow the rule, the first fields drawn by a fixed sequence; `broken` changes the top-left field. */
+  function puzzleFor(kind: Kind, rule: LineRule, question: Position, broken: boolean): Puzzle {
+    const domain = domainOf(kind as FeatureKind).length;
+    const rows = [0, 1, 2].map((row) => {
+      const first = (row * 37 + 11) % domain;
+      const second = (row * 53 + 29) % domain;
+      return [first, second, rule.third?.(first, second) ?? 0];
+    });
+    if (broken) rows[0] = [((rows[0]?.[0] ?? 0) + 1) % domain, rows[0]?.[1] ?? 0, rows[0]?.[2] ?? 0];
+    const values = rows.map((row) => row.map((value) => rawValue(kind, value))) as unknown as RawMatrix;
+    const feature = kind.type === 'placeset' ? placeset('marks', kind.layout, INTENDED.placeset, values) : symbols('marks', kind.layout, INTENDED.symbols, values);
+    return build({ ...singleLayer(feature, [rawValue(kind, 0)], 0, 10), question });
+  }
+
+  /** The brute force the place-wise search replaces: every value of every unknown field of each line, the earlier field stepping slower. */
+  function bruteForce(puzzle: Puzzle, target: View, rule: LineRule, extra: readonly Position[]): readonly number[] | null {
+    const unknown = [puzzle.question, ...extra];
+    const domain = domainOf(target.kind);
+    const solutions = new Set<number>();
+    for (const line of linesOf(rule.scope)) {
+      const open = line.flatMap((position, step) => (unknown.some((other) => samePosition(other, position)) ? [step] : []));
+      const questionStep = line.findIndex((position) => samePosition(position, puzzle.question));
+      let fits = false;
+      for (let index = 0; index < domain.length ** open.length; index++) {
+        const values = line.map((position) => valueAt(target.values, position));
+        open.forEach((step, slot) => (values[step] = domain[Math.floor(index / domain.length ** (open.length - 1 - slot)) % domain.length] ?? 0));
+        const [a = 0, b = 0, c = 0] = values;
+        if (!rule.holds(a, b, c)) continue;
+        fits = true;
+        if (questionStep >= 0) solutions.add(values[questionStep] ?? 0);
+      }
+      if (!fits) return null;
+    }
+    return [...solutions];
+  }
+
+  it('finds the same values for the "?" as the brute force, in its order, and fits on the same lines', () => {
+    for (const layout of LAYOUTS) {
+      for (const type of ['placeset', 'symbols'] as const) {
+        const kind: Kind = { type, layout };
+        const rules = rulesFor(kind as FeatureKind).flatMap((found) => (found.form === 'line' && found.placeWise !== null && found.scope === 'row' ? [found] : []));
+        assert.ok(rules.length > 0);
+        for (const rule of rules) {
+          for (const [question, extra] of UNKNOWNS) {
+            for (const broken of [false, true]) {
+              const puzzle = puzzleFor(kind, rule, question, broken);
+              const target = marksOf(puzzle);
+              const solved = solveRule(puzzle, target, rule, { unknown: extra });
+              const expected = bruteForce(puzzle, target, rule, extra);
+              assert.deepEqual(solved === null ? null : [...solved], expected, `${rule.key} on ${layout}, "?" ${question.column}, unknown ${JSON.stringify(extra)}, broken ${broken}`);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('solves a symbol rule on a 3×3 grid with fields 1 and 2 of the "?" line unknown', () => {
+    const kind: Kind = { type: 'symbols', layout: 'grid3x3' };
+    const rule = findRule(kind as FeatureKind, 'symbolSum/row');
+    assert.ok(rule !== undefined && rule.form === 'line');
+    const puzzle = puzzleFor(kind, rule, { row: 2, column: 0 }, false);
+    const solved = solveRule(puzzle, marksOf(puzzle), rule, { unknown: [{ row: 2, column: 1 }] });
+    assert.equal(solved?.size, 3 ** 9);
   });
 });

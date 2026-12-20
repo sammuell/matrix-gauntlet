@@ -8,7 +8,7 @@ import { domainOf } from './features.ts';
 import { ALL_POSITIONS, linesOf, samePosition, valueAt, type Line, type Matrix, type Position } from './matrix.ts';
 import type { Puzzle } from './model.ts';
 import { rulesFor } from './rules/index.ts';
-import type { LineRule, MatrixRule, Rule } from './rules/types.ts';
+import type { LineRule, MatrixRule, PlaceWise, Rule } from './rules/types.ts';
 import { LINE_ASSIGNMENT_WORK, MATRIX_ASSIGNMENT_WORK, UNLIMITED, type WorkMeter } from './workMeter.ts';
 
 export interface Candidate {
@@ -99,17 +99,25 @@ function solveLines(search: Search, rule: LineRule): Set<number> {
   const solutions = new Set<number>();
   for (const line of linesOf(rule.scope)) {
     const questionStep = line.findIndex((position) => samePosition(position, search.question));
-    const found = completionsOf(search, rule, line, questionStep >= 0 && !search.firstOnly);
+    const question: LineQuestion = { step: questionStep, all: questionStep >= 0 && !search.firstOnly };
+    const found = rule.placeWise === null ? completionsOf(search, rule, line, question) : placeWiseCompletions(search, rule.placeWise, line, question);
     if (found.length === 0) return new Set();
-    if (questionStep >= 0) found.forEach((values) => solutions.add(values[questionStep] ?? Number.NaN));
+    if (questionStep >= 0) found.forEach((value) => solutions.add(value));
   }
   return solutions;
 }
 
-type Triple = readonly [number, number, number];
+/** Where the "?" sits on a line (-1 when not on it), and whether every value it can take is wanted or just one. */
+interface LineQuestion {
+  readonly step: number;
+  readonly all: boolean;
+}
 
-/** All completions of a line, or just the first one when only existence matters. */
-function completionsOf(search: Search, rule: LineRule, line: Line, all: boolean): readonly Triple[] {
+/**
+ * The values of the "?" in the line's completions: all of them, or the first completion's when only existence
+ * matters (any value when the "?" is not on the line). Empty when no completion fits.
+ */
+function completionsOf(search: Search, rule: LineRule, line: Line, question: LineQuestion): readonly number[] {
   const { view, unknown } = search;
   const known = line.map((position) => (isUnknown(unknown, position) ? null : valueAt(view.values, position)));
   const domain = domainOf(view.kind);
@@ -117,7 +125,7 @@ function completionsOf(search: Search, rule: LineRule, line: Line, all: boolean)
   const computeThird = rule.third !== null && known[2] === null;
   const searched = computeThird ? [0, 1] : [0, 1, 2];
   const free = searched.filter((step) => known[step] === null);
-  const results: Triple[] = [];
+  const results: number[] = [];
   const cases = domain.length ** free.length;
   if (cases > MAX_ASSIGNMENTS) throw new SearchTooLargeError(view.name, rule.key, cases);
   if (free.length > 2) throw new RangeError('A line has at most two unknown fields: the "?" and one hidden field');
@@ -134,13 +142,101 @@ function completionsOf(search: Search, rule: LineRule, line: Line, all: boolean)
       const [first, second] = values;
       const third = computeThird && rule.third !== null ? rule.third(first, second) : values[2];
       if (!inDomain.has(third) || !rule.holds(first, second, third)) continue;
-      results.push([first, second, third]);
-      if (!all) break everyChoice;
+      results.push([first, second, third][Math.max(question.step, 0)] ?? Number.NaN);
+      if (!question.all) break everyChoice;
     }
   }
   // At most 512² assignments, a few ms: charged once, after the loop.
   search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
   return results;
+}
+
+/**
+ * A rule in place-wise form, solved group by group: each group tries at most base² digits for its unknown fields,
+ * and the groups are independent, so the "?" takes every product of the digits its groups allow. The first
+ * completion is the brute force's first: the smallest digits of the earlier unknown field, group by group.
+ */
+function placeWiseCompletions(search: Search, form: PlaceWise, line: Line, question: LineQuestion): readonly number[] {
+  const { view, unknown } = search;
+  const known = line.map((position) => (isUnknown(unknown, position) ? null : valueAt(view.values, position)));
+  const open = [0, 1, 2].filter((step) => known[step] === null);
+  const cases = form.base ** open.length;
+  const digits: [number, number, number] = [0, 0, 0];
+  const allowed: number[][] = [];
+  let tried = 0;
+  for (const group of form.groups) {
+    const fitting: number[] = [];
+    for (let index = 0; index < cases; index++) {
+      tried++;
+      group.forEach((place, step) => (digits[step] = digitAt(known[step] ?? 0, place, form.base)));
+      open.forEach((step, slot) => (digits[step] = Math.floor(index / form.base ** (open.length - 1 - slot)) % form.base));
+      if (form.holdsAt(...digits)) fitting.push(index);
+    }
+    if (fitting.length === 0) {
+      search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
+      return [];
+    }
+    allowed.push(fitting);
+  }
+  search.meter.charge(tried * LINE_ASSIGNMENT_WORK);
+  if (open.indexOf(question.step) < 0) return [0];
+  return completionsByGroup({ form, open, question }, allowed)
+    .sort((a, b) => compareFields(a.fields, b.fields))
+    .map((completion) => completion.question);
+}
+
+/** The unknown fields of a line in place-wise form, and the "?" among them. */
+interface OpenLine {
+  readonly form: PlaceWise;
+  /** The steps of the unknown fields, in line order. */
+  readonly open: readonly number[];
+  readonly question: LineQuestion;
+}
+
+/** One value of the "?" with the values of the unknown fields of its first completion, in line order. */
+interface GroupedCompletion {
+  readonly question: number;
+  readonly fields: readonly number[];
+}
+
+/**
+ * Every value of the "?" (or the first completion's alone), each with its first completion: within a group the
+ * cases are tried in the brute force's order, so its first fitting case for a digit of the "?" is the smallest.
+ */
+function completionsByGroup(line: OpenLine, allowed: readonly (readonly number[])[]): GroupedCompletion[] {
+  const { form, open, question } = line;
+  const digitOf = (index: number, slot: number): number => Math.floor(index / form.base ** (open.length - 1 - slot)) % form.base;
+  const questionSlot = open.indexOf(question.step);
+  let completions: GroupedCompletion[] = [{ question: 0, fields: open.map(() => 0) }];
+  allowed.forEach((fitting, group) => {
+    const places: readonly number[] = form.groups[group] ?? [0, 0, 0];
+    const placeOf = (step: number): number => places[step] ?? 0;
+    const firstByDigit = new Map<number, number>();
+    for (const index of question.all ? fitting : fitting.slice(0, 1)) {
+      const digit = digitOf(index, questionSlot);
+      if (!firstByDigit.has(digit)) firstByDigit.set(digit, index);
+    }
+    completions = completions.flatMap((completion) =>
+      [...firstByDigit].map(([digit, index]) => ({
+        question: completion.question + digit * form.base ** placeOf(question.step),
+        fields: completion.fields.map((value, slot) => value + digitOf(index, slot) * form.base ** placeOf(open[slot] ?? 0)),
+      })),
+    );
+  });
+  return completions;
+}
+
+/** The brute force tries the unknown fields in line order, each from its smallest value. */
+function compareFields(a: readonly number[], b: readonly number[]): number {
+  for (let slot = 0; slot < a.length; slot++) {
+    const difference = (a[slot] ?? 0) - (b[slot] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+function digitAt(value: number, place: number, base: number): number {
+  return Math.floor(value / base ** place) % base;
 }
 
 /**
