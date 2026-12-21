@@ -31,9 +31,9 @@ commit.
 **Purpose**: Branch, the `apps/web` package in the workspace, and `node --test` running server modules.
 
 - [X] T001 Create branch `006-web-daily-puzzles` from `main` and commit `specs/006-web-daily-puzzles/` and the changed `ROADMAP.md` as the first commit
-- [ ] T002 Scaffold `apps/web` as a minimal SvelteKit 2 app (Svelte 5, TypeScript strict, `@sveltejs/adapter-node`) with package name `matrix-gauntlet-web`, the dependency `matrix-gauntlet-tools` as `workspace:*`, and scripts `dev`, `build`, `check` (`svelte-check`) and `test` (`node --test "test/**/*.test.ts"`); add `apps/web` to `pnpm-workspace.yaml`; run `pnpm install` at the root
-- [ ] T003 [P] Add `apps/web/build/`, `apps/web/.svelte-kit/`, `apps/web/.env` and `/daily/` to `.gitignore`
-- [ ] T004 Set `allowImportingTsExtensions` and `noEmit` in `apps/web/tsconfig.json` so server modules import each other by relative `.ts` paths; write `apps/web/test/setup.test.ts` that imports a trivial module from `apps/web/src/lib/server/` and passes under `pnpm --filter matrix-gauntlet-web test` (plan, "Structure Decision")
+- [X] T002 Scaffold `apps/web` as a minimal SvelteKit 2 app (Svelte 5, TypeScript strict, `@sveltejs/adapter-node`) with package name `matrix-gauntlet-web`, the dependency `matrix-gauntlet-tools` as `workspace:*`, and scripts `dev`, `build`, `check` (`svelte-check`) and `test` (`node --test "test/**/*.test.ts"`); add `apps/web` to `pnpm-workspace.yaml`; run `pnpm install` at the root
+- [X] T003 [P] Add `apps/web/build/`, `apps/web/.svelte-kit/`, `apps/web/.env` and `/daily/` to `.gitignore`
+- [X] T004 Set `allowImportingTsExtensions` and `noEmit` in `apps/web/tsconfig.json` so server modules import each other by relative `.ts` paths; write `apps/web/test/setup.test.ts` that imports a trivial module from `apps/web/src/lib/server/` and passes under `pnpm --filter matrix-gauntlet-web test` (plan, "Structure Decision")
 
 ---
 
@@ -48,7 +48,7 @@ deploy again, see the new text (quickstart §2).
 - [ ] T006 [US1] Implement `apps/web/src/lib/server/config.ts`
 - [ ] T007 [US1] Write failing tests in `apps/web/test/health.test.ts`: `healthOf(ping)` returns `{ ok: true, database: "reachable" }` when the injected ping resolves, `"unreachable"` when it rejects or exceeds the named timeout, and no error text in either case (contracts/web-routes.md, "GET /health")
 - [ ] T008 [US1] Implement `apps/web/src/lib/server/health.ts`, the database connection pool from `DATABASE_URL` with a `SELECT 1` ping in `apps/web/src/lib/server/store/database.ts`, and the thin route `apps/web/src/routes/health/+server.ts`
-- [ ] T009 [P] [US1] Add a placeholder page `apps/web/src/routes/+page.svelte` ("Matrix Gauntlet") and `apps/web/src/app.html` with `lang="en"` and a viewport meta tag
+- [X] T009 [P] [US1] Add a placeholder page `apps/web/src/routes/+page.svelte` ("Matrix Gauntlet") and `apps/web/src/app.html` with `lang="en"` and a viewport meta tag
 - [ ] T010 [US1] Write the deploy steps in `apps/web/README.md`: local build, `pnpm --filter matrix-gauntlet-web deploy --prod <folder>`, upload over SSH, `.env` on the server only, start command `node build/index.js`, Node 24, restart in the Manager (research §2)
 - [ ] T011 [US1] Deploy to the Infomaniak Node.js site, run quickstart §2 (health on a phone, redeploy changed text, restart); record the outcome in `specs/006-web-daily-puzzles/research.md` §2 ("Risk": proven, or the roadmap's fallback applies); commit
 

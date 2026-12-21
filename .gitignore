@@ -1,3 +1,10 @@
 node_modules/
 # Puzzle pool exports hold answers and solutions: private data, never committed.
 /pool/
+
+# The web app's build output, SvelteKit's generated files and the server's secrets.
+apps/web/build/
+apps/web/.svelte-kit/
+apps/web/.env
+# Schedule output and explanation files: they hold answers and explanations before their day.
+/daily/

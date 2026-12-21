@@ -1,5 +1,6 @@
 packages:
   - tools/gauntlet
+  - apps/web
 
 allowBuilds:
   esbuild: false
