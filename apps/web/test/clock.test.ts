@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { clockOf, dayBefore, zurichDay } from '../src/lib/server/clock.ts';
+import { addDays, clockOf, zurichDay } from '../src/lib/server/clock.ts';
 
 describe('zurichDay', () => {
   const cases: readonly (readonly [string, string])[] = [
@@ -18,10 +18,11 @@ describe('zurichDay', () => {
   }
 });
 
-describe('dayBefore', () => {
-  it('steps back over a month and a year', () => {
-    assert.equal(dayBefore('2027-03-01'), '2027-02-28');
-    assert.equal(dayBefore('2027-01-01'), '2026-12-31');
+describe('addDays', () => {
+  it('steps over a month and a year, both ways', () => {
+    assert.equal(addDays('2027-03-01', -1), '2027-02-28');
+    assert.equal(addDays('2027-01-01', -1), '2026-12-31');
+    assert.equal(addDays('2026-12-31', 7), '2027-01-07');
   });
 });
 

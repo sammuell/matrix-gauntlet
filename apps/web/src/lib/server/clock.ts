@@ -13,9 +13,10 @@ export function zurichDay(instant: Date): Day {
   return DAY_FORMAT.format(instant);
 }
 
-export function dayBefore(day: Day): Day {
+/** The day the given number of days later, or earlier when negative. */
+export function addDays(day: Day, days: number): Day {
   const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - 1);
+  date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
 
