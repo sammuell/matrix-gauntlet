@@ -92,9 +92,4 @@
     max-width: calc(var(--content-width) - 2 * var(--page-padding));
     margin: 0 auto;
   }
-
-  .submit-bar .button:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
 </style>

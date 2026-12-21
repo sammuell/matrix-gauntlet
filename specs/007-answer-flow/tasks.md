@@ -193,3 +193,9 @@ With two people: one takes US1 then US2; the other takes US3 after US1 lands, th
 - [P] tasks touch different files and depend on no unfinished task.
 - Each phase is one commit; `pnpm test` in `apps/web` and `tools/gauntlet` before each.
 - Layout is checked by eye, never by distribution or snapshot tests (constitution I).
+
+---
+
+## Phase 7: Convergence
+
+- [X] T032 CRITICAL: Move the duplicated disabled-button style (`opacity: 0.45` in `apps/web/src/lib/components/Options.svelte` and `apps/web/src/lib/components/RatingStep.svelte`) into one `.button:disabled` rule in `apps/web/src/app.css`, and drop the unused `skip` class from the Skip button in `RatingStep.svelte` per Constitution II (contradicts)

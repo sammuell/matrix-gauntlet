@@ -29,7 +29,7 @@
       {#each page.scale as grade (grade)}
         <button class="button" name="value" value={grade} disabled={sending}>{grade}</button>
       {/each}
-      <button class="button skip" formaction="?/skip" disabled={sending}>Skip</button>
+      <button class="button" formaction="?/skip" disabled={sending}>Skip</button>
     </div>
   </fieldset>
 </form>
@@ -51,9 +51,5 @@
     flex-wrap: wrap;
     gap: var(--gap);
     margin-top: 16px;
-  }
-
-  .button:disabled {
-    opacity: 0.45;
   }
 </style>
