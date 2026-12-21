@@ -50,6 +50,14 @@ Infomaniak's web hosting database is reachable only from the hosting itself, so 
 over SSH (research 2): `node --env-file=.env build/maintain.js <command>`. Locally: `pnpm maintain <command>`.
 The commands are in `specs/006-web-daily-puzzles/contracts/maintainer-commands.md`; `migrate` first.
 
+## Ratings for the difficulty analysis
+
+Since migration `0001_rating_step` the rating is asked on the rating step, before the player learns whether the
+answer was correct (`specs/007-answer-flow`). Ratings given before that were given after the feedback, so they may
+lean toward "hard" after a wrong answer: analyze them apart. The migration set `rating_step_done_at` to
+`answered_at` for every attempt answered before it, while a rating step closed later is always after the answer;
+so a rating whose attempt (same player and puzzle) has `rating_step_done_at = answered_at` is the old kind.
+
 ## Store tests against a database
 
 The Drizzle store runs the same contract as the in-memory twin when `TEST_DATABASE_URL` names a database the

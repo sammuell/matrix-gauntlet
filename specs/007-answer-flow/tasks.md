@@ -115,10 +115,10 @@ its picture (quickstart steps 1 and 6).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T028 Run the whole quickstart (`specs/007-answer-flow/quickstart.md`), including `maintain stats` (SC-004), at 360 px and 430 px in Safari on iOS and Chrome on Android
-- [ ] T029 Search `apps/web` for leftovers of the old flow (`submitRating`, `ratingScale` in feedback, "a later tap replaces") and remove them; run `pnpm test` in `apps/web` and `tools/gauntlet`
-- [ ] T030 Note the deploy order (backup, `maintain migrate`, then the new version) and the date ratings moved before the solution in `apps/web/README.md`, for the difficulty analysis (spec Assumptions)
-- [ ] T031 Mark all tasks done in `specs/007-answer-flow/tasks.md`
+- [ ] T028 (Done in a 360/430 px browser emulation, steps 1–7 and 10 by eye, 8–9 by unit tests; open: real Safari on iOS and Chrome on Android, and the Drizzle contract with `TEST_DATABASE_URL`) Run the whole quickstart (`specs/007-answer-flow/quickstart.md`), including `maintain stats` (SC-004), at 360 px and 430 px in Safari on iOS and Chrome on Android
+- [X] T029 Search `apps/web` for leftovers of the old flow (`submitRating`, `ratingScale` in feedback, "a later tap replaces") and remove them; run `pnpm test` in `apps/web` and `tools/gauntlet`
+- [X] T030 Note the deploy order (backup, `maintain migrate`, then the new version) and the date ratings moved before the solution in `apps/web/README.md`, for the difficulty analysis (spec Assumptions)
+- [X] T031 Mark all tasks done in `specs/007-answer-flow/tasks.md`
 
 **Checkpoint**: Commit "Check the answer flow end to end".
 
