@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { DEFINITION_FORMAT } from '../../src/definition.ts';
 import { generate } from '../../src/generator/generate.ts';
 import { solutionBlock } from '../../src/generator/solution.ts';
-import { poolRecordOf, POOL_RECORD_KEYS } from '../../src/pool/poolRecord.ts';
+import { poolRecordOf, POOL_RECORD_KEYS, type PoolRecord } from '../../src/pool/poolRecord.ts';
+import { renderPuzzle } from '../../src/render/renderPuzzle.ts';
 import { FAKE_VERSION } from '../io.ts';
 
 // Level V draws a hidden field or noise on some seeds; seed 7 gives a puzzle (test/generate.test.ts).
@@ -37,6 +38,27 @@ describe('pool record', () => {
     assert.ok(record.answer >= 0 && record.answer < record.optionSvgs.length);
     assert.deepEqual(record.blueprint, generated.blueprint);
     assert.deepEqual(record.solution, solutionBlock(generated.puzzle, generated.blueprint));
+  });
+
+  it('holds exactly the SVGs render draws from its scene and question', () => {
+    const rendered = renderPuzzle({ scene: record.scene, question: record.question });
+    assert.equal(record.matrixSvg, rendered.matrix);
+    assert.deepEqual(record.optionSvgs, rendered.options);
+  });
+
+  it('changes no public field when only the answer changes', () => {
+    const otherAnswer = (generated.puzzle.answer + 1) % record.optionSvgs.length;
+    const moved = poolRecordOf({ ...generated, puzzle: { ...generated.puzzle, answer: otherAnswer } }, FAKE_VERSION);
+    const publicPart = ({ answer: _answer, blueprint: _blueprint, solution: _solution, ...rest }: PoolRecord) => rest;
+    assert.notEqual(moved.answer, record.answer);
+    assert.deepEqual(publicPart(moved), publicPart(record));
+  });
+
+  it('builds every id of an option from the puzzle hash and the option letter only', () => {
+    for (const { letter, svg } of record.optionSvgs) {
+      const ids = [...svg.matchAll(/\bid="([^"]*)"|url\(#([^)]*)\)/g)].map(([, id, reference]) => id ?? reference ?? '');
+      for (const id of ids) assert.match(id, new RegExp(`^p[0-9a-f]{8}-${letter.toLowerCase()}-`), `${letter}: ${id}`);
+    }
   });
 
   it('lists its fields in the order of the contract', () => {

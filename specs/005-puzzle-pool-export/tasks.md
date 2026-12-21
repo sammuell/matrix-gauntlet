@@ -90,12 +90,12 @@ equal SVGs.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T018 [P] [US2] Write tests in `tools/gauntlet/test/pool/poolRecord.test.ts`: `PoolRecord.matrixSvg` and `PoolRecord.optionSvgs` equal `renderPuzzle({ scene, question })` of the same record (data-model.md, "Pool record", validation rules); a generated puzzle copied with a different `answer` gives a record whose fields other than `answer`, `blueprint` and `solution` are equal (SC-003)
-- [ ] T019 [P] [US2] Write a test in `tools/gauntlet/test/pool/poolRecord.test.ts` that every id and attribute value in the option SVGs is built only from the puzzle hash and the option letter (acceptance scenario 3)
+- [X] T018 [P] [US2] Write tests in `tools/gauntlet/test/pool/poolRecord.test.ts`: `PoolRecord.matrixSvg` and `PoolRecord.optionSvgs` equal `renderPuzzle({ scene, question })` of the same record (data-model.md, "Pool record", validation rules); a generated puzzle copied with a different `answer` gives a record whose fields other than `answer`, `blueprint` and `solution` are equal (SC-003)
+- [X] T019 [P] [US2] Write a test in `tools/gauntlet/test/pool/poolRecord.test.ts` that every id and attribute value in the option SVGs is built only from the puzzle hash and the option letter (acceptance scenario 3)
 
 ### Implementation for User Story 2
 
-- [ ] T020 [US2] If T018 or T019 fails, fix `tools/gauntlet/src/pool/poolRecord.ts` (never `renderPuzzle`'s input, which has no answer, constitution IV); otherwise commit the tests as the guard
+- [X] T020 [US2] If T018 or T019 fails, fix `tools/gauntlet/src/pool/poolRecord.ts` (never `renderPuzzle`'s input, which has no answer, constitution IV); otherwise commit the tests as the guard
 
 **Checkpoint**: the record format is safe to serve; the public/private split holds by test.
 
