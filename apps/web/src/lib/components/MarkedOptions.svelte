@@ -9,12 +9,12 @@
 <ul class="options">
   {#each options as option (option.index)}
     <li class="option {option.marking}" aria-label="{option.name}{option.label === null ? '' : `, ${option.label}`}">
-      <span class="picture">{@html option.svg}</span>
       <span class="letter">
         {#if option.marking === 'correct'}<span class="icon" aria-hidden="true">{@html ICONS.check}</span>{/if}
         {#if option.marking === 'wrong'}<span class="icon" aria-hidden="true">{@html ICONS.x}</span>{/if}
         {option.letter}
       </span>
+      <span class="picture">{@html option.svg}</span>
       {#if option.label !== null}<span class="label">{option.label}</span>{/if}
     </li>
   {/each}

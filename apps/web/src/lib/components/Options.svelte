@@ -37,11 +37,11 @@
         <li>
           <label class={['option', 'selectable', { selected: selected === option.index }]}>
             <input class="visually-hidden" type="radio" name="option" value={option.index} aria-label={option.name} bind:group={selected} disabled={sending} />
-            <span class="picture">{@html option.svg}</span>
             <span class="letter" aria-hidden="true">
               {#if selected === option.index}<span class="icon">{@html ICONS.selected}</span>{/if}
               {option.letter}
             </span>
+            <span class="picture">{@html option.svg}</span>
           </label>
         </li>
       {/each}

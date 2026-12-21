@@ -105,9 +105,9 @@ its picture (quickstart steps 1 and 6).
 
 ### Implementation for User Story 3
 
-- [ ] T025 [P] [US3] In `apps/web/src/lib/components/Options.svelte`, move the letter (with the selection icon) before the picture in the markup (research 4; FR-001)
-- [ ] T026 [P] [US3] In `apps/web/src/lib/components/MarkedOptions.svelte`, move the letter with its ✓ or ✗ before the picture; the label stays below the picture (research 4; FR-001)
-- [ ] T027 [US3] Check by eye at 360 px and 430 px that the options still fit 3 and 4 per row and stay at least 44 × 44 px (slice 2 FR-033, FR-041); run `pnpm --dir apps/web check`
+- [X] T025 [P] [US3] In `apps/web/src/lib/components/Options.svelte`, move the letter (with the selection icon) before the picture in the markup (research 4; FR-001)
+- [X] T026 [P] [US3] In `apps/web/src/lib/components/MarkedOptions.svelte`, move the letter with its ✓ or ✗ before the picture; the label stays below the picture (research 4; FR-001)
+- [X] T027 [US3] Check by eye at 360 px and 430 px that the options still fit 3 and 4 per row and stay at least 44 × 44 px (slice 2 FR-033, FR-041); run `pnpm --dir apps/web check`
 
 **Checkpoint**: Commit "Put the option letter above its picture (US3)".
 
