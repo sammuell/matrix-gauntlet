@@ -124,9 +124,9 @@ equal SVGs.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T024 [P] Add glossary entries to `CLAUDE.md` for *pool*, *pool record*, *stock*, *generator version* and *export*, then use them in `tools/gauntlet/README.md` (constitution III)
-- [ ] T025 Run quickstart.md steps 1–4 and fix what fails, in the files the failing step names
-- [ ] T026 Mark slice 1 done in "Website MVP" in `ROADMAP.md`; run `pnpm test`; commit
+- [X] T024 [P] Add glossary entries to `CLAUDE.md` for *pool*, *pool record*, *stock*, *generator version* and *export*, then use them in `tools/gauntlet/README.md` (constitution III)
+- [X] T025 Run quickstart.md steps 1–4 and fix what fails, in the files the failing step names
+- [X] T026 Mark slice 1 done in "Website MVP" in `ROADMAP.md`; run `pnpm test`; commit
 
 ---
 

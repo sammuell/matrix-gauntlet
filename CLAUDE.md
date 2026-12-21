@@ -152,6 +152,16 @@ Use these terms consistently in the skill, code, comments and tests.
 | counter-rule | an alternative rule the verifier found that leads to another option |
 | shortcut | a lower-level rule that alone leads to the solution |
 
+**Website pool**
+
+| Term | Meaning |
+|---|---|
+| export | `gauntlet.mjs export`: generates puzzles per level offline and writes one pool record each |
+| stock | every puzzle an export produced; the pool is drawn from it |
+| pool | the puzzles the website serves; the active pool is the part a run draws from |
+| pool record | one puzzle as the website stores it: definition, picking columns, SVGs, and the private answer, blueprint and solution block |
+| generator version | the hash of the compiled `gauntlet.mjs` that drew a puzzle; equal version, level and seed give the same puzzle |
+
 **Easily confused**
 - *difficulty* (hand-tuned weight sum, what "easier" means) vs. *description length* (how obvious a rule is, for counter-rules) vs. *level* (where a run is, only an indication of difficulty).
 - *work* (solver effort of one run of `generate`) vs. *difficulty* (how hard the puzzle is for the user); *work budget* (deterministic, ends a run the same way everywhere) vs. *cutoff* (time, depends on the machine).

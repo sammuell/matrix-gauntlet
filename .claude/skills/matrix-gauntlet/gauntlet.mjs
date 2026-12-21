@@ -4,7 +4,7 @@
 import { randomInt } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join as join2 } from "node:path";
+import { dirname, join as join3 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // src/matrix.ts
@@ -1833,6 +1833,9 @@ function matrixCommand(_argv, io) {
   io.print(matrixTable());
   return 0;
 }
+
+// src/exportCommand.ts
+import { join } from "node:path";
 
 // src/derived.ts
 var TOTAL_ELEMENTS_VIEW = "elements";
@@ -5815,7 +5818,7 @@ ${USAGE}`);
     return USAGE_ERROR;
   }
   const version2 = io.generatorVersion();
-  const file = options2.out ?? `${io.poolFolder}/export-${version2.slice(0, VERSION_DIGITS_IN_NAME)}.jsonl`;
+  const file = options2.out ?? join(io.poolFolder, `export-${version2.slice(0, VERSION_DIGITS_IN_NAME)}.jsonl`);
   const { records, reports } = exportPool({ ...options2, version: version2 }, { generate: generateWith, now: io.now });
   io.writeFile(file, records.map((record) => `${JSON.stringify(record)}
 `).join(""));
@@ -5995,7 +5998,7 @@ function failureReport(failure) {
 }
 
 // src/renderCommand.ts
-import { join } from "node:path";
+import { join as join2 } from "node:path";
 var USAGE3 = [
   "Usage: node gauntlet.mjs render [<puzzle.json>]",
   "  without a file: the puzzle generate printed last",
@@ -6027,8 +6030,8 @@ function renderCommand(argv, io) {
     io.print(error instanceof Error ? error.message : String(error));
     return FAILURE;
   }
-  const matrix = { file: join(io.svgFolder, "matrix.svg"), svg: rendered.matrix };
-  const options2 = rendered.options.map(({ letter, svg }) => ({ letter, file: join(io.svgFolder, `option-${letter}.svg`), svg }));
+  const matrix = { file: join2(io.svgFolder, "matrix.svg"), svg: rendered.matrix };
+  const options2 = rendered.options.map(({ letter, svg }) => ({ letter, file: join2(io.svgFolder, `option-${letter}.svg`), svg }));
   for (const { file: path, svg } of [matrix, ...options2]) io.writeFile(path, svg);
   io.print(JSON.stringify({ matrix, options: options2 }, null, 2));
   return 0;
@@ -6270,7 +6273,7 @@ function generatorVersionOf(bundle) {
 
 // src/main.ts
 var BUNDLE = fileURLToPath(import.meta.url);
-var REPOSITORY_ROOT = join2(dirname(BUNDLE), "..", "..", "..");
+var REPOSITORY_ROOT = join3(dirname(BUNDLE), "..", "..", "..");
 var version;
 process.exitCode = run3(process.argv.slice(2), {
   readFile: (path) => readFileSync(path, "utf8"),
@@ -6280,12 +6283,12 @@ process.exitCode = run3(process.argv.slice(2), {
   },
   print: (text) => process.stdout.write(`${text}
 `),
-  stateFile: join2(tmpdir(), "matrix-gauntlet", "last.json"),
-  puzzleFile: join2(tmpdir(), "matrix-gauntlet", "puzzle.json"),
-  svgFolder: join2(tmpdir(), "matrix-gauntlet", "svg"),
+  stateFile: join3(tmpdir(), "matrix-gauntlet", "last.json"),
+  puzzleFile: join3(tmpdir(), "matrix-gauntlet", "puzzle.json"),
+  svgFolder: join3(tmpdir(), "matrix-gauntlet", "svg"),
   newSeed: () => randomInt(1, 2 ** 31),
   // Read only when asked: the skill's commands never need it.
   generatorVersion: () => version ??= generatorVersionOf(readFileSync(BUNDLE)),
   now: () => Date.now(),
-  poolFolder: join2(REPOSITORY_ROOT, "pool")
+  poolFolder: join3(REPOSITORY_ROOT, "pool")
 });

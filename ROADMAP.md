@@ -55,7 +55,7 @@ Decided in a grilling session on 2026-12-20. Each slice becomes its own spec kit
 
 Each slice is one spec kit feature. The MVP launches publicly after slice 3, complete.
 
-1. **Generator core as a shared package and pool export** (`specs/005-puzzle-pool-export`). No web yet. The skill keeps working; the existing renderer draws the pool's SVGs.
+1. **Generator core as a shared package and pool export** (`specs/005-puzzle-pool-export`, done 2026-12-21). No web yet. The skill keeps working; the existing renderer draws the pool's SVGs.
 2. **Web skeleton and daily puzzles.** Hello-world deploy on Infomaniak first, then the import script, sessions with the anonymous player id, the 4 daily puzzles with explanations, attempt logging, the rating, and a privacy page for the cookie and the logging (nDSG). Legibility at phone width is checked by eye on the real page.
 3. **Gauntlet run.** Lives, time limit per level, the rule type avoided after a wrong answer, active pool, rotation and repeat rules.
 

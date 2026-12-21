@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { runExport } from '../src/exportCommand.ts';
@@ -16,7 +17,7 @@ function alwaysFailing(): Generated {
   throw Object.assign(failed, { endedBy: 'work', seed: 0, workUsed: 0, blueprint: null });
 }
 
-const DEFAULT_FILE = `pool/export-${FAKE_VERSION.slice(0, 12)}.jsonl`;
+const DEFAULT_FILE = join('pool', `export-${FAKE_VERSION.slice(0, 12)}.jsonl`);
 
 describe('export command', () => {
   for (const argv of [[], ['--count', '2'], ['--levels', '1-10'], ['--levels', '0', '--count', '1'], ['--levels', '5-3', '--count', '1'], ['--levels', '1', '--count', '0'], ['--levels', '1', '--count', 'x'], ['--levels', '1', '--count', '1', '--first-seed', '-1'], ['--levels', '1', '--count', '1', '--colour']]) {
@@ -62,7 +63,7 @@ describe('export command', () => {
     runExport(['--levels', '4-5', '--count', '2'], io, relabeled);
     assert.match(io.output, /^level IV: 2 records, 2 seeds, failures attempts 0 work 0 cutoff 0, \d+\.\d s$/m);
     assert.match(io.output, /^level V: 2 records, 2 seeds, failures attempts 0 work 0 cutoff 0, \d+\.\d s$/m);
-    assert.match(io.output, new RegExp(`Wrote 4 records to ${DEFAULT_FILE.replace('.', '\\.')}`));
+    assert.ok(io.output.includes(`Wrote 4 records to ${DEFAULT_FILE}`), io.output);
   });
 
   it('exits 2 and marks the level when it stopped short', () => {

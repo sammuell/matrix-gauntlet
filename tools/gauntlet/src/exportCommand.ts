@@ -1,5 +1,6 @@
 /** `gauntlet export`: a stock of verified puzzles per level as pool records, one JSON line each, for the website's pool. */
 
+import { join } from 'node:path';
 import { generate, type Generated, type GenerateRequest } from './generator/generate.ts';
 import type { Io } from './io.ts';
 import { isLevel, toRoman, type Level } from './level.ts';
@@ -100,7 +101,7 @@ export function runExport(argv: readonly string[], io: Io, generateWith: (reques
     return USAGE_ERROR;
   }
   const version = io.generatorVersion();
-  const file = options.out ?? `${io.poolFolder}/export-${version.slice(0, VERSION_DIGITS_IN_NAME)}.jsonl`;
+  const file = options.out ?? join(io.poolFolder, `export-${version.slice(0, VERSION_DIGITS_IN_NAME)}.jsonl`);
   const { records, reports } = exportPool({ ...options, version }, { generate: generateWith, now: io.now });
   io.writeFile(file, records.map((record) => `${JSON.stringify(record)}\n`).join(''));
   for (const report of reports) io.print(reportLine(report));
