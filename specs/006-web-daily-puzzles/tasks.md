@@ -167,8 +167,8 @@ started and finished, 2 ratings, 1 explanation opened (quickstart §4).
 
 **Independent Test**: the footer link leads to `/privacy`, which names the cookie and every logged item (quickstart §5).
 
-- [ ] T059 [US5] Write failing tests in `apps/web/test/privacy.test.ts`: the privacy text in `apps/web/src/lib/privacyText.ts` names the session cookie's name and lifetime from `session.ts`, each logged item (visit days, attempts, ratings, explanation views), the purposes, the retention (no fixed period), the hosting in Switzerland and the contact from configuration
-- [ ] T060 [US5] Implement `apps/web/src/lib/privacyText.ts`, `apps/web/src/routes/privacy/+page.svelte` and the footer link in `apps/web/src/routes/+layout.svelte`; commit
+- [X] T059 [US5] Write failing tests in `apps/web/test/privacy.test.ts`: the privacy text in `apps/web/src/lib/server/privacyText.ts` names the session cookie's name and lifetime from `session.ts`, each logged item (visit days, attempts, ratings, explanation views), the purposes, the retention (no fixed period), the hosting in Switzerland and the contact from configuration
+- [X] T060 [US5] Implement `apps/web/src/lib/server/privacyText.ts`, `apps/web/src/routes/privacy/+page.svelte` and the footer link in `apps/web/src/routes/+layout.svelte`; commit
 
 ---
 

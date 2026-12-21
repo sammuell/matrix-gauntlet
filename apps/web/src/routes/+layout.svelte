@@ -5,3 +5,4 @@
 </script>
 
 <main>{@render children()}</main>
+<footer><a href="/privacy">Privacy</a></footer>
