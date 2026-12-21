@@ -13,7 +13,7 @@ Decided in a grilling session on 2026-12-20. Each slice becomes its own spec kit
 
 - Daily puzzles and full gauntlet run (levels I–X, 3 lives), both anonymous.
 - Daily puzzles: 4 puzzles of levels I, III, V and VII (one constant table), in ascending order, the same set for everyone. No lives, no timer; a wrong answer does not stop the set. The result is the correct count and the total time ("3/4 in 6:12"), shareable.
-- No accounts. A server-side session behind a cookie holds the run state and an anonymous player id; the id measures return visits and ties attempts to a player for difficulty tuning. Clearing cookies starts fresh.
+- No accounts. A server-side session behind a cookie holds the run state and an anonymous player id; the id measures return visits and ties attempts to a player for difficulty tuning. Clearing cookies starts fresh. It is a technical session cookie: no consent banner, the privacy page informs about it.
 - Accounts come with the paid slice, when something must survive across devices.
 
 ### Timer
@@ -47,7 +47,7 @@ Decided in a grilling session on 2026-12-20. Each slice becomes its own spec kit
 
 - Puzzles are generated offline and loaded by one import script into MariaDB, idempotent by seed and generator version. Stored per puzzle: seed, generator version, level, rule type, difficulty and other picking columns, the SVG of matrix and options, the answer, blueprint and solution JSON. Only the SVG ever reaches the client; option order is shuffled at generation and the SVG carries no hint of the answer.
 - The run draws from an active pool of 30 puzzles per level, rotated monthly from the generated stock. A small pool gives the overlap between players the difficulty model needs; the rotation brings fresh puzzles and covers more features over time.
-- The daily puzzles are the shared anchor: everyone gets the same 4, with many attempts per puzzle. They come from a separate reserve and join the run pool after their day.
+- The daily puzzles are the shared anchor: everyone gets the same 4, with many attempts per puzzle. There is one stock and no separate reserve (KISS, decided 2026-12-21): each daily puzzle is drawn at random from the puzzles of its level never used in a daily set, or from the whole stock when none is left. Overlap with the run is accepted; with hundreds of puzzles per level it is negligible.
 - A player never sees a puzzle twice in a run. When a level is used up, the puzzle seen longest ago comes back.
 - Runs are unlimited. The logged number of runs per player decides the paid split later (e.g. free one run a day, paid unlimited plus practice by level).
 
