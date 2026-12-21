@@ -31,7 +31,10 @@ Every page has a footer link to `/privacy`.
 | `?/answer` | `puzzle` (id), `option` (index) | records the first answer; returns feedback | puzzle is not the player's current puzzle; option out of range; no session cookie |
 | `?/explain` | `puzzle` | logs the explanation view once; returns the explanation text | puzzle not answered by the player; set is automatic |
 | `?/rate` | `puzzle`, `value` 1–5 | stores or replaces the rating | puzzle not answered by the player; value out of range |
-| `?/next` | — | moves to the next unanswered puzzle or the result | — |
+
+"Next puzzle" and "See result" are links to `/`, which shows the first unanswered puzzle or the result. After an
+answer the page moves to `/?puzzle=<n>`, the feedback of puzzle n; a position the player has not answered shows the
+current puzzle instead.
 
 A refused action returns status 400 with a short message and changes nothing. A second answer to an answered puzzle
 returns the feedback of the first.

@@ -116,7 +116,7 @@ apps/web/
 │   ├── lib/
 │   │   ├── components/            # Matrix.svelte, Options.svelte, Feedback.svelte, Result.svelte, Rating.svelte
 │   │   └── server/
-│   │       ├── config.ts          # environment: DATABASE_URL, PUBLIC_ORIGIN, CONTACT, CLOCK_OVERRIDE (dev only)
+│   │       ├── config.ts          # environment: DATABASE_URL, SITE_ORIGIN, CONTACT, CLOCK_OVERRIDE (dev only)
 │   │       ├── clock.ts           # now(), zurichDay(instant), nextDayStart(day)
 │   │       ├── store/
 │   │       │   ├── store.ts       # the Store interface the logic uses

@@ -70,7 +70,7 @@ export class MemoryStore implements Store {
     this.#replaceSet(setId, (set) => ({ ...set, readyAt: at }));
   }
 
-  async createPlayer(): Promise<number> {
+  async createPlayer(_at: Date): Promise<number> {
     this.#players += 1;
     return this.#players;
   }
@@ -110,7 +110,7 @@ export class MemoryStore implements Store {
     return true;
   }
 
-  async rate(playerId: number, puzzleId: number, value: number): Promise<void> {
+  async rate(playerId: number, puzzleId: number, value: number, _at: Date): Promise<void> {
     this.#ratings.set(`${playerId} ${puzzleId}`, value);
   }
 
@@ -118,7 +118,7 @@ export class MemoryStore implements Store {
     return this.#ratings.get(`${playerId} ${puzzleId}`);
   }
 
-  async viewExplanation(playerId: number, puzzleId: number, dailySetId: number): Promise<void> {
+  async viewExplanation(playerId: number, puzzleId: number, dailySetId: number, _at: Date): Promise<void> {
     const key = `${playerId} ${puzzleId}`;
     if (!this.#explanationViews.has(key)) this.#explanationViews.set(key, dailySetId);
   }

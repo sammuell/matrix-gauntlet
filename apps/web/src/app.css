@@ -1,0 +1,150 @@
+/*
+ * Light mode only (FR-029), mobile first (FR-033). The puzzle SVGs read --text-primary, --surface-1, --border-strong
+ * and --solution, so they get the same colors as the page.
+ *
+ * Contrast on white (WCAG 2.2 AA asks 4.5:1 for text, 3:1 for frames and icons, FR-041):
+ *   --text-primary #1f1e1d 16.6:1, --text-secondary #5c5a56 6.9:1, --solution #1a7f37 5.1:1, --wrong #b42318 6.5:1,
+ *   --border-strong #888 3.5:1 (frames only, no text).
+ */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+
+:root {
+  color-scheme: light;
+  --text-primary: #1f1e1d;
+  --text-secondary: #5c5a56;
+  --surface-1: #fff;
+  --surface-2: #f4f3f1;
+  --border-strong: #888;
+  --solution: #1a7f37;
+  --wrong: #b42318;
+  --focus: #1d4ed8;
+  --gap: 8px;
+  --page-padding: 16px;
+  --content-width: 440px;
+  /* The smallest option that stays legible (FR-033): 3 fit at 360 px, 4 at 430 px. */
+  --option-min: 90px;
+  --tap-min: 44px;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--surface-1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main,
+footer {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 var(--page-padding);
+}
+
+h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+
+p {
+  margin: 8px 0;
+}
+
+a {
+  color: var(--focus);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.secondary {
+  color: var(--text-secondary);
+}
+
+.notice {
+  border-left: 4px solid var(--wrong);
+  background: var(--surface-2);
+  padding: 8px 12px;
+}
+
+.picture svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--option-min), 1fr));
+  gap: var(--gap);
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  display: block;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 4px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--surface-1);
+  font: inherit;
+  color: inherit;
+  text-align: center;
+}
+
+button.option {
+  cursor: pointer;
+  border-color: var(--surface-2);
+}
+
+.option .letter {
+  display: block;
+  font-weight: 600;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 8px 16px;
+  border: 2px solid var(--text-primary);
+  border-radius: 6px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button.primary {
+  background: var(--text-primary);
+  color: var(--surface-1);
+}
+
+.icon svg {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.25em;
+}
+
+footer {
+  margin-top: 32px;
+  padding-bottom: 24px;
+  font-size: 0.875rem;
+}

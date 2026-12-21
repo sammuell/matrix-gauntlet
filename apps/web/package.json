@@ -14,12 +14,15 @@
     "maintain": "node --env-file=.env scripts/maintain.ts"
   },
   "devDependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@phosphor-icons/core": "^2.1.1",
     "@sveltejs/adapter-node": "^5.5.8",
     "@sveltejs/kit": "^2.70.4",
     "@sveltejs/vite-plugin-svelte": "^6.2.4",
     "@types/node": "^24.19.5",
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.25.12",
+    "matrix-gauntlet-tools": "workspace:*",
     "svelte": "^5.62.0",
     "svelte-check": "^4.8.1",
     "typescript": "^5.9.3",
@@ -27,7 +30,6 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
-    "matrix-gauntlet-tools": "workspace:*",
     "mysql2": "^3.27.0"
   },
   "files": [

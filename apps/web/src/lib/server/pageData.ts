@@ -1,0 +1,141 @@
+/**
+ * What the daily page shows, decided here so the components only draw it (plan, Complexity Tracking). Before an
+ * answer only public puzzle data goes in (FR-015, SC-003); the solved matrix, the solution and the explanation come
+ * only with the feedback of an answered puzzle.
+ */
+
+import { answerOf, resultOf, serve, viewOf, type Play } from './daily/play.ts';
+import { formatDuration, shareText } from './daily/shareText.ts';
+import type { OptionSvg, Store } from './store/store.ts';
+
+export const HOW_IT_WORKS = 'Find the rule in each row and column, then pick the option that fits the "?". 4 puzzles a day.';
+/** The skill's fixed sentence for a puzzle with a hidden field (constitution V). */
+export const HATCHING_SENTENCE = 'The hatched field is hidden: it belongs to the matrix and follows the same rules, but its content is not shown. You only need to find the field with the "?".';
+export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
+export const NO_EXPLANATION = 'No explanation was written for this day.';
+export const NOTICES = {
+  cookiesBlocked: "Your progress can't be saved because cookies are blocked. Allow cookies for this site to play.",
+  refused: "That answer didn't count. Here's where you are.",
+} as const;
+
+const MATRIX_ALT = 'Puzzle matrix, one field missing';
+const SOLVED_MATRIX_ALT = 'Solved puzzle matrix';
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+/** The order of the feedback's parts (FR-017). */
+const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'rating', 'next'] as const;
+
+export interface ShownOption {
+  readonly index: number;
+  readonly letter: string;
+  /** "Option A": the option's text name (FR-041). */
+  readonly name: string;
+  readonly svg: string;
+}
+
+export interface MarkedOption extends ShownOption {
+  /** correct: green with ✓; wrong: red with ✗; other: shown lighter (research 16). */
+  readonly marking: 'correct' | 'wrong' | 'other';
+  readonly label: 'Solution' | 'Your answer' | null;
+}
+
+export type DailyPage =
+  | { readonly state: 'blocked'; readonly notice: string }
+  | {
+      readonly state: 'puzzle';
+      readonly intro: { readonly number: number; readonly total: number; readonly level: string; readonly howItWorks: string | undefined; readonly hatching: string | undefined };
+      readonly puzzle: { readonly id: number; readonly matrixSvg: string; readonly matrixAlt: string; readonly options: readonly ShownOption[] };
+    }
+  | {
+      readonly state: 'feedback';
+      readonly parts: typeof FEEDBACK_PARTS;
+      readonly puzzleId: number;
+      readonly number: number;
+      readonly total: number;
+      readonly level: string;
+      readonly correct: boolean;
+      readonly headline: string;
+      readonly solvedMatrixSvg: string;
+      readonly solvedMatrixAlt: string;
+      readonly options: readonly MarkedOption[];
+      readonly explanation: { readonly kind: 'folded' } | { readonly kind: 'none'; readonly text: string };
+      readonly rating: number | null;
+      readonly next: { readonly label: 'Next puzzle' | 'See result' };
+    }
+  | {
+      readonly state: 'result';
+      readonly correct: number;
+      readonly total: number;
+      readonly time: string;
+      readonly marks: readonly boolean[];
+      readonly shareText: string;
+      readonly nextSetLine: string;
+    };
+
+/** A form sent without a known cookie: no player, so nothing to show but why (FR-040). */
+export const BLOCKED_PAGE: DailyPage = { state: 'blocked', notice: NOTICES.cookiesBlocked };
+
+export interface PageRequest {
+  /** The answered puzzle whose feedback the page asks for (`/?puzzle=n`), if any. */
+  readonly requestedPosition: number | undefined;
+  readonly siteOrigin: string;
+  readonly now: Date;
+}
+
+export async function dailyPage(store: Store, play: Play, { requestedPosition, siteOrigin, now }: PageRequest): Promise<DailyPage> {
+  const view = viewOf(play, requestedPosition);
+  if (view.kind === 'result') {
+    const result = resultOf(play);
+    return {
+      state: 'result', correct: result.correct, total: result.total, time: formatDuration(result.seconds), marks: result.marks,
+      shareText: shareText({ ...result, day: play.set.day }, siteOrigin), nextSetLine: NEXT_SET_LINE,
+    };
+  }
+  const puzzleId = play.set.puzzles.find((puzzle) => puzzle.position === view.position)?.puzzleId ?? 0;
+  const total = play.set.puzzles.length;
+  if (view.kind === 'puzzle') {
+    await serve(store, play, puzzleId, now);
+    const puzzle = await store.publicPuzzle(puzzleId);
+    if (puzzle === undefined) throw new Error(`Puzzle ${puzzleId} of the daily set is missing.`);
+    return {
+      state: 'puzzle',
+      intro: { number: view.position, total, level: romanOf(puzzle.level), howItWorks: view.position === 1 ? HOW_IT_WORKS : undefined, hatching: puzzle.hasHiddenField ? HATCHING_SENTENCE : undefined },
+      puzzle: { id: puzzle.id, matrixSvg: puzzle.matrixSvg, matrixAlt: MATRIX_ALT, options: puzzle.optionSvgs.map(shownOption) },
+    };
+  }
+  const puzzle = await store.storedPuzzle(puzzleId);
+  const attempt = answerOf(play, view.position);
+  if (puzzle === undefined || attempt === undefined) throw new Error(`Puzzle ${puzzleId} has no answer to show.`);
+  const solutionLetter = puzzle.optionSvgs[puzzle.answer]?.letter ?? '';
+  const correct = attempt.correct === true;
+  return {
+    state: 'feedback', parts: FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
+    headline: correct ? 'Correct' : `Wrong. The solution is ${solutionLetter}.`,
+    solvedMatrixSvg: puzzle.solvedMatrixSvg, solvedMatrixAlt: SOLVED_MATRIX_ALT,
+    options: puzzle.optionSvgs.map((option, index) => markedOption(shownOption(option, index), { solution: puzzle.answer, choice: attempt.option })),
+    explanation: play.set.kind === 'automatic' ? { kind: 'none', text: NO_EXPLANATION } : { kind: 'folded' },
+    rating: (await store.ratingOf(play.playerId, puzzleId)) ?? null,
+    next: { label: view.position < total ? 'Next puzzle' : 'See result' },
+  };
+}
+
+/** The explanation of a puzzle the player answered; none before the answer or in an automatic set. */
+export function explanationOf(play: Play, puzzleId: number): string | undefined {
+  const entry = play.set.puzzles.find((puzzle) => puzzle.puzzleId === puzzleId);
+  if (entry === undefined || play.set.kind === 'automatic' || answerOf(play, entry.position) === undefined) return undefined;
+  return entry.explanation ?? undefined;
+}
+
+
+function shownOption({ letter, svg }: OptionSvg, index: number): ShownOption {
+  return { index, letter, name: `Option ${letter}`, svg };
+}
+
+function markedOption(option: ShownOption, { solution, choice }: { readonly solution: number; readonly choice: number | null }): MarkedOption {
+  if (option.index === choice) return { ...option, marking: choice === solution ? 'correct' : 'wrong', label: 'Your answer' };
+  if (option.index === solution) return { ...option, marking: 'correct', label: 'Solution' };
+  return { ...option, marking: 'other', label: null };
+}
+
+function romanOf(level: number): string {
+  return ROMAN[level - 1] ?? String(level);
+}

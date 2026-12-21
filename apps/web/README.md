@@ -17,7 +17,7 @@ The server reads its settings from the environment (`src/lib/server/config.ts`):
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | `mysql://user:password@host:3306/database` |
-| `PUBLIC_ORIGIN` | the site's public address, as the share text shows it |
+| `SITE_ORIGIN` | the site's public address, as the share text shows it |
 | `CONTACT` | how to reach the maintainer, as the privacy page shows it |
 | `CLOCK_OVERRIDE` | development only: a fixed "now" in ISO 8601, to play other days |
 
