@@ -18,7 +18,7 @@ export class MemoryStore implements Store {
   readonly #explanationViews = new Map<string, number>();
   #players = 0;
 
-  async insertPuzzle(record: PuzzleRecord): Promise<boolean> {
+  async insertPuzzle(record: PuzzleRecord, _importedAt: Date): Promise<boolean> {
     const known = this.#puzzles.some((puzzle) => puzzle.level === record.level && puzzle.seed === record.seed && puzzle.generatorVersion === record.generatorVersion);
     if (known) return false;
     this.#puzzles.push({ ...record, id: this.#puzzles.length + 1 });
