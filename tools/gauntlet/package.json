@@ -3,6 +3,9 @@
   "private": true,
   "description": "Checks matrix-gauntlet puzzles for a unique solution, alternative rules and the skill's design rules, and explains levels, rules and difficulty.",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "packageManager": "pnpm@12.28.0",
   "scripts": {
     "typecheck": "tsc --noEmit",

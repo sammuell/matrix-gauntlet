@@ -111,12 +111,12 @@ equal SVGs.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T021 [US3] Write a failing test in `tools/gauntlet/test/workspace.test.ts`: `import('matrix-gauntlet-tools')` exposes exactly the names of contracts/library-entry.md, and `poolRecordOf(generate({ level, seed }), version)` works through it
+- [X] T021 [US3] Write a failing test in `tools/gauntlet/test/workspace.test.ts`: `import('matrix-gauntlet-tools')` exposes exactly the names of contracts/library-entry.md, and `poolRecordOf(generate({ level, seed }), version)` works through it
 
 ### Implementation for User Story 3
 
-- [ ] T022 [US3] Create `tools/gauntlet/src/index.ts` re-exporting the names of contracts/library-entry.md, with no side effects on import
-- [ ] T023 [US3] Add `"exports": { ".": "./src/index.ts" }` to `tools/gauntlet/package.json` so the package resolves itself by name; make T021 pass; run `pnpm build`; commit
+- [X] T022 [US3] Create `tools/gauntlet/src/index.ts` re-exporting the names of contracts/library-entry.md, with no side effects on import
+- [X] T023 [US3] Add `"exports": { ".": "./src/index.ts" }` to `tools/gauntlet/package.json` so the package resolves itself by name; make T021 pass; run `pnpm build`; commit
 
 **Checkpoint**: all three stories work; `apps/web` can join the workspace in slice 2.
 
