@@ -1,8 +1,8 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentPlay, submitAnswer } from '../src/lib/server/daily/play.ts';
+import { currentPlay, explanationOf, submitAnswer } from '../src/lib/server/daily/play.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
-import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NO_EXPLANATION, NOTICES, dailyPage, explanationOf } from '../src/lib/server/pageData.ts';
+import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NO_EXPLANATION, NOTICES, dailyPage } from '../src/lib/server/pageData.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from './store/storeContract.ts';
 
@@ -73,6 +73,7 @@ describe('daily page data', () => {
     assert.deepEqual(data.options.map((option) => [option.letter, option.marking, option.label]), [['A', 'wrong', 'Your answer'], ['B', 'correct', 'Solution']]);
     assert.deepEqual(data.explanation, { kind: 'folded' });
     assert.equal(data.rating, null);
+    assert.deepEqual(data.ratingScale, [1, 2, 3, 4, 5]);
     assert.deepEqual(data.next, { label: 'Next puzzle' });
   });
 
@@ -107,6 +108,9 @@ describe('daily page data', () => {
     const last = await page(4);
     assert.ok(last.state === 'feedback');
     assert.deepEqual(last.next, { label: 'See result' });
+    const revisited = await page(1);
+    assert.ok(revisited.state === 'feedback');
+    assert.deepEqual(revisited.next, { label: 'See result' }, 'every puzzle answered: the link leads to the result');
     const data = await page();
     assert.equal(data.state, 'result');
     if (data.state !== 'result') return;

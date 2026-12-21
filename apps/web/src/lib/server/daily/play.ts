@@ -75,6 +75,13 @@ export function resultOf(play: Play): Result {
   return { correct: marks.filter(Boolean).length, total: play.set.puzzles.length, seconds: Math.round((lastAnswer - firstServed) / MS_PER_SECOND), marks };
 }
 
+/** The explanation of a puzzle the player answered; none before the answer or in an automatic set. */
+export function explanationOf(play: Play, puzzleId: number): string | undefined {
+  const entry = play.set.puzzles.find((puzzle) => puzzle.puzzleId === puzzleId);
+  if (entry === undefined || play.set.kind === 'automatic' || answerOf(play, entry.position) === undefined) return undefined;
+  return entry.explanation ?? undefined;
+}
+
 /** The answered attempt at a position of the set, if the player answered it. */
 export function answerOf(play: Play, position: number): Attempt | undefined {
   const puzzleId = play.set.puzzles.find((puzzle) => puzzle.position === position)?.puzzleId;

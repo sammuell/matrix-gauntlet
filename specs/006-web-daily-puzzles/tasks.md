@@ -153,11 +153,11 @@ matches the answers and the server's time; the page source before an answer hold
 **Independent Test**: play a set, rate two puzzles, unfold one explanation; `maintain stats` reports 1 visited,
 started and finished, 2 ratings, 1 explanation opened (quickstart §4).
 
-- [ ] T054 [US4] Write failing tests in `apps/web/test/logging.test.ts`: unfolding an explanation is logged once per player and puzzle (`explanation_views.player_id`, `explanation_views.puzzle_id`) and only after the player answered it; a rating is accepted only after the answer and within `RATING_RANGE` (`ratings.value`), and a later tap replaces it; skipping stores nothing (FR-023, FR-024)
-- [ ] T055 [US4] Implement `apps/web/src/lib/server/logging.ts` with `RATING_RANGE`; log in the `explain` action and add the `rate` action in `apps/web/src/routes/+page.server.ts`; write `apps/web/src/lib/components/Rating.svelte` (5 buttons of at least 44 × 44 px) and place it after the explanation in `Feedback.svelte`; a reload shows the rating already given (FR-017)
-- [ ] T056 [P] [US4] Write failing tests in `apps/web/test/maintain/stats.test.ts`: per day the set's `daily_sets.kind`, visited, started (at least one answer of that day's set), finished (all 4), returned (visited that day and on an earlier day), ratings and explanations opened; players without an answer are not counted as started (FR-025, research §5)
-- [ ] T057 [US4] Implement `apps/web/src/lib/server/maintain/stats.ts` and the `stats` command
-- [ ] T058 [US4] Run the rest of quickstart §4 (rating, explanation, `stats`); commit
+- [X] T054 [US4] Write failing tests in `apps/web/test/logging.test.ts`: unfolding an explanation is logged once per player and puzzle (`explanation_views.player_id`, `explanation_views.puzzle_id`) and only after the player answered it; a rating is accepted only after the answer and within `RATING_RANGE` (`ratings.value`), and a later tap replaces it; skipping stores nothing (FR-023, FR-024)
+- [X] T055 [US4] Implement `apps/web/src/lib/server/logging.ts` with `RATING_RANGE`; log in the `explain` action and add the `rate` action in `apps/web/src/routes/+page.server.ts`; write `apps/web/src/lib/components/Rating.svelte` (5 buttons of at least 44 × 44 px) and place it after the explanation in `Feedback.svelte`; a reload shows the rating already given (FR-017)
+- [X] T056 [P] [US4] Write failing tests in `apps/web/test/maintain/stats.test.ts`: per day the set's `daily_sets.kind`, visited, started (at least one answer of that day's set), finished (all 4), returned (visited that day and on an earlier day), ratings and explanations opened; players without an answer are not counted as started (FR-025, research §5)
+- [X] T057 [US4] Implement `apps/web/src/lib/server/maintain/stats.ts` and the `stats` command
+- [X] T058 [US4] Run the rest of quickstart §4 (rating, explanation, `stats`); commit
 
 ---
 

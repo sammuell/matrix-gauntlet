@@ -5,6 +5,7 @@
  */
 
 import { answerOf, resultOf, serve, viewOf, type Play } from './daily/play.ts';
+import { RATING_RANGE } from './logging.ts';
 import { formatDuration, shareText } from './daily/shareText.ts';
 import type { OptionSvg, Store } from './store/store.ts';
 
@@ -22,6 +23,7 @@ const MATRIX_ALT = 'Puzzle matrix, one field missing';
 const SOLVED_MATRIX_ALT = 'Solved puzzle matrix';
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 /** The order of the feedback's parts (FR-017). */
+const RATING_SCALE = Array.from({ length: RATING_RANGE.max - RATING_RANGE.min + 1 }, (_, index) => RATING_RANGE.min + index);
 const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'rating', 'next'] as const;
 
 export interface ShownOption {
@@ -59,6 +61,7 @@ export type DailyPage =
       readonly options: readonly MarkedOption[];
       readonly explanation: { readonly kind: 'folded' } | { readonly kind: 'none'; readonly text: string };
       readonly rating: number | null;
+      readonly ratingScale: readonly number[];
       readonly next: { readonly label: 'Next puzzle' | 'See result' };
     }
   | {
@@ -114,16 +117,11 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
     options: puzzle.optionSvgs.map((option, index) => markedOption(shownOption(option, index), { solution: puzzle.answer, choice: attempt.option })),
     explanation: play.set.kind === 'automatic' ? { kind: 'none', text: NO_EXPLANATION } : { kind: 'folded' },
     rating: (await store.ratingOf(play.playerId, puzzleId)) ?? null,
-    next: { label: view.position < total ? 'Next puzzle' : 'See result' },
+    ratingScale: RATING_SCALE,
+    next: { label: viewOf(play, undefined).kind === 'result' ? 'See result' : 'Next puzzle' },
   };
 }
 
-/** The explanation of a puzzle the player answered; none before the answer or in an automatic set. */
-export function explanationOf(play: Play, puzzleId: number): string | undefined {
-  const entry = play.set.puzzles.find((puzzle) => puzzle.puzzleId === puzzleId);
-  if (entry === undefined || play.set.kind === 'automatic' || answerOf(play, entry.position) === undefined) return undefined;
-  return entry.explanation ?? undefined;
-}
 
 
 function shownOption({ letter, svg }: OptionSvg, index: number): ShownOption {

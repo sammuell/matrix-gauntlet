@@ -12,6 +12,7 @@ import { parseCommand, type Command } from '../src/lib/server/maintain/command.t
 import type { ExplanationFile } from '../src/lib/server/maintain/explanationFile.ts';
 import { importPool } from '../src/lib/server/maintain/importPool.ts';
 import { loadExplanations } from '../src/lib/server/maintain/loadExplanations.ts';
+import { stats } from '../src/lib/server/maintain/stats.ts';
 import { migrateDatabase, migrationReport } from '../src/lib/server/maintain/migrate.ts';
 import type { Report } from '../src/lib/server/maintain/report.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
@@ -40,8 +41,8 @@ async function run(command: Command, pool: Pool): Promise<Report> {
     }
     case 'explanations':
       return loadExplanations(store, JSON.parse(readFileSync(command.file, 'utf8')) as ExplanationFile, new Date());
-    default:
-      throw new Error(`${command.name} is not available yet.`);
+    case 'stats':
+      return stats(store, command);
   }
 }
 

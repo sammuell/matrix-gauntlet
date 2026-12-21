@@ -1,7 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { zurichDay } from '$lib/server/clock.ts';
 import { currentPlay, submitAnswer } from '$lib/server/daily/play.ts';
-import { BLOCKED_PAGE, dailyPage, explanationOf, NOTICES } from '$lib/server/pageData.ts';
+import { logExplanationView, submitRating } from '$lib/server/logging.ts';
+import { BLOCKED_PAGE, dailyPage, NOTICES } from '$lib/server/pageData.ts';
 import { appClock, appStore, automaticDrawing, serverConfig } from '$lib/server/runtime.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -37,8 +38,16 @@ export const actions: Actions = {
     if (locals.playerId === undefined) return fail(400, { notice: NOTICES.cookiesBlocked });
     const now = appClock()();
     const puzzleId = numberField(await request.formData(), 'puzzle');
-    const explanation = explanationOf(await playOf(locals.playerId, now), puzzleId);
+    const explanation = await logExplanationView(appStore(), await playOf(locals.playerId, now), puzzleId, now);
     if (explanation === undefined) return fail(400, { notice: NOTICES.refused });
     return { explanation, puzzleId };
+  },
+  rate: async ({ locals, request }) => {
+    if (locals.playerId === undefined) return fail(400, { notice: NOTICES.cookiesBlocked });
+    const now = appClock()();
+    const form = await request.formData();
+    const rated = await submitRating(appStore(), await playOf(locals.playerId, now), { puzzleId: numberField(form, 'puzzle'), value: numberField(form, 'value') }, now);
+    if (!rated) return fail(400, { notice: NOTICES.refused });
+    return { rated: true };
   },
 };
