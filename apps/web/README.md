@@ -12,6 +12,9 @@ pnpm --filter matrix-gauntlet-web test
 pnpm --filter matrix-gauntlet-web check
 ```
 
+`.claude/launch.json` at the repository root starts the same dev server on port 5173 for the preview pane of the
+Claude desktop app, so the page can be checked by eye at phone width.
+
 The server reads its settings from the environment (`src/lib/server/config.ts`):
 
 | Variable | Meaning |

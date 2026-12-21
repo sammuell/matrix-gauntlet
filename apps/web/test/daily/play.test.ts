@@ -24,14 +24,14 @@ describe('daily play', () => {
     player = await store.createPlayer(START);
   });
 
-  const play = () => currentPlay(store, player, TODAY, drawing);
+  const play = () => currentPlay(store, { playerId: player, today: TODAY }, drawing);
   async function answerCurrent(option: number, seconds: number): Promise<Play> {
     const now = await play();
     const view = viewOf(now, undefined);
     assert.equal(view.kind, 'puzzle');
     const puzzleId = now.set.puzzles[(view as { position: number }).position - 1]?.puzzleId ?? 0;
-    await serve(store, now, puzzleId, at(seconds - 30));
-    await submitAnswer(store, await play(), { puzzleId, option }, at(seconds));
+    await serve(store, now, { puzzleId, at: at(seconds - 30) });
+    await submitAnswer(store, await play(), { puzzleId, option, at: at(seconds) });
     return play();
   }
 
@@ -43,8 +43,8 @@ describe('daily play', () => {
 
   it('writes the served time once, so a reload keeps it', async () => {
     const today = await play();
-    const first = await serve(store, today, today.set.puzzles[0]?.puzzleId ?? 0, at(0));
-    const again = await serve(store, await play(), today.set.puzzles[0]?.puzzleId ?? 0, at(60));
+    const first = await serve(store, today, { puzzleId: today.set.puzzles[0]?.puzzleId ?? 0, at: at(0) });
+    const again = await serve(store, await play(), { puzzleId: today.set.puzzles[0]?.puzzleId ?? 0, at: at(60) });
     assert.equal(again.servedAt.toISOString(), first.servedAt.toISOString());
   });
 
@@ -58,9 +58,9 @@ describe('daily play', () => {
   it('keeps the first answer and returns it for a second one', async () => {
     const today = await play();
     const puzzleId = today.set.puzzles[0]?.puzzleId ?? 0;
-    await serve(store, today, puzzleId, at(0));
-    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId, option: WRONG }, at(10)), { kind: 'answered', position: 1 });
-    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId, option: CORRECT }, at(20)), { kind: 'answered', position: 1 });
+    await serve(store, today, { puzzleId, at: at(0) });
+    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId, option: WRONG, at: at(10) }), { kind: 'answered', position: 1 });
+    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId, option: CORRECT, at: at(20) }), { kind: 'answered', position: 1 });
     const [attempt] = (await play()).attempts;
     assert.deepEqual([attempt?.option, attempt?.correct], [WRONG, false]);
   });
@@ -68,10 +68,10 @@ describe('daily play', () => {
   it('refuses an answer to a puzzle that is not the current one, or an option out of range', async () => {
     const today = await play();
     const [first, second] = today.set.puzzles;
-    assert.deepEqual(await submitAnswer(store, today, { puzzleId: first?.puzzleId ?? 0, option: CORRECT }, at(5)), { kind: 'refused' }, 'not served yet');
-    await serve(store, today, first?.puzzleId ?? 0, at(0));
-    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId: second?.puzzleId ?? 0, option: CORRECT }, at(5)), { kind: 'refused' });
-    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId: first?.puzzleId ?? 0, option: 2 }, at(5)), { kind: 'refused' });
+    assert.deepEqual(await submitAnswer(store, today, { puzzleId: first?.puzzleId ?? 0, option: CORRECT, at: at(5) }), { kind: 'refused' }, 'not served yet');
+    await serve(store, today, { puzzleId: first?.puzzleId ?? 0, at: at(0) });
+    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId: second?.puzzleId ?? 0, option: CORRECT, at: at(5) }), { kind: 'refused' });
+    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId: first?.puzzleId ?? 0, option: 2, at: at(5) }), { kind: 'refused' });
   });
 
   it('goes on after a wrong answer and reports count, time and marks', async () => {
@@ -84,9 +84,9 @@ describe('daily play', () => {
   });
 
   it("continues an unfinished play of yesterday's set, and offers no other day", async () => {
-    const yesterday = await currentPlay(store, player, '2027-01-03', drawing);
-    await serve(store, yesterday, yesterday.set.puzzles[0]?.puzzleId ?? 0, at(0));
+    const yesterday = await currentPlay(store, { playerId: player, today: '2027-01-03' }, drawing);
+    await serve(store, yesterday, { puzzleId: yesterday.set.puzzles[0]?.puzzleId ?? 0, at: at(0) });
     assert.equal((await play()).set.day, '2027-01-03');
-    assert.equal((await currentPlay(store, player, '2027-01-05', drawing)).set.day, '2027-01-05');
+    assert.equal((await currentPlay(store, { playerId: player, today: '2027-01-05' }, drawing)).set.day, '2027-01-05');
   });
 });

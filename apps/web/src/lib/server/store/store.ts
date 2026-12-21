@@ -86,6 +86,24 @@ export interface Answer {
   readonly at: Date;
 }
 
+/** A puzzle served to a player in a daily set. */
+export interface Serving {
+  readonly playerId: number;
+  readonly dailySetId: number;
+  readonly puzzleId: number;
+  readonly at: Date;
+}
+
+export interface Rating {
+  readonly playerId: number;
+  readonly puzzleId: number;
+  readonly value: number;
+  readonly at: Date;
+}
+
+/** A player unfolding the explanation of a puzzle in a daily set. */
+export type ExplanationView = Serving;
+
 export interface Store {
   /** Stores the puzzle unless one with its level, seed and generator version is there; true when stored. */
   insertPuzzle(record: PuzzleRecord, importedAt: Date): Promise<boolean>;
@@ -110,16 +128,16 @@ export interface Store {
   recordVisit(playerId: number, day: Day): Promise<void>;
 
   /** The attempt, written when first served; a later call returns it unchanged. */
-  serve(playerId: number, dailySetId: number, puzzleId: number, at: Date): Promise<Attempt>;
+  serve(serving: Serving): Promise<Attempt>;
   attemptsOf(playerId: number, dailySetId: number): Promise<readonly Attempt[]>;
   /** Writes the answer only while the attempt has none: the first answer is final. True when written. */
   answer(attemptId: number, answer: Answer): Promise<boolean>;
 
   /** One rating per player and puzzle: a later one replaces it. */
-  rate(playerId: number, puzzleId: number, value: number, at: Date): Promise<void>;
+  rate(rating: Rating): Promise<void>;
   ratingOf(playerId: number, puzzleId: number): Promise<number | undefined>;
   /** Logged once per player and puzzle; a later call changes nothing. */
-  viewExplanation(playerId: number, puzzleId: number, dailySetId: number, at: Date): Promise<void>;
+  viewExplanation(view: ExplanationView): Promise<void>;
 
   visitorsOn(day: Day): Promise<readonly number[]>;
   /** Of the given players, those who visited before the day. */

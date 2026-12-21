@@ -12,10 +12,10 @@ const drawing = { random: () => 0, now: AT, log: () => {} };
 
 async function answer(store: MemoryStore, player: number, day: string, count: number): Promise<void> {
   for (let index = 0; index < count; index++) {
-    const play = await currentPlay(store, player, day, drawing);
+    const play = await currentPlay(store, { playerId: player, today: day }, drawing);
     const puzzleId = play.set.puzzles[index]?.puzzleId ?? 0;
-    await serve(store, play, puzzleId, AT);
-    await submitAnswer(store, await currentPlay(store, player, day, drawing), { puzzleId, option: 1 }, AT);
+    await serve(store, play, { puzzleId, at: AT });
+    await submitAnswer(store, await currentPlay(store, { playerId: player, today: day }, drawing), { puzzleId, option: 1, at: AT });
   }
 }
 
@@ -35,10 +35,10 @@ describe('stats', () => {
     for (const player of [returning, finishing, browsing]) await store.recordVisit(player, '2027-01-04');
     await answer(store, returning, '2027-01-04', 1);
     await answer(store, finishing, '2027-01-04', 4);
-    const play = await currentPlay(store, finishing, '2027-01-04', drawing);
+    const play = await currentPlay(store, { playerId: finishing, today: '2027-01-04' }, drawing);
     const firstId = play.set.puzzles[0]?.puzzleId ?? 0;
-    await submitRating(store, play, { puzzleId: firstId, value: 3 }, AT);
-    await logExplanationView(store, play, firstId, AT);
+    await submitRating(store, play, { puzzleId: firstId, value: 3, at: AT });
+    await logExplanationView(store, play, { puzzleId: firstId, at: AT });
 
     const report = await stats(store, { from: '2027-01-03', to: '2027-01-05' });
     assert.deepEqual(report, {

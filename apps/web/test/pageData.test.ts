@@ -16,13 +16,13 @@ const WRONG = 0;
 describe('daily page data', () => {
   let store: MemoryStore;
   let player: number;
-  const page = async (requested?: number) => dailyPage(store, await currentPlay(store, player, TODAY, drawing), { requestedPosition: requested, siteOrigin: ORIGIN, now: START });
+  const page = async (requested?: number) => dailyPage(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { requestedPosition: requested, siteOrigin: ORIGIN, now: START });
 
   async function answer(option: number): Promise<void> {
     const shown = await page();
     assert.equal(shown.state, 'puzzle');
     const puzzleId = shown.state === 'puzzle' ? shown.puzzle.id : 0;
-    await submitAnswer(store, await currentPlay(store, player, TODAY, drawing), { puzzleId, option }, START);
+    await submitAnswer(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { puzzleId, option, at: START });
   }
 
   beforeEach(async () => {
@@ -92,15 +92,15 @@ describe('daily page data', () => {
     const data = await page(1);
     assert.ok(data.state === 'feedback');
     assert.deepEqual(data.explanation, { kind: 'none', text: NO_EXPLANATION });
-    assert.equal(explanationOf(await currentPlay(store, player, TODAY, drawing), data.puzzleId), undefined);
+    assert.equal(explanationOf(await currentPlay(store, { playerId: player, today: TODAY }, drawing), data.puzzleId), undefined);
   });
 
   it('returns the explanation only for an answered puzzle', async () => {
     const before = await page();
     assert.ok(before.state === 'puzzle');
-    assert.equal(explanationOf(await currentPlay(store, player, TODAY, drawing), before.puzzle.id), undefined);
+    assert.equal(explanationOf(await currentPlay(store, { playerId: player, today: TODAY }, drawing), before.puzzle.id), undefined);
     await answer(CORRECT);
-    assert.equal(explanationOf(await currentPlay(store, player, TODAY, drawing), before.puzzle.id), 'Explanation 1.');
+    assert.equal(explanationOf(await currentPlay(store, { playerId: player, today: TODAY }, drawing), before.puzzle.id), 'Explanation 1.');
   });
 
   it('ends with the result, its share text and the next-set line', async () => {

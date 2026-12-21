@@ -15,7 +15,7 @@ describe('logging ratings and explanation views', () => {
   let player: number;
   let firstId: number;
   let setId: number;
-  const play = () => currentPlay(store, player, TODAY, drawing);
+  const play = () => currentPlay(store, { playerId: player, today: TODAY }, drawing);
   beforeEach(async () => {
     store = new MemoryStore();
     for (const level of [1, 3, 5, 7]) await store.insertPuzzle(puzzleRecord(level, 0), AT);
@@ -28,8 +28,8 @@ describe('logging ratings and explanation views', () => {
     player = await store.createPlayer(AT);
   });
   const answerFirst = async () => {
-    await serve(store, await play(), firstId, AT);
-    await submitAnswer(store, await play(), { puzzleId: firstId, option: 1 }, AT);
+    await serve(store, await play(), { puzzleId: firstId, at: AT });
+    await submitAnswer(store, await play(), { puzzleId: firstId, option: 1, at: AT });
   };
 
   it('rates 1 to 5', () => {
@@ -37,22 +37,22 @@ describe('logging ratings and explanation views', () => {
   });
 
   it('accepts a rating only after the answer and within the range; a later tap replaces it', async () => {
-    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 3 }, AT), false, 'not answered yet');
+    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 3, at: AT }), false, 'not answered yet');
     await answerFirst();
-    for (const value of [0, 6, 2.5]) assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value }, AT), false);
+    for (const value of [0, 6, 2.5]) assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value, at: AT }), false);
     assert.equal(await store.ratingOf(player, firstId), undefined, 'skipping stores nothing');
-    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 4 }, AT), true);
-    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 2 }, AT), true);
+    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 4, at: AT }), true);
+    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 2, at: AT }), true);
     assert.equal(await store.ratingOf(player, firstId), 2);
     assert.equal(await store.ratingCountOfSet(setId), 1);
   });
 
   it('logs an explanation view once per player and puzzle, and only after the answer', async () => {
-    assert.equal(await logExplanationView(store, await play(), firstId, AT), undefined);
+    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), undefined);
     assert.equal(await store.explanationViewCountOfSet(setId), 0);
     await answerFirst();
-    assert.equal(await logExplanationView(store, await play(), firstId, AT), 'Text.');
-    assert.equal(await logExplanationView(store, await play(), firstId, AT), 'Text.');
+    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), 'Text.');
+    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), 'Text.');
     assert.equal(await store.explanationViewCountOfSet(setId), 1);
   });
 });

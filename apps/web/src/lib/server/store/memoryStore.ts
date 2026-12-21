@@ -1,7 +1,7 @@
 /** The store in memory: the twin of the Drizzle store for tests, keeping the same rules (test/store/storeContract.ts). */
 
 import type { Day } from '../clock.ts';
-import type { Answer, Attempt, DailySet, NewDailySet, PublicPuzzle, PuzzleRecord, Store, StoredPuzzle } from './store.ts';
+import type { Answer, Attempt, DailySet, ExplanationView, NewDailySet, PublicPuzzle, PuzzleRecord, Rating, Serving, Store, StoredPuzzle } from './store.ts';
 
 interface SessionRow {
   readonly playerId: number;
@@ -90,7 +90,7 @@ export class MemoryStore implements Store {
     this.#visits.add(`${playerId} ${day}`);
   }
 
-  async serve(playerId: number, dailySetId: number, puzzleId: number, at: Date): Promise<Attempt> {
+  async serve({ playerId, dailySetId, puzzleId, at }: Serving): Promise<Attempt> {
     const known = this.#attempts.find((attempt) => attempt.playerId === playerId && attempt.dailySetId === dailySetId && attempt.puzzleId === puzzleId);
     if (known !== undefined) return known;
     const attempt: Attempt = { id: this.#attempts.length + 1, playerId, puzzleId, dailySetId, servedAt: at, answeredAt: null, option: null, correct: null };
@@ -110,7 +110,7 @@ export class MemoryStore implements Store {
     return true;
   }
 
-  async rate(playerId: number, puzzleId: number, value: number, _at: Date): Promise<void> {
+  async rate({ playerId, puzzleId, value }: Rating): Promise<void> {
     this.#ratings.set(`${playerId} ${puzzleId}`, value);
   }
 
@@ -118,7 +118,7 @@ export class MemoryStore implements Store {
     return this.#ratings.get(`${playerId} ${puzzleId}`);
   }
 
-  async viewExplanation(playerId: number, puzzleId: number, dailySetId: number, _at: Date): Promise<void> {
+  async viewExplanation({ playerId, puzzleId, dailySetId }: ExplanationView): Promise<void> {
     const key = `${playerId} ${puzzleId}`;
     if (!this.#explanationViews.has(key)) this.#explanationViews.set(key, dailySetId);
   }

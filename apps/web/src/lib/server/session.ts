@@ -24,29 +24,31 @@ export function cookieOptions() {
   return { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: SESSION_MAX_AGE_SECONDS } as const;
 }
 
-export interface SessionRequest {
-  readonly token: string | undefined;
-  /** A page load may start a player; a form sent without a known cookie may not (cookies blocked). */
-  readonly pageLoad: boolean;
-}
-
 export interface ResolvedSession {
   readonly playerId: number | undefined;
   /** The token to set in the cookie, renewed or new. */
   readonly token: string | undefined;
 }
 
-export async function resolveSession(store: Store, { token, pageLoad }: SessionRequest, now: Date): Promise<ResolvedSession> {
-  const known = token === undefined ? undefined : await store.touchSession(tokenHash(token), now);
-  if (known !== undefined) return visited(store, known, token, now);
-  if (!pageLoad) return { playerId: undefined, token: undefined };
+/** A page load: the player of a known cookie, else a new player with a new token. */
+export async function playerOfPage(store: Store, token: string | undefined, now: Date): Promise<ResolvedSession> {
+  const known = await playerOfForm(store, token, now);
+  if (known.playerId !== undefined) return known;
   const fresh = newToken();
   const playerId = await store.createPlayer(now);
   await store.createSession(tokenHash(fresh), playerId, now);
-  return visited(store, playerId, fresh, now);
+  return visited(store, { playerId, token: fresh }, now);
 }
 
-async function visited(store: Store, playerId: number, token: string | undefined, now: Date): Promise<ResolvedSession> {
-  await store.recordVisit(playerId, zurichDay(now));
-  return { playerId, token };
+/** A form: only the player of a known cookie; a form without one means cookies are blocked, so nothing is stored. */
+export async function playerOfForm(store: Store, token: string | undefined, now: Date): Promise<ResolvedSession> {
+  const unknown = { playerId: undefined, token: undefined };
+  if (token === undefined) return unknown;
+  const playerId = await store.touchSession(tokenHash(token), now);
+  return playerId === undefined ? unknown : visited(store, { playerId, token }, now);
+}
+
+async function visited(store: Store, session: { readonly playerId: number; readonly token: string }, now: Date): Promise<ResolvedSession> {
+  await store.recordVisit(session.playerId, zurichDay(now));
+  return session;
 }

@@ -23,7 +23,22 @@ export type AnswerOutcome = { readonly kind: 'answered'; readonly position: numb
 const MS_PER_SECOND = 1000;
 
 /** Yesterday's set while the player has an unfinished play of it (started before midnight), else today's. */
-export async function currentPlay(store: Store, playerId: number, today: Day, drawing: AutomaticDrawing): Promise<Play> {
+export interface PlayerDay {
+  readonly playerId: number;
+  readonly today: Day;
+}
+
+/** A puzzle of the player's set, at a time. */
+export interface PuzzleAt {
+  readonly puzzleId: number;
+  readonly at: Date;
+}
+
+export interface AnswerAt extends PuzzleAt {
+  readonly option: number;
+}
+
+export async function currentPlay(store: Store, { playerId, today }: PlayerDay, drawing: AutomaticDrawing): Promise<Play> {
   const yesterday = await store.dailySetOn(addDays(today, -1));
   if (yesterday !== undefined) {
     const attempts = await store.attemptsOf(playerId, yesterday.id);
@@ -41,11 +56,11 @@ export function viewOf(play: Play, requestedPosition: number | undefined): View 
 }
 
 /** Writes the attempt when the puzzle is first shown; a reload keeps its time. */
-export function serve(store: Store, play: Play, puzzleId: number, now: Date): Promise<Attempt> {
-  return store.serve(play.playerId, play.set.id, puzzleId, now);
+export function serve(store: Store, play: Play, { puzzleId, at }: PuzzleAt): Promise<Attempt> {
+  return store.serve({ playerId: play.playerId, dailySetId: play.set.id, puzzleId, at });
 }
 
-export async function submitAnswer(store: Store, play: Play, { puzzleId, option }: { readonly puzzleId: number; readonly option: number }, now: Date): Promise<AnswerOutcome> {
+export async function submitAnswer(store: Store, play: Play, { puzzleId, option, at }: AnswerAt): Promise<AnswerOutcome> {
   const position = play.set.puzzles.find((puzzle) => puzzle.puzzleId === puzzleId)?.position;
   if (position === undefined) return { kind: 'refused' };
   // A second answer, say from another tab, gets the feedback of the first (FR-016).
@@ -54,7 +69,7 @@ export async function submitAnswer(store: Store, play: Play, { puzzleId, option 
   const puzzle = await store.storedPuzzle(puzzleId);
   if (attempt === undefined || position !== currentPosition(play) || puzzle === undefined) return { kind: 'refused' };
   if (!Number.isInteger(option) || option < 0 || option >= puzzle.optionSvgs.length) return { kind: 'refused' };
-  await store.answer(attempt.id, { option, correct: option === puzzle.answer, at: now });
+  await store.answer(attempt.id, { option, correct: option === puzzle.answer, at });
   return { kind: 'answered', position };
 }
 

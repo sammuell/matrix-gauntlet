@@ -245,3 +245,10 @@ After T042 (play logic):
 
 One commit per phase or per step of the plan, each with `pnpm test` passing in both packages; the generator change
 (T013–T018) is its own commit with the rebuilt `gauntlet.mjs`.
+
+## Phase 10: Convergence
+
+- [X] T065 CRITICAL: Bring every function in `apps/web/src` down to at most three arguments by grouping related values into one object: `currentPlay`, `serve`, `submitAnswer` in `daily/play.ts`, `submitRating`, `logExplanationView` in `logging.ts`, `visited` in `session.ts`, and `serve`, `rate`, `viewExplanation` of the `Store` interface with both stores; tests stay green per Constitution II (contradicts)
+- [X] T066 CRITICAL: Replace the flag `SessionRequest.pageLoad` in `apps/web/src/lib/server/session.ts` with two functions, one that may start a player (page load) and one that only finds the known player (form), and call them from `hooks.server.ts`; test first per Constitution II (contradicts)
+- [X] T067 Show the player's current state with the notice after a refused answer also when JavaScript is on: in `Options.svelte` reload the page data on a failed action, so the page matches what the server holds, per Edge Cases (refused answer) and FR-040 (partial)
+- [X] T069 Review `.claude/launch.json` (the dev preview configuration added during implementation): keep it and name it in `apps/web/README.md`, or remove it per plan (unrequested)

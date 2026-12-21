@@ -7,7 +7,7 @@ import { appClock, appStore, automaticDrawing, serverConfig } from '$lib/server/
 import type { Actions, PageServerLoad } from './$types';
 
 async function playOf(playerId: number, now: Date) {
-  return currentPlay(appStore(), playerId, zurichDay(now), automaticDrawing(now));
+  return currentPlay(appStore(), { playerId, today: zurichDay(now) }, automaticDrawing(now));
 }
 
 function numberField(form: FormData, name: string): number {
@@ -30,7 +30,7 @@ export const actions: Actions = {
     if (locals.playerId === undefined) return fail(400, { notice: NOTICES.cookiesBlocked });
     const now = appClock()();
     const form = await request.formData();
-    const outcome = await submitAnswer(appStore(), await playOf(locals.playerId, now), { puzzleId: numberField(form, 'puzzle'), option: numberField(form, 'option') }, now);
+    const outcome = await submitAnswer(appStore(), await playOf(locals.playerId, now), { puzzleId: numberField(form, 'puzzle'), option: numberField(form, 'option'), at: now });
     if (outcome.kind === 'refused') return fail(400, { notice: NOTICES.refused });
     redirect(303, `/?puzzle=${outcome.position}`);
   },
@@ -38,7 +38,7 @@ export const actions: Actions = {
     if (locals.playerId === undefined) return fail(400, { notice: NOTICES.cookiesBlocked });
     const now = appClock()();
     const puzzleId = numberField(await request.formData(), 'puzzle');
-    const explanation = await logExplanationView(appStore(), await playOf(locals.playerId, now), puzzleId, now);
+    const explanation = await logExplanationView(appStore(), await playOf(locals.playerId, now), { puzzleId, at: now });
     if (explanation === undefined) return fail(400, { notice: NOTICES.refused });
     return { explanation, puzzleId };
   },
@@ -46,7 +46,7 @@ export const actions: Actions = {
     if (locals.playerId === undefined) return fail(400, { notice: NOTICES.cookiesBlocked });
     const now = appClock()();
     const form = await request.formData();
-    const rated = await submitRating(appStore(), await playOf(locals.playerId, now), { puzzleId: numberField(form, 'puzzle'), value: numberField(form, 'value') }, now);
+    const rated = await submitRating(appStore(), await playOf(locals.playerId, now), { puzzleId: numberField(form, 'puzzle'), value: numberField(form, 'value'), at: now });
     if (!rated) return fail(400, { notice: NOTICES.refused });
     return { rated: true };
   },

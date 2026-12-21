@@ -96,7 +96,7 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
   const puzzleId = play.set.puzzles.find((puzzle) => puzzle.position === view.position)?.puzzleId ?? 0;
   const total = play.set.puzzles.length;
   if (view.kind === 'puzzle') {
-    await serve(store, play, puzzleId, now);
+    await serve(store, play, { puzzleId, at: now });
     const puzzle = await store.publicPuzzle(puzzleId);
     if (puzzle === undefined) throw new Error(`Puzzle ${puzzleId} of the daily set is missing.`);
     return {

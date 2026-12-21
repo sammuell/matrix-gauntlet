@@ -88,8 +88,8 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
       const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: [puzzleId, ...rest], createdAt: AT });
       assert.ok(set !== undefined);
       const player = await store.createPlayer(AT);
-      const served = await store.serve(player, set.id, puzzleId, AT);
-      const again = await store.serve(player, set.id, puzzleId, LATER);
+      const served = await store.serve({ playerId: player, dailySetId: set.id, puzzleId, at: AT });
+      const again = await store.serve({ playerId: player, dailySetId: set.id, puzzleId, at: LATER });
       assert.equal(again.id, served.id);
       assert.equal(again.servedAt.toISOString(), AT.toISOString());
       assert.equal(await store.answer(served.id, { option: 1, correct: true, at: LATER }), true);
@@ -106,12 +106,12 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
       const player = await store.createPlayer(AT);
       const [first] = ids;
       assert.ok(first !== undefined);
-      await store.rate(player, first, 2, AT);
-      await store.rate(player, first, 4, LATER);
+      await store.rate({ playerId: player, puzzleId: first, value: 2, at: AT });
+      await store.rate({ playerId: player, puzzleId: first, value: 4, at: LATER });
       assert.equal(await store.ratingOf(player, first), 4);
       assert.equal(await store.ratingCountOfSet(set.id), 1);
-      await store.viewExplanation(player, first, set.id, AT);
-      await store.viewExplanation(player, first, set.id, LATER);
+      await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: set.id, at: AT });
+      await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: set.id, at: LATER });
       assert.equal(await store.explanationViewCountOfSet(set.id), 1);
     });
   });

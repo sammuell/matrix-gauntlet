@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
+  import { invalidateAll } from '$app/navigation';
   import type { ShownOption } from '$lib/server/pageData.ts';
 
   /** The options of an unanswered puzzle: one form, one button per option (FR-033, FR-041). */
@@ -13,8 +14,10 @@
   action="?/answer"
   {@attach fromAction(enhance, () => () => {
     sending = true;
-    return async ({ update }) => {
+    return async ({ result, update }) => {
       await update();
+      // A refused answer keeps its notice; the page data is read again so the page shows where the player is.
+      if (result.type === 'failure') await invalidateAll();
       sending = false;
     };
   })}

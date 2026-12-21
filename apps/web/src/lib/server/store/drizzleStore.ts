@@ -5,7 +5,7 @@ import { drizzle, type MySql2Database } from 'drizzle-orm/mysql2';
 import type { Day } from '../clock.ts';
 import type { Pool } from './database.ts';
 import { attempts, dailySetPuzzles, dailySets, explanationViews, players, puzzles, ratings, sessions, visits } from './schema.ts';
-import type { Answer, Attempt, DailySet, NewDailySet, OptionSvg, PublicPuzzle, PuzzleRecord, Store, StoredPuzzle } from './store.ts';
+import type { Answer, Attempt, DailySet, ExplanationView, NewDailySet, OptionSvg, PublicPuzzle, PuzzleRecord, Rating, Serving, Store, StoredPuzzle } from './store.ts';
 
 /** MariaDB's and MySQL's code for a duplicate key. */
 const DUPLICATE_ENTRY = 'ER_DUP_ENTRY';
@@ -106,7 +106,7 @@ export class DrizzleStore implements Store {
     await this.#db.insert(visits).ignore().values({ playerId, day });
   }
 
-  async serve(playerId: number, dailySetId: number, puzzleId: number, at: Date): Promise<Attempt> {
+  async serve({ playerId, dailySetId, puzzleId, at }: Serving): Promise<Attempt> {
     await this.#db.insert(attempts).ignore().values({ playerId, dailySetId, puzzleId, servedAt: at });
     const [row] = await this.#db.select().from(attempts)
       .where(and(eq(attempts.playerId, playerId), eq(attempts.dailySetId, dailySetId), eq(attempts.puzzleId, puzzleId)));
@@ -125,7 +125,7 @@ export class DrizzleStore implements Store {
     return result.affectedRows === 1;
   }
 
-  async rate(playerId: number, puzzleId: number, value: number, at: Date): Promise<void> {
+  async rate({ playerId, puzzleId, value, at }: Rating): Promise<void> {
     await this.#db.insert(ratings).values({ playerId, puzzleId, value, ratedAt: at }).onDuplicateKeyUpdate({ set: { value, ratedAt: at } });
   }
 
@@ -134,7 +134,7 @@ export class DrizzleStore implements Store {
     return row?.value;
   }
 
-  async viewExplanation(playerId: number, puzzleId: number, dailySetId: number, at: Date): Promise<void> {
+  async viewExplanation({ playerId, puzzleId, dailySetId, at }: ExplanationView): Promise<void> {
     await this.#db.insert(explanationViews).ignore().values({ playerId, puzzleId, dailySetId, viewedAt: at });
   }
 
