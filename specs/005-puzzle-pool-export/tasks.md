@@ -31,9 +31,9 @@ existing tests and the smoke run.
 workspace (plan, "Structure Decision"; research §5).
 
 - [X] T001 Create branch `005-puzzle-pool-export` from `main` and commit the spec kit documents of `specs/005-puzzle-pool-export/` and the "Website MVP" section of `ROADMAP.md` as the first commit
-- [ ] T002 Move `tools/gauntlet/pnpm-workspace.yaml` to `pnpm-workspace.yaml` at the root with `packages: [tools/gauntlet]` and the `allowBuilds` setting kept; add a private root `package.json` with `packageManager` copied from `tools/gauntlet/package.json` and no dependencies
-- [ ] T003 Run `pnpm install` at the root so `pnpm-lock.yaml` moves to the root; delete `tools/gauntlet/pnpm-lock.yaml`; add `pool/` to `.gitignore`
-- [ ] T004 Run `pnpm build` in `tools/gauntlet` and confirm type check, tests, compile and smoke run pass unchanged (spec US3 scenario 2, SC-004); commit
+- [X] T002 Move `tools/gauntlet/pnpm-workspace.yaml` to `pnpm-workspace.yaml` at the root with `packages: [tools/gauntlet]` and the `allowBuilds` setting kept; add a private root `package.json` with `packageManager` copied from `tools/gauntlet/package.json` and no dependencies
+- [X] T003 Run `pnpm install` at the root so `pnpm-lock.yaml` moves to the root; delete `tools/gauntlet/pnpm-lock.yaml`; add `pool/` to `.gitignore`
+- [X] T004 Run `pnpm build` in `tools/gauntlet` and confirm type check, tests, compile and smoke run pass unchanged (spec US3 scenario 2, SC-004); commit
 
 ---
 
