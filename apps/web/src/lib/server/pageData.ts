@@ -14,6 +14,8 @@ export const HOW_IT_WORKS = 'Find the rule in each row and column, then pick the
 export const HATCHING_SENTENCE = 'The hatched field is hidden: it belongs to the matrix and follows the same rules, but its content is not shown. You only need to find the field with the "?".';
 export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
 export const NO_EXPLANATION = 'No explanation was written for this day.';
+/** The button that sends the selected option; a tap on an option only selects it (FR-002, FR-005). */
+export const SUBMIT_LABEL = 'Submit';
 export const NOTICES = {
   cookiesBlocked: "Your progress can't be saved because cookies are blocked. Allow cookies for this site to play.",
   refused: "That answer didn't count. Here's where you are.",
@@ -46,6 +48,7 @@ export type DailyPage =
       readonly state: 'puzzle';
       readonly intro: { readonly number: number; readonly total: number; readonly level: string; readonly howItWorks: string | undefined; readonly hatching: string | undefined };
       readonly puzzle: { readonly id: number; readonly matrixSvg: string; readonly matrixAlt: string; readonly options: readonly ShownOption[] };
+      readonly submitLabel: string;
     }
   | {
       readonly state: 'feedback';
@@ -103,6 +106,7 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
       state: 'puzzle',
       intro: { number: view.position, total, level: romanOf(puzzle.level), howItWorks: view.position === 1 ? HOW_IT_WORKS : undefined, hatching: puzzle.hasHiddenField ? HATCHING_SENTENCE : undefined },
       puzzle: { id: puzzle.id, matrixSvg: puzzle.matrixSvg, matrixAlt: MATRIX_ALT, options: puzzle.optionSvgs.map(shownOption) },
+      submitLabel: SUBMIT_LABEL,
     };
   }
   const puzzle = await store.storedPuzzle(puzzleId);

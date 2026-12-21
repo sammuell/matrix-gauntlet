@@ -2,7 +2,7 @@ import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, explanationOf, submitAnswer } from '../src/lib/server/daily/play.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
-import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NO_EXPLANATION, NOTICES, dailyPage } from '../src/lib/server/pageData.ts';
+import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NO_EXPLANATION, NOTICES, SUBMIT_LABEL, dailyPage } from '../src/lib/server/pageData.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from './store/storeContract.ts';
 
@@ -52,6 +52,13 @@ describe('daily page data', () => {
     assert.deepEqual(data.intro, { number: 1, total: 4, level: 'I', howItWorks: HOW_IT_WORKS, hatching: undefined });
     assert.deepEqual(data.puzzle.options.map((option) => [option.index, option.name]), [[0, 'Option A'], [1, 'Option B']]);
     assert.equal(data.puzzle.matrixAlt, 'Puzzle matrix, one field missing');
+  });
+
+  it('labels the button that sends the selected option "Submit"', async () => {
+    const data = await page();
+    assert.ok(data.state === 'puzzle');
+    assert.equal(SUBMIT_LABEL, 'Submit');
+    assert.equal(data.submitLabel, SUBMIT_LABEL);
   });
 
   it('adds the fixed hatching sentence to a puzzle with a hidden field, and the how-it-works line only to puzzle 1', async () => {

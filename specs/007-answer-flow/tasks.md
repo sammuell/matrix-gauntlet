@@ -47,16 +47,16 @@ prerequisite.
 
 ### Tests for User Story 1
 
-- [ ] T002 [US1] In `apps/web/test/pageData.test.ts`, add a failing test that the puzzle state carries `submitLabel: 'Submit'`; in `apps/web/test/daily/play.test.ts`, pin that `submitAnswer` refuses a missing option (`NaN`) and records nothing, the case a form sent without a selection produces (research 2; already refused, so this test guards it)
+- [X] T002 [US1] In `apps/web/test/pageData.test.ts`, add a failing test that the puzzle state carries `submitLabel: 'Submit'`; in `apps/web/test/daily/play.test.ts`, pin that `submitAnswer` refuses a missing option (`NaN`) and records nothing, the case a form sent without a selection produces (research 2; already refused, so this test guards it)
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] Export `SUBMIT_LABEL = 'Submit'` from `apps/web/src/lib/server/pageData.ts` and pass it as `submitLabel` in the puzzle state (T002 green)
-- [ ] T004 [US1] Add Phosphor's `radio-button` (fill) icon to `apps/web/src/lib/icons.ts` (research 3)
-- [ ] T005 [US1] Rebuild `apps/web/src/lib/components/Options.svelte` as a `<fieldset>` of visually hidden radio inputs `name="option"`, each inside a `<label>` card, bound to a `selected` state; the form gets an `id`; the selected card shows a 3 px frame in the primary text color and the radio icon before its letter; focus shows the site's focus ring on the card (research 1, 3; FR-002–FR-004)
-- [ ] T006 [US1] In `apps/web/src/lib/components/Options.svelte`, add the `Submit` bar: a button with `form="<form id>"`, `position: fixed; bottom: 0`, content width, padded by `env(safe-area-inset-bottom)`, disabled until an option is selected and while sending; at least 44 × 44 px (research 2; FR-005, FR-007)
-- [ ] T007 [US1] In `apps/web/src/routes/+layout.svelte`, define the bar height as one CSS custom property and, in `apps/web/src/routes/+page.svelte`, give the page bottom padding of that height in the puzzle state only, so the bar hides no option, notice or the privacy link when scrolled to the end (FR-007)
-- [ ] T008 [US1] Run `pnpm --dir apps/web check` and quickstart steps 1–3 and 10 at 360 px and 430 px; fix what fails
+- [X] T003 [US1] Export `SUBMIT_LABEL = 'Submit'` from `apps/web/src/lib/server/pageData.ts` and pass it as `submitLabel` in the puzzle state (T002 green)
+- [X] T004 [US1] Add Phosphor's `radio-button` (fill) icon to `apps/web/src/lib/icons.ts` (research 3)
+- [X] T005 [US1] Rebuild `apps/web/src/lib/components/Options.svelte` as a `<fieldset>` of visually hidden radio inputs `name="option"`, each inside a `<label>` card, bound to a `selected` state; the form gets an `id`; the selected card shows a 3 px frame in the primary text color and the radio icon before its letter; focus shows the site's focus ring on the card (research 1, 3; FR-002–FR-004)
+- [X] T006 [US1] In `apps/web/src/lib/components/Options.svelte`, add the `Submit` bar: a button with `form="<form id>"`, `position: fixed; bottom: 0`, content width, padded by `env(safe-area-inset-bottom)`, disabled until an option is selected and while sending; at least 44 × 44 px (research 2; FR-005, FR-007)
+- [X] T007 [US1] In `apps/web/src/app.css` (the layout's global stylesheet), define the bar height as one CSS custom property `--submit-bar-height` and give `body:has(.submit-bar)` bottom padding of that height, so only the puzzle state gets it, so the bar hides no option, notice or the privacy link when scrolled to the end (FR-007)
+- [X] T008 [US1] Run `pnpm --dir apps/web check` and quickstart steps 1–3 and 10 at 360 px and 430 px; fix what fails
 
 **Checkpoint**: Commit "Select an option, then submit (US1)". US1 works on its own: the old feedback with its rating still follows.
 

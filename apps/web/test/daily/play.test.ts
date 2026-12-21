@@ -72,6 +72,8 @@ describe('daily play', () => {
     await serve(store, today, { puzzleId: first?.puzzleId ?? 0, at: at(0) });
     assert.deepEqual(await submitAnswer(store, await play(), { puzzleId: second?.puzzleId ?? 0, option: CORRECT, at: at(5) }), { kind: 'refused' });
     assert.deepEqual(await submitAnswer(store, await play(), { puzzleId: first?.puzzleId ?? 0, option: 2, at: at(5) }), { kind: 'refused' });
+    assert.deepEqual(await submitAnswer(store, await play(), { puzzleId: first?.puzzleId ?? 0, option: Number.NaN, at: at(5) }), { kind: 'refused' }, 'a form sent with no option selected');
+    assert.equal((await play()).attempts[0]?.answeredAt, null);
   });
 
   it('goes on after a wrong answer and reports count, time and marks', async () => {

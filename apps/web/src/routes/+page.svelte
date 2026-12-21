@@ -22,7 +22,7 @@
   <h1>Puzzle {data.intro.number} of {data.intro.total} · Level {data.intro.level}</h1>
   {#if data.intro.hatching !== undefined}<p class="secondary">{data.intro.hatching}</p>{/if}
   <Matrix svg={data.puzzle.matrixSvg} alt={data.puzzle.matrixAlt} />
-  <Options puzzleId={data.puzzle.id} options={data.puzzle.options} />
+  <Options puzzleId={data.puzzle.id} options={data.puzzle.options} submitLabel={data.submitLabel} />
 {:else if data.state === 'feedback'}
   <Feedback page={data} {explanation} />
 {:else}
