@@ -25,14 +25,23 @@ Secrets live only in `.env` on the machine that runs the site, never in the repo
 
 ## Deploy to the Infomaniak Node.js site
 
+Database changes go in before the new version is served, and a failed change leaves the old version running
+(FR-038):
+
 1. Build locally: `pnpm --filter matrix-gauntlet-web build`.
 2. Collect the app with its production dependencies into one folder:
    `pnpm --filter matrix-gauntlet-web deploy --prod ../mg-deploy` (run at the repository root).
-3. Upload that folder over SSH (rsync or SFTP) into the Node.js site's folder on the hosting. The `.env` file stays
-   on the server and is not overwritten.
-4. In the Infomaniak Manager, the site runs Node 24 with the start command `node --env-file=.env build/index.js`;
-   the hosting passes the port in `PORT` and serves HTTPS.
-5. Restart the site in the Manager and open `https://<site>/health`: `{"ok":true,"database":"reachable"}`.
+3. Back up the database over SSH before a deploy that brings a new migration:
+   `mysqldump --single-transaction <database> > backup-<YYYY-MM-DD>.sql`.
+4. Upload that folder over SSH (rsync or SFTP) into a **new** folder next to the served one, and copy the served
+   folder's `.env` into it. The served folder stays untouched.
+5. In the new folder run `node --env-file=.env build/maintain.js migrate`. If it fails, stop here: the old folder
+   is still served and the database holds only the migrations that completed. Fix, upload again, and run
+   `migrate` again; it skips what is already applied.
+6. Point the Node.js site in the Infomaniak Manager at the new folder (Node 24, start command
+   `node --env-file=.env build/index.js`; the hosting passes the port in `PORT` and serves HTTPS) and restart it.
+7. Open `https://<site>/health`: `{"ok":true,"database":"reachable"}`. Keep the previous folder until the next
+   deploy, to switch back.
 
 Infomaniak's web hosting database is reachable only from the hosting itself, so the maintainer commands run there
 over SSH (research 2): `node --env-file=.env build/maintain.js <command>`. Locally: `pnpm maintain <command>`.

@@ -185,8 +185,8 @@ started and finished, 2 ratings, 1 explanation opened (quickstart §4).
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T063 Add the deploy order of FR-038 to `apps/web/README.md`: database backup, upload into a new folder, `maintain migrate` there, switch and restart; the old folder stays served if `migrate` fails (research §2)
-- [ ] T064 Mark slice 2 done in "Website MVP" in `ROADMAP.md`; run `pnpm test` in `tools/gauntlet` and in `apps/web` and `pnpm --filter matrix-gauntlet-web check`; commit
+- [X] T063 Add the deploy order of FR-038 to `apps/web/README.md`: database backup, upload into a new folder, `maintain migrate` there, switch and restart; the old folder stays served if `migrate` fails (research §2)
+- [X] T064 Mark slice 2 done in "Website MVP" in `ROADMAP.md`; run `pnpm test` in `tools/gauntlet` and in `apps/web` and `pnpm --filter matrix-gauntlet-web check`; commit
 
 ---
 
