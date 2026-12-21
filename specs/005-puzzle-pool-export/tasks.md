@@ -42,10 +42,10 @@ workspace (plan, "Structure Decision"; research §5).
 **Purpose**: The export needs a generator version, a clock for the report and a default output folder, all injected
 through `Io` so tests stay deterministic (research §1, §2). Blocks US1.
 
-- [ ] T005 Write failing tests in `tools/gauntlet/test/pool/generatorVersion.test.ts`: `generatorVersionOf(bytes)` returns 64 lowercase hex digits, equal bytes give equal versions, one changed byte gives a different version (data-model.md, "Generator version")
-- [ ] T006 Implement `generatorVersionOf` in `tools/gauntlet/src/pool/generatorVersion.ts` (SHA-256 hex of the bytes)
-- [ ] T007 Extend `Io` in `tools/gauntlet/src/io.ts` with `generatorVersion(): string`, `now(): number` (ms, only for the report) and `poolFolder: string`; give `fakeIo` in `tools/gauntlet/test/io.ts` a fixed version, a clock the test can advance, and `pool` as folder
-- [ ] T008 Wire the real `Io` in `tools/gauntlet/src/main.ts`: `generatorVersion` reads `process.argv[1]` once and returns `generatorVersionOf` of its bytes, `now` is `Date.now`, `poolFolder` is `pool` beside `.claude` (the repository root, found from the bundle's own path); run `pnpm test`, commit
+- [X] T005 Write failing tests in `tools/gauntlet/test/pool/generatorVersion.test.ts`: `generatorVersionOf(bytes)` returns 64 lowercase hex digits, equal bytes give equal versions, one changed byte gives a different version (data-model.md, "Generator version")
+- [X] T006 Implement `generatorVersionOf` in `tools/gauntlet/src/pool/generatorVersion.ts` (SHA-256 hex of the bytes)
+- [X] T007 Extend `Io` in `tools/gauntlet/src/io.ts` with `generatorVersion(): string`, `now(): number` (ms, only for the report) and `poolFolder: string`; give `fakeIo` in `tools/gauntlet/test/io.ts` a fixed version, a clock the test can advance, and `pool` as folder
+- [X] T008 Wire the real `Io` in `tools/gauntlet/src/main.ts`: `generatorVersion` reads `process.argv[1]` once and returns `generatorVersionOf` of its bytes, `now` is `Date.now`, `poolFolder` is `pool` beside `.claude` (the repository root, found from the bundle's own path); run `pnpm test`, commit
 
 **Checkpoint**: version, clock and folder injectable; nothing uses them yet.
 

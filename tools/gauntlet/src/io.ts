@@ -11,4 +11,10 @@ export interface Io {
   readonly svgFolder: string;
   /** A fresh seed from the system's random source. */
   newSeed(): number;
+  /** The hash of the running bundle, stored in every pool record. */
+  generatorVersion(): string;
+  /** Milliseconds, only for the time an export reports: never part of a record. */
+  now(): number;
+  /** Where `export` writes its pool records by default. */
+  readonly poolFolder: string;
 }
