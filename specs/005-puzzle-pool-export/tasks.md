@@ -188,3 +188,9 @@ Task: "Failing tests for exportCommand in tools/gauntlet/test/exportCommand.test
 - [P] tasks = different files, no dependencies.
 - Never edit `gauntlet.mjs` by hand; `pnpm build` writes it.
 - Export output in `pool/` is never committed.
+
+---
+
+## Phase 7: Convergence
+
+- [X] T027 Update the header comment of `tools/gauntlet/scripts/smoke.js` so it also names the export of one puzzle from the compiled bundle per Constitution II (partial)

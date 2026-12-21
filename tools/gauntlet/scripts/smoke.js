@@ -1,5 +1,6 @@
 // Runs gauntlet.mjs verify on every fixture and compares the exit codes (valid/ 0, invalid/ 1, unsupported/ 2),
-// then generate on every level with a fixed seed and a state file of its own, and render each puzzle generated.
+// then generate on every level with a fixed seed and a state file of its own, and render each puzzle generated,
+// and finally export one puzzle, whose record must carry the hash of the compiled bundle as its generator version.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
