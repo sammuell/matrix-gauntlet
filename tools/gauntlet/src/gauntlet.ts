@@ -6,6 +6,7 @@ import { difficultyCommand } from './inspect/difficultyCommand.ts';
 import { explainCommand } from './inspect/explainCommand.ts';
 import { diffCommand, levelCommand } from './inspect/levelCommand.ts';
 import { matrixCommand } from './inspect/matrixCommand.ts';
+import { exportCommand } from './exportCommand.ts';
 import { generateCommand } from './generateCommand.ts';
 import { renderCommand } from './renderCommand.ts';
 import { tryCommand } from './tryCommand.ts';
@@ -23,6 +24,7 @@ const COMMANDS: Readonly<Record<string, { readonly summary: string; readonly run
   render: { summary: 'render [<puzzle.json>]           the matrix and the options of a puzzle as SVG', run: renderCommand },
   try: { summary: 'try <rule id>@<feature>          would this idea have solved the previous puzzle?', run: tryCommand },
   difficulty: { summary: 'difficulty <puzzle.json>         the parts and the sum of a puzzle\'s difficulty', run: difficultyCommand },
+  export: { summary: 'export --levels 1-10 --count N    a stock of verified puzzles as pool records, one JSON line each', run: exportCommand },
 };
 
 const USAGE = [

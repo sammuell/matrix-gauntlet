@@ -5,6 +5,7 @@ import { randomInt } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join as join2 } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // src/matrix.ts
 var INDICES = [0, 1, 2];
@@ -94,8 +95,8 @@ function levelFrom(value) {
   if (isLevel(value)) return value;
   throw new RangeError(`Not a level: ${value}`);
 }
-function toRoman(level) {
-  return ROMAN[level - 1] ?? String(level);
+function toRoman(level2) {
+  return ROMAN[level2 - 1] ?? String(level2);
 }
 
 // src/rules/descriptionLength.ts
@@ -159,8 +160,8 @@ function axisContribution(from, value) {
 function withToolkit(entry) {
   return { level: entry.level, group: entry.group, difficulty: entry.difficulty, toolkit: entry.toolkit !== false };
 }
-function familyContribution(family, level, difficulty, group = family) {
-  return { source: "family", name: "family", value: family, level, group, difficulty, toolkit: true };
+function familyContribution(family, level2, difficulty, group = family) {
+  return { source: "family", name: "family", value: family, level: level2, group, difficulty, toolkit: true };
 }
 function numericValues(from) {
   return Object.keys(from.values).map(Number);
@@ -1299,7 +1300,7 @@ function optionValue(option, featureName) {
 function readPuzzle(raw, problems) {
   const object = readObject(raw, "puzzle", problems);
   if (object === void 0) return void 0;
-  const level = readLevel(object["level"], problems);
+  const level2 = readLevel(object["level"], problems);
   const features = readEach(object["features"], "features", problems, (item, path) => readFeature(item, path, problems));
   const question = readPosition(object["question"], "question", problems);
   const hidden = readHidden(object["hidden"], question, problems);
@@ -1307,9 +1308,9 @@ function readPuzzle(raw, problems) {
   const answer = readAnswer(object["answer"], options2, problems);
   const history2 = readHistory(object["history"], problems);
   const lineStyle = object["lineStyle"] === void 0 ? void 0 : readString(object["lineStyle"], "lineStyle", problems);
-  if (level === void 0 || features === void 0 || question === void 0) return void 0;
+  if (level2 === void 0 || features === void 0 || question === void 0) return void 0;
   if (hidden === void 0 || options2 === void 0 || answer === void 0 || history2 === void 0) return void 0;
-  return { level, features, hidden, question, options: options2, answer, history: history2, ...definedOnly({ lineStyle }) };
+  return { level: level2, features, hidden, question, options: options2, answer, history: history2, ...definedOnly({ lineStyle }) };
 }
 function readLevel(value, problems) {
   if (isLevel(value)) return value;
@@ -1711,20 +1712,20 @@ var LEVELS = {
   9: { layers: 2, fieldWeights: HARDER_WEIGHTS, lineStyles: ALL_LINE_STYLES, hidden: "maybe", hiddenPlacement: "anywhere", noise: true, noiseExcludesHidden: false, ruleLevelsNamed: [9], sameDirection: false },
   10: { layers: 3, fieldWeights: { A: 0, B: 0, C: 0, D: 1, E: 1 }, lineStyles: ALL_LINE_STYLES, hidden: "always", hiddenPlacement: "offLine", noise: true, noiseExcludesHidden: false, ruleLevelsNamed: [7, 8, 9, 10], sameDirection: false }
 };
-function lineStylesAt(level) {
-  return LEVELS[level].lineStyles;
+function lineStylesAt(level2) {
+  return LEVELS[level2].lineStyles;
 }
-function ruleLevelsNamedAt(level) {
-  return LEVELS[level].ruleLevelsNamed;
+function ruleLevelsNamedAt(level2) {
+  return LEVELS[level2].ruleLevelsNamed;
 }
-function fieldWeight(level, fieldClass2) {
-  return LEVELS[level].fieldWeights[fieldClass2];
+function fieldWeight(level2, fieldClass2) {
+  return LEVELS[level2].fieldWeights[fieldClass2];
 }
-function levelDraw(level) {
-  const { layers, lineStyles, hidden, hiddenPlacement, noise: noise2, noiseExcludesHidden, sameDirection } = LEVELS[level];
+function levelDraw(level2) {
+  const { layers, lineStyles, hidden, hiddenPlacement, noise: noise2, noiseExcludesHidden, sameDirection } = LEVELS[level2];
   return {
     layers,
-    fieldClasses: FIELD_CLASSES.filter((fieldClass2) => fieldWeight(level, fieldClass2) > 0),
+    fieldClasses: FIELD_CLASSES.filter((fieldClass2) => fieldWeight(level2, fieldClass2) > 0),
     lineStyles,
     hidden,
     hiddenPlacement,
@@ -1745,25 +1746,25 @@ function groupLevels() {
   }
   return found;
 }
-function newGroups(level) {
-  const named = ruleLevelsNamedAt(level);
+function newGroups(level2) {
+  const named = ruleLevelsNamedAt(level2);
   return [...groupLevels()].filter(([, first]) => named.includes(first)).map(([group]) => group);
 }
-function earlierGroups(level) {
-  return [...groupLevels()].filter(([, first]) => first < level).map(([group]) => group);
+function earlierGroups(level2) {
+  return [...groupLevels()].filter(([, first]) => first < level2).map(([group]) => group);
 }
 
 // src/inspect/levelCommand.ts
-function levelLabel(level) {
-  return `Level ${toRoman(level)}`;
+function levelLabel(level2) {
+  return `Level ${toRoman(level2)}`;
 }
 function parseLevel(text) {
   const value = Number(text);
   return isLevel(value) ? value : `Not a level: ${String(text)}; expected a number from 1 to 10`;
 }
 var HIDDEN_FIELD_TEXT = { never: "none", maybe: "at most 1", always: "always" };
-function parameters(level) {
-  const draw = levelDraw(level);
+function parameters(level2) {
+  const draw = levelDraw(level2);
   return [
     ["Layers", String(draw.layers)],
     ["Field classes", draw.fieldClasses.join(", ")],
@@ -1773,16 +1774,16 @@ function parameters(level) {
   ];
 }
 function levelCommand(argv, io) {
-  const level = parseLevel(argv[0]);
-  if (typeof level === "string") {
-    io.print(level);
+  const level2 = parseLevel(argv[0]);
+  if (typeof level2 === "string") {
+    io.print(level2);
     return 1;
   }
   const lines = [
-    levelLabel(level),
-    ...parameters(level).map(([label, value]) => `${label}: ${value}`),
-    `New: ${newGroups(level).join(", ")}`,
-    `Earlier: ${earlierGroups(level).join(", ") || "\u2013"}`
+    levelLabel(level2),
+    ...parameters(level2).map(([label, value]) => `${label}: ${value}`),
+    `New: ${newGroups(level2).join(", ")}`,
+    `Earlier: ${earlierGroups(level2).join(", ") || "\u2013"}`
   ];
   io.print(lines.join("\n"));
   return 0;
@@ -1832,10 +1833,6 @@ function matrixCommand(_argv, io) {
   io.print(matrixTable());
   return 0;
 }
-
-// src/generator/drawError.ts
-var DrawError = class extends Error {
-};
 
 // src/derived.ts
 var TOTAL_ELEMENTS_VIEW = "elements";
@@ -3777,13 +3774,13 @@ function run2(check, context) {
 // src/generator/constraints.ts
 var INVERSE_PROBLEMS_FROM_LEVEL = 7;
 var LAST_STEP = 2;
-function allowsQuestionAt(rule, position, level) {
+function allowsQuestionAt(rule, position, level2) {
   if (rule.form === "matrix" || rule.operation === "none") return true;
   if (positionInLine(rule.scope, position) === LAST_STEP) return true;
-  return rule.operation === "invertible" && level >= INVERSE_PROBLEMS_FROM_LEVEL;
+  return rule.operation === "invertible" && level2 >= INVERSE_PROBLEMS_FROM_LEVEL;
 }
-function questionPositions(rules, level) {
-  return ALL_POSITIONS.filter((position) => rules.every((rule) => allowsQuestionAt(rule, position, level)));
+function questionPositions(rules, level2) {
+  return ALL_POSITIONS.filter((position) => rules.every((rule) => allowsQuestionAt(rule, position, level2)));
 }
 function solutionLines(rules, question) {
   return rules.flatMap((rule) => {
@@ -3917,27 +3914,31 @@ function fitsScale(rule, kind) {
 }
 var cache = /* @__PURE__ */ new Map();
 var groupCache = /* @__PURE__ */ new Map();
-function candidatesInGroup(level, lineStyles, group) {
-  const key = `${level}:${lineStyles.length}:${group}`;
+function candidatesInGroup(level2, lineStyles, group) {
+  const key = `${level2}:${lineStyles.length}:${group}`;
   const known = groupCache.get(key);
   if (known !== void 0) return known;
-  const found = candidatesAt(level, lineStyles).filter((candidate) => inGroup(candidate.rule, group));
+  const found = candidatesAt(level2, lineStyles).filter((candidate) => inGroup(candidate.rule, group));
   groupCache.set(key, found);
   return found;
 }
-function candidatesAt(level, lineStyles) {
-  const key = `${level}:${lineStyles.length}`;
+function candidatesAt(level2, lineStyles) {
+  const key = `${level2}:${lineStyles.length}`;
   const known = cache.get(key);
   if (known !== void 0) return known;
   const found = CARRIERS.filter((carrier2) => lineStyles.length >= carrier2.minLineStyles).flatMap(
     (carrier2) => variantsOf(carrier2).flatMap(({ layout, withEmpty }) => {
       const kind = carrier2.kindOf({ lineStyles, layout, withEmpty });
-      return rulesFor(kind, carrier2.attribute).filter((rule) => rule.toolkit && rule.level <= Math.min(level, MAX_DRAWN_RULE_LEVEL)).filter((rule) => carrier2.families.includes(rule.id.family) && stepSize(rule) <= carrier2.maxStep && fitsScale(rule, kind)).filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family)).map((rule) => ({ carrier: carrier2, layout, withEmpty, rule }));
+      return rulesFor(kind, carrier2.attribute).filter((rule) => rule.toolkit && rule.level <= Math.min(level2, MAX_DRAWN_RULE_LEVEL)).filter((rule) => carrier2.families.includes(rule.id.family) && stepSize(rule) <= carrier2.maxStep && fitsScale(rule, kind)).filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family)).map((rule) => ({ carrier: carrier2, layout, withEmpty, rule }));
     })
   );
   cache.set(key, found);
   return found;
 }
+
+// src/generator/drawError.ts
+var DrawError = class extends Error {
+};
 
 // src/generator/pins.ts
 var MAX_LAYERS = 3;
@@ -4022,15 +4023,15 @@ function levelOfPins(pins) {
   const highest = Math.max(...levels);
   return isLevel(highest) ? highest : void 0;
 }
-function checkPins(pins, level) {
+function checkPins(pins, level2) {
   const rules = pins.layers.map((layer) => layer.candidate.rule);
   const carriers = pins.layers.filter((layer) => layer.candidate.carrier.shapeFeature).map((layer) => layer.candidate.carrier.name);
   const repeated = carriers.find((name, index) => carriers.indexOf(name) !== index);
   if (repeated !== void 0) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
   const { question, hidden } = pins;
   if (question !== void 0) {
-    const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level));
-    if (blocking !== void 0) fail(`--question ${question.row},${question.column}: ${blocking.key} cannot be solved for that field on level ${level}`);
+    const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level2));
+    if (blocking !== void 0) fail(`--question ${question.row},${question.column}: ${blocking.key} cannot be solved for that field on level ${level2}`);
   }
   if (question !== void 0 && hidden !== void 0 && hidden !== null && samePosition(question, hidden)) fail("--hidden is the same field as --question");
 }
@@ -4481,16 +4482,16 @@ function polygonCorners(shape) {
   const corners = CORNER_SHAPES.findIndex((type) => type === shape);
   return corners >= FIRST_POLYGON ? corners : null;
 }
-function divisionsFor(level, shape) {
-  if (level >= ANY_DIVISION_FROM_LEVEL) return ALL_SECTOR_PIECES;
+function divisionsFor(level2, shape) {
+  if (level2 >= ANY_DIVISION_FROM_LEVEL) return ALL_SECTOR_PIECES;
   const corners = shape === null ? null : polygonCorners(shape);
   return corners === null ? EVEN_SECTOR_PIECES : [corners];
 }
 function runsThroughCorners(pieces, shape) {
   return shape !== null && polygonCorners(shape) === pieces;
 }
-function divisionPossible(level, pieces, shapes) {
-  return shapes.some((shape) => divisionsFor(level, shape).includes(pieces)) || divisionsFor(level, null).includes(pieces);
+function divisionPossible(level2, pieces, shapes) {
+  return shapes.some((shape) => divisionsFor(level2, shape).includes(pieces)) || divisionsFor(level2, null).includes(pieces);
 }
 
 // src/generator/values.ts
@@ -4896,10 +4897,10 @@ function withCountDots(attempt, room) {
 }
 function withPlacement(attempt, layer, pinned) {
   if (layer.carrier !== "count") return layer;
-  const { random, level } = attempt;
+  const { random, level: level2 } = attempt;
   const fillOnly = layer.layout === INNER_COUNT_LAYOUT;
   if (fillOnly && pinned === DICE_PLACEMENT) throw new DrawError("--fill-order dice: a count in the 2\xD72 grid takes a fill order, dice need the 3\xD73 grid");
-  const placement2 = pinned ?? (!fillOnly && (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
+  const placement2 = pinned ?? (!fillOnly && (level2 < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
   return { ...layer, placement: placement2 };
 }
 function fittingLineStyles(attempt, room) {
@@ -4971,8 +4972,8 @@ function constantShape(room, layer, shapes) {
   if (outer) return shapes.outerShape;
   return room.noise === "type" ? null : shapes.shape;
 }
-function drawDirection({ random, level }) {
-  return level >= EITHER_DIRECTION_FROM_LEVEL && random.chance(COUNTERCLOCKWISE_CHANCE) ? "counterclockwise" : "clockwise";
+function drawDirection({ random, level: level2 }) {
+  return level2 >= EITHER_DIRECTION_FROM_LEVEL && random.chance(COUNTERCLOCKWISE_CHANCE) ? "counterclockwise" : "clockwise";
 }
 function drawFilled(random, pieces) {
   return 1 + random.int(pieces - 1);
@@ -4981,10 +4982,10 @@ function withSectorDivision(attempt, room, pins) {
   const pinned = pins?.sectorPieces;
   const sectored = room.layers.flatMap((layer, index) => dividesFigure(layer) ? [index] : []);
   if (sectored.length === 0) return { layers: room.layers, shape: null, outerShape: null };
-  const { random, level } = attempt;
+  const { random, level: level2 } = attempt;
   const baseShapes = baseShapesOf(room);
-  if (pinned !== void 0 && !divisionPossible(level, pinned, baseShapes)) {
-    throw new DrawError(`--sector-pieces ${pinned}: level ${level} divides into ${divisionsFor(level, null).join(", ")} pieces or through the corners of a polygon`);
+  if (pinned !== void 0 && !divisionPossible(level2, pinned, baseShapes)) {
+    throw new DrawError(`--sector-pieces ${pinned}: level ${level2} divides into ${divisionsFor(level2, null).join(", ")} pieces or through the corners of a polygon`);
   }
   const fitting = new Map(sectored.map((index) => {
     const layer = room.layers[index];
@@ -4996,7 +4997,7 @@ function withSectorDivision(attempt, room, pins) {
     const perLayer2 = sectored.map((index) => {
       const constant = constantShape(room, index, shapes2);
       const most = maxSectorPieces(constant);
-      return { index, constant, pieces: divisionsFor(level, constant).filter((pieces) => pieces <= most && fitting.get(index)?.includes(pieces)) };
+      return { index, constant, pieces: divisionsFor(level2, constant).filter((pieces) => pieces <= most && fitting.get(index)?.includes(pieces)) };
     });
     return { shapes: shapes2, perLayer: perLayer2 };
   })).filter(({ perLayer: perLayer2 }) => perLayer2.every(({ pieces }) => pieces.length > 0));
@@ -5033,10 +5034,10 @@ function spiralKeepsFullSize(arrangement, layers) {
   if (arrangement === "nesting") return !(carriers[0] === SPIRAL && carriers[1] === "count");
   return arrangement !== "bundle" || !(carriers.includes(SPIRAL) && carriers.includes("size"));
 }
-function noveltiesAt(level, drawable) {
+function noveltiesAt(level2, drawable) {
   return [
-    ...newGroups(level).filter(drawable).map((name) => ({ kind: "rule", name })),
-    ...STRUCTURES.filter((structure) => structure.level === level).map((structure) => ({ kind: "structure", name: structure.name }))
+    ...newGroups(level2).filter(drawable).map((name) => ({ kind: "rule", name })),
+    ...STRUCTURES.filter((structure) => structure.level === level2).map((structure) => ({ kind: "structure", name: structure.name }))
   ];
 }
 function clashesWithRotation(a, b) {
@@ -5086,8 +5087,8 @@ function pickArrangement(attempt, novelty) {
   return attempt.random.pick(unlocked);
 }
 function layerCount(attempt, arrangement) {
-  const { random, level, draw } = attempt;
-  if (arrangement === "bundle" && level >= THREE_FEATURE_BUNDLE_FROM_LEVEL && draw.layers < MAX_LAYERS2) return random.pick([draw.layers, MAX_LAYERS2]);
+  const { random, level: level2, draw } = attempt;
+  if (arrangement === "bundle" && level2 >= THREE_FEATURE_BUNDLE_FROM_LEVEL && draw.layers < MAX_LAYERS2) return random.pick([draw.layers, MAX_LAYERS2]);
   return draw.layers;
 }
 function hasCandidate(attempt, group) {
@@ -5115,14 +5116,14 @@ function drawLayers(attempt, novelty, arrangement, count2) {
   return chosen;
 }
 function drawQuestion(attempt, rules, pinned, hidden) {
-  const { random, level, avoid } = attempt;
-  const allowed = questionPositions(rules, level).filter((position) => hidden === void 0 || hidden === null || !samePosition(position, hidden));
-  const weighted = allowed.filter((position) => fieldWeight(level, fieldClass(position)) > 0);
+  const { random, level: level2, avoid } = attempt;
+  const allowed = questionPositions(rules, level2).filter((position) => hidden === void 0 || hidden === null || !samePosition(position, hidden));
+  const weighted = allowed.filter((position) => fieldWeight(level2, fieldClass(position)) > 0);
   const pool = weighted.length > 0 || !pinned ? weighted : allowed;
   const fresh = pool.filter((position) => avoid.question === void 0 || !samePosition(position, avoid.question));
   const candidates2 = fresh.length > 0 ? fresh : pool;
   if (candidates2.length === 0) return void 0;
-  return random.pickWeighted(candidates2, (position) => pinned && weighted.length === 0 ? 1 : fieldWeight(level, fieldClass(position)));
+  return random.pickWeighted(candidates2, (position) => pinned && weighted.length === 0 ? 1 : fieldWeight(level2, fieldClass(position)));
 }
 function drawNoise(attempt, arrangement, candidates2, lineStyles) {
   const used = new Set(candidates2.map((candidate) => candidate.carrier.name));
@@ -5142,9 +5143,9 @@ function drawNoise(attempt, arrangement, candidates2, lineStyles) {
   return attempt.random.pick(others.length > 0 ? others : kinds).name;
 }
 function build(attempt, seed, pins) {
-  const { random, level, draw } = attempt;
+  const { random, level: level2, draw } = attempt;
   const pinned = pins !== void 0 && pins.layers.length > 0;
-  const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
+  const novelties = noveltiesAt(level2, (group) => hasCandidate(attempt, group));
   const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
   const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
   const arrangement = pinned ? pinnedCount > 1 ? "separate" : "single" : pickArrangement(attempt, novelty);
@@ -5178,7 +5179,7 @@ function build(attempt, seed, pins) {
   const fitting = noise2 === LINE_STYLE_NOISE ? noiseStyles : fittingLineStyles(attempt, { ...quiet, layers, noise: noise2 });
   return {
     seed,
-    level,
+    level: level2,
     novelty,
     arrangement,
     layers,
@@ -5240,15 +5241,15 @@ function drawDivision(attempt, arrangement, pins) {
   return pinned ?? attempt.random.pick(wholeField ? DIVISIONS : DIVISIONS.filter((division) => !DIAGONAL_DIVISIONS.includes(division)));
 }
 function drawBlueprint(request, random) {
-  const { level, seed, pins, avoid = {} } = request;
-  if (pins !== void 0) checkPins(pins, level);
-  const draw = levelDraw(level);
-  const attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid, geometry: new GeometryMemo() };
+  const { level: level2, seed, pins, avoid = {} } = request;
+  if (pins !== void 0) checkPins(pins, level2);
+  const draw = levelDraw(level2);
+  const attempt = { random, level: level2, draw, poolOf: (group) => candidatesInGroup(level2, draw.lineStyles, group), avoid, geometry: new GeometryMemo() };
   for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
     const blueprint = build(attempt, seed, pins);
     if (blueprint !== void 0) return blueprint;
   }
-  throw new DrawError(`No blueprint for level ${level} after ${MAX_ATTEMPTS} attempts${pins === void 0 ? "" : "; check the pins against each other"}`);
+  throw new DrawError(`No blueprint for level ${level2} after ${MAX_ATTEMPTS} attempts${pins === void 0 ? "" : "; check the pins against each other"}`);
 }
 
 // src/generator/generate.ts
@@ -5259,6 +5260,7 @@ var SAME_FAILURE_LIMIT = 5;
 var VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE = 3;
 var TIME_LIMIT_MS = 1e4;
 var MARGIN2 = 1;
+var ENDINGS = ["attempts", "work", "cutoff"];
 var GenerateFailure = class extends Error {
   endedBy;
   workUsed;
@@ -5309,7 +5311,7 @@ var ENDING_TEXT = {
   cutoff: "time limit reached"
 };
 function generate(request) {
-  const { level, seed } = request;
+  const { level: level2, seed } = request;
   const drawing = {
     request,
     random: randomFrom(seed),
@@ -5318,7 +5320,7 @@ function generate(request) {
     failures: { stages: /* @__PURE__ */ new Map(), checks: /* @__PURE__ */ new Map() },
     last: null
   };
-  const ended = (endedBy) => new GenerateFailure(`No puzzle for level ${level}: ${ENDING_TEXT[endedBy]}`, { endedBy, workUsed: drawing.meter.used, assignments: { ...drawing.meter.assignments }, seed, blueprint: drawing.last }, drawing.failures);
+  const ended = (endedBy) => new GenerateFailure(`No puzzle for level ${level2}: ${ENDING_TEXT[endedBy]}`, { endedBy, workUsed: drawing.meter.used, assignments: { ...drawing.meter.assignments }, seed, blueprint: drawing.last }, drawing.failures);
   try {
     const generated = drawUntilVerified(drawing);
     if (generated === void 0) throw ended("attempts");
@@ -5331,9 +5333,9 @@ function generate(request) {
 }
 function drawUntilVerified(drawing) {
   const { request, random, sceneRandom, meter, failures } = drawing;
-  const { level, seed, pins, avoid, history: history2 = null } = request;
+  const { level: level2, seed, pins, avoid, history: history2 = null } = request;
   for (let b = 0; b < BLUEPRINT_ATTEMPTS; b++) {
-    const blueprint = drawBlueprint({ level, seed, ...definedOnly({ pins, avoid }) }, random);
+    const blueprint = drawBlueprint({ level: level2, seed, ...definedOnly({ pins, avoid }) }, random);
     drawing.last = blueprint;
     let independentFailures = 0;
     for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE; v++) {
@@ -5444,176 +5446,6 @@ function solutionBlock(puzzle, blueprint) {
     difficulty: puzzleDifficulty(puzzle)
   };
 }
-
-// src/generator/state.ts
-function historyOf(last) {
-  const { puzzle } = last;
-  return {
-    question: puzzle.question,
-    rules: puzzle.features.flatMap((feature) => feature.rule === null ? [] : [formatRuleId(feature.rule)])
-  };
-}
-function serialize2(last) {
-  const { puzzle } = last;
-  const stored = {
-    level: puzzle.level,
-    features: puzzle.features.map((feature) => ({ ...feature, rule: feature.rule === null ? null : formatRuleId(feature.rule) })),
-    hidden: puzzle.hidden,
-    question: puzzle.question,
-    options: puzzle.options.map((option) => [...option]),
-    answer: puzzle.answer
-  };
-  return JSON.stringify({ puzzle: stored, novelty: last.novelty });
-}
-function deserialize(text) {
-  try {
-    const raw = JSON.parse(text);
-    const stored = raw.puzzle;
-    if (!isLevel(stored.level)) return null;
-    const features = stored.features.map((feature) => ({ ...feature, rule: feature.rule === null ? null : parseRuleId(feature.rule) }));
-    const options2 = stored.options.map((entries) => new Map(entries));
-    const puzzle = { level: stored.level, features, hidden: stored.hidden, question: stored.question, options: options2, answer: stored.answer, history: null };
-    return { puzzle, novelty: raw.novelty };
-  } catch {
-    return null;
-  }
-}
-
-// src/generateCommand.ts
-var USAGE = [
-  "Usage: node gauntlet.mjs generate --level N [--after wrong]",
-  "  pins (for tests and replays; the skill passes none of them):",
-  '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
-  "    --fill-order dice|topLeftByRow|topLeftByColumn|\u2026 (placement of every count layer)  --line-style <style> (constant)",
-  "    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)",
-  "    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)  --sector-pieces 2\u20268 (division of every sectors layer)",
-  "    --sector-direction clockwise|counterclockwise (fill of every sectors layer)",
-  "    --seed N  --state <file>"
-].join("\n");
-var UsageError = class extends Error {
-};
-var SINGLE_PINS = {
-  "--question": "question",
-  "--hidden": "hidden",
-  "--fill-order": "fillOrder",
-  "--line-style": "lineStyle",
-  "--regions": "regions",
-  "--separation": "separation",
-  "--division": "division",
-  "--sector-pieces": "sectorPieces",
-  "--sector-direction": "sectorDirection"
-};
-var VALUE_FLAGS = ["--level", "--after", "--seed", "--state", "--layer", ...Object.keys(SINGLE_PINS)];
-function parse(argv) {
-  const values = /* @__PURE__ */ new Map();
-  for (let index = 0; index < argv.length; index += 2) {
-    const flag = argv[index] ?? "";
-    const value = argv[index + 1];
-    if (!VALUE_FLAGS.includes(flag)) throw new UsageError(`Unknown argument "${flag}"`);
-    if (value === void 0) throw new UsageError(`${flag} needs a value`);
-    values.set(flag, [...values.get(flag) ?? [], value]);
-  }
-  const one = (flag) => values.get(flag)?.[0];
-  const level = one("--level") === void 0 ? void 0 : Number(one("--level"));
-  if (level !== void 0 && !isLevel(level)) throw new UsageError(`--level must be 1 to 10, got "${one("--level")}"`);
-  const after = one("--after");
-  if (after !== void 0 && after !== "wrong") throw new UsageError(`--after takes "wrong", got "${after}"`);
-  const seed = one("--seed") === void 0 ? void 0 : Number(one("--seed"));
-  if (seed !== void 0 && !Number.isInteger(seed)) throw new UsageError(`--seed must be an integer, got "${one("--seed")}"`);
-  const singles = Object.entries(SINGLE_PINS).flatMap(([flag, key]) => {
-    const value = one(flag);
-    return value === void 0 ? [] : [[key, value]];
-  });
-  return {
-    level,
-    afterWrong: after === "wrong",
-    seed,
-    state: one("--state"),
-    pins: { layers: values.get("--layer") ?? [], ...Object.fromEntries(singles) }
-  };
-}
-function readLast(io, file) {
-  try {
-    return deserialize(io.readFile(file));
-  } catch {
-    return null;
-  }
-}
-function avoidAfter(last, afterWrong) {
-  if (last === null) return {};
-  return {
-    question: last.puzzle.question,
-    ...afterWrong && last.novelty?.kind === "rule" ? { types: /* @__PURE__ */ new Set([last.novelty.name]) } : {}
-  };
-}
-function generateCommand(argv, io) {
-  let options2;
-  let pins;
-  try {
-    options2 = parse(argv);
-    const { layers, ...others } = options2.pins;
-    const wanted = layers.length > 0 || Object.values(others).some((pin) => pin !== void 0);
-    pins = wanted ? parsePins(options2.pins) : void 0;
-  } catch (error) {
-    io.print(`${error instanceof Error ? error.message : String(error)}
-
-${USAGE}`);
-    return 1;
-  }
-  const level = options2.level ?? (pins === void 0 ? void 0 : levelOfPins(pins));
-  if (level === void 0) {
-    io.print(`--level is required unless a --layer pin sets it
-
-${USAGE}`);
-    return 1;
-  }
-  const file = options2.state ?? io.stateFile;
-  const last = readLast(io, file);
-  const seed = options2.seed ?? io.newSeed();
-  const request = { level, seed, ...definedOnly({ pins }), history: last === null ? null : historyOf(last) };
-  const notes = [];
-  try {
-    let generated;
-    try {
-      generated = generate({ ...request, avoid: avoidAfter(last, options2.afterWrong) });
-    } catch (error) {
-      if (!(options2.afterWrong && (error instanceof DrawError || error instanceof GenerateFailure))) throw error;
-      notes.push("No puzzle left without the rule type just explained; the exclusion is dropped.");
-      generated = generate({ ...request, avoid: avoidAfter(last, false) });
-    }
-    const { blueprint, puzzle, scene, findings } = generated;
-    const solution = solutionBlock(puzzle, blueprint);
-    io.writeFile(file, serialize2({ puzzle, novelty: blueprint.novelty }));
-    const warnings = findings.filter((finding2) => finding2.severity === "warning").map((finding2) => `${finding2.check}: ${finding2.message}`);
-    const printed = leafJson({ format: DEFINITION_FORMAT, seed, level, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes });
-    io.writeFile(io.puzzleFile, `${printed}
-`);
-    io.print(printed);
-    return 0;
-  } catch (error) {
-    if (error instanceof GenerateFailure) {
-      io.print(failureReport(error));
-      return 1;
-    }
-    if (error instanceof DrawError) {
-      io.print(error.message);
-      return 1;
-    }
-    throw error;
-  }
-}
-function failureReport(failure) {
-  return [
-    failure.message,
-    `ended by: ${failure.endedBy} (${failure.workUsed} work)`,
-    `seed ${failure.seed}`,
-    `most frequent failure: ${failure.mostFrequentFailure ?? "none"}`,
-    `blueprint: ${JSON.stringify(failure.blueprint)}`
-  ].join("\n");
-}
-
-// src/renderCommand.ts
-import { join } from "node:path";
 
 // src/render/renderPuzzle.ts
 import { createHash } from "node:crypto";
@@ -5848,8 +5680,323 @@ function renderPuzzle({ scene, question }) {
   };
 }
 
-// src/renderCommand.ts
+// src/pool/poolRecord.ts
+function poolRecordOf({ blueprint, puzzle, scene }, generatorVersion) {
+  const solution = solutionBlock(puzzle, blueprint);
+  const rendered = renderPuzzle({ scene, question: puzzle.question });
+  return {
+    level: blueprint.level,
+    seed: blueprint.seed,
+    generatorVersion,
+    format: DEFINITION_FORMAT,
+    scene,
+    question: puzzle.question,
+    novelty: blueprint.novelty,
+    difficulty: solution.difficulty.total,
+    fieldClass: blueprint.fieldClass,
+    hasHiddenField: blueprint.hidden !== null,
+    hasNoise: blueprint.noise !== null,
+    matrixSvg: rendered.matrix,
+    optionSvgs: rendered.options,
+    answer: puzzle.answer,
+    blueprint,
+    solution
+  };
+}
+
+// src/pool/exportPool.ts
+var MAX_FAILED_SEEDS = 50;
+function noFailures() {
+  return Object.fromEntries(ENDINGS.map((ending) => [ending, 0]));
+}
+function exportLevel(level2, request, dependencies) {
+  const start = dependencies.now();
+  const records = [];
+  const failures = noFailures();
+  let failed = 0;
+  let seed = request.firstSeed;
+  while (records.length < request.count && failed < MAX_FAILED_SEEDS) {
+    try {
+      records.push(poolRecordOf(dependencies.generate({ level: level2, seed }), request.version));
+    } catch (error) {
+      if (!(error instanceof GenerateFailure)) throw error;
+      failures[error.endedBy]++;
+      failed++;
+    }
+    seed++;
+  }
+  const report3 = {
+    level: level2,
+    records: records.length,
+    seedsTried: seed - request.firstSeed,
+    failures,
+    complete: records.length === request.count,
+    milliseconds: dependencies.now() - start
+  };
+  return { records, reports: [report3] };
+}
+function exportPool(request, dependencies) {
+  const levels = [...new Set(request.levels)].sort((a, b) => a - b);
+  const results = levels.map((level2) => exportLevel(level2, request, dependencies));
+  return { records: results.flatMap(({ records }) => records), reports: results.flatMap(({ reports }) => reports) };
+}
+
+// src/exportCommand.ts
+var USAGE = [
+  "Usage: node gauntlet.mjs export --levels <N>|<from>-<to> --count <N> [--first-seed <S>] [--out <file>]",
+  "  writes one pool record per verified puzzle as a JSON line; default file: pool/export-<version>.jsonl"
+].join("\n");
+var USAGE_ERROR = 1;
+var COMPLETE = 0;
+var STOPPED_SHORT = 2;
+var VERSION_DIGITS_IN_NAME = 12;
+var MS_PER_SECOND = 1e3;
+var OPTION_NAMES = ["--levels", "--count", "--first-seed", "--out"];
+function isOptionName(name) {
+  return OPTION_NAMES.includes(name);
+}
+function valuesOf2(argv) {
+  const values = /* @__PURE__ */ new Map();
+  for (let index = 0; index < argv.length; index += 2) {
+    const [name, value] = [argv[index] ?? "", argv[index + 1]];
+    if (!isOptionName(name) || value === void 0) throw new Error(`unknown or incomplete option ${name}`);
+    values.set(name, value);
+  }
+  return values;
+}
+function wholeNumber(text, name, minimum) {
+  const value = Number(text);
+  if (text === void 0 || !/^\d+$/.test(text) || value < minimum) throw new Error(`${name} must be a whole number of at least ${minimum}`);
+  return value;
+}
+function level(text) {
+  const value = Number(text);
+  if (!/^\d+$/.test(text) || !isLevel(value)) throw new Error(`not a level: ${text}`);
+  return value;
+}
+function levelsOf(text) {
+  if (text === void 0) throw new Error("--levels is required");
+  const bounds2 = text.split("-");
+  if (bounds2.length > 2) throw new Error(`not a range of levels: ${text}`);
+  const [from, to] = bounds2.map(level);
+  if (from === void 0) throw new Error(`not a range of levels: ${text}`);
+  const last = to ?? from;
+  if (from > last) throw new Error(`not a range of levels: ${text}`);
+  return Array.from({ length: last - from + 1 }, (_, offset) => level(String(from + offset)));
+}
+function parse(argv) {
+  const values = valuesOf2(argv);
+  return {
+    levels: levelsOf(values.get("--levels")),
+    count: wholeNumber(values.get("--count"), "--count", 1),
+    firstSeed: values.has("--first-seed") ? wholeNumber(values.get("--first-seed"), "--first-seed", 0) : 0,
+    out: values.get("--out")
+  };
+}
+function reportLine(report3) {
+  const { attempts, work, cutoff } = report3.failures;
+  const seconds = (report3.milliseconds / MS_PER_SECOND).toFixed(1);
+  const parts = [
+    `level ${toRoman(report3.level)}: ${report3.records} records`,
+    `${report3.seedsTried} seeds`,
+    `failures attempts ${attempts} work ${work} cutoff ${cutoff}`,
+    `${seconds} s`
+  ];
+  return [...parts, ...report3.complete ? [] : ["stopped short"]].join(", ");
+}
+function runExport(argv, io, generateWith) {
+  let options2;
+  try {
+    options2 = parse(argv);
+  } catch (error) {
+    io.print(`${error instanceof Error ? error.message : String(error)}
+
+${USAGE}`);
+    return USAGE_ERROR;
+  }
+  const version2 = io.generatorVersion();
+  const file = options2.out ?? `${io.poolFolder}/export-${version2.slice(0, VERSION_DIGITS_IN_NAME)}.jsonl`;
+  const { records, reports } = exportPool({ ...options2, version: version2 }, { generate: generateWith, now: io.now });
+  io.writeFile(file, records.map((record) => `${JSON.stringify(record)}
+`).join(""));
+  for (const report3 of reports) io.print(reportLine(report3));
+  io.print(`Wrote ${records.length} records to ${file}`);
+  return reports.every((report3) => report3.complete) ? COMPLETE : STOPPED_SHORT;
+}
+function exportCommand(argv, io) {
+  return runExport(argv, io, generate);
+}
+
+// src/generator/state.ts
+function historyOf(last) {
+  const { puzzle } = last;
+  return {
+    question: puzzle.question,
+    rules: puzzle.features.flatMap((feature) => feature.rule === null ? [] : [formatRuleId(feature.rule)])
+  };
+}
+function serialize2(last) {
+  const { puzzle } = last;
+  const stored = {
+    level: puzzle.level,
+    features: puzzle.features.map((feature) => ({ ...feature, rule: feature.rule === null ? null : formatRuleId(feature.rule) })),
+    hidden: puzzle.hidden,
+    question: puzzle.question,
+    options: puzzle.options.map((option) => [...option]),
+    answer: puzzle.answer
+  };
+  return JSON.stringify({ puzzle: stored, novelty: last.novelty });
+}
+function deserialize(text) {
+  try {
+    const raw = JSON.parse(text);
+    const stored = raw.puzzle;
+    if (!isLevel(stored.level)) return null;
+    const features = stored.features.map((feature) => ({ ...feature, rule: feature.rule === null ? null : parseRuleId(feature.rule) }));
+    const options2 = stored.options.map((entries) => new Map(entries));
+    const puzzle = { level: stored.level, features, hidden: stored.hidden, question: stored.question, options: options2, answer: stored.answer, history: null };
+    return { puzzle, novelty: raw.novelty };
+  } catch {
+    return null;
+  }
+}
+
+// src/generateCommand.ts
 var USAGE2 = [
+  "Usage: node gauntlet.mjs generate --level N [--after wrong]",
+  "  pins (for tests and replays; the skill passes none of them):",
+  '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
+  "    --fill-order dice|topLeftByRow|topLeftByColumn|\u2026 (placement of every count layer)  --line-style <style> (constant)",
+  "    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)",
+  "    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)  --sector-pieces 2\u20268 (division of every sectors layer)",
+  "    --sector-direction clockwise|counterclockwise (fill of every sectors layer)",
+  "    --seed N  --state <file>"
+].join("\n");
+var UsageError = class extends Error {
+};
+var SINGLE_PINS = {
+  "--question": "question",
+  "--hidden": "hidden",
+  "--fill-order": "fillOrder",
+  "--line-style": "lineStyle",
+  "--regions": "regions",
+  "--separation": "separation",
+  "--division": "division",
+  "--sector-pieces": "sectorPieces",
+  "--sector-direction": "sectorDirection"
+};
+var VALUE_FLAGS = ["--level", "--after", "--seed", "--state", "--layer", ...Object.keys(SINGLE_PINS)];
+function parse2(argv) {
+  const values = /* @__PURE__ */ new Map();
+  for (let index = 0; index < argv.length; index += 2) {
+    const flag = argv[index] ?? "";
+    const value = argv[index + 1];
+    if (!VALUE_FLAGS.includes(flag)) throw new UsageError(`Unknown argument "${flag}"`);
+    if (value === void 0) throw new UsageError(`${flag} needs a value`);
+    values.set(flag, [...values.get(flag) ?? [], value]);
+  }
+  const one = (flag) => values.get(flag)?.[0];
+  const level2 = one("--level") === void 0 ? void 0 : Number(one("--level"));
+  if (level2 !== void 0 && !isLevel(level2)) throw new UsageError(`--level must be 1 to 10, got "${one("--level")}"`);
+  const after = one("--after");
+  if (after !== void 0 && after !== "wrong") throw new UsageError(`--after takes "wrong", got "${after}"`);
+  const seed = one("--seed") === void 0 ? void 0 : Number(one("--seed"));
+  if (seed !== void 0 && !Number.isInteger(seed)) throw new UsageError(`--seed must be an integer, got "${one("--seed")}"`);
+  const singles = Object.entries(SINGLE_PINS).flatMap(([flag, key]) => {
+    const value = one(flag);
+    return value === void 0 ? [] : [[key, value]];
+  });
+  return {
+    level: level2,
+    afterWrong: after === "wrong",
+    seed,
+    state: one("--state"),
+    pins: { layers: values.get("--layer") ?? [], ...Object.fromEntries(singles) }
+  };
+}
+function readLast(io, file) {
+  try {
+    return deserialize(io.readFile(file));
+  } catch {
+    return null;
+  }
+}
+function avoidAfter(last, afterWrong) {
+  if (last === null) return {};
+  return {
+    question: last.puzzle.question,
+    ...afterWrong && last.novelty?.kind === "rule" ? { types: /* @__PURE__ */ new Set([last.novelty.name]) } : {}
+  };
+}
+function generateCommand(argv, io) {
+  let options2;
+  let pins;
+  try {
+    options2 = parse2(argv);
+    const { layers, ...others } = options2.pins;
+    const wanted = layers.length > 0 || Object.values(others).some((pin) => pin !== void 0);
+    pins = wanted ? parsePins(options2.pins) : void 0;
+  } catch (error) {
+    io.print(`${error instanceof Error ? error.message : String(error)}
+
+${USAGE2}`);
+    return 1;
+  }
+  const level2 = options2.level ?? (pins === void 0 ? void 0 : levelOfPins(pins));
+  if (level2 === void 0) {
+    io.print(`--level is required unless a --layer pin sets it
+
+${USAGE2}`);
+    return 1;
+  }
+  const file = options2.state ?? io.stateFile;
+  const last = readLast(io, file);
+  const seed = options2.seed ?? io.newSeed();
+  const request = { level: level2, seed, ...definedOnly({ pins }), history: last === null ? null : historyOf(last) };
+  const notes = [];
+  try {
+    let generated;
+    try {
+      generated = generate({ ...request, avoid: avoidAfter(last, options2.afterWrong) });
+    } catch (error) {
+      if (!(options2.afterWrong && (error instanceof DrawError || error instanceof GenerateFailure))) throw error;
+      notes.push("No puzzle left without the rule type just explained; the exclusion is dropped.");
+      generated = generate({ ...request, avoid: avoidAfter(last, false) });
+    }
+    const { blueprint, puzzle, scene, findings } = generated;
+    const solution = solutionBlock(puzzle, blueprint);
+    io.writeFile(file, serialize2({ puzzle, novelty: blueprint.novelty }));
+    const warnings = findings.filter((finding2) => finding2.severity === "warning").map((finding2) => `${finding2.check}: ${finding2.message}`);
+    const printed = leafJson({ format: DEFINITION_FORMAT, seed, level: level2, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes });
+    io.writeFile(io.puzzleFile, `${printed}
+`);
+    io.print(printed);
+    return 0;
+  } catch (error) {
+    if (error instanceof GenerateFailure) {
+      io.print(failureReport(error));
+      return 1;
+    }
+    if (error instanceof DrawError) {
+      io.print(error.message);
+      return 1;
+    }
+    throw error;
+  }
+}
+function failureReport(failure) {
+  return [
+    failure.message,
+    `ended by: ${failure.endedBy} (${failure.workUsed} work)`,
+    `seed ${failure.seed}`,
+    `most frequent failure: ${failure.mostFrequentFailure ?? "none"}`,
+    `blueprint: ${JSON.stringify(failure.blueprint)}`
+  ].join("\n");
+}
+
+// src/renderCommand.ts
+import { join } from "node:path";
+var USAGE3 = [
   "Usage: node gauntlet.mjs render [<puzzle.json>]",
   "  without a file: the puzzle generate printed last",
   '  prints {"matrix": {file, svg}, "options": [{letter, file, svg}, \u2026]}; the files are for preview only'
@@ -5857,7 +6004,7 @@ var USAGE2 = [
 var FAILURE = 1;
 function renderCommand(argv, io) {
   if (argv.length > 1 || argv.some((argument) => argument.startsWith("--"))) {
-    io.print(USAGE2);
+    io.print(USAGE3);
     return FAILURE;
   }
   const file = argv[0] ?? io.puzzleFile;
@@ -5888,12 +6035,12 @@ function renderCommand(argv, io) {
 }
 
 // src/tryCommand.ts
-var USAGE3 = "Usage: node gauntlet.mjs try <rule id>@<feature> [--state <file>]";
+var USAGE4 = "Usage: node gauntlet.mjs try <rule id>@<feature> [--state <file>]";
 var MARGIN3 = 1;
 function tryCommand(argv, io) {
   const [idea, flag, stateArgument, ...extra] = argv;
   if (idea === void 0 || extra.length > 0 || flag !== void 0 && (flag !== "--state" || stateArgument === void 0)) {
-    io.print(USAGE3);
+    io.print(USAGE4);
     return 1;
   }
   let text;
@@ -5912,7 +6059,7 @@ function tryCommand(argv, io) {
   const context = createContext(last.puzzle, MARGIN3);
   const feature = at2 < 0 ? void 0 : context.puzzle.features.find((candidate) => candidate.name === idea.slice(at2 + 1));
   if (feature === void 0) {
-    io.print(`${USAGE3}
+    io.print(`${USAGE4}
 features of the previous puzzle: ${context.puzzle.features.map((candidate) => candidate.name).join(", ")}`);
     return 1;
   }
@@ -6040,7 +6187,7 @@ function widgetData(puzzle) {
 // src/verifyCommand.ts
 var DEFAULT_MARGIN = 1;
 var FAILURE2 = 1;
-var USAGE4 = [
+var USAGE5 = [
   "Usage: node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
   "  --margin n         how much longer an alternative rule may be and still count (default 1)",
   "  --json             print the findings as JSON",
@@ -6071,7 +6218,7 @@ function verifyCommand(argv, io) {
   if (typeof parsed === "string") {
     io.print(`${parsed}
 
-${USAGE4}`);
+${USAGE5}`);
     return FAILURE2;
   }
   const puzzle = readVersionedPuzzle(io, parsed.file);
@@ -6097,9 +6244,10 @@ var COMMANDS = {
   generate: { summary: "generate --level N [--after wrong]  one complete puzzle: scene, solution block, difficulty", run: generateCommand },
   render: { summary: "render [<puzzle.json>]           the matrix and the options of a puzzle as SVG", run: renderCommand },
   try: { summary: "try <rule id>@<feature>          would this idea have solved the previous puzzle?", run: tryCommand },
-  difficulty: { summary: "difficulty <puzzle.json>         the parts and the sum of a puzzle's difficulty", run: difficultyCommand }
+  difficulty: { summary: "difficulty <puzzle.json>         the parts and the sum of a puzzle's difficulty", run: difficultyCommand },
+  export: { summary: "export --levels 1-10 --count N    a stock of verified puzzles as pool records, one JSON line each", run: exportCommand }
 };
-var USAGE5 = [
+var USAGE6 = [
   "Usage: node gauntlet.mjs <command> [arguments]",
   "Commands:",
   ...Object.values(COMMANDS).map((command) => `  ${command.summary}`)
@@ -6108,13 +6256,22 @@ function run3(argv, io) {
   const [name, ...rest2] = argv;
   const command = name === void 0 ? void 0 : COMMANDS[name];
   if (command === void 0) {
-    io.print(USAGE5);
+    io.print(USAGE6);
     return 1;
   }
   return command.run(rest2, io);
 }
 
+// src/pool/generatorVersion.ts
+import { createHash as createHash2 } from "node:crypto";
+function generatorVersionOf(bundle) {
+  return createHash2("sha256").update(bundle).digest("hex");
+}
+
 // src/main.ts
+var BUNDLE = fileURLToPath(import.meta.url);
+var REPOSITORY_ROOT = join2(dirname(BUNDLE), "..", "..", "..");
+var version;
 process.exitCode = run3(process.argv.slice(2), {
   readFile: (path) => readFileSync(path, "utf8"),
   writeFile: (path, content) => {
@@ -6126,5 +6283,9 @@ process.exitCode = run3(process.argv.slice(2), {
   stateFile: join2(tmpdir(), "matrix-gauntlet", "last.json"),
   puzzleFile: join2(tmpdir(), "matrix-gauntlet", "puzzle.json"),
   svgFolder: join2(tmpdir(), "matrix-gauntlet", "svg"),
-  newSeed: () => randomInt(1, 2 ** 31)
+  newSeed: () => randomInt(1, 2 ** 31),
+  // Read only when asked: the skill's commands never need it.
+  generatorVersion: () => version ??= generatorVersionOf(readFileSync(BUNDLE)),
+  now: () => Date.now(),
+  poolFolder: join2(REPOSITORY_ROOT, "pool")
 });

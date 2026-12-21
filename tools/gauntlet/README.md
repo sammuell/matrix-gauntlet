@@ -94,6 +94,7 @@ All commands: `node gauntlet.mjs <command>`.
 | `explain <rule id> [--carrier x]` | every contribution to the level, type and difficulty of a rule, and the winner; carriers: `corners`, `rotation`, `movement`, `spiral`, `sectorStart`, `empty` |
 | `matrix` | the table of weights below |
 | `difficulty <puzzle.json>` | the parts and the sum of a puzzle's difficulty |
+| `export --levels <N>\|<from>-<to> --count N [--first-seed S] [--out file]` | a stock of verified puzzles for the website, one pool record per JSON line, in the gitignored `pool/` folder by default; exit 2 when a level stopped short after 50 failed seeds |
 
 ## Level, rule type and difficulty
 
