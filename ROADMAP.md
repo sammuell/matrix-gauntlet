@@ -1,5 +1,69 @@
 # Roadmap
 
+## Website MVP
+
+Decided in a grilling session on 2026-12-20. Each slice becomes its own spec kit feature.
+
+### Goal
+
+- The MVP validates: do people play and come back? Free only, no payments. Success is measured by return visitors and finished runs.
+- The paid tier is the first slice after the MVP. Its split from the free tier is designed now, so the MVP does not block it.
+
+### Scope
+
+- Daily puzzles and full gauntlet run (levels I–X, 3 lives), both anonymous.
+- Daily puzzles: 4 puzzles of levels I, III, V and VII (one constant table), in ascending order, the same set for everyone. No lives, no timer; a wrong answer does not stop the set. The result is the correct count and the total time ("3/4 in 6:12"), shareable.
+- No accounts. A server-side session behind a cookie holds the run state and an anonymous player id; the id measures return visits and ties attempts to a player for difficulty tuning. Clearing cookies starts fresh.
+- Accounts come with the paid slice, when something must survive across devices.
+
+### Timer
+
+- The run has a time limit per level. A timeout costs a life and ends the puzzle (the free rule; the paid rule lets the player keep thinking).
+- The daily puzzles have no limit; the result shows the total time.
+- The server's clock decides: `shown_at` is stored when a puzzle is served, a reload shows the same puzzle with the same `shown_at`, the client countdown is only a display.
+- Limits start generous, about 1 min at level I up to 3 min at level X, in one constant table, and are tuned from the logged solve times.
+
+### After the answer
+
+- Run: correct or wrong, with the solution highlighted. No explanation.
+- Daily puzzles: correct or wrong, the solution, and an explanation for each of the 4. Explanations are written offline (the skill's agent drafts them from the solution block) and reviewed by hand, a week ahead in one sitting. Whether one was opened is logged, as evidence for paid explanations.
+- Templated explanations for every puzzle come with the paid slice.
+
+### Difficulty data
+
+- Every attempt is logged: player id, puzzle, run, served, answered, option, correct, timed out.
+- After every answer (run and daily puzzle) an optional one-tap rating "How hard was it?", 1–5, one per player per puzzle.
+- The MVP only collects. Fitting difficulty (player skill vs. puzzle difficulty, then a regression on the blueprint features) is offline analysis; new weights go into the constants in code.
+
+### Stack and hosting
+
+- Node/TypeScript end to end. The generator core becomes a shared package in the pnpm workspace; the skill's CLI and the web app both use it.
+- SvelteKit with `adapter-node`. Server logic stays in plain TS modules, tested with `node --test`. Fallback if it feels like too much magic after the first deploy: a small Hono server with HTML templates.
+- MariaDB on the Infomaniak web hosting, through Drizzle, which also supports Postgres.
+- Infomaniak Node.js site. The first step of the first slice is a hello-world deploy that proves the plan supports it.
+- One repository: `tools/gauntlet` stays as core and CLI, the web app goes to `apps/web`, and `pnpm-workspace.yaml` moves to the root and lists both. The pool, attempts and secrets stay out of the repository; daily sets and their explanations are never committed ahead of their day.
+
+### Puzzle pool
+
+- Puzzles are generated offline and loaded by one import script into MariaDB, idempotent by seed and generator version. Stored per puzzle: seed, generator version, level, rule type, difficulty and other picking columns, the SVG of matrix and options, the answer, blueprint and solution JSON. Only the SVG ever reaches the client; option order is shuffled at generation and the SVG carries no hint of the answer.
+- The run draws from an active pool of 30 puzzles per level, rotated monthly from the generated stock. A small pool gives the overlap between players the difficulty model needs; the rotation brings fresh puzzles and covers more features over time.
+- The daily puzzles are the shared anchor: everyone gets the same 4, with many attempts per puzzle. They come from a separate reserve and join the run pool after their day.
+- A player never sees a puzzle twice in a run. When a level is used up, the puzzle seen longest ago comes back.
+- Runs are unlimited. The logged number of runs per player decides the paid split later (e.g. free one run a day, paid unlimited plus practice by level).
+
+### Slices
+
+Each slice is one spec kit feature. The MVP launches publicly after slice 3, complete.
+
+1. **Generator core as a shared package and pool export** (`specs/005-puzzle-pool-export`). No web yet. The skill keeps working; the existing renderer draws the pool's SVGs.
+2. **Web skeleton and daily puzzles.** Hello-world deploy on Infomaniak first, then the import script, sessions with the anonymous player id, the 4 daily puzzles with explanations, attempt logging, the rating, and a privacy page for the cookie and the logging (nDSG). Legibility at phone width is checked by eye on the real page.
+3. **Gauntlet run.** Lives, time limit per level, the rule type avoided after a wrong answer, active pool, rotation and repeat rules.
+
+### After the MVP
+
+- **Paid tier:** accounts (hosted auth), monthly subscription (Stripe), templated explanations for every puzzle, the paid timer rule (keep thinking after a timeout), unlimited practice by level, possibly run limits for the free tier.
+- **Difficulty fitting** from the collected attempts and ratings, feeding new weights into the constants.
+
 ## Families the generator does not draw yet
 
 The generator only draws families that `tools/gauntlet` implements (rule specs in `src/rules/` and a solver). Each item below is one follow-up: solver support and tests, then a rule spec with its axes, and the family joins the draw.
