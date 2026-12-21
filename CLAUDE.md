@@ -175,8 +175,10 @@ Use these terms consistently in the skill, code, comments and tests.
 | player | an anonymous visitor, known only by a random id |
 | session | the server-side record behind the cookie that ties a browser to its player |
 | attempt | one puzzle served to a player and, once given, the answer |
-| rating | a player's optional 1–5 answer to "How hard was it?" for one puzzle |
+| rating | a player's optional 1–5 answer to "How hard was it?" for one puzzle, given on the rating step |
 | explanation view | the fact that a player unfolded a puzzle's explanation |
+| selected option | the option a player tapped but has not yet submitted; nothing is stored before Submit |
+| rating step | the page after an answer and before its feedback, where the player rates the puzzle or skips; the first rating or skip is final |
 
 **Easily confused**
 - *difficulty* (hand-tuned weight sum, what "easier" means) vs. *description length* (how obvious a rule is, for counter-rules) vs. *level* (where a run is, only an indication of difficulty).
@@ -192,3 +194,5 @@ Use these terms consistently in the skill, code, comments and tests.
 - *cycle* (one full pass around the places of a wrap-around) vs. *turn* (one winding of a spiral).
 - *coincidence* (equal elements of overlaid layers on the same place) vs. *overlap* (shapes lying on top of each other) vs. *occlusion* (the level IX rule: an element disappears under another).
 - *row* and *column* (only of the matrix) vs. *places across* and *bands of dots* (inside a field).
+- *selected option* (tapped, not yet submitted) vs. *answer* (what the player submitted).
+- *rating step* (the page where the player rates) vs. *step* (the change per field in a progression).

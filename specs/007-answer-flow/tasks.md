@@ -25,7 +25,7 @@ All code lives in `apps/web/`; tests in `apps/web/test/`; the glossary in `CLAUD
 
 **Purpose**: Name the new concepts before they appear in code (constitution III).
 
-- [ ] T001 Add glossary entries "rating step" (the page state after an answer and before the feedback, where the player rates or skips) and "selected option" (the option chosen but not yet submitted) to the Website table in `CLAUDE.md`, plus an "Easily confused" line: *selected option* (before Submit) vs. *answer* (what was submitted)
+- [X] T001 Add glossary entries "rating step" (the page state after an answer and before the feedback, where the player rates or skips) and "selected option" (the option chosen but not yet submitted) to the Website table in `CLAUDE.md`, plus an "Easily confused" line: *selected option* (before Submit) vs. *answer* (what was submitted)
 
 **Checkpoint**: Commit "Name the rating step and the selected option".
 
