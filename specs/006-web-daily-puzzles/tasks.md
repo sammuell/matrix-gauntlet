@@ -44,12 +44,12 @@ commit.
 **Independent Test**: deploy, open `https://<site>/health` on a phone (`database: reachable`), change the page text,
 deploy again, see the new text (quickstart §2).
 
-- [ ] T005 [US1] Write failing tests in `apps/web/test/config.test.ts`: `readConfig(env)` returns `DATABASE_URL`, `PUBLIC_ORIGIN`, `CONTACT` and an optional `CLOCK_OVERRIDE`; a missing variable throws an error naming the variable but never a value; `CLOCK_OVERRIDE` is refused when `NODE_ENV` is `production` (FR-002, research §6)
-- [ ] T006 [US1] Implement `apps/web/src/lib/server/config.ts`
-- [ ] T007 [US1] Write failing tests in `apps/web/test/health.test.ts`: `healthOf(ping)` returns `{ ok: true, database: "reachable" }` when the injected ping resolves, `"unreachable"` when it rejects or exceeds the named timeout, and no error text in either case (contracts/web-routes.md, "GET /health")
-- [ ] T008 [US1] Implement `apps/web/src/lib/server/health.ts`, the database connection pool from `DATABASE_URL` with a `SELECT 1` ping in `apps/web/src/lib/server/store/database.ts`, and the thin route `apps/web/src/routes/health/+server.ts`
+- [X] T005 [US1] Write failing tests in `apps/web/test/config.test.ts`: `readConfig(env)` returns `DATABASE_URL`, `PUBLIC_ORIGIN`, `CONTACT` and an optional `CLOCK_OVERRIDE`; a missing variable throws an error naming the variable but never a value; `CLOCK_OVERRIDE` is refused when `NODE_ENV` is `production` (FR-002, research §6)
+- [X] T006 [US1] Implement `apps/web/src/lib/server/config.ts`
+- [X] T007 [US1] Write failing tests in `apps/web/test/health.test.ts`: `healthOf(ping)` returns `{ ok: true, database: "reachable" }` when the injected ping resolves, `"unreachable"` when it rejects or exceeds the named timeout, and no error text in either case (contracts/web-routes.md, "GET /health")
+- [X] T008 [US1] Implement `apps/web/src/lib/server/health.ts`, the database connection pool from `DATABASE_URL` with a `SELECT 1` ping in `apps/web/src/lib/server/store/database.ts`, and the thin route `apps/web/src/routes/health/+server.ts`
 - [X] T009 [P] [US1] Add a placeholder page `apps/web/src/routes/+page.svelte` ("Matrix Gauntlet") and `apps/web/src/app.html` with `lang="en"` and a viewport meta tag
-- [ ] T010 [US1] Write the deploy steps in `apps/web/README.md`: local build, `pnpm --filter matrix-gauntlet-web deploy --prod <folder>`, upload over SSH, `.env` on the server only, start command `node build/index.js`, Node 24, restart in the Manager (research §2)
+- [X] T010 [US1] Write the deploy steps in `apps/web/README.md`: local build, `pnpm --filter matrix-gauntlet-web deploy --prod <folder>`, upload over SSH, `.env` on the server only, start command `node build/index.js`, Node 24, restart in the Manager (research §2)
 - [ ] T011 [US1] Deploy to the Infomaniak Node.js site, run quickstart §2 (health on a phone, redeploy changed text, restart); record the outcome in `specs/006-web-daily-puzzles/research.md` §2 ("Risk": proven, or the roadmap's fallback applies); commit
 
 **Checkpoint**: the hosting runs the app; if it does not, stop and switch to the fallback before going on.

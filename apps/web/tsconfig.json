@@ -1,6 +1,7 @@
 {
-  "extends": "$app/tsconfig",
+  "extends": "./.svelte-kit/tsconfig.json",
   "compilerOptions": {
+    "strict": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "noUncheckedIndexedAccess": true,
@@ -8,8 +9,7 @@
     "noImplicitReturns": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": ["$app/types", "node"]
+    "types": ["node"]
   },
-  "include": ["src", "test", "scripts", "*"],
-  "exclude": ["src/service-worker"]
+  "include": [".svelte-kit/ambient.d.ts", ".svelte-kit/non-ambient.d.ts", ".svelte-kit/types/**/$types.d.ts", "src/**/*.ts", "src/**/*.svelte", "scripts/**/*.ts", "test/**/*.ts", "*.ts"]
 }
