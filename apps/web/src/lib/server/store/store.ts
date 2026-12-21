@@ -78,6 +78,8 @@ export interface Attempt {
   readonly answeredAt: Date | null;
   readonly option: number | null;
   readonly correct: boolean | null;
+  /** When the player rated or skipped the answered puzzle; null while the rating step is open. */
+  readonly ratingStepDoneAt: Date | null;
 }
 
 export interface Answer {
@@ -133,7 +135,9 @@ export interface Store {
   /** Writes the answer only while the attempt has none: the first answer is final. True when written. */
   answer(attemptId: number, answer: Answer): Promise<boolean>;
 
-  /** One rating per player and puzzle: a later one replaces it. */
+  /** Closes the rating step of an answered attempt, only while it is open: the first rating or skip is final. True when written. */
+  finishRatingStep(attemptId: number, at: Date): Promise<boolean>;
+  /** One rating per player and puzzle: the first is kept, a later one changes nothing. */
   rate(rating: Rating): Promise<void>;
   ratingOf(playerId: number, puzzleId: number): Promise<number | undefined>;
   /** Logged once per player and puzzle; a later call changes nothing. */

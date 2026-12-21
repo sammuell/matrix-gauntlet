@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../../src/lib/server/daily/play.ts';
-import { logExplanationView, submitRating } from '../../src/lib/server/logging.ts';
+import { logExplanationView, rate, skipRating } from '../../src/lib/server/logging.ts';
 import { schedule } from '../../src/lib/server/maintain/schedule.ts';
 import { stats } from '../../src/lib/server/maintain/stats.ts';
 import { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
@@ -10,12 +10,21 @@ import { puzzleRecord } from '../store/storeContract.ts';
 const AT = new Date('2027-01-04T07:00:00Z');
 const drawing = { random: () => 0, now: AT, log: () => {} };
 
-async function answer(store: MemoryStore, player: number, day: string, count: number): Promise<void> {
+const playOf = (store: MemoryStore, player: number, day: string) => currentPlay(store, { playerId: player, today: day }, drawing);
+
+/** Answers the player's current puzzle and returns its id; its rating step stays open. */
+async function answerCurrent(store: MemoryStore, player: number, day: string): Promise<number> {
+  const play = await playOf(store, player, day);
+  const puzzleId = play.set.puzzles.find((puzzle) => !play.attempts.some((attempt) => attempt.puzzleId === puzzle.puzzleId && attempt.answeredAt !== null))?.puzzleId ?? 0;
+  await serve(store, play, { puzzleId, at: AT });
+  await submitAnswer(store, await playOf(store, player, day), { puzzleId, option: 1, at: AT });
+  return puzzleId;
+}
+
+async function answerAndSkip(store: MemoryStore, player: number, day: string, count: number): Promise<void> {
   for (let index = 0; index < count; index++) {
-    const play = await currentPlay(store, { playerId: player, today: day }, drawing);
-    const puzzleId = play.set.puzzles[index]?.puzzleId ?? 0;
-    await serve(store, play, { puzzleId, at: AT });
-    await submitAnswer(store, await currentPlay(store, { playerId: player, today: day }, drawing), { puzzleId, option: 1, at: AT });
+    const puzzleId = await answerCurrent(store, player, day);
+    await skipRating(store, await playOf(store, player, day), { puzzleId, at: AT });
   }
 }
 
@@ -31,14 +40,13 @@ describe('stats', () => {
     }
     const [returning, finishing, browsing] = [await store.createPlayer(AT), await store.createPlayer(AT), await store.createPlayer(AT)];
     await store.recordVisit(returning, '2027-01-03');
-    await answer(store, returning, '2027-01-03', 4);
+    await answerAndSkip(store, returning, '2027-01-03', 4);
     for (const player of [returning, finishing, browsing]) await store.recordVisit(player, '2027-01-04');
-    await answer(store, returning, '2027-01-04', 1);
-    await answer(store, finishing, '2027-01-04', 4);
-    const play = await currentPlay(store, { playerId: finishing, today: '2027-01-04' }, drawing);
-    const firstId = play.set.puzzles[0]?.puzzleId ?? 0;
-    await submitRating(store, play, { puzzleId: firstId, value: 3, at: AT });
-    await logExplanationView(store, play, { puzzleId: firstId, at: AT });
+    await answerAndSkip(store, returning, '2027-01-04', 1);
+    const firstId = await answerCurrent(store, finishing, '2027-01-04');
+    await rate(store, await playOf(store, finishing, '2027-01-04'), { puzzleId: firstId, value: 3, at: AT });
+    await logExplanationView(store, await playOf(store, finishing, '2027-01-04'), { puzzleId: firstId, at: AT });
+    await answerAndSkip(store, finishing, '2027-01-04', 3);
 
     const report = await stats(store, { from: '2027-01-03', to: '2027-01-05' });
     assert.deepEqual(report, {

@@ -1,6 +1,6 @@
 /** The store on MariaDB through Drizzle; the same rules as the in-memory twin (test/store/storeContract.ts). */
 
-import { and, asc, count, eq, inArray, isNull, lt } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 import { drizzle, type MySql2Database } from 'drizzle-orm/mysql2';
 import type { Day } from '../clock.ts';
 import type { Pool } from './database.ts';
@@ -125,8 +125,15 @@ export class DrizzleStore implements Store {
     return result.affectedRows === 1;
   }
 
+  async finishRatingStep(attemptId: number, at: Date): Promise<boolean> {
+    // As with the answer, the condition makes the first rating or skip final, also from two tabs at once.
+    const [result] = await this.#db.update(attempts).set({ ratingStepDoneAt: at })
+      .where(and(eq(attempts.id, attemptId), isNotNull(attempts.answeredAt), isNull(attempts.ratingStepDoneAt)));
+    return result.affectedRows === 1;
+  }
+
   async rate({ playerId, puzzleId, value, at }: Rating): Promise<void> {
-    await this.#db.insert(ratings).values({ playerId, puzzleId, value, ratedAt: at }).onDuplicateKeyUpdate({ set: { value, ratedAt: at } });
+    await this.#db.insert(ratings).ignore().values({ playerId, puzzleId, value, ratedAt: at });
   }
 
   async ratingOf(playerId: number, puzzleId: number): Promise<number | undefined> {
@@ -178,7 +185,7 @@ function optionSvgsOf(text: string): readonly OptionSvg[] {
 
 function attemptOf(row: typeof attempts.$inferSelect): Attempt {
   if (row.dailySetId === null) throw new Error(`Attempt ${row.id} belongs to no daily set.`);
-  return { id: row.id, playerId: row.playerId, puzzleId: row.puzzleId, dailySetId: row.dailySetId, servedAt: row.servedAt, answeredAt: row.answeredAt, option: row.option, correct: row.correct };
+  return { id: row.id, playerId: row.playerId, puzzleId: row.puzzleId, dailySetId: row.dailySetId, servedAt: row.servedAt, answeredAt: row.answeredAt, option: row.option, correct: row.correct, ratingStepDoneAt: row.ratingStepDoneAt };
 }
 
 function isDuplicate(error: unknown): boolean {

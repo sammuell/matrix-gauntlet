@@ -3,10 +3,9 @@
   import Explanation from './Explanation.svelte';
   import MarkedOptions from './MarkedOptions.svelte';
   import Matrix from './Matrix.svelte';
-  import Rating from './Rating.svelte';
 
   type FeedbackPage = Extract<DailyPage, { state: 'feedback' }>;
-  /** The parts in the order the page data gives (FR-017). */
+  /** The parts in the order the page data gives (FR-013); the rating came before, on the rating step. */
   let { page, explanation }: { page: FeedbackPage; explanation: string | undefined } = $props();
 </script>
 
@@ -24,8 +23,6 @@
     {:else}
       <Explanation puzzleId={page.puzzleId} number={page.number} text={explanation} />
     {/if}
-  {:else if part === 'rating'}
-    <Rating puzzleId={page.puzzleId} number={page.number} value={page.rating} scale={page.ratingScale} />
   {:else if part === 'next'}
     <p><a class="button primary" href="/">{page.next.label}</a></p>
   {/if}

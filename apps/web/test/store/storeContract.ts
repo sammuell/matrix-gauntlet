@@ -99,7 +99,23 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
       assert.equal((await store.attemptsOfSet(set.id)).length, 1);
     });
 
-    it('replaces a rating and logs an explanation view once', async () => {
+    it('closes the rating step of an answered attempt once', async () => {
+      const [puzzleId, ...rest] = await fourPuzzles();
+      assert.ok(puzzleId !== undefined);
+      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: [puzzleId, ...rest], createdAt: AT });
+      assert.ok(set !== undefined);
+      const player = await store.createPlayer(AT);
+      const served = await store.serve({ playerId: player, dailySetId: set.id, puzzleId, at: AT });
+      assert.equal(served.ratingStepDoneAt, null);
+      assert.equal(await store.finishRatingStep(served.id, AT), false, 'not answered yet');
+      await store.answer(served.id, { option: 1, correct: true, at: AT });
+      assert.equal(await store.finishRatingStep(served.id, LATER), true);
+      assert.equal(await store.finishRatingStep(served.id, AT), false, 'the first rating or skip is final');
+      const [attempt] = await store.attemptsOf(player, set.id);
+      assert.equal(attempt?.ratingStepDoneAt?.toISOString(), LATER.toISOString());
+    });
+
+    it('keeps the first rating and logs an explanation view once', async () => {
       const ids = await fourPuzzles();
       const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: ids, createdAt: AT });
       assert.ok(set !== undefined);
@@ -108,7 +124,7 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
       assert.ok(first !== undefined);
       await store.rate({ playerId: player, puzzleId: first, value: 2, at: AT });
       await store.rate({ playerId: player, puzzleId: first, value: 4, at: LATER });
-      assert.equal(await store.ratingOf(player, first), 4);
+      assert.equal(await store.ratingOf(player, first), 2);
       assert.equal(await store.ratingCountOfSet(set.id), 1);
       await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: set.id, at: AT });
       await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: set.id, at: LATER });

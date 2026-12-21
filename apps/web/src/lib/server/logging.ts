@@ -1,26 +1,45 @@
-/** What a player tells about a puzzle after answering it: a rating and unfolding the explanation (FR-023, FR-024). */
+/** What a player tells about a puzzle after answering it: a rating or a skip on the rating step, and unfolding the explanation (FR-023, FR-010). */
 
 import { answerOf, explanationOf, type Play, type PuzzleAt } from './daily/play.ts';
-import type { Store } from './store/store.ts';
+import type { Attempt, Store } from './store/store.ts';
 
 /** "How hard was it?", from 1 (easy) to 5 (hard). */
 export const RATING_RANGE = { min: 1, max: 5 } as const;
 
-/** Stores or replaces the rating; false when the puzzle is not answered or the value is out of range. */
-export async function submitRating(store: Store, play: Play, { puzzleId, value, at }: PuzzleAt & { readonly value: number }): Promise<boolean> {
-  if (!Number.isInteger(value) || value < RATING_RANGE.min || value > RATING_RANGE.max || !answered(play, puzzleId)) return false;
-  await store.rate({ playerId: play.playerId, puzzleId, value, at });
-  return true;
+/** done: the rating step is closed, now or by an earlier rating or skip, so the feedback at the position follows. */
+export type RatingStepOutcome = { readonly kind: 'done'; readonly position: number } | { readonly kind: 'refused' };
+
+const REFUSED: RatingStepOutcome = { kind: 'refused' };
+
+/** Closes the rating step with a grade; the grade is stored only by the request that closed the step (research 5). */
+export async function rate(store: Store, play: Play, { puzzleId, value, at }: PuzzleAt & { readonly value: number }): Promise<RatingStepOutcome> {
+  const answered = answeredAttempt(play, puzzleId);
+  if (answered === undefined || !isGrade(value)) return REFUSED;
+  if (await store.finishRatingStep(answered.attempt.id, at)) await store.rate({ playerId: play.playerId, puzzleId, value, at });
+  return { kind: 'done', position: answered.position };
 }
 
-/** The explanation of an answered puzzle, its view logged once; undefined when it may not be shown. */
+/** Closes the rating step without a rating. */
+export async function skipRating(store: Store, play: Play, { puzzleId, at }: PuzzleAt): Promise<RatingStepOutcome> {
+  const answered = answeredAttempt(play, puzzleId);
+  if (answered === undefined) return REFUSED;
+  await store.finishRatingStep(answered.attempt.id, at);
+  return { kind: 'done', position: answered.position };
+}
+
+/** The explanation of a puzzle whose rating step is done, its view logged once; undefined when it may not be shown. */
 export async function logExplanationView(store: Store, play: Play, { puzzleId, at }: PuzzleAt): Promise<string | undefined> {
   const explanation = explanationOf(play, puzzleId);
   if (explanation !== undefined) await store.viewExplanation({ playerId: play.playerId, puzzleId, dailySetId: play.set.id, at });
   return explanation;
 }
 
-function answered(play: Play, puzzleId: number): boolean {
+function isGrade(value: number): boolean {
+  return Number.isInteger(value) && value >= RATING_RANGE.min && value <= RATING_RANGE.max;
+}
+
+function answeredAttempt(play: Play, puzzleId: number): { readonly attempt: Attempt; readonly position: number } | undefined {
   const position = play.set.puzzles.find((puzzle) => puzzle.puzzleId === puzzleId)?.position;
-  return position !== undefined && answerOf(play, position) !== undefined;
+  const attempt = position === undefined ? undefined : answerOf(play, position);
+  return attempt === undefined || position === undefined ? undefined : { attempt, position };
 }

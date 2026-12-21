@@ -15,6 +15,7 @@ export interface Play {
 
 export type View =
   | { readonly kind: 'puzzle'; readonly position: number }
+  | { readonly kind: 'rating'; readonly position: number }
   | { readonly kind: 'feedback'; readonly position: number }
   | { readonly kind: 'result' };
 
@@ -42,14 +43,20 @@ export async function currentPlay(store: Store, { playerId, today }: PlayerDay, 
   const yesterday = await store.dailySetOn(addDays(today, -1));
   if (yesterday !== undefined) {
     const attempts = await store.attemptsOf(playerId, yesterday.id);
-    if (attempts.length > 0 && answeredCount(attempts) < yesterday.puzzles.length) return { playerId, set: yesterday, attempts };
+    const started = { playerId, set: yesterday, attempts };
+    if (attempts.length > 0 && !isFinished(started)) return started;
   }
   const set = await todaysSet(store, today, drawing);
   return { playerId, set, attempts: await store.attemptsOf(playerId, set.id) };
 }
 
-/** The feedback of an answered puzzle when the page asks for it; else the first unanswered puzzle, or the result. */
+/**
+ * The open rating step comes first, whatever the page asks for, so nothing about the answer shows before it (FR-009);
+ * then the feedback the page asks for, once its step is done; else the first unanswered puzzle, or the result.
+ */
 export function viewOf(play: Play, requestedPosition: number | undefined): View {
+  const rating = openRatingStepPosition(play);
+  if (rating !== undefined) return { kind: 'rating', position: rating };
   if (requestedPosition !== undefined && answerOf(play, requestedPosition) !== undefined) return { kind: 'feedback', position: requestedPosition };
   const position = currentPosition(play);
   return position === undefined ? { kind: 'result' } : { kind: 'puzzle', position };
@@ -90,10 +97,10 @@ export function resultOf(play: Play): Result {
   return { correct: marks.filter(Boolean).length, total: play.set.puzzles.length, seconds: Math.round((lastAnswer - firstServed) / MS_PER_SECOND), marks };
 }
 
-/** The explanation of a puzzle the player answered; none before the answer or in an automatic set. */
+/** The explanation of a puzzle whose rating step is done; none before then or in an automatic set. */
 export function explanationOf(play: Play, puzzleId: number): string | undefined {
   const entry = play.set.puzzles.find((puzzle) => puzzle.puzzleId === puzzleId);
-  if (entry === undefined || play.set.kind === 'automatic' || answerOf(play, entry.position) === undefined) return undefined;
+  if (entry === undefined || play.set.kind === 'automatic' || !hasRatingStepDone(answerOf(play, entry.position))) return undefined;
   return entry.explanation ?? undefined;
 }
 
@@ -107,6 +114,16 @@ function currentPosition(play: Play): number | undefined {
   return play.set.puzzles.find((puzzle) => answerOf(play, puzzle.position) === undefined)?.position;
 }
 
-function answeredCount(attempts: readonly Attempt[]): number {
-  return attempts.filter((attempt) => attempt.answeredAt !== null).length;
+/** The position whose answer waits for a rating or a skip; at most one, since puzzles are answered in order. */
+function openRatingStepPosition(play: Play): number | undefined {
+  return play.set.puzzles.find((puzzle) => answerOf(play, puzzle.position)?.ratingStepDoneAt === null)?.position;
+}
+
+function hasRatingStepDone(attempt: Attempt | undefined): boolean {
+  return attempt !== undefined && attempt.ratingStepDoneAt !== null;
+}
+
+/** Every puzzle answered and rated or skipped: a set started before midnight stays the player's until then. */
+function isFinished(play: Play): boolean {
+  return play.set.puzzles.every((puzzle) => hasRatingStepDone(answerOf(play, puzzle.position)));
 }

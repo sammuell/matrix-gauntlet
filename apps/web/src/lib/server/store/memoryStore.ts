@@ -93,7 +93,7 @@ export class MemoryStore implements Store {
   async serve({ playerId, dailySetId, puzzleId, at }: Serving): Promise<Attempt> {
     const known = this.#attempts.find((attempt) => attempt.playerId === playerId && attempt.dailySetId === dailySetId && attempt.puzzleId === puzzleId);
     if (known !== undefined) return known;
-    const attempt: Attempt = { id: this.#attempts.length + 1, playerId, puzzleId, dailySetId, servedAt: at, answeredAt: null, option: null, correct: null };
+    const attempt: Attempt = { id: this.#attempts.length + 1, playerId, puzzleId, dailySetId, servedAt: at, answeredAt: null, option: null, correct: null, ratingStepDoneAt: null };
     this.#attempts.push(attempt);
     return attempt;
   }
@@ -110,8 +110,17 @@ export class MemoryStore implements Store {
     return true;
   }
 
+  async finishRatingStep(attemptId: number, at: Date): Promise<boolean> {
+    const index = this.#attempts.findIndex((attempt) => attempt.id === attemptId && attempt.answeredAt !== null && attempt.ratingStepDoneAt === null);
+    const attempt = this.#attempts[index];
+    if (attempt === undefined) return false;
+    this.#attempts[index] = { ...attempt, ratingStepDoneAt: at };
+    return true;
+  }
+
   async rate({ playerId, puzzleId, value }: Rating): Promise<void> {
-    this.#ratings.set(`${playerId} ${puzzleId}`, value);
+    const key = `${playerId} ${puzzleId}`;
+    if (!this.#ratings.has(key)) this.#ratings.set(key, value);
   }
 
   async ratingOf(playerId: number, puzzleId: number): Promise<number | undefined> {

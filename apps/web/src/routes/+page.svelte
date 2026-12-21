@@ -2,6 +2,7 @@
   import Feedback from '$lib/components/Feedback.svelte';
   import Matrix from '$lib/components/Matrix.svelte';
   import Options from '$lib/components/Options.svelte';
+  import RatingStep from '$lib/components/RatingStep.svelte';
   import Result from '$lib/components/Result.svelte';
   import type { ActionData, PageData } from './$types';
 
@@ -23,6 +24,8 @@
   {#if data.intro.hatching !== undefined}<p class="secondary">{data.intro.hatching}</p>{/if}
   <Matrix svg={data.puzzle.matrixSvg} alt={data.puzzle.matrixAlt} />
   <Options puzzleId={data.puzzle.id} options={data.puzzle.options} submitLabel={data.submitLabel} />
+{:else if data.state === 'rating'}
+  <RatingStep page={data} />
 {:else if data.state === 'feedback'}
   <Feedback page={data} {explanation} />
 {:else}

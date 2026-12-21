@@ -23,7 +23,7 @@ export function privacyText(contact: string): readonly PrivacySection[] {
     {
       heading: 'What is logged',
       paragraphs: ['For the anonymous player behind the cookie, and nothing that identifies you: no name, no email and no IP address.'],
-      items: ['the days you visit', 'the puzzles served to you, your answers and their times', 'the ratings you give', 'the explanations you open'],
+      items: ['the days you visit', 'the puzzles served to you, your answers and their times', 'the ratings you give, asked before you see the solution', 'the explanations you open'],
     },
     {
       heading: 'Why',

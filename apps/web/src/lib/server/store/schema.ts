@@ -83,6 +83,8 @@ export const attempts = mysqlTable('attempts', {
   option: tinyint('option'),
   correct: boolean('correct'),
   timedOut: boolean('timed_out').notNull().default(false),
+  /** When the player rated or skipped; the feedback stays hidden until then (specs/007-answer-flow/data-model.md). */
+  ratingStepDoneAt: instant('rating_step_done_at'),
 }, (table) => [unique('attempts_once').on(table.playerId, table.dailySetId, table.puzzleId)]);
 
 export const ratings = mysqlTable('ratings', {

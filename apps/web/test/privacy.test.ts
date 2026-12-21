@@ -13,7 +13,7 @@ describe('privacy text', () => {
   });
 
   it('names each logged item, the purposes and the retention', () => {
-    for (const item of [/days you visit/, /puzzles served/, /ratings/, /explanations you open/]) assert.match(text, item);
+    for (const item of [/days you visit/, /puzzles served/, /ratings you give, asked before you see the solution/, /explanations you open/]) assert.match(text, item);
     for (const purpose of [/progress/, /come back/, /how hard/]) assert.match(text, purpose);
     assert.match(text, /no fixed period/);
     assert.match(text, /IP address/);

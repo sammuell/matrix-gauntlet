@@ -2,7 +2,8 @@ import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, explanationOf, submitAnswer } from '../src/lib/server/daily/play.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
-import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NO_EXPLANATION, NOTICES, SUBMIT_LABEL, dailyPage } from '../src/lib/server/pageData.ts';
+import { skipRating } from '../src/lib/server/logging.ts';
+import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NO_EXPLANATION, NOTICES, RATING_PURPOSE, SUBMIT_LABEL, dailyPage } from '../src/lib/server/pageData.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from './store/storeContract.ts';
 
@@ -25,6 +26,18 @@ describe('daily page data', () => {
     await submitAnswer(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { puzzleId, option, at: START });
   }
 
+  async function skip(): Promise<void> {
+    const shown = await page();
+    assert.equal(shown.state, 'rating');
+    const puzzleId = shown.state === 'rating' ? shown.puzzleId : 0;
+    await skipRating(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { puzzleId, at: START });
+  }
+
+  async function answerAndSkip(option: number): Promise<void> {
+    await answer(option);
+    await skip();
+  }
+
   beforeEach(async () => {
     store = new MemoryStore();
     for (const level of [1, 3, 5, 7]) {
@@ -37,12 +50,25 @@ describe('daily page data', () => {
     player = await store.createPlayer(START);
   });
 
-  it('holds nothing private before the answer (SC-003)', async () => {
+  it('holds nothing private before the answer, nor on the rating step (SC-003)', async () => {
+    const secrets = ['solved', '"answer"', '{\\"rules\\":[]}', 'Explanation', 'blueprint', '{\\"level\\":1}', 'correct', 'Wrong', 'Solution', '<svg>'];
     for (let position = 1; position <= 4; position++) {
-      const data = JSON.stringify(await page());
-      for (const secret of ['solved', '"answer"', '{\\"rules\\":[]}', 'Explanation', 'blueprint', '{\\"level\\":1}']) assert.ok(!data.includes(secret), `${secret} on puzzle ${position}`);
+      const puzzle = JSON.stringify(await page());
+      for (const secret of secrets.slice(0, 6)) assert.ok(!puzzle.includes(secret), `${secret} on puzzle ${position}`);
       await answer(WRONG);
+      const rating = JSON.stringify(await page());
+      for (const secret of secrets) assert.ok(!rating.includes(secret), `${secret} on the rating step of puzzle ${position}`);
+      await skip();
     }
+  });
+
+  it('asks how hard it was, says why, and offers the scale on the rating step (FR-008, FR-015)', async () => {
+    await answer(CORRECT);
+    const data = await page(1);
+    assert.equal(RATING_PURPOSE, 'Your rating helps us estimate how hard each puzzle is.');
+    assert.deepEqual(Object.keys(data).sort(), ['level', 'number', 'purpose', 'puzzleId', 'scale', 'state', 'total']);
+    assert.ok(data.state === 'rating');
+    assert.deepEqual([data.number, data.total, data.level, data.purpose, data.scale], [1, 4, 'I', RATING_PURPOSE, [1, 2, 3, 4, 5]]);
   });
 
   it('introduces puzzle 1 with the fixed how-it-works line, number and level, and names the options', async () => {
@@ -62,30 +88,29 @@ describe('daily page data', () => {
   });
 
   it('adds the fixed hatching sentence to a puzzle with a hidden field, and the how-it-works line only to puzzle 1', async () => {
-    await answer(CORRECT);
+    await answerAndSkip(CORRECT);
     const data = await page();
     assert.ok(data.state === 'puzzle');
     assert.deepEqual([data.intro.number, data.intro.level, data.intro.howItWorks, data.intro.hatching], [2, 'III', undefined, HATCHING_SENTENCE]);
   });
 
-  it('gives the feedback in the order of FR-017, marking the solution and the choice', async () => {
-    await answer(WRONG);
+  it('gives the feedback in the order of FR-013, marking the solution and the choice, with no rating', async () => {
+    await answerAndSkip(WRONG);
     const data = await page(1);
     assert.equal(data.state, 'feedback');
     if (data.state !== 'feedback') return;
-    assert.deepEqual(data.parts, ['headline', 'solvedMatrix', 'options', 'explanation', 'rating', 'next']);
+    assert.deepEqual(data.parts, ['headline', 'solvedMatrix', 'options', 'explanation', 'next']);
     assert.equal(data.headline, 'Wrong. The solution is B.');
     assert.equal(data.correct, false);
     assert.equal(data.solvedMatrixSvg, '<svg>solved</svg>');
     assert.deepEqual(data.options.map((option) => [option.letter, option.marking, option.label]), [['A', 'wrong', 'Your answer'], ['B', 'correct', 'Solution']]);
     assert.deepEqual(data.explanation, { kind: 'folded' });
-    assert.equal(data.rating, null);
-    assert.deepEqual(data.ratingScale, [1, 2, 3, 4, 5]);
+    assert.ok(!('rating' in data) && !('ratingScale' in data));
     assert.deepEqual(data.next, { label: 'Next puzzle' });
   });
 
   it('labels a correct choice as the answer, the rest as other', async () => {
-    await answer(CORRECT);
+    await answerAndSkip(CORRECT);
     const data = await page(1);
     assert.ok(data.state === 'feedback');
     assert.equal(data.headline, 'Correct');
@@ -95,23 +120,25 @@ describe('daily page data', () => {
   it('says that an automatic set has no explanation and returns none', async () => {
     const set = await store.dailySetOn(TODAY);
     await store.makeAutomatic(set?.id ?? 0);
-    await answer(CORRECT);
+    await answerAndSkip(CORRECT);
     const data = await page(1);
     assert.ok(data.state === 'feedback');
     assert.deepEqual(data.explanation, { kind: 'none', text: NO_EXPLANATION });
     assert.equal(explanationOf(await currentPlay(store, { playerId: player, today: TODAY }, drawing), data.puzzleId), undefined);
   });
 
-  it('returns the explanation only for an answered puzzle', async () => {
+  it('returns the explanation only once the rating step is done', async () => {
     const before = await page();
     assert.ok(before.state === 'puzzle');
     assert.equal(explanationOf(await currentPlay(store, { playerId: player, today: TODAY }, drawing), before.puzzle.id), undefined);
     await answer(CORRECT);
+    assert.equal(explanationOf(await currentPlay(store, { playerId: player, today: TODAY }, drawing), before.puzzle.id), undefined, 'not on the rating step');
+    await skip();
     assert.equal(explanationOf(await currentPlay(store, { playerId: player, today: TODAY }, drawing), before.puzzle.id), 'Explanation 1.');
   });
 
   it('ends with the result, its share text and the next-set line', async () => {
-    for (const option of [CORRECT, WRONG, CORRECT, CORRECT]) await answer(option);
+    for (const option of [CORRECT, WRONG, CORRECT, CORRECT]) await answerAndSkip(option);
     const last = await page(4);
     assert.ok(last.state === 'feedback');
     assert.deepEqual(last.next, { label: 'See result' });

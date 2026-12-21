@@ -14,6 +14,8 @@ export const HOW_IT_WORKS = 'Find the rule in each row and column, then pick the
 export const HATCHING_SENTENCE = 'The hatched field is hidden: it belongs to the matrix and follows the same rules, but its content is not shown. You only need to find the field with the "?".';
 export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
 export const NO_EXPLANATION = 'No explanation was written for this day.';
+/** Why the rating step asks, the same for every puzzle; it says nothing about the puzzle or the answer (FR-015). */
+export const RATING_PURPOSE = 'Your rating helps us estimate how hard each puzzle is.';
 /** The button that sends the selected option; a tap on an option only selects it (FR-002, FR-005). */
 export const SUBMIT_LABEL = 'Submit';
 export const NOTICES = {
@@ -24,9 +26,9 @@ export const NOTICES = {
 const MATRIX_ALT = 'Puzzle matrix, one field missing';
 const SOLVED_MATRIX_ALT = 'Solved puzzle matrix';
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-/** The order of the feedback's parts (FR-017). */
 const RATING_SCALE = Array.from({ length: RATING_RANGE.max - RATING_RANGE.min + 1 }, (_, index) => RATING_RANGE.min + index);
-const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'rating', 'next'] as const;
+/** The order of the feedback's parts (FR-013); the rating comes before them, on the rating step. */
+const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'next'] as const;
 
 export interface ShownOption {
   readonly index: number;
@@ -51,6 +53,16 @@ export type DailyPage =
       readonly submitLabel: string;
     }
   | {
+      /** Only what the question needs: nothing about the answer reaches the player before they rate or skip (FR-009). */
+      readonly state: 'rating';
+      readonly puzzleId: number;
+      readonly number: number;
+      readonly total: number;
+      readonly level: string;
+      readonly purpose: string;
+      readonly scale: readonly number[];
+    }
+  | {
       readonly state: 'feedback';
       readonly parts: typeof FEEDBACK_PARTS;
       readonly puzzleId: number;
@@ -63,8 +75,6 @@ export type DailyPage =
       readonly solvedMatrixAlt: string;
       readonly options: readonly MarkedOption[];
       readonly explanation: { readonly kind: 'folded' } | { readonly kind: 'none'; readonly text: string };
-      readonly rating: number | null;
-      readonly ratingScale: readonly number[];
       readonly next: { readonly label: 'Next puzzle' | 'See result' };
     }
   | {
@@ -109,6 +119,11 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
       submitLabel: SUBMIT_LABEL,
     };
   }
+  if (view.kind === 'rating') {
+    const shown = await store.publicPuzzle(puzzleId);
+    if (shown === undefined) throw new Error(`Puzzle ${puzzleId} of the daily set is missing.`);
+    return { state: 'rating', puzzleId, number: view.position, total, level: romanOf(shown.level), purpose: RATING_PURPOSE, scale: RATING_SCALE };
+  }
   const puzzle = await store.storedPuzzle(puzzleId);
   const attempt = answerOf(play, view.position);
   if (puzzle === undefined || attempt === undefined) throw new Error(`Puzzle ${puzzleId} has no answer to show.`);
@@ -120,8 +135,6 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
     solvedMatrixSvg: puzzle.solvedMatrixSvg, solvedMatrixAlt: SOLVED_MATRIX_ALT,
     options: puzzle.optionSvgs.map((option, index) => markedOption(shownOption(option, index), { solution: puzzle.answer, choice: attempt.option })),
     explanation: play.set.kind === 'automatic' ? { kind: 'none', text: NO_EXPLANATION } : { kind: 'folded' },
-    rating: (await store.ratingOf(play.playerId, puzzleId)) ?? null,
-    ratingScale: RATING_SCALE,
     next: { label: viewOf(play, undefined).kind === 'result' ? 'See result' : 'Next puzzle' },
   };
 }

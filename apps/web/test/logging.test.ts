@@ -1,7 +1,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.ts';
-import { logExplanationView, RATING_RANGE, submitRating } from '../src/lib/server/logging.ts';
+import { logExplanationView, rate, RATING_RANGE, skipRating } from '../src/lib/server/logging.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from './store/storeContract.ts';
@@ -36,21 +36,38 @@ describe('logging ratings and explanation views', () => {
     assert.deepEqual(RATING_RANGE, { min: 1, max: 5 });
   });
 
-  it('accepts a rating only after the answer and within the range; a later tap replaces it', async () => {
-    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 3, at: AT }), false, 'not answered yet');
+  it('rates only after the answer and within the range, and closes the rating step', async () => {
+    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 3, at: AT }), { kind: 'refused' }, 'not answered yet');
     await answerFirst();
-    for (const value of [0, 6, 2.5]) assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value, at: AT }), false);
-    assert.equal(await store.ratingOf(player, firstId), undefined, 'skipping stores nothing');
-    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 4, at: AT }), true);
-    assert.equal(await submitRating(store, await play(), { puzzleId: firstId, value: 2, at: AT }), true);
+    for (const value of [0, 6, 2.5, Number.NaN]) assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value, at: AT }), { kind: 'refused' });
+    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 4, at: AT }), { kind: 'done', position: 1 });
+    assert.equal(await store.ratingOf(player, firstId), 4);
+    assert.ok((await play()).attempts[0]?.ratingStepDoneAt !== null);
+  });
+
+  it('keeps the first rating or skip: a later one changes nothing and lands on the feedback', async () => {
+    await answerFirst();
+    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 2, at: AT }), { kind: 'done', position: 1 });
+    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 5, at: AT }), { kind: 'done', position: 1 });
+    assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'done', position: 1 });
     assert.equal(await store.ratingOf(player, firstId), 2);
     assert.equal(await store.ratingCountOfSet(setId), 1);
   });
 
-  it('logs an explanation view once per player and puzzle, and only after the answer', async () => {
+  it('skips without storing a rating, and only after the answer', async () => {
+    assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'refused' });
+    await answerFirst();
+    assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'done', position: 1 });
+    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 3, at: AT }), { kind: 'done', position: 1 });
+    assert.equal(await store.ratingOf(player, firstId), undefined, 'a skip is final too');
+  });
+
+  it('logs an explanation view once per player and puzzle, and only after the rating step', async () => {
     assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), undefined);
     assert.equal(await store.explanationViewCountOfSet(setId), 0);
     await answerFirst();
+    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), undefined, 'not while the rating step is open');
+    await skipRating(store, await play(), { puzzleId: firstId, at: AT });
     assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), 'Text.');
     assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), 'Text.');
     assert.equal(await store.explanationViewCountOfSet(setId), 1);
