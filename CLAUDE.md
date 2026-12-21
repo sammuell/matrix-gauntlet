@@ -161,6 +161,22 @@ Use these terms consistently in the skill, code, comments and tests.
 | pool | the puzzles the website serves; the active pool is the part a run draws from |
 | pool record | one puzzle as the website stores it: definition, picking columns, SVGs, and the private answer, blueprint and solution block |
 | generator version | the hash of the compiled `gauntlet.mjs` that drew a puzzle; equal version, level and seed give the same puzzle |
+| solved matrix | the matrix drawn after the answer: the solution in the "?" field, framed, and the hidden field's content, hatched only along its frame |
+
+**Website**
+
+| Term | Meaning |
+|---|---|
+| daily puzzle | one of the 4 puzzles everyone gets on one day |
+| daily set | the 4 daily puzzles of one day, levels I, III, V and VII |
+| scheduled set | a daily set the maintainer scheduled; it goes live only with 4 reviewed explanations |
+| automatic set | a daily set the site draws itself on a day without a ready scheduled set; it has no explanations |
+| daily play | one player's pass through one daily set; not stored, derived from the attempts |
+| player | an anonymous visitor, known only by a random id |
+| session | the server-side record behind the cookie that ties a browser to its player |
+| attempt | one puzzle served to a player and, once given, the answer |
+| rating | a player's optional 1–5 answer to "How hard was it?" for one puzzle |
+| explanation view | the fact that a player unfolded a puzzle's explanation |
 
 **Easily confused**
 - *difficulty* (hand-tuned weight sum, what "easier" means) vs. *description length* (how obvious a rule is, for counter-rules) vs. *level* (where a run is, only an indication of difficulty).

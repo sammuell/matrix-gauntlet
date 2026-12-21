@@ -62,7 +62,7 @@ deploy again, see the new text (quickstart §2).
 
 ### Glossary
 
-- [ ] T012 Add glossary entries to `CLAUDE.md` for *daily puzzle*, *daily set*, *scheduled set*, *automatic set*, *daily play*, *player*, *session*, *attempt*, *rating*, *explanation view* and *solved matrix*, before code or page text uses them (constitution III); commit
+- [X] T012 Add glossary entries to `CLAUDE.md` for *daily puzzle*, *daily set*, *scheduled set*, *automatic set*, *daily play*, *player*, *session*, *attempt*, *rating*, *explanation view* and *solved matrix*, before code or page text uses them (constitution III); commit
 
 ### Solved matrix in the generator (research §15)
 
