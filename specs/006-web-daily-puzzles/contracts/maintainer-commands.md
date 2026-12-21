@@ -1,7 +1,8 @@
 # Contract: Maintainer Commands
 
-`node scripts/maintain.ts <command> [arguments]`, run in the deployed `apps/web` folder on the hosting over SSH
-(research 2). Reads `DATABASE_URL` from the environment or `.env`; never prints it. Exit 0 on success, 1 on a refused
+`node --env-file=.env build/maintain.js <command> [arguments]`, run in the deployed `apps/web` folder on the hosting
+over SSH (research 2); `pnpm build` bundles it with the workspace package, since Node strips no types inside
+`node_modules`. In development: `pnpm maintain <command>`. Reads `DATABASE_URL` from `.env`; never prints it. Exit 0 on success, 1 on a refused
 input or a failure, with one line saying why.
 
 ## `migrate`

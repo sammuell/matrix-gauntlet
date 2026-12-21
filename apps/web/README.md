@@ -35,4 +35,10 @@ Secrets live only in `.env` on the machine that runs the site, never in the repo
 5. Restart the site in the Manager and open `https://<site>/health`: `{"ok":true,"database":"reachable"}`.
 
 Infomaniak's web hosting database is reachable only from the hosting itself, so the maintainer commands run there
-over SSH (research 2).
+over SSH (research 2): `node --env-file=.env build/maintain.js <command>`. Locally: `pnpm maintain <command>`.
+The commands are in `specs/006-web-daily-puzzles/contracts/maintainer-commands.md`; `migrate` first.
+
+## Store tests against a database
+
+The Drizzle store runs the same contract as the in-memory twin when `TEST_DATABASE_URL` names a database the
+suite may empty: `TEST_DATABASE_URL=mysql://root@127.0.0.1:3306/mg_test pnpm test`.

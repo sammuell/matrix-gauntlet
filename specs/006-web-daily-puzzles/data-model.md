@@ -31,7 +31,8 @@ MariaDB tables, written by Drizzle (`apps/web/src/lib/server/store/schema.ts`). 
 
 Unique: (`level`, `seed`, `generator_version`), the record's identity (FR-003). Index: (`level`).
 
-Pages read a puzzle through `publicPuzzle`, which holds only id, level and the SVGs; `answer`, `blueprint`,
+Pages read a puzzle through `publicPuzzle`, which holds only id, level, whether it has a hidden field (visible in
+the picture anyway) and the SVGs; `answer`, `blueprint`,
 `solution` and `solved_matrix_svg` are read by the answer check, the feedback after an answer and the maintainer tool (FR-006, FR-015,
 research 14).
 
