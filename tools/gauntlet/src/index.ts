@@ -6,5 +6,6 @@
 export { DEFINITION_FORMAT, readDefinition, type PuzzleDefinition } from './definition.ts';
 export { generate, GenerateFailure, type Generated, type GenerateRequest } from './generator/generate.ts';
 export type { Level } from './level.ts';
-export { poolRecordOf, type PoolRecord } from './pool/poolRecord.ts';
+export { POOL_RECORD_KEYS, poolRecordOf, type PoolRecord } from './pool/poolRecord.ts';
 export { renderPuzzle, type RenderedPuzzle } from './render/renderPuzzle.ts';
+export { renderSolvedMatrix } from './render/solvedMatrix.ts';

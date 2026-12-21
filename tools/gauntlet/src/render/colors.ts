@@ -9,6 +9,8 @@ export const LINE_COLOR = 'var(--text-primary, #1f1e1d)';
 export const WHITE = 'var(--surface-1, #fff)';
 /** Separations, frames and hatching: visible, yet clearly behind the elements. */
 export const GUIDE_COLOR = 'var(--border-strong, #888)';
+/** The solution's marking: the frame of the solved matrix's "?" field, and the website marks the solution option in the same green. */
+export const SOLUTION_COLOR = 'var(--solution, #1a7f37)';
 /** Gray reads as gray on both light and dark backgrounds, so it needs no variable. */
 export const GRAY = '#888780';
 

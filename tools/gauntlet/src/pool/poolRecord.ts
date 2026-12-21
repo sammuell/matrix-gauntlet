@@ -1,6 +1,6 @@
 /**
  * A pool record: one puzzle as the website stores it. The SVGs and option letters are public; the answer, blueprint
- * and solution block are private and must never reach a player before the answer.
+ * block and solved matrix are private and must never reach a player before the answer.
  */
 
 import { DEFINITION_FORMAT } from '../definition.ts';
@@ -10,6 +10,7 @@ import { solutionBlock, type SolutionBlock } from '../generator/solution.ts';
 import type { Level } from '../level.ts';
 import type { Position } from '../matrix.ts';
 import { renderPuzzle } from '../render/renderPuzzle.ts';
+import { renderSolvedMatrix } from '../render/solvedMatrix.ts';
 import type { Scene } from '../scene.ts';
 
 export interface PoolRecord {
@@ -29,15 +30,17 @@ export interface PoolRecord {
   readonly answer: number;
   readonly blueprint: Blueprint;
   readonly solution: SolutionBlock;
+  /** The matrix with the solution and the hidden field drawn; shown only after the answer. */
+  readonly solvedMatrixSvg: string;
 }
 
 /** The order of the fields in every record, as the contract lists them. */
 export const POOL_RECORD_KEYS = [
   'level', 'seed', 'generatorVersion', 'format', 'scene', 'question', 'novelty', 'difficulty', 'fieldClass',
-  'hasHiddenField', 'hasNoise', 'matrixSvg', 'optionSvgs', 'answer', 'blueprint', 'solution',
+  'hasHiddenField', 'hasNoise', 'matrixSvg', 'optionSvgs', 'answer', 'blueprint', 'solution', 'solvedMatrixSvg',
 ] as const satisfies readonly (keyof PoolRecord)[];
 
-export function poolRecordOf({ blueprint, puzzle, scene }: Generated, generatorVersion: string): PoolRecord {
+export function poolRecordOf({ blueprint, puzzle, scene, solvedFields }: Generated, generatorVersion: string): PoolRecord {
   const solution = solutionBlock(puzzle, blueprint);
   // Rendered from scene and question alone, as render does, so no picture can depend on the answer.
   const rendered = renderPuzzle({ scene, question: puzzle.question });
@@ -58,5 +61,6 @@ export function poolRecordOf({ blueprint, puzzle, scene }: Generated, generatorV
     answer: puzzle.answer,
     blueprint,
     solution,
+    solvedMatrixSvg: renderSolvedMatrix({ scene, question: puzzle.question }, solvedFields),
   };
 }

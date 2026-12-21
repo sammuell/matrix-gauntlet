@@ -2683,6 +2683,7 @@ var intendedRule = {
 var LINE_COLOR = "var(--text-primary, #1f1e1d)";
 var WHITE = "var(--surface-1, #fff)";
 var GUIDE_COLOR = "var(--border-strong, #888)";
+var SOLUTION_COLOR = "var(--solution, #1a7f37)";
 var GRAY = "#888780";
 var FILL_COLORS = { black: LINE_COLOR, white: WHITE, gray: GRAY, none: "none" };
 
@@ -4404,7 +4405,7 @@ function mostStrokes(blueprint, puzzle) {
   const spirals = puzzle.features.filter((_feature, index) => blueprint.layers[index]?.carrier === SPIRAL_CARRIER);
   return Math.max(0, ...spirals.flatMap((feature) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]));
 }
-function drawScene(random, blueprint, puzzle) {
+function drawSolvedScene(random, blueprint, puzzle) {
   const drawn = drawBaseFigure(random, blueprint);
   const outerType = blueprint.arrangement === "nesting" ? blueprint.outerShape ?? random.pick(OUTER_SHAPES) : "";
   const most = mostStrokes(blueprint, puzzle);
@@ -4413,21 +4414,21 @@ function drawScene(random, blueprint, puzzle) {
   const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius, blueprint.spiralGap), mostStrokes: most };
   const looks = overlayLooks(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
+  const solvedIn = (black2) => matrixFrom((position) => pictureOf(puzzle, blueprint, base, looks, black2, (name) => {
+    const feature = featureByName.get(name);
+    return feature === void 0 ? 0 : valueAt(feature.values, position);
+  }));
   const sceneIn = (black2) => {
-    const fieldPicture = (position) => {
-      if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
-      return pictureOf(puzzle, blueprint, base, looks, black2, (name) => {
-        const feature = featureByName.get(name);
-        return feature === void 0 ? 0 : valueAt(feature.values, position);
-      });
-    };
+    const solved = solvedIn(black2);
+    const isShown = (position) => !samePosition(position, puzzle.question) && !puzzle.hidden.some((hidden) => samePosition(hidden, position));
+    const fieldPicture = (position) => isShown(position) ? valueAt(solved, position) : null;
     const optionPicture = (option) => pictureOf(puzzle, blueprint, base, looks, black2, (name) => option.get(name) ?? 0);
     const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
     return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
   };
   const drawnScene = sceneIn(/* @__PURE__ */ new Set());
   const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
-  return black.size === 0 ? drawnScene : sceneIn(black);
+  return { scene: black.size === 0 ? drawnScene : sceneIn(black), solvedFields: solvedIn(black) };
 }
 var FILL_CARRIERS = ["fill", "symbols"];
 function regionsInBlack(blueprint, pictures2) {
@@ -5363,12 +5364,12 @@ function drawUntilVerified(drawing) {
         }
         const options2 = draft.withOptions(drawn.options, drawn.answer);
         const puzzle = options2.puzzle;
-        const scene = drawScene(sceneRandom, blueprint, puzzle);
+        const { scene, solvedFields } = drawSolvedScene(sceneRandom, blueprint, puzzle);
         const drawnContext = options2.withScene(scene);
         const blocker = firstBlockingFindings(drawnContext).find(isBlocking);
         if (blocker === void 0) {
           const findings = runChecksIn(drawnContext);
-          return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
+          return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, solvedFields, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
         }
         count(failures.checks, blocker.check);
         count(repeats, blocker.check);
@@ -5666,9 +5667,11 @@ function puzzleIdPrefix(scene, question) {
   const hash = createHash("sha256").update(JSON.stringify({ scene, question })).digest("hex");
   return `p${hash.slice(0, PUZZLE_ID_DIGITS)}-`;
 }
+function spiralGapOfScene(scene) {
+  return spiralGapOf([...scene.fields.flat(), ...scene.options].flatMap((picture) => picture ?? []));
+}
 function renderPuzzle({ scene, question }) {
-  const pictures2 = [...scene.fields.flat(), ...scene.options].flatMap((picture) => picture ?? []);
-  const spiralGap2 = spiralGapOf(pictures2);
+  const spiralGap2 = spiralGapOfScene(scene);
   const puzzle = puzzleIdPrefix(scene, question);
   return {
     matrix: serialize(drawMatrix(scene, question, { idPrefix: `${puzzle}${MATRIX_ID_PREFIX}`, spiralGap: spiralGap2 })),
@@ -5683,8 +5686,50 @@ function renderPuzzle({ scene, question }) {
   };
 }
 
+// src/render/solvedMatrix.ts
+var SOLVED_ID_PREFIX = "s-";
+var SOLUTION_FRAME_WIDTH = 5;
+var HATCHING_BAND_WIDTH = 8;
+function renderSolvedMatrix({ scene, question }, solvedFields) {
+  const idPrefix = `${puzzleIdPrefix(scene, question)}${SOLVED_ID_PREFIX}`;
+  const hatchingId = `${idPrefix}hatching`;
+  const matrix = drawMatrix({ ...scene, fields: solvedFields }, question, { idPrefix, spiralGap: spiralGapOfScene(scene) });
+  const hidden = hiddenPositions2(scene, question);
+  let fieldIndex = 0;
+  const children = matrix.children.map((child) => {
+    if (child.tag !== "g") return child;
+    const position = ALL_POSITIONS[fieldIndex];
+    fieldIndex += 1;
+    if (position === void 0) return child;
+    if (isAt(position, question)) return withMarking(child, solutionFrame());
+    if (hidden.some((other) => samePosition(other, position))) return withMarking(child, hatchingBand(hatchingId));
+    return child;
+  });
+  const defs = hidden.length > 0 ? [element("defs", {}, [hatching(hatchingId)])] : [];
+  return serialize({ ...matrix, children: [...defs, ...children] });
+}
+function hiddenPositions2(scene, question) {
+  return ALL_POSITIONS.filter((position) => scene.fields[position.row]?.[position.column] === null && !isAt(position, question));
+}
+function isAt(position, other) {
+  return position.row === other.row && position.column === other.column;
+}
+function withMarking(field, marking) {
+  return { ...field, children: [...field.children, marking] };
+}
+function solutionFrame() {
+  return insetRect(SOLUTION_FRAME_WIDTH, { stroke: SOLUTION_COLOR, "data-solution": "" });
+}
+function hatchingBand(hatchingId) {
+  return insetRect(HATCHING_BAND_WIDTH, { stroke: `url(#${hatchingId})`, "data-hidden": "" });
+}
+function insetRect(width, attributes) {
+  const inset = width / 2;
+  return element("rect", { x: inset, y: inset, width: FIELD_SIZE - width, height: FIELD_SIZE - width, fill: "none", "stroke-width": width, ...attributes });
+}
+
 // src/pool/poolRecord.ts
-function poolRecordOf({ blueprint, puzzle, scene }, generatorVersion) {
+function poolRecordOf({ blueprint, puzzle, scene, solvedFields }, generatorVersion) {
   const solution = solutionBlock(puzzle, blueprint);
   const rendered = renderPuzzle({ scene, question: puzzle.question });
   return {
@@ -5703,7 +5748,8 @@ function poolRecordOf({ blueprint, puzzle, scene }, generatorVersion) {
     optionSvgs: rendered.options,
     answer: puzzle.answer,
     blueprint,
-    solution
+    solution,
+    solvedMatrixSvg: renderSolvedMatrix({ scene, question: puzzle.question }, solvedFields)
   };
 }
 

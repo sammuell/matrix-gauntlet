@@ -23,14 +23,18 @@ const PUZZLE_ID_DIGITS = 8;
  * so the chat or a preview page showing several puzzles needs ids unique per puzzle, not only per SVG; a hash of
  * the definition keeps them deterministic.
  */
-function puzzleIdPrefix(scene: PuzzleDefinition['scene'], question: PuzzleDefinition['question']): string {
+export function puzzleIdPrefix(scene: PuzzleDefinition['scene'], question: PuzzleDefinition['question']): string {
   const hash = createHash('sha256').update(JSON.stringify({ scene, question })).digest('hex');
   return `p${hash.slice(0, PUZZLE_ID_DIGITS)}-`;
 }
 
+/** The gap between a spiral's turns, the same in every field and option of the puzzle. */
+export function spiralGapOfScene(scene: PuzzleDefinition['scene']): number {
+  return spiralGapOf([...scene.fields.flat(), ...scene.options].flatMap((picture) => picture ?? []));
+}
+
 export function renderPuzzle({ scene, question }: PuzzleDefinition): RenderedPuzzle {
-  const pictures = [...scene.fields.flat(), ...scene.options].flatMap((picture) => picture ?? []);
-  const spiralGap = spiralGapOf(pictures);
+  const spiralGap = spiralGapOfScene(scene);
   const puzzle = puzzleIdPrefix(scene, question);
   return {
     matrix: serialize(drawMatrix(scene, question, { idPrefix: `${puzzle}${MATRIX_ID_PREFIX}`, spiralGap })),

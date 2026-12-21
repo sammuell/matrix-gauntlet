@@ -7,7 +7,7 @@ import { toPlaces } from '../bits.ts';
 import { formatValue, type FeatureKind } from '../features.ts';
 import { toDigits } from '../symbols.ts';
 import { layoutOf, SIDE_LAYOUTS, type Division, type LayoutName } from '../layouts.ts';
-import { ALL_POSITIONS, samePosition, valueAt, type Position } from '../matrix.ts';
+import { ALL_POSITIONS, matrixFrom, samePosition, valueAt, type Matrix, type Position } from '../matrix.ts';
 import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
@@ -348,6 +348,17 @@ function mostStrokes(blueprint: Blueprint, puzzle: Puzzle): number {
 }
 
 export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): Scene {
+  return drawSolvedScene(random, blueprint, puzzle).scene;
+}
+
+/** Every field as it is, the "?" field and the hidden field included: what the solved matrix shows. */
+export type SolvedFields = Matrix<Picture>;
+
+/**
+ * The scene and the solved fields from the same draw. The solved fields use no random number and do not change which
+ * figures turn black, so every seed keeps the scene it had.
+ */
+export function drawSolvedScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): { readonly scene: Scene; readonly solvedFields: SolvedFields } {
   const drawn = drawBaseFigure(random, blueprint);
   const outerType = blueprint.arrangement === 'nesting' ? (blueprint.outerShape ?? random.pick(OUTER_SHAPES)) : '';
   const most = mostStrokes(blueprint, puzzle);
@@ -356,14 +367,15 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius, blueprint.spiralGap), mostStrokes: most };
   const looks = overlayLooks(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
+  const solvedIn = (black: ReadonlySet<Region>): SolvedFields => matrixFrom((position) =>
+    pictureOf(puzzle, blueprint, base, looks, black, (name) => {
+      const feature = featureByName.get(name);
+      return feature === undefined ? 0 : valueAt(feature.values, position);
+    }));
   const sceneIn = (black: ReadonlySet<Region>): Scene => {
-    const fieldPicture = (position: Position): Picture | null => {
-      if (samePosition(position, puzzle.question) || puzzle.hidden.some((hidden) => samePosition(hidden, position))) return null;
-      return pictureOf(puzzle, blueprint, base, looks, black, (name) => {
-        const feature = featureByName.get(name);
-        return feature === undefined ? 0 : valueAt(feature.values, position);
-      });
-    };
+    const solved = solvedIn(black);
+    const isShown = (position: Position) => !samePosition(position, puzzle.question) && !puzzle.hidden.some((hidden) => samePosition(hidden, position));
+    const fieldPicture = (position: Position): Picture | null => (isShown(position) ? valueAt(solved, position) : null);
     const optionPicture = (option: Option): Picture => pictureOf(puzzle, blueprint, base, looks, black, (name) => option.get(name) ?? 0);
     const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
     return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
@@ -371,7 +383,7 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   // A figure's fill holds in every field and option, so it turns black only once all of them are drawn.
   const drawnScene = sceneIn(new Set());
   const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
-  return black.size === 0 ? drawnScene : sceneIn(black);
+  return { scene: black.size === 0 ? drawnScene : sceneIn(black), solvedFields: solvedIn(black) };
 }
 
 /** Rules that tell their values by fill: their figure keeps every fill they draw. */

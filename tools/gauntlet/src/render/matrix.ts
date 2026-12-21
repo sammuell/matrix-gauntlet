@@ -57,7 +57,7 @@ function questionMark(): SvgElement {
   ]);
 }
 
-function hatching(id: string): SvgElement {
+export function hatching(id: string): SvgElement {
   return element('pattern', {
     id, patternUnits: 'userSpaceOnUse', width: HATCHING_SPACING, height: HATCHING_SPACING, patternTransform: `rotate(${HATCHING_ANGLE})`,
   }, [element('line', { x1: 0, y1: 0, x2: 0, y2: HATCHING_SPACING, stroke: GUIDE_COLOR, 'stroke-width': HATCHING_WIDTH })]);
