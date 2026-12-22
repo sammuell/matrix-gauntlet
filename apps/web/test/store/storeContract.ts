@@ -3,6 +3,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PuzzleRecord, Store } from '../../src/lib/server/store/store.ts';
+import { SOLUTION_JSON } from '../solutionFixture.ts';
 
 export const AT = new Date('2027-01-05T08:00:00.000Z');
 const LATER = new Date('2027-01-05T08:05:00.000Z');
@@ -12,7 +13,7 @@ export function puzzleRecord(level: number, seed: number): PuzzleRecord {
     level, seed, generatorVersion: 'a'.repeat(64), format: 1, definition: '{"scene":{},"question":{"row":1,"column":2}}',
     noveltyKind: 'rule', noveltyName: 'progression', difficulty: 12.5, fieldClass: 'C', hasHiddenField: false, hasNoise: true,
     matrixSvg: `<svg>matrix ${level}/${seed}</svg>`, optionSvgs: [{ letter: 'A', svg: '<svg>a</svg>' }, { letter: 'B', svg: '<svg>b</svg>' }],
-    answer: 1, blueprint: '{"level":1}', solution: '{"rules":[]}', solvedMatrixSvg: '<svg>solved</svg>',
+    answer: 1, blueprint: '{"level":1}', solution: SOLUTION_JSON, solvedMatrixSvg: '<svg>solved</svg>',
   };
 }
 

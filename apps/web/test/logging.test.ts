@@ -4,6 +4,7 @@ import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.t
 import { logExplanationView, rate, rateAttempt, RATING_RANGE, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
+import { EXPLANATION } from './solutionFixture.ts';
 import { puzzleRecord } from './store/storeContract.ts';
 
 const AT = new Date('2027-01-04T07:00:00Z');
@@ -80,8 +81,8 @@ describe('logging ratings and explanation views', () => {
     await answerFirst();
     assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), undefined, 'not while the rating step is open');
     await skipRating(store, await play(), { puzzleId: firstId, at: AT });
-    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), 'Text.');
-    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), 'Text.');
+    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), EXPLANATION, 'from the stored solution block');
+    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), EXPLANATION);
     assert.equal(await store.explanationViewCountOfSet(setId), 1);
   });
 });

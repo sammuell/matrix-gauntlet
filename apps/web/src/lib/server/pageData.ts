@@ -18,8 +18,6 @@ export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
 /** The order of the feedback's parts (FR-013); the rating comes before them, on the rating step. */
 const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'next'] as const;
 export type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
-/** An automatic set has no explanations, so its feedback has no such part. */
-const UNEXPLAINED_PARTS = FEEDBACK_PARTS.filter((part) => part !== 'explanation');
 
 export type DailyPage =
   | { readonly state: 'blocked'; readonly notice: string }
@@ -106,7 +104,7 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
   if (puzzle === undefined || attempt === undefined) throw new Error(`Puzzle ${puzzleId} has no answer to show.`);
   const correct = attempt.correct === true;
   return {
-    state: 'feedback', parts: play.set.kind === 'automatic' ? UNEXPLAINED_PARTS : FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
+    state: 'feedback', parts: FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
     headline: correct ? 'Correct' : missHeadline('Wrong', puzzle),
     ...solvedView(puzzle, attempt.option),
     next: { label: viewOf(play, undefined).kind === 'result' ? 'See result' : 'Next puzzle' },

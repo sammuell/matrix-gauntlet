@@ -1,6 +1,6 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentPlay, explanationOf, resultOf, serve, submitAnswer, viewOf, type Play } from '../../src/lib/server/daily/play.ts';
+import { currentPlay, resultOf, serve, submitAnswer, viewOf, type Play } from '../../src/lib/server/daily/play.ts';
 import { schedule } from '../../src/lib/server/maintain/schedule.ts';
 import { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from '../store/storeContract.ts';
@@ -68,15 +68,11 @@ describe('daily play', () => {
   });
 
   it('shows the rating step after an answer, whatever position is asked for, until the player rates or skips', async () => {
-    await store.setExplanation((await play()).set.id, 1, 'Each row counts up.');
     const answered = await answerOnly(WRONG, 40);
     for (const requested of [undefined, 1, 2]) assert.deepEqual(viewOf(answered, requested), { kind: 'rating', position: 1 });
-    const firstId = answered.set.puzzles[0]?.puzzleId ?? 0;
-    assert.equal(explanationOf(answered, firstId), undefined, 'no explanation behind the rating step');
     const rated = await closeRatingStep(1, 45);
     assert.deepEqual(viewOf(rated, 1), { kind: 'feedback', position: 1 });
     assert.deepEqual(viewOf(rated, undefined), { kind: 'puzzle', position: 2 });
-    assert.ok(explanationOf(rated, firstId) !== undefined);
   });
 
   it('shows the result only once the fourth rating step is done, timed to the last answer', async () => {

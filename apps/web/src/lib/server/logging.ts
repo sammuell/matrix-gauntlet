@@ -1,6 +1,7 @@
 /** What a player tells about a puzzle after answering it: a rating or a skip on the rating step, and unfolding the explanation (FR-023, FR-010). */
 
-import { answerOf, explanationOf, type Play, type PuzzleAt } from './daily/play.ts';
+import { answerOf, type Play, type PuzzleAt } from './daily/play.ts';
+import { puzzleExplanation } from './explanation.ts';
 import type { AttemptBase } from './store/runStore.ts';
 import type { Attempt, Store } from './store/store.ts';
 
@@ -50,9 +51,11 @@ export async function skipRating(store: Store, play: Play, { puzzleId, at }: Puz
 
 /** The explanation of a puzzle whose rating step is done, its view logged once; undefined when it may not be shown. */
 export async function logExplanationView(store: Store, play: Play, { puzzleId, at }: PuzzleAt): Promise<string | undefined> {
-  const explanation = explanationOf(play, puzzleId);
-  if (explanation !== undefined) await store.viewExplanation({ playerId: play.playerId, puzzleId, dailySetId: play.set.id, at });
-  return explanation;
+  const answered = answeredAttempt(play, puzzleId);
+  const puzzle = answered === undefined || answered.attempt.ratingStepDoneAt === null ? undefined : await store.storedPuzzle(puzzleId);
+  if (puzzle === undefined) return undefined;
+  await store.viewExplanation({ playerId: play.playerId, puzzleId, dailySetId: play.set.id, at });
+  return puzzleExplanation(puzzle);
 }
 
 function isGrade(value: number): boolean {
