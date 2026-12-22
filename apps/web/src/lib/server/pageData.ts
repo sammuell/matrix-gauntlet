@@ -4,6 +4,7 @@
  * only with the feedback of an answered puzzle.
  */
 
+import { nextZurichMidnight } from './clock.ts';
 import { answerOf, resultOf, serve, viewOf, type Play } from './daily/play.ts';
 import { RATING_RANGE } from './logging.ts';
 import { formatDuration, shareText } from './daily/shareText.ts';
@@ -85,7 +86,9 @@ export type DailyPage =
       readonly time: string;
       readonly marks: readonly boolean[];
       readonly shareText: string;
+      /** Shown without scripts; with them the browser writes `nextSetAt` in its own time (FR-009). */
       readonly nextSetLine: string;
+      readonly nextSetAt: string;
     };
 
 /** A form sent without a known cookie: no player, so nothing to show but why (FR-040). */
@@ -104,7 +107,7 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
     const result = resultOf(play);
     return {
       state: 'result', correct: result.correct, total: result.total, time: formatDuration(result.seconds), marks: result.marks,
-      shareText: shareText({ ...result, day: play.set.day }, siteOrigin), nextSetLine: NEXT_SET_LINE,
+      shareText: shareText({ ...result, day: play.set.day }, siteOrigin), nextSetLine: NEXT_SET_LINE, nextSetAt: nextZurichMidnight(now).toISOString(),
     };
   }
   const puzzleId = play.set.puzzles.find((puzzle) => puzzle.position === view.position)?.puzzleId ?? 0;

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, clockOf, zurichDay } from '../src/lib/server/clock.ts';
+import { addDays, clockOf, nextZurichMidnight, zurichDay } from '../src/lib/server/clock.ts';
 
 describe('zurichDay', () => {
   const cases: readonly (readonly [string, string])[] = [
@@ -15,6 +15,20 @@ describe('zurichDay', () => {
   ];
   for (const [instant, day] of cases) {
     it(`puts ${instant} on ${day}`, () => assert.equal(zurichDay(new Date(instant)), day));
+  }
+});
+
+describe('nextZurichMidnight', () => {
+  const cases: readonly (readonly [string, string])[] = [
+    ['2027-01-04T07:00:00Z', '2027-01-04T23:00:00.000Z'], // winter
+    ['2027-07-01T12:00:00Z', '2027-07-01T22:00:00.000Z'], // summer
+    ['2027-01-04T22:59:59Z', '2027-01-04T23:00:00.000Z'],
+    ['2027-01-04T23:00:00Z', '2027-01-05T23:00:00.000Z'], // at midnight: the one after
+    ['2027-03-27T23:30:00Z', '2027-03-28T22:00:00.000Z'], // the clocks go forward that night
+    ['2027-10-30T22:30:00Z', '2027-10-31T23:00:00.000Z'], // and back
+  ];
+  for (const [instant, midnight] of cases) {
+    it(`follows ${instant} with ${midnight}`, () => assert.equal(nextZurichMidnight(new Date(instant)).toISOString(), midnight));
   }
 });
 

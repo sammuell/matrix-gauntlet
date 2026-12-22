@@ -99,17 +99,17 @@ code.
 
 **Independent Test**: Finish a set with the device in different time zones (quickstart, by eye 7).
 
-- [ ] T020 [US5] In `apps/web/test/clock.test.ts`, expect `nextZurichMidnight(instant)` to give the next midnight in
+- [X] T020 [US5] In `apps/web/test/clock.test.ts`, expect `nextZurichMidnight(instant)` to give the next midnight in
       Zurich: in winter, in summer, just before and exactly at midnight, and on the days the clocks change (red)
-- [ ] T021 [US5] Add `nextZurichMidnight` in `apps/web/src/lib/server/clock.ts` (green)
-- [ ] T022 [US5] In `apps/web/test/pageData.test.ts`, expect `nextSetAt` on the result, the ISO string of the next
+- [X] T021 [US5] Add `nextZurichMidnight` in `apps/web/src/lib/server/clock.ts` (green)
+- [X] T022 [US5] In `apps/web/test/pageData.test.ts`, expect `nextSetAt` on the result, the ISO string of the next
       Zurich midnight after `now` (red); set it in `apps/web/src/lib/server/pageData.ts` (data-model.md) (green)
-- [ ] T023 [US5] Write the failing test `apps/web/test/nextSetLine.test.ts`, then add `nextSetLine(instant, device)`
+- [X] T023 [US5] Write the failing test `apps/web/test/nextSetLine.test.ts`, then add `nextSetLine(instant, device)`
       in `apps/web/src/lib/nextSetLine.ts`, giving "New puzzles at <time>.": hour and minute, where `device` holds
       locale and time zone and is left out in the browser. Cover Zurich, New York and a half-hour zone (SC-005)
-- [ ] T024 [US5] In `apps/web/src/lib/components/Result.svelte`, show `page.nextSetLine` until mounted, then
+- [X] T024 [US5] In `apps/web/src/lib/components/Result.svelte`, show `page.nextSetLine` until mounted, then
       `nextSetLine` of `page.nextSetAt` (research 6)
-- [ ] T025 [US5] Check in the browser: quickstart by eye 7
+- [X] T025 [US5] Check in the browser: quickstart by eye 7
 
 **Checkpoint**: Commit.
 

@@ -13,6 +13,19 @@ export function zurichDay(instant: Date): Day {
   return DAY_FORMAT.format(instant);
 }
 
+const HOUR = 3_600_000;
+/** Zurich is one or two hours ahead of UTC, and its clocks change after midnight, never at it. */
+const SUMMER_OFFSET = 2;
+const WINTER_OFFSET = 1;
+
+/** The instant at which the day after the given one begins in Zurich. */
+export function nextZurichMidnight(instant: Date): Date {
+  const day = addDays(zurichDay(instant), 1);
+  const utcMidnight = Date.parse(`${day}T00:00:00Z`);
+  const summer = new Date(utcMidnight - SUMMER_OFFSET * HOUR);
+  return zurichDay(summer) === day ? summer : new Date(utcMidnight - WINTER_OFFSET * HOUR);
+}
+
 /** The day the given number of days later, or earlier when negative. */
 export function addDays(day: Day, days: number): Day {
   const date = new Date(`${day}T00:00:00Z`);

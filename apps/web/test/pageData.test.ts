@@ -152,6 +152,7 @@ describe('daily page data', () => {
     assert.deepEqual([data.correct, data.total, data.time, data.marks], [3, 4, '0:00', [true, false, true, true]]);
     assert.equal(data.shareText, `Matrix Gauntlet ${TODAY}\n3/4 in 0:00\n🟩🟥🟩🟩\n${ORIGIN}`);
     assert.equal(data.nextSetLine, NEXT_SET_LINE);
+    assert.equal(data.nextSetAt, '2027-01-04T23:00:00.000Z');
   });
 
   it('words the notices of FR-040', () => {

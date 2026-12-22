@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ICONS } from '$lib/icons.ts';
+  import { nextSetLine } from '$lib/nextSetLine.ts';
   import type { DailyPage } from '$lib/server/pageData.ts';
 
   type ResultPage = Extract<DailyPage, { state: 'result' }>;
@@ -9,7 +10,10 @@
   /** Without JavaScript the text stays ready to copy; the button only appears where it can work (FR-020). */
   let canShare = $state(false);
   let copied = $state(false);
+  /** Only the browser knows the device's time; until then the server's Swiss line stands. */
+  let localLine: string | undefined = $state();
   onMount(() => {
+    localLine = nextSetLine(page.nextSetAt);
     canShare = typeof navigator.share === 'function' || navigator.clipboard !== undefined;
   });
 
@@ -39,7 +43,7 @@
     {copied ? 'Copied' : 'Share'}
   </button>
 {/if}
-<p class="secondary">{page.nextSetLine}</p>
+<p class="secondary">{localLine ?? page.nextSetLine}</p>
 
 <style>
   .marks {
