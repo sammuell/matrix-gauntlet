@@ -8,7 +8,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { generate, GenerateFailure } from '../src/generator/generate.ts';
-import type { Level } from '../src/level.ts';
+import { isLevel, type Level } from '../src/level.ts';
+import { assertReadable } from './explanation/readable.ts';
 import { GATE_SEEDS } from './gateSeeds.ts';
 
 /** Seeds that must succeed per level, of the gate's seeds. */
@@ -44,6 +45,24 @@ describe('generator gate', () => {
     it(`level ${level}: at least ${required} of ${GATE_SEEDS[level]} seeds give a verified puzzle`, () => {
       const count = succeeded(level);
       assert.ok(count >= required, `only ${count} of ${GATE_SEEDS[level]} seeds succeeded`);
+    });
+  }
+});
+
+/** SC-002 of specs/010-templated-explanations: every verified puzzle has an explanation that reads well. */
+const EXPLAINED_SEEDS = 100;
+
+describe('explanation gate', () => {
+  for (let level = 1; level <= 10; level++) {
+    it(`level ${level}: the explanations of ${EXPLAINED_SEEDS} seeds read well`, () => {
+      assert.ok(isLevel(level));
+      for (let seed = 1; seed <= EXPLAINED_SEEDS; seed++) {
+        try {
+          assertReadable(generate({ level, seed }));
+        } catch (error) {
+          if (!(error instanceof GenerateFailure)) throw error;
+        }
+      }
     });
   }
 });

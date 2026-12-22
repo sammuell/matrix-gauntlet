@@ -1,0 +1,43 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { layerLabels } from '../../src/explanation/layerName.ts';
+import { blockOf, layerFacts } from './facts.ts';
+
+const figure = layerFacts().figure;
+const fillLayer = (change = {}) => layerFacts({ carrier: 'fill', ...change });
+
+describe('layer labels', () => {
+  it('names a single layer and a bundle by the property alone', () => {
+    assert.deepEqual(layerLabels(blockOf()), ['Number of elements']);
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'bundle', layers: [layerFacts(), fillLayer()] })), ['Number of elements', 'Fill']);
+  });
+
+  it('counts dots as dots', () => {
+    const dots = layerFacts({ figure: { region: 'whole', shape: 'dot', size: 1, dots: true } });
+    assert.deepEqual(layerLabels(blockOf({ layers: [dots] })), ['Number of dots']);
+  });
+
+  it('names separate figures by their position in the direction of the regions', () => {
+    const at = (region: 'start' | 'middle' | 'end') => fillLayer({ figure: { ...figure, region } });
+    const layers = [at('start'), at('middle'), at('end')];
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'separate', regions: 'leftToRight', layers })), ['Left figure, fill', 'Middle figure, fill', 'Right figure, fill']);
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'separate', regions: 'topToBottom', layers: [at('start'), at('end')] })), ['Top figure, fill', 'Bottom figure, fill']);
+  });
+
+  it('names the figures of a nesting outer and inner', () => {
+    const layers = [fillLayer({ figure: { ...figure, region: 'outer' } }), fillLayer({ figure: { ...figure, region: 'inner' } })];
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'nesting', layers })), ['Outer figure, fill', 'Inner figure, fill']);
+  });
+
+  it('names overlaid layers by their shape, and by size where the shapes agree', () => {
+    const look = (shape: string, size: number | null) => layerFacts({ carrier: 'places', figure: { region: 'whole', shape, size, dots: false } });
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'overlay', layers: [look('square', 2), look('circle', 2)] })), ['Squares, places', 'Circles, places']);
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'overlay', layers: [look('square', 1), look('square', 4)] })), ['Tiny squares, places', 'Large squares, places']);
+  });
+
+  it('falls back to the property when a rule changes the shape, and numbers what still agrees', () => {
+    const changing = layerFacts({ carrier: 'size', figure: { region: 'whole', shape: null, size: null, dots: false } });
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'overlay', layers: [changing] })), ['Size']);
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'overlay', layers: [changing, changing] })), ['Size (layer 1)', 'Size (layer 2)']);
+  });
+});
