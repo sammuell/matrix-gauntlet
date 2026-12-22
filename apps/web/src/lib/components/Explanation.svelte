@@ -27,6 +27,12 @@
 {/if}
 
 <style>
+  /* Room below, folded or not: the Next button that follows takes its distance from this margin (SC-002). */
+  form,
+  .explanation {
+    margin-bottom: var(--gap);
+  }
+
   .explanation {
     background: var(--surface-2);
     border-radius: 6px;

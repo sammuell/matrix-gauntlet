@@ -115,7 +115,7 @@ code.
 
 ## Phase 6: Polish
 
-- [ ] T026 Run the whole of [quickstart.md](./quickstart.md), and confirm no dead code is left
+- [X] T026 Run the whole of [quickstart.md](./quickstart.md), and confirm no dead code is left
       (`submit-bar`, `NO_EXPLANATION`, `ICONS.selected`)
 
 ## Dependencies and Execution Order
@@ -137,9 +137,9 @@ US1 is the MVP: it touches every puzzle played. Then US2 to US5, each checked an
 
 ## Phase 7: Convergence
 
-- [ ] T027 [US1] In `apps/web/src/lib/components/StickyBar.svelte`, keep the page's normal spacing above the button
+- [X] T027 [US1] In `apps/web/src/lib/components/StickyBar.svelte`, keep the page's normal spacing above the button
       when the content before it has no bottom margin: on a scheduled set's feedback, the Next link touches the
       "Show explanation" button or the unfolded explanation per US1/AC4, SC-002 (partial)
-- [ ] T028 Run the quickstart steps not yet checked: by eye 1 and 5 on a scheduled set (unfold the explanation until
+- [X] T028 Run the quickstart steps not yet checked: by eye 1 and 5 on a scheduled set (unfold the explanation until
       the page scrolls) and Submit at 430 px in a tall and a short window; by eye 7 with another time zone and with
       scripts off per T007, T025, T026 (partial)
