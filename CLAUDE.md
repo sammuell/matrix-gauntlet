@@ -167,6 +167,12 @@ Use these terms consistently in the skill, code, comments and tests.
 
 | Term | Meaning |
 |---|---|
+| start page | the page at the site's address: the daily puzzles and the run, each with the player's state |
+| run attempt | an attempt of a run puzzle; it may time out without a selected option being submitted |
+| time limit | the time a run puzzle may take, one value per level |
+| timeout | a run attempt whose time limit passed without an answer; it costs a life |
+| active pool | the puzzles a run draws from: 30 per level since the last pool renewal |
+| pool renewal | drawing a new active pool from the stock, automatically each month; never "rotation", which only turns shapes |
 | daily puzzle | one of the 4 puzzles everyone gets on one day |
 | daily set | the 4 daily puzzles of one day, levels I, III, V and VII |
 | scheduled set | a daily set the maintainer scheduled; it goes live only with 4 reviewed explanations |

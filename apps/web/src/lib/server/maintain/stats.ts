@@ -3,26 +3,43 @@
  * only after an answer to that day's set, so visits without cookies or by bots stay out of it.
  */
 
-import { addDays, type Day } from '../clock.ts';
+import { addDays, startOfZurichDay, type Day } from '../clock.ts';
+import { isExpired } from '../run/runRules.ts';
+import type { RunOutcome } from '../store/runStore.ts';
 import type { Store } from '../store/store.ts';
 import { refused, type Report } from './report.ts';
 
-const COLUMNS = ['day', 'set', 'visited', 'started', 'finished', 'returned', 'ratings', 'explanations'] as const;
+const COLUMNS = ['day', 'set', 'visited', 'started', 'finished', 'returned', 'ratings', 'explanations', 'runs', 'runners', 'won', 'failed', 'expired'] as const;
 /** Day and set left-aligned at these widths; the counts right-aligned under their headers. */
 const DAY_WIDTH = 10;
 const KIND_WIDTH = 'scheduled'.length;
 const NO_SET = 'none';
 
 type Counts = Record<(typeof COLUMNS)[number], string | number>;
+type RunCounts = Pick<Counts, 'runs' | 'runners' | 'won' | 'failed' | 'expired'>;
 
-export async function stats(store: Store, { from, to }: { readonly from: Day; readonly to: Day }): Promise<Report> {
+export interface StatsRequest {
+  readonly from: Day;
+  readonly to: Day;
+  /** Tells a run left idle from one in progress. */
+  readonly now: Date;
+}
+
+export async function stats(store: Store, { from, to, now }: StatsRequest): Promise<Report> {
   if (to < from) return refused(`stats: --to ${to} lies before --from ${from}.`);
   const lines = [row(Object.fromEntries(COLUMNS.map((column) => [column, column])) as Counts)];
-  for (let day = from; day <= to; day = addDays(day, 1)) lines.push(row(await countsOn(store, day)));
+  for (let day = from; day <= to; day = addDays(day, 1)) lines.push(row({ ...(await dailyCountsOn(store, day)), ...(await runCountsOn(store, day, now)) }));
   return { ok: true, lines };
 }
 
-async function countsOn(store: Store, day: Day): Promise<Counts> {
+async function runCountsOn(store: Store, day: Day, now: Date): Promise<RunCounts> {
+  const runs = await store.runsStartedBetween(startOfZurichDay(day), startOfZurichDay(addDays(day, 1)));
+  const outcomes = runs.map((run) => run.outcome ?? (isExpired(run, now) ? 'expired' : null));
+  const ended = (outcome: RunOutcome) => outcomes.filter((each) => each === outcome).length;
+  return { runs: runs.length, runners: new Set(runs.map((run) => run.playerId)).size, won: ended('won'), failed: ended('failed'), expired: ended('expired') };
+}
+
+async function dailyCountsOn(store: Store, day: Day): Promise<Omit<Counts, keyof RunCounts>> {
   const visitors = await store.visitorsOn(day);
   const returned = (await store.visitedBefore(day, visitors)).length;
   const set = await store.dailySetOn(day);

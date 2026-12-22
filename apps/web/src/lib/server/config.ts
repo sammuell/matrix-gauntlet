@@ -5,8 +5,6 @@
 
 export interface Config {
   readonly databaseUrl: string;
-  /** The site's public address, as the share text shows it. */
-  readonly siteOrigin: string;
   /** How to reach the maintainer, as the privacy page shows it. */
   readonly contact: string;
   /** A fixed "now" to play other days locally; refused in production (research 6). */
@@ -18,8 +16,6 @@ export type Environment = Readonly<Record<string, string | undefined>>;
 export function readConfig(env: Environment): Config {
   return {
     databaseUrl: required(env, 'DATABASE_URL'),
-    // Not PUBLIC_…: SvelteKit keeps that prefix out of the server's private environment.
-    siteOrigin: required(env, 'SITE_ORIGIN'),
     contact: required(env, 'CONTACT'),
     clockOverride: clockOverrideOf(env),
   };

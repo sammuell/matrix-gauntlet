@@ -13,7 +13,7 @@
 <p class="secondary">Puzzle {page.number} of {page.total} · Level {page.level}</p>
 {#each page.parts as part (part)}
   {#if part === 'headline'}
-    <h1 class={page.correct ? 'correct' : 'wrong'}>{page.headline}</h1>
+    <h1 class={page.correct ? 'verdict-correct' : 'verdict-wrong'}>{page.headline}</h1>
   {:else if part === 'solvedMatrix'}
     <Matrix svg={page.solvedMatrixSvg} alt={page.solvedMatrixAlt} />
   {:else if part === 'options'}
@@ -21,16 +21,6 @@
   {:else if part === 'explanation'}
     <Explanation puzzleId={page.puzzleId} number={page.number} text={explanation} />
   {:else if part === 'next'}
-    <StickyBar><a class="button primary" href="/">{page.next.label}</a></StickyBar>
+    <StickyBar><a class="button primary" href="/daily">{page.next.label}</a></StickyBar>
   {/if}
 {/each}
-
-<style>
-  .correct {
-    color: var(--solution);
-  }
-
-  .wrong {
-    color: var(--wrong);
-  }
-</style>

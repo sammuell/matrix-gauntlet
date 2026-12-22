@@ -1,7 +1,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.ts';
-import { logExplanationView, rate, RATING_RANGE, skipRating } from '../src/lib/server/logging.ts';
+import { logExplanationView, rate, rateAttempt, RATING_RANGE, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from './store/storeContract.ts';
@@ -60,6 +60,18 @@ describe('logging ratings and explanation views', () => {
     assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'done', position: 1 });
     assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 3, at: AT }), { kind: 'done', position: 1 });
     assert.equal(await store.ratingOf(player, firstId), undefined, 'a skip is final too');
+  });
+
+  it('rates and skips any answered attempt, a run attempt too', async () => {
+    const run = await store.startRun(player, AT);
+    const served = await store.serveInRun({ runId: run?.id ?? 0, playerId: player, puzzleId: firstId, position: 1, at: AT });
+    await store.answer(served.id, { option: 1, correct: true, at: AT });
+    const [attempt] = await store.runAttempts(run?.id ?? 0);
+    assert.ok(attempt !== undefined);
+    assert.equal(await rateAttempt(store, attempt, { value: 9, at: AT }), false);
+    assert.equal(await rateAttempt(store, attempt, { value: 4, at: AT }), true);
+    assert.equal(await skipAttempt(store, attempt, AT), true);
+    assert.equal(await store.ratingOf(player, firstId), 4);
   });
 
   it('logs an explanation view once per player and puzzle, and only after the rating step', async () => {

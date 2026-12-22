@@ -71,13 +71,40 @@ export const visits = mysqlTable('visits', {
   day: day('day').notNull(),
 }, (table) => [primaryKey({ columns: [table.playerId, table.day] })]);
 
+export const RUN_OUTCOMES = ['won', 'failed', 'expired'] as const;
+
+export const runs = mysqlTable('runs', {
+  id: int('id').autoincrement().primaryKey(),
+  playerId: int('player_id').notNull().references(() => players.id),
+  /** The player while the run is in progress, else null: unique, so a player has at most one (data-model.md). */
+  activePlayerId: int('active_player_id').unique(),
+  startedAt: instant('started_at').notNull(),
+  lastActionAt: instant('last_action_at').notNull(),
+  endedAt: instant('ended_at'),
+  outcome: mysqlEnum('outcome', RUN_OUTCOMES),
+}, (table) => [index('runs_player').on(table.playerId), index('runs_started').on(table.startedAt)]);
+
+export const poolRenewals = mysqlTable('pool_renewals', {
+  id: int('id').autoincrement().primaryKey(),
+  month: char('month', { length: 7 }).notNull(),
+  ordinal: tinyint('ordinal').notNull(),
+  renewedAt: instant('renewed_at').notNull(),
+}, (table) => [unique('pool_renewals_once').on(table.month, table.ordinal)]);
+
+export const poolPuzzles = mysqlTable('pool_puzzles', {
+  renewalId: int('renewal_id').notNull().references(() => poolRenewals.id),
+  puzzleId: int('puzzle_id').notNull().references(() => puzzles.id),
+}, (table) => [primaryKey({ columns: [table.renewalId, table.puzzleId] })]);
+
+/** Daily and run attempts: each has a daily set or a run. */
 export const attempts = mysqlTable('attempts', {
   id: int('id').autoincrement().primaryKey(),
   playerId: int('player_id').notNull().references(() => players.id),
   puzzleId: int('puzzle_id').notNull().references(() => puzzles.id),
   dailySetId: int('daily_set_id').references(() => dailySets.id),
-  /** Reserved for the run of slice 3. */
-  runId: int('run_id'),
+  runId: int('run_id').references(() => runs.id),
+  /** The puzzle number in the run. */
+  runPosition: tinyint('run_position'),
   servedAt: instant('served_at').notNull(),
   answeredAt: instant('answered_at'),
   option: tinyint('option'),
@@ -85,7 +112,11 @@ export const attempts = mysqlTable('attempts', {
   timedOut: boolean('timed_out').notNull().default(false),
   /** When the player rated or skipped; the feedback stays hidden until then (specs/007-answer-flow/data-model.md). */
   ratingStepDoneAt: instant('rating_step_done_at'),
-}, (table) => [unique('attempts_once').on(table.playerId, table.dailySetId, table.puzzleId)]);
+}, (table) => [
+  unique('attempts_once').on(table.playerId, table.dailySetId, table.puzzleId),
+  unique('attempts_run_puzzle').on(table.runId, table.puzzleId),
+  unique('attempts_run_position').on(table.runId, table.runPosition),
+]);
 
 export const ratings = mysqlTable('ratings', {
   playerId: int('player_id').notNull().references(() => players.id),

@@ -6,46 +6,20 @@
 
 import { nextZurichMidnight } from './clock.ts';
 import { answerOf, resultOf, serve, viewOf, type Play } from './daily/play.ts';
-import { RATING_RANGE } from './logging.ts';
-import { formatDuration, shareText } from './daily/shareText.ts';
-import type { OptionSvg, Store } from './store/store.ts';
+import { RATING_SCALE } from './logging.ts';
+import { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL, missHeadline, publicPuzzleOf, romanOf, solvedView, unansweredView, type MarkedOption, type ShownOption } from './pageParts.ts';
+import { shareText } from './daily/shareText.ts';
+import { formatDuration } from '../duration.ts';
+import type { Store } from './store/store.ts';
 
+export { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL };
 export const HOW_IT_WORKS = 'Find the rule in each row and column, then pick the option that fits the "?". 4 puzzles a day.';
-/** The skill's fixed sentence for a puzzle with a hidden field (constitution V). */
-export const HATCHING_SENTENCE = 'The hatched field is hidden: it belongs to the matrix and follows the same rules, but its content is not shown. You only need to find the field with the "?".';
 export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
-/** Why the rating step asks, the same for every puzzle; it says nothing about the puzzle or the answer (FR-015). */
-export const RATING_PURPOSE = 'Your rating helps us better estimate the difficulty of each puzzle.';
-/** The button that sends the selected option; a tap on an option only selects it (FR-002, FR-005). */
-export const SUBMIT_LABEL = 'Submit';
-export const NOTICES = {
-  cookiesBlocked: "Your progress can't be saved because cookies are blocked. Allow cookies for this site to play.",
-  refused: "That answer didn't count. Here's where you are.",
-} as const;
-
-const MATRIX_ALT = 'Puzzle matrix, one field missing';
-const SOLVED_MATRIX_ALT = 'Solved puzzle matrix';
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-const RATING_SCALE = Array.from({ length: RATING_RANGE.max - RATING_RANGE.min + 1 }, (_, index) => RATING_RANGE.min + index);
 /** The order of the feedback's parts (FR-013); the rating comes before them, on the rating step. */
 const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'next'] as const;
 export type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
 /** An automatic set has no explanations, so its feedback has no such part. */
 const UNEXPLAINED_PARTS = FEEDBACK_PARTS.filter((part) => part !== 'explanation');
-
-export interface ShownOption {
-  readonly index: number;
-  readonly letter: string;
-  /** "Option A": the option's text name (FR-041). */
-  readonly name: string;
-  readonly svg: string;
-}
-
-export interface MarkedOption extends ShownOption {
-  /** correct: green with ✓; wrong: red with ✗; other: shown lighter (research 16). */
-  readonly marking: 'correct' | 'wrong' | 'other';
-  readonly label: 'Solution' | 'Your answer' | null;
-}
 
 export type DailyPage =
   | { readonly state: 'blocked'; readonly notice: string }
@@ -114,46 +88,27 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
   const total = play.set.puzzles.length;
   if (view.kind === 'puzzle') {
     await serve(store, play, { puzzleId, at: now });
-    const puzzle = await store.publicPuzzle(puzzleId);
-    if (puzzle === undefined) throw new Error(`Puzzle ${puzzleId} of the daily set is missing.`);
+    const puzzle = await publicPuzzleOf(store, puzzleId);
+    const shown = unansweredView(puzzle);
     return {
       state: 'puzzle',
-      intro: { number: view.position, total, level: romanOf(puzzle.level), howItWorks: view.position === 1 ? HOW_IT_WORKS : undefined, hatching: puzzle.hasHiddenField ? HATCHING_SENTENCE : undefined },
-      puzzle: { id: puzzle.id, matrixSvg: puzzle.matrixSvg, matrixAlt: MATRIX_ALT, options: puzzle.optionSvgs.map(shownOption) },
+      intro: { number: view.position, total, level: romanOf(puzzle.level), howItWorks: view.position === 1 ? HOW_IT_WORKS : undefined, hatching: shown.hatching },
+      puzzle: shown.puzzle,
       submitLabel: SUBMIT_LABEL,
     };
   }
   if (view.kind === 'rating') {
-    const shown = await store.publicPuzzle(puzzleId);
-    if (shown === undefined) throw new Error(`Puzzle ${puzzleId} of the daily set is missing.`);
+    const shown = await publicPuzzleOf(store, puzzleId);
     return { state: 'rating', puzzleId, number: view.position, total, level: romanOf(shown.level), purpose: RATING_PURPOSE, scale: RATING_SCALE };
   }
   const puzzle = await store.storedPuzzle(puzzleId);
   const attempt = answerOf(play, view.position);
   if (puzzle === undefined || attempt === undefined) throw new Error(`Puzzle ${puzzleId} has no answer to show.`);
-  const solutionLetter = puzzle.optionSvgs[puzzle.answer]?.letter ?? '';
   const correct = attempt.correct === true;
   return {
     state: 'feedback', parts: play.set.kind === 'automatic' ? UNEXPLAINED_PARTS : FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
-    headline: correct ? 'Correct' : `Wrong. The solution is ${solutionLetter}.`,
-    solvedMatrixSvg: puzzle.solvedMatrixSvg, solvedMatrixAlt: SOLVED_MATRIX_ALT,
-    options: puzzle.optionSvgs.map((option, index) => markedOption(shownOption(option, index), { solution: puzzle.answer, choice: attempt.option })),
+    headline: correct ? 'Correct' : missHeadline('Wrong', puzzle),
+    ...solvedView(puzzle, attempt.option),
     next: { label: viewOf(play, undefined).kind === 'result' ? 'See result' : 'Next puzzle' },
   };
-}
-
-
-
-function shownOption({ letter, svg }: OptionSvg, index: number): ShownOption {
-  return { index, letter, name: `Option ${letter}`, svg };
-}
-
-function markedOption(option: ShownOption, { solution, choice }: { readonly solution: number; readonly choice: number | null }): MarkedOption {
-  if (option.index === choice) return { ...option, marking: choice === solution ? 'correct' : 'wrong', label: 'Your answer' };
-  if (option.index === solution) return { ...option, marking: 'correct', label: 'Solution' };
-  return { ...option, marking: 'other', label: null };
-}
-
-function romanOf(level: number): string {
-  return ROMAN[level - 1] ?? String(level);
 }

@@ -17,13 +17,13 @@ export function privacyText(contact: string): readonly PrivacySection[] {
     {
       heading: 'The cookie',
       paragraphs: [
-        `${SITE_NAME} sets one cookie, ${SESSION_COOKIE}. It holds a random token that ties your browser to an anonymous player, so your progress through the day's puzzles is kept. It lasts one year and is renewed on every visit. It is technically necessary, so no consent is asked. There are no other cookies, no tracking and no advertising.`,
+        `${SITE_NAME} sets one cookie, ${SESSION_COOKIE}. It holds a random token that ties your browser to an anonymous player, so your progress through the day's puzzles and your run is kept. It lasts one year and is renewed on every visit. It is technically necessary, so no consent is asked. There are no other cookies, no tracking and no advertising.`,
       ],
     },
     {
       heading: 'What is logged',
       paragraphs: ['For the anonymous player behind the cookie, and nothing that identifies you: no name, no email and no IP address.'],
-      items: ['the days you visit', 'the puzzles served to you, your answers and their times', 'the ratings you give, asked before you see the solution', 'the explanations you open'],
+      items: ['the days you visit', 'the puzzles served to you, your answers and their times', 'the ratings you give, asked before you see the solution', 'the explanations you open', 'your runs: when they start and end and how they end, their puzzles, your answers and timeouts'],
     },
     {
       heading: 'Why',

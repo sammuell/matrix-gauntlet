@@ -8,7 +8,7 @@ Changes to `specs/006-web-daily-puzzles/contracts/web-routes.md`. Cookie, `/priv
 | State | Shows |
 |---|---|
 | puzzle | as before, but the options are radio cards of the answer form, letter above picture, none selected; a `Submit` bar fixed to the bottom of the screen, disabled until an option is selected (research 1–3) |
-| rating (new) | "Puzzle n of 4 · Level L"; "How hard was it?" with "(1 easy, 5 hard)"; the line "Your rating helps us estimate how hard each puzzle is."; grades 1–5 and "Skip". No headline, solved matrix, marked option, solution letter or explanation |
+| rating (new) | "Puzzle n of 4 · Level L"; "How hard was it?"; "easy" above grade 1 and "hard" above grade 5; the line "Your rating helps us better estimate the difficulty of each puzzle."; grades 1–5 and "Skip". No headline, solved matrix, marked option, solution letter or explanation |
 | feedback | headline, solved matrix, marked options (letter above picture), explanation folded, "Next puzzle" or "See result". No rating |
 | result | unchanged |
 

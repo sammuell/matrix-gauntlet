@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ICONS } from '$lib/icons.ts';
-  import type { MarkedOption } from '$lib/server/pageData.ts';
+  import type { MarkedOption } from '$lib/server/pageParts.ts';
 
   /** The options after the answer: solution and choice marked by color, badge and label; the rest lighter (FR-035). */
   let { options }: { options: readonly MarkedOption[] } = $props();

@@ -1,6 +1,7 @@
 /** The store in memory: the twin of the Drizzle store for tests, keeping the same rules (test/store/storeContract.ts). */
 
 import type { Day } from '../clock.ts';
+import { MemoryRunStore } from './memoryRunStore.ts';
 import type { Answer, Attempt, DailySet, ExplanationView, NewDailySet, PublicPuzzle, PuzzleRecord, Rating, Serving, Store, StoredPuzzle } from './store.ts';
 
 interface SessionRow {
@@ -8,20 +9,17 @@ interface SessionRow {
   lastSeenAt: Date;
 }
 
-export class MemoryStore implements Store {
-  readonly #puzzles: StoredPuzzle[] = [];
-  readonly #sets: DailySet[] = [];
+export class MemoryStore extends MemoryRunStore implements Store {
   readonly #sessions = new Map<string, SessionRow>();
   readonly #visits = new Set<string>();
-  readonly #attempts: Attempt[] = [];
   readonly #ratings = new Map<string, number>();
   readonly #explanationViews = new Map<string, number>();
   #players = 0;
 
   async insertPuzzle(record: PuzzleRecord, _importedAt: Date): Promise<boolean> {
-    const known = this.#puzzles.some((puzzle) => puzzle.level === record.level && puzzle.seed === record.seed && puzzle.generatorVersion === record.generatorVersion);
+    const known = this.puzzleRows.some((puzzle) => puzzle.level === record.level && puzzle.seed === record.seed && puzzle.generatorVersion === record.generatorVersion);
     if (known) return false;
-    this.#puzzles.push({ ...record, id: this.#puzzles.length + 1 });
+    this.puzzleRows.push({ ...record, id: this.puzzleRows.length + 1 });
     return true;
   }
 
@@ -32,30 +30,30 @@ export class MemoryStore implements Store {
   }
 
   async storedPuzzle(id: number): Promise<StoredPuzzle | undefined> {
-    return this.#puzzles.find((puzzle) => puzzle.id === id);
+    return this.puzzleRows.find((puzzle) => puzzle.id === id);
   }
 
   async puzzleIdsOfLevel(level: number): Promise<readonly number[]> {
-    return this.#puzzles.filter((puzzle) => puzzle.level === level).map((puzzle) => puzzle.id);
+    return this.puzzleRows.filter((puzzle) => puzzle.level === level).map((puzzle) => puzzle.id);
   }
 
   async usedPuzzleIds(): Promise<ReadonlySet<number>> {
-    return new Set(this.#sets.flatMap((set) => set.puzzles.map((puzzle) => puzzle.puzzleId)));
+    return new Set(this.sets.flatMap((set) => set.puzzles.map((puzzle) => puzzle.puzzleId)));
   }
 
   async insertDailySet({ day, kind, puzzleIds }: NewDailySet): Promise<DailySet | undefined> {
-    if (this.#sets.some((set) => set.day === day)) return undefined;
-    const set: DailySet = { id: this.#sets.length + 1, day, kind, readyAt: null, puzzles: puzzleIds.map((puzzleId, index) => ({ position: index + 1, puzzleId, explanation: null })) };
-    this.#sets.push(set);
+    if (this.sets.some((set) => set.day === day)) return undefined;
+    const set: DailySet = { id: this.sets.length + 1, day, kind, readyAt: null, puzzles: puzzleIds.map((puzzleId, index) => ({ position: index + 1, puzzleId, explanation: null })) };
+    this.sets.push(set);
     return set;
   }
 
   async dailySetOn(day: Day): Promise<DailySet | undefined> {
-    return this.#sets.find((set) => set.day === day);
+    return this.sets.find((set) => set.day === day);
   }
 
   async dailySetById(id: number): Promise<DailySet | undefined> {
-    return this.#sets.find((set) => set.id === id);
+    return this.sets.find((set) => set.id === id);
   }
 
   async makeAutomatic(setId: number): Promise<void> {
@@ -91,36 +89,27 @@ export class MemoryStore implements Store {
   }
 
   async serve({ playerId, dailySetId, puzzleId, at }: Serving): Promise<Attempt> {
-    const known = this.#attempts.find((attempt) => attempt.playerId === playerId && attempt.dailySetId === dailySetId && attempt.puzzleId === puzzleId);
+    const served = async () => (await this.attemptsOf(playerId, dailySetId)).find((attempt) => attempt.puzzleId === puzzleId);
+    const known = await served();
     if (known !== undefined) return known;
-    const attempt: Attempt = { id: this.#attempts.length + 1, playerId, puzzleId, dailySetId, servedAt: at, answeredAt: null, option: null, correct: null, ratingStepDoneAt: null };
-    this.#attempts.push(attempt);
-    return attempt;
+    this.addAttempt({ playerId, puzzleId, servedAt: at, dailySetId, runId: null, position: null });
+    return (await served()) as Attempt;
   }
 
   async attemptsOf(playerId: number, dailySetId: number): Promise<readonly Attempt[]> {
-    return this.#attempts.filter((attempt) => attempt.playerId === playerId && attempt.dailySetId === dailySetId);
+    return (await this.attemptsOfSet(dailySetId)).filter((attempt) => attempt.playerId === playerId);
   }
 
   async answer(attemptId: number, { option, correct, at }: Answer): Promise<boolean> {
-    const index = this.#attempts.findIndex((attempt) => attempt.id === attemptId && attempt.answeredAt === null);
-    const attempt = this.#attempts[index];
-    if (attempt === undefined) return false;
-    this.#attempts[index] = { ...attempt, option, correct, answeredAt: at };
-    return true;
+    return this.changeAttempt(attemptId, (row) => (row.answeredAt === null ? { ...row, option, correct, answeredAt: at } : undefined));
   }
 
   async finishRatingStep(attemptId: number, at: Date): Promise<boolean> {
-    const index = this.#attempts.findIndex((attempt) => attempt.id === attemptId && attempt.answeredAt !== null && attempt.ratingStepDoneAt === null);
-    const attempt = this.#attempts[index];
-    if (attempt === undefined) return false;
-    this.#attempts[index] = { ...attempt, ratingStepDoneAt: at };
-    return true;
+    return this.changeAttempt(attemptId, (row) => (row.answeredAt !== null && row.ratingStepDoneAt === null ? { ...row, ratingStepDoneAt: at } : undefined));
   }
 
   async rate({ playerId, puzzleId, value }: Rating): Promise<void> {
-    const key = `${playerId} ${puzzleId}`;
-    if (!this.#ratings.has(key)) this.#ratings.set(key, value);
+    this.#ratings.set(`${playerId} ${puzzleId}`, value);
   }
 
   async ratingOf(playerId: number, puzzleId: number): Promise<number | undefined> {
@@ -144,7 +133,9 @@ export class MemoryStore implements Store {
   }
 
   async attemptsOfSet(dailySetId: number): Promise<readonly Attempt[]> {
-    return this.#attempts.filter((attempt) => attempt.dailySetId === dailySetId);
+    return this.attemptRows
+      .filter((row) => row.dailySetId === dailySetId)
+      .map(({ runId: _runId, position: _position, ...attempt }) => ({ ...attempt, dailySetId }));
   }
 
   async ratingCountOfSet(dailySetId: number): Promise<number> {
@@ -157,8 +148,8 @@ export class MemoryStore implements Store {
   }
 
   #replaceSet(setId: number, change: (set: DailySet) => DailySet): void {
-    const index = this.#sets.findIndex((set) => set.id === setId);
-    const set = this.#sets[index];
-    if (set !== undefined) this.#sets[index] = change(set);
+    const index = this.sets.findIndex((set) => set.id === setId);
+    const set = this.sets[index];
+    if (set !== undefined) this.sets[index] = change(set);
   }
 }

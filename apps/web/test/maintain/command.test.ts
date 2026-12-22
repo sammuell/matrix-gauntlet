@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { parseCommand } from '../../src/lib/server/maintain/command.ts';
 
 describe('parseCommand', () => {
-  it('reads the five commands of the maintainer contract', () => {
+  it('reads the commands of the maintainer contract', () => {
     assert.deepEqual(parseCommand(['migrate']), { name: 'migrate' });
+    assert.deepEqual(parseCommand(['renew-pool']), { name: 'renew-pool' });
     assert.deepEqual(parseCommand(['import', 'pool/export.jsonl']), { name: 'import', file: 'pool/export.jsonl' });
     assert.deepEqual(parseCommand(['schedule', '--from', '2027-01-04', '--days', '7']), { name: 'schedule', from: '2027-01-04', days: 7 });
     assert.deepEqual(parseCommand(['explanations', 'daily/schedule-2027-01-04.json']), { name: 'explanations', file: 'daily/schedule-2027-01-04.json' });

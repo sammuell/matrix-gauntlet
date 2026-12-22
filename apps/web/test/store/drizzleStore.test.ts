@@ -9,7 +9,7 @@ import { DrizzleStore } from '../../src/lib/server/store/drizzleStore.ts';
 import { storeContract } from './storeContract.ts';
 
 const url = process.env['TEST_DATABASE_URL'];
-const TABLES = ['explanation_views', 'ratings', 'attempts', 'visits', 'sessions', 'players', 'daily_set_puzzles', 'daily_sets', 'puzzles'];
+const TABLES = ['explanation_views', 'ratings', 'attempts', 'runs', 'pool_puzzles', 'pool_renewals', 'visits', 'sessions', 'players', 'daily_set_puzzles', 'daily_sets', 'puzzles'];
 
 if (url === undefined) {
   it('runs against MariaDB when TEST_DATABASE_URL is set', { skip: 'TEST_DATABASE_URL is not set' }, () => {});

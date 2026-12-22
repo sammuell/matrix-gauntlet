@@ -8,7 +8,7 @@ const tables = Object.values(schema).filter((value) => typeof value === 'object'
 describe('schema', () => {
   it('has the tables of the data model', () => {
     assert.deepEqual(tables.map((table) => getTableName(table as never)).sort(), [
-      'attempts', 'daily_set_puzzles', 'daily_sets', 'explanation_views', 'players', 'puzzles', 'ratings', 'sessions', 'visits',
+      'attempts', 'daily_set_puzzles', 'daily_sets', 'explanation_views', 'players', 'pool_puzzles', 'pool_renewals', 'puzzles', 'ratings', 'runs', 'sessions', 'visits',
     ]);
   });
 

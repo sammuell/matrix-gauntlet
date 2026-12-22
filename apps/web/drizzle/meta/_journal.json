@@ -15,6 +15,13 @@
       "when": 1797868124568,
       "tag": "0001_rating_step",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797964255946,
+      "tag": "0002_gauntlet_run",
+      "breakpoints": true
     }
   ]
 }

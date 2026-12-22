@@ -4,6 +4,7 @@
  */
 
 import type { Day } from '../clock.ts';
+import type { AttemptBase, RunStore } from './runStore.ts';
 
 export interface OptionSvg {
   readonly letter: string;
@@ -69,17 +70,8 @@ export interface NewDailySet {
   readonly createdAt: Date;
 }
 
-export interface Attempt {
-  readonly id: number;
-  readonly playerId: number;
-  readonly puzzleId: number;
+export interface Attempt extends AttemptBase {
   readonly dailySetId: number;
-  readonly servedAt: Date;
-  readonly answeredAt: Date | null;
-  readonly option: number | null;
-  readonly correct: boolean | null;
-  /** When the player rated or skipped the answered puzzle; null while the rating step is open. */
-  readonly ratingStepDoneAt: Date | null;
 }
 
 export interface Answer {
@@ -106,7 +98,7 @@ export interface Rating {
 /** A player unfolding the explanation of a puzzle in a daily set. */
 export type ExplanationView = Serving;
 
-export interface Store {
+export interface Store extends RunStore {
   /** Stores the puzzle unless one with its level, seed and generator version is there; true when stored. */
   insertPuzzle(record: PuzzleRecord, importedAt: Date): Promise<boolean>;
   publicPuzzle(id: number): Promise<PublicPuzzle | undefined>;
@@ -137,7 +129,7 @@ export interface Store {
 
   /** Closes the rating step of an answered attempt, only while it is open: the first rating or skip is final. True when written. */
   finishRatingStep(attemptId: number, at: Date): Promise<boolean>;
-  /** One rating per player and puzzle: the first is kept, a later one changes nothing. */
+  /** One rating per player and puzzle: a later one, of a puzzle that came back, replaces it. */
   rate(rating: Rating): Promise<void>;
   ratingOf(playerId: number, puzzleId: number): Promise<number | undefined>;
   /** Logged once per player and puzzle; a later call changes nothing. */

@@ -12,6 +12,7 @@ import { parseCommand, type Command } from '../src/lib/server/maintain/command.t
 import type { ExplanationFile } from '../src/lib/server/maintain/explanationFile.ts';
 import { importPool } from '../src/lib/server/maintain/importPool.ts';
 import { loadExplanations } from '../src/lib/server/maintain/loadExplanations.ts';
+import { renewPool } from '../src/lib/server/maintain/renewPool.ts';
 import { stats } from '../src/lib/server/maintain/stats.ts';
 import { migrateDatabase, migrationReport } from '../src/lib/server/maintain/migrate.ts';
 import type { Report } from '../src/lib/server/maintain/report.ts';
@@ -29,6 +30,8 @@ async function run(command: Command, pool: Pool): Promise<Report> {
   switch (command.name) {
     case 'migrate':
       return { ok: true, lines: [migrationReport(await migrateDatabase(pool, MIGRATIONS_FOLDER))] };
+    case 'renew-pool':
+      return renewPool(store, { random: randomInt, now: new Date(), log: (line) => console.log(line) });
     case 'import':
       return importPool(store, readFileSync(command.file, 'utf8'), new Date());
     case 'schedule': {
@@ -42,7 +45,7 @@ async function run(command: Command, pool: Pool): Promise<Report> {
     case 'explanations':
       return loadExplanations(store, JSON.parse(readFileSync(command.file, 'utf8')) as ExplanationFile, new Date());
     case 'stats':
-      return stats(store, command);
+      return stats(store, { ...command, now: new Date() });
   }
 }
 

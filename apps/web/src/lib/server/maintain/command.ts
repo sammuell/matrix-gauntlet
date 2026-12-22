@@ -4,6 +4,7 @@ import type { Day } from '../clock.ts';
 
 export type Command =
   | { readonly name: 'migrate' }
+  | { readonly name: 'renew-pool' }
   | { readonly name: 'import'; readonly file: string }
   | { readonly name: 'schedule'; readonly from: Day; readonly days: number }
   | { readonly name: 'explanations'; readonly file: string }
@@ -11,7 +12,7 @@ export type Command =
 
 export type Refusal = { readonly error: string };
 
-export const USAGE = 'Usage: maintain migrate | import <file> | schedule --from <YYYY-MM-DD> --days <n> | explanations <file> | stats --from <YYYY-MM-DD> --to <YYYY-MM-DD>';
+export const USAGE = 'Usage: maintain migrate | import <file> | schedule --from <YYYY-MM-DD> --days <n> | explanations <file> | stats --from <YYYY-MM-DD> --to <YYYY-MM-DD> | renew-pool';
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -19,6 +20,7 @@ export function parseCommand(argv: readonly string[]): Command | Refusal {
   const [name, ...rest] = argv;
   switch (name) {
     case 'migrate':
+    case 'renew-pool':
       return { name };
     case 'import':
     case 'explanations':

@@ -16,7 +16,7 @@
     </ul>
   {/if}
 {/each}
-<p><a href="/">Back to the puzzles</a></p>
+<p><a href="/">Back to the start page</a></p>
 
 <style>
   h2 {

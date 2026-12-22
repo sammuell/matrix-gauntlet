@@ -115,7 +115,7 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
       assert.equal(attempt?.ratingStepDoneAt?.toISOString(), LATER.toISOString());
     });
 
-    it('keeps the first rating and logs an explanation view once', async () => {
+    it('replaces a rating and logs an explanation view once', async () => {
       const ids = await fourPuzzles();
       const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: ids, createdAt: AT });
       assert.ok(set !== undefined);
@@ -124,11 +124,109 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
       assert.ok(first !== undefined);
       await store.rate({ playerId: player, puzzleId: first, value: 2, at: AT });
       await store.rate({ playerId: player, puzzleId: first, value: 4, at: LATER });
-      assert.equal(await store.ratingOf(player, first), 2);
+      assert.equal(await store.ratingOf(player, first), 4);
       assert.equal(await store.ratingCountOfSet(set.id), 1);
       await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: set.id, at: AT });
       await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: set.id, at: LATER });
       assert.equal(await store.explanationViewCountOfSet(set.id), 1);
+    });
+  });
+
+  runStoreContract(name, makeStore);
+}
+
+function runStoreContract(name: string, makeStore: () => Promise<Store>): void {
+  describe(`${name} store, runs`, () => {
+    let store: Store;
+    let player: number;
+    let ids: number[];
+    beforeEach(async () => {
+      store = await makeStore();
+      for (const seed of [0, 1, 2]) await store.insertPuzzle(puzzleRecord(1, seed), AT);
+      ids = [...(await store.puzzleIdsOfLevel(1))];
+      player = await store.createPlayer(AT);
+    });
+
+    async function started(): Promise<number> {
+      const run = await store.startRun(player, AT);
+      assert.ok(run !== undefined);
+      return run.id;
+    }
+
+    const serving = (runId: number, puzzle: number, position: number, at = AT) => ({ runId, playerId: player, puzzleId: ids[puzzle] ?? 0, position, at });
+
+    it('keeps one run in progress per player; ending it frees the player', async () => {
+      assert.equal(await store.latestRun(player), undefined);
+      const runId = await started();
+      assert.equal(await store.startRun(player, LATER), undefined);
+      assert.deepEqual(await store.latestRun(player), { id: runId, playerId: player, startedAt: AT, lastActionAt: AT, endedAt: null, outcome: null });
+      await store.touchRun(runId, LATER);
+      await store.endRun(runId, 'failed', LATER);
+      await store.endRun(runId, 'expired', AT);
+      const ended = await store.latestRun(player);
+      assert.deepEqual([ended?.outcome, ended?.endedAt, ended?.lastActionAt], ['failed', LATER, LATER], 'the first end is final');
+      const next = await store.startRun(player, LATER);
+      assert.ok(next !== undefined);
+      assert.equal((await store.latestRun(player))?.id, next.id);
+    });
+
+    it('serves one attempt per position and per puzzle of a run, ordered by position', async () => {
+      const runId = await started();
+      const first = await store.serveInRun(serving(runId, 1, 1));
+      assert.deepEqual(first, { id: first.id, playerId: player, puzzleId: ids[1], runId, position: 1, servedAt: AT, answeredAt: null, option: null, correct: null, timedOut: false, ratingStepDoneAt: null });
+      assert.deepEqual(await store.serveInRun(serving(runId, 0, 1, LATER)), first, 'the position is taken');
+      await store.serveInRun(serving(runId, 0, 2, LATER));
+      assert.deepEqual((await store.runAttempts(runId)).map((attempt) => [attempt.position, attempt.puzzleId]), [[1, ids[1]], [2, ids[0]]]);
+    });
+
+    it('answers, times out and closes the rating step of a run attempt', async () => {
+      const runId = await started();
+      const first = await store.serveInRun(serving(runId, 0, 1));
+      assert.equal(await store.answer(first.id, { option: 1, correct: true, at: LATER }), true);
+      assert.equal(await store.timeOut(first.id, LATER), false, 'answered already');
+      assert.equal(await store.finishRatingStep(first.id, LATER), true);
+      const second = await store.serveInRun(serving(runId, 1, 2));
+      assert.equal(await store.timeOut(second.id, LATER), true);
+      assert.equal(await store.answer(second.id, { option: 1, correct: true, at: LATER }), false);
+      const [, timedOut] = await store.runAttempts(runId);
+      assert.deepEqual([timedOut?.answeredAt, timedOut?.option, timedOut?.correct, timedOut?.timedOut], [LATER, null, false, true]);
+    });
+
+    it('knows the latest time each puzzle was served, in daily sets and runs', async () => {
+      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: [ids[0] ?? 0, ids[1] ?? 0], createdAt: AT });
+      assert.ok(set !== undefined);
+      await store.serve({ playerId: player, dailySetId: set.id, puzzleId: ids[0] ?? 0, at: AT });
+      const runId = await started();
+      await store.serveInRun(serving(runId, 0, 1, LATER));
+      await store.serveInRun(serving(runId, 2, 2, AT));
+      const seen = await store.seenPuzzles(player);
+      assert.deepEqual([...seen].sort(([a], [b]) => a - b), [[ids[0], LATER], [ids[2], AT]]);
+      assert.deepEqual(await store.attemptsOfSet(set.id).then((attempts) => attempts.length), 1, 'run attempts are not the set\'s');
+    });
+
+    it('lists the puzzles of daily sets from a day on', async () => {
+      await store.insertDailySet({ day: '2027-01-04', kind: 'scheduled', puzzleIds: [ids[0] ?? 0], createdAt: AT });
+      await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: [ids[1] ?? 0], createdAt: AT });
+      await store.insertDailySet({ day: '2027-01-09', kind: 'scheduled', puzzleIds: [ids[2] ?? 0], createdAt: AT });
+      assert.deepEqual([...(await store.dailyPuzzleIdsFrom('2027-01-05'))].sort((a, b) => a - b), [ids[1], ids[2]]);
+    });
+
+    it('makes the latest renewal the active pool and remembers the earlier ones', async () => {
+      assert.deepEqual(await store.activePool(), []);
+      assert.equal(await store.insertRenewal({ month: '2027-01', ordinal: 0, puzzleIds: [ids[0] ?? 0], at: AT }), true);
+      assert.equal(await store.insertRenewal({ month: '2027-01', ordinal: 0, puzzleIds: [ids[1] ?? 0], at: AT }), false);
+      assert.equal(await store.insertRenewal({ month: '2027-01', ordinal: 1, puzzleIds: [ids[1] ?? 0, ids[2] ?? 0], at: LATER }), true);
+      assert.deepEqual(await store.activePool(), [ids[1], ids[2]].map((id) => ({ id, level: 1, noveltyKind: 'rule', noveltyName: 'progression' })));
+      assert.equal(await store.renewalCountOf('2027-01'), 2);
+      assert.equal(await store.renewalCountOf('2027-02'), 0);
+      assert.deepEqual([...(await store.everActivePuzzleIds())].sort((a, b) => a - b), ids);
+      assert.deepEqual((await store.puzzlesOfLevel(1)).map((puzzle) => puzzle.id), ids);
+    });
+
+    it('lists the runs started in a span of time', async () => {
+      const runId = await started();
+      assert.deepEqual((await store.runsStartedBetween(AT, LATER)).map((run) => run.id), [runId]);
+      assert.deepEqual(await store.runsStartedBetween(LATER, LATER), []);
     });
   });
 }

@@ -2,14 +2,17 @@
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
-  import type { ShownOption } from '$lib/server/pageData.ts';
+  import type { ShownOption } from '$lib/server/pageParts.ts';
+  import { whileSending } from '$lib/whileSending.ts';
   import StickyBar from './StickyBar.svelte';
 
   /**
    * The options of an unanswered puzzle as radio cards: a tap only selects (FR-002–FR-004); the button below
    * sends the selected option (FR-005, research 1–2). Nothing is stored before then, so a reload selects nothing.
+   * Once closed, when the time is up, nothing can be sent.
    */
-  let { puzzleId, options, submitLabel }: { puzzleId: number; options: readonly ShownOption[]; submitLabel: string } = $props();
+  let { puzzleId, options, submitLabel, closed = false }: { puzzleId: number; options: readonly ShownOption[]; submitLabel: string; closed?: boolean } =
+    $props();
   const FORM_ID = 'answer';
   let selected: number | undefined = $state();
   let sending = $state(false);
@@ -19,15 +22,11 @@
   id={FORM_ID}
   method="POST"
   action="?/answer"
-  {@attach fromAction(enhance, () => () => {
-    sending = true;
-    return async ({ result, update }) => {
-      await update();
+  {@attach fromAction(enhance, () =>
+    whileSending((value) => (sending = value), async (outcome) => {
       // A refused answer keeps its notice; the page data is read again so the page shows where the player is.
-      if (result.type === 'failure') await invalidateAll();
-      sending = false;
-    };
-  })}
+      if (outcome === 'failure') await invalidateAll();
+    }))}
 >
   <input type="hidden" name="puzzle" value={puzzleId} />
   <fieldset>
@@ -47,7 +46,7 @@
 </form>
 
 <StickyBar>
-  <button class="button primary" form={FORM_ID} disabled={selected === undefined || sending}>{submitLabel}</button>
+  <button class="button primary" form={FORM_ID} disabled={selected === undefined || sending || closed}>{submitLabel}</button>
 </StickyBar>
 
 <style>

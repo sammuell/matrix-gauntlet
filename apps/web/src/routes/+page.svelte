@@ -1,33 +1,48 @@
 <script lang="ts">
-  import Feedback from '$lib/components/Feedback.svelte';
-  import Matrix from '$lib/components/Matrix.svelte';
-  import Options from '$lib/components/Options.svelte';
-  import RatingStep from '$lib/components/RatingStep.svelte';
-  import Result from '$lib/components/Result.svelte';
-  import type { ActionData, PageData } from './$types';
+  import Lives from '$lib/components/Lives.svelte';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
-  const notice = $derived(form !== null && form !== undefined && 'notice' in form ? form.notice : undefined);
-  const explanation = $derived(form !== null && form !== undefined && 'explanation' in form ? form.explanation : undefined);
+  let { data }: { data: PageData } = $props();
 </script>
 
 <svelte:head><title>Matrix Gauntlet</title></svelte:head>
 
-{#if notice !== undefined && data.state !== 'blocked'}<p class="notice" role="alert">{notice}</p>{/if}
+<h1>Matrix Gauntlet</h1>
+<ul class="cards">
+  {#each data.cards as card (card.href)}
+    <li>
+      <a class="card" href={card.href}>
+        <h2>{card.title}</h2>
+        <p class="secondary">{card.about}</p>
+        <p class="state">{card.state}{#if card.lives !== undefined} · <Lives lives={card.lives} />{/if}</p>
+      </a>
+    </li>
+  {/each}
+</ul>
 
-{#if data.state === 'blocked'}
-  <p class="notice" role="alert">{data.notice}</p>
-  <p><a class="button" href="/">Back to the puzzles</a></p>
-{:else if data.state === 'puzzle'}
-  {#if data.intro.howItWorks !== undefined}<p>{data.intro.howItWorks}</p>{/if}
-  <h1>Puzzle {data.intro.number} of {data.intro.total} · Level {data.intro.level}</h1>
-  {#if data.intro.hatching !== undefined}<p class="secondary">{data.intro.hatching}</p>{/if}
-  <Matrix svg={data.puzzle.matrixSvg} alt={data.puzzle.matrixAlt} />
-  <Options puzzleId={data.puzzle.id} options={data.puzzle.options} submitLabel={data.submitLabel} />
-{:else if data.state === 'rating'}
-  <RatingStep page={data} />
-{:else if data.state === 'feedback'}
-  <Feedback page={data} {explanation} />
-{:else}
-  <Result page={data} />
-{/if}
+<style>
+  .cards {
+    display: grid;
+    gap: var(--gap);
+    list-style: none;
+    padding: 0;
+  }
+
+  .card {
+    display: block;
+    padding: 0 var(--page-padding);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  h2 {
+    font-size: 1.1rem;
+    margin: 12px 0 0;
+  }
+
+  .state {
+    font-weight: 600;
+  }
+</style>

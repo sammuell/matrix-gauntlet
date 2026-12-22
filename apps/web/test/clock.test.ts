@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, clockOf, nextZurichMidnight, zurichDay } from '../src/lib/server/clock.ts';
+import { addDays, clockOf, nextZurichMidnight, startOfZurichDay, zurichDay } from '../src/lib/server/clock.ts';
 
 describe('zurichDay', () => {
   const cases: readonly (readonly [string, string])[] = [
@@ -50,5 +50,12 @@ describe('clockOf', () => {
     const before = Date.now();
     const now = clockOf(undefined)().getTime();
     assert.ok(now >= before && now <= Date.now());
+  });
+});
+
+describe('startOfZurichDay', () => {
+  it('is Swiss midnight, in winter and in summer', () => {
+    assert.equal(startOfZurichDay('2027-01-05').toISOString(), '2027-01-04T23:00:00.000Z');
+    assert.equal(startOfZurichDay('2027-07-05').toISOString(), '2027-07-04T22:00:00.000Z');
   });
 });

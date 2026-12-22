@@ -168,3 +168,18 @@ footer {
   padding-bottom: 24px;
   font-size: 0.875rem;
 }
+
+/* How a puzzle went, wherever a page says it. */
+.verdict-correct {
+  color: var(--solution);
+}
+
+.verdict-wrong {
+  color: var(--wrong);
+}
+
+/* A result's list of puzzles or levels. */
+.marks {
+  list-style: none;
+  padding: 0;
+}

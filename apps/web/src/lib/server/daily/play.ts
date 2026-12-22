@@ -3,7 +3,10 @@
  * derived from the player's attempts of the set (data model, "daily play").
  */
 
+import { MS_PER_SECOND } from '../../duration.ts';
 import { addDays, type Day } from '../clock.ts';
+import { isRatingOpen } from '../ratingStep.ts';
+import { isOptionIndex } from '../requests.ts';
 import type { Attempt, DailySet, Store } from '../store/store.ts';
 import { todaysSet, type AutomaticDrawing } from './todaysSet.ts';
 
@@ -20,8 +23,6 @@ export type View =
   | { readonly kind: 'result' };
 
 export type AnswerOutcome = { readonly kind: 'answered'; readonly position: number } | { readonly kind: 'refused' };
-
-const MS_PER_SECOND = 1000;
 
 /** Yesterday's set while the player has an unfinished play of it (started before midnight), else today's. */
 export interface PlayerDay {
@@ -40,14 +41,25 @@ export interface AnswerAt extends PuzzleAt {
 }
 
 export async function currentPlay(store: Store, { playerId, today }: PlayerDay, drawing: AutomaticDrawing): Promise<Play> {
-  const yesterday = await store.dailySetOn(addDays(today, -1));
-  if (yesterday !== undefined) {
-    const attempts = await store.attemptsOf(playerId, yesterday.id);
-    const started = { playerId, set: yesterday, attempts };
-    if (attempts.length > 0 && !isFinished(started)) return started;
-  }
+  const unfinished = await unfinishedPlayOfYesterday(store, { playerId, today });
+  if (unfinished !== undefined) return unfinished;
   const set = await todaysSet(store, today, drawing);
   return { playerId, set, attempts: await store.attemptsOf(playerId, set.id) };
+}
+
+/** The player's play of the day's set, read only: no set is drawn and nothing is written. */
+export async function playSoFar(store: Store, { playerId, today }: PlayerDay): Promise<Play | undefined> {
+  const unfinished = await unfinishedPlayOfYesterday(store, { playerId, today });
+  if (unfinished !== undefined) return unfinished;
+  const set = await store.dailySetOn(today);
+  return set === undefined ? undefined : { playerId, set, attempts: await store.attemptsOf(playerId, set.id) };
+}
+
+async function unfinishedPlayOfYesterday(store: Store, { playerId, today }: PlayerDay): Promise<Play | undefined> {
+  const set = await store.dailySetOn(addDays(today, -1));
+  if (set === undefined) return undefined;
+  const play = { playerId, set, attempts: await store.attemptsOf(playerId, set.id) };
+  return play.attempts.length > 0 && !isFinished(play) ? play : undefined;
 }
 
 /**
@@ -75,7 +87,7 @@ export async function submitAnswer(store: Store, play: Play, { puzzleId, option,
   const attempt = play.attempts.find((served) => served.puzzleId === puzzleId);
   const puzzle = await store.storedPuzzle(puzzleId);
   if (attempt === undefined || position !== currentPosition(play) || puzzle === undefined) return { kind: 'refused' };
-  if (!Number.isInteger(option) || option < 0 || option >= puzzle.optionSvgs.length) return { kind: 'refused' };
+  if (!isOptionIndex(option, puzzle.optionSvgs.length)) return { kind: 'refused' };
   await store.answer(attempt.id, { option, correct: option === puzzle.answer, at });
   return { kind: 'answered', position };
 }
@@ -116,7 +128,7 @@ function currentPosition(play: Play): number | undefined {
 
 /** The position whose answer waits for a rating or a skip; at most one, since puzzles are answered in order. */
 function openRatingStepPosition(play: Play): number | undefined {
-  return play.set.puzzles.find((puzzle) => answerOf(play, puzzle.position)?.ratingStepDoneAt === null)?.position;
+  return play.set.puzzles.find((puzzle) => isRatingOpen(answerOf(play, puzzle.position)))?.position;
 }
 
 function hasRatingStepDone(attempt: Attempt | undefined): boolean {
@@ -124,6 +136,6 @@ function hasRatingStepDone(attempt: Attempt | undefined): boolean {
 }
 
 /** Every puzzle answered and rated or skipped: a set started before midnight stays the player's until then. */
-function isFinished(play: Play): boolean {
+export function isFinished(play: Play): boolean {
   return play.set.puzzles.every((puzzle) => hasRatingStepDone(answerOf(play, puzzle.position)));
 }

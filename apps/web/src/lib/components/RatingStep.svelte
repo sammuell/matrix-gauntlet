@@ -1,36 +1,36 @@
 <script lang="ts">
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
-  import type { DailyPage } from '$lib/server/pageData.ts';
+  import { whileSending } from '$lib/whileSending.ts';
 
-  type RatingPage = Extract<DailyPage, { state: 'rating' }>;
   /** "How hard was it?" before anything about the answer shows; a grade or Skip, either one final (FR-008–FR-010). */
-  let { page }: { page: RatingPage } = $props();
+  let { puzzleId, heading, scale, purpose }: { puzzleId: number; heading: string; scale: readonly number[]; purpose: string } =
+    $props();
   let sending = $state(false);
+  const easiest = $derived(scale[0]);
+  const hardest = $derived(scale.at(-1));
+  /** The button's name says what the word above it says. */
+  const nameOf = (grade: number) => (grade === easiest ? `${grade}, easy` : grade === hardest ? `${grade}, hard` : undefined);
 </script>
 
-<p class="secondary">Puzzle {page.number} of {page.total} · Level {page.level}</p>
+<p class="secondary">{heading}</p>
 <form
   method="POST"
   action="?/rate"
-  {@attach fromAction(enhance, () => () => {
-    sending = true;
-    return async ({ update }) => {
-      await update();
-      sending = false;
-    };
-  })}
+  {@attach fromAction(enhance, () => whileSending((value) => (sending = value)))}
 >
-  <input type="hidden" name="puzzle" value={page.puzzleId} />
+  <input type="hidden" name="puzzle" value={puzzleId} />
   <fieldset>
-    <legend><h1>How hard was it? <span class="secondary">(1 easy, 5 hard)</span></h1></legend>
-    <div class="choices">
-      {#each page.scale as grade (grade)}
-        <button class="button" name="value" value={grade} disabled={sending}>{grade}</button>
+    <legend><h1>How hard was it?</h1></legend>
+    <div class="grades" style:grid-template-columns="repeat({scale.length}, var(--tap-min))">
+      <span class="end secondary easy" aria-hidden="true">easy</span>
+      <span class="end secondary hard" aria-hidden="true">hard</span>
+      {#each scale as grade (grade)}
+        <button class="button grade" name="value" value={grade} aria-label={nameOf(grade)} disabled={sending}>{grade}</button>
       {/each}
-      <button class="button" formaction="?/skip" disabled={sending}>Skip</button>
     </div>
-    <p class="secondary">{page.purpose}</p>
+    <button class="button skip" formaction="?/skip" disabled={sending}>Skip</button>
+    <p class="secondary">{purpose}</p>
   </fieldset>
 </form>
 
@@ -46,10 +46,33 @@
     padding: 0;
   }
 
-  .choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--gap);
-    margin-top: 16px;
+  .grades {
+    display: grid;
+    column-gap: var(--gap);
+    margin-top: 12px;
+  }
+
+  .end {
+    grid-row: 1;
+    justify-self: center;
+    font-size: 0.875rem;
+  }
+
+  .easy {
+    grid-column: 1;
+  }
+
+  /* Up to the last line: above the last grade. */
+  .hard {
+    grid-column: -2;
+  }
+
+  .grade {
+    grid-row: 2;
+    padding: 0;
+  }
+
+  .skip {
+    margin-top: var(--gap);
   }
 </style>

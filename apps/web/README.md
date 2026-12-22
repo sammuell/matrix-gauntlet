@@ -1,6 +1,26 @@
 # Matrix Gauntlet website
 
-The daily puzzles, served by SvelteKit (adapter-node) from the hosting's MariaDB. Design: `specs/006-web-daily-puzzles/`.
+The daily puzzles and the gauntlet run, served by SvelteKit (adapter-node) from the hosting's MariaDB. Design:
+`specs/006-web-daily-puzzles/`, `specs/009-gauntlet-run/`.
+
+| Page | Shows |
+|---|---|
+| `/` | the start page: both ways to play, with the player's state in each |
+| `/daily` | the daily puzzles |
+| `/run` | the gauntlet run |
+
+## Puzzles for the run
+
+A run needs puzzles of every level I–X in the stock; until then it is not available. Export and import what is
+missing, at the repository root:
+
+```sh
+node .claude/skills/matrix-gauntlet/gauntlet.mjs export --levels 1-10 --count 100 --out pool/export.jsonl
+pnpm --filter matrix-gauntlet-web maintain import ../../pool/export.jsonl
+```
+
+The run draws from the active pool of 30 puzzles per level. The first run of a month renews it;
+`maintain renew-pool` renews it at once, say after an import.
 
 ## Develop
 
@@ -20,9 +40,8 @@ The server reads its settings from the environment (`src/lib/server/config.ts`):
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | `mysql://user:password@host:3306/database` |
-| `SITE_ORIGIN` | the site's public address, as the share text shows it |
 | `CONTACT` | how to reach the maintainer, as the privacy page shows it |
-| `ORIGIN` | built server only: the address in the browser, when the server cannot tell it (see below) |
+| `ORIGIN` | built server only: the address in the browser, when the server cannot tell it (see below); share texts show it |
 | `CLOCK_OVERRIDE` | development only: a fixed "now" in ISO 8601, to play other days |
 
 Secrets live only in `.env` on the machine that runs the site, never in the repository (FR-002).
@@ -77,7 +96,8 @@ To go back, revert the commit, push, build and restart. That does not undo a mig
 
 Infomaniak's web hosting database is reachable only from the hosting itself, so the maintainer commands run there
 over SSH in `apps/web` (research 2): `node --env-file=.env build/maintain.js <command>`. Locally:
-`pnpm maintain <command>`. The commands are in `specs/006-web-daily-puzzles/contracts/maintainer-commands.md`; `migrate` first.
+`pnpm maintain <command>`. The commands are in `specs/006-web-daily-puzzles/contracts/maintainer-commands.md` and
+`specs/009-gauntlet-run/contracts/maintainer-commands.md`; `migrate` first.
 
 ## Ratings for the difficulty analysis
 
