@@ -1,7 +1,9 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.ts';
-import { logExplanationView, rate, rateAttempt, RATING_RANGE, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
+import { logExplanationView, logRunExplanationView, rate, rateAttempt, RATING_RANGE, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
+import type { ExplanationView } from '../src/lib/server/store/store.ts';
+import { CORRECT, WRONG, runner, stocked } from './run/fixture.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { EXPLANATION } from './solutionFixture.ts';
@@ -84,5 +86,53 @@ describe('logging ratings and explanation views', () => {
     assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), EXPLANATION, 'from the stored solution block');
     assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), EXPLANATION);
     assert.equal(await store.explanationViewCountOfSet(setId), 1);
+  });
+});
+
+describe('logging explanation views of a run', () => {
+  let store: MemoryStore;
+  let play: Awaited<ReturnType<typeof runner>>;
+  let views: ExplanationView[];
+  beforeEach(async () => {
+    store = await stocked();
+    play = await runner(store);
+    views = [];
+    const view = store.viewExplanation.bind(store);
+    store.viewExplanation = async (entry) => {
+      views.push(entry);
+      await view(entry);
+    };
+    await play.start();
+  });
+
+  const unfold = async (puzzleId: number) => logRunExplanationView(store, await play.state(), { puzzleId, at: AT });
+
+  it('refuses an open puzzle, an open rating step and a puzzle of another run, storing nothing', async () => {
+    const puzzleId = await play.puzzleId();
+    assert.equal(await unfold(puzzleId), undefined, 'not answered');
+    await play.answer(WRONG);
+    assert.equal(await unfold(puzzleId), undefined, 'rating step open');
+    await play.skip();
+    assert.equal(await unfold(puzzleId + 1000), undefined, 'not in the run');
+    assert.deepEqual(views, []);
+  });
+
+  it('shows it after an answer and the rating step, logged without a daily set', async () => {
+    const puzzleId = await play.puzzleId();
+    await play.answer(CORRECT);
+    await play.skip();
+    assert.equal(await unfold(puzzleId), EXPLANATION);
+    assert.deepEqual(views, [{ playerId: play.player, puzzleId, dailySetId: null, at: AT }]);
+  });
+
+  it('shows it after a timeout, and on the last puzzle of a finished run', async () => {
+    await play.play(WRONG);
+    await play.play(WRONG);
+    const puzzleId = await play.puzzleId();
+    play.wait(60 * 60);
+    await play.state();
+    await play.skip();
+    assert.equal((await play.state()).run?.outcome, 'failed');
+    assert.equal(await unfold(puzzleId), EXPLANATION);
   });
 });

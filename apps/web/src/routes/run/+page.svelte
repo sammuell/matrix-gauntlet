@@ -9,6 +9,7 @@
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
   const notice = $derived(form !== null && form !== undefined && 'notice' in form ? form.notice : undefined);
+  const explanation = $derived(form !== null && form !== undefined && 'explanation' in form ? form.explanation : undefined);
 </script>
 
 <svelte:head><title>Gauntlet run · Matrix Gauntlet</title></svelte:head>
@@ -31,7 +32,7 @@
   <RatingStep puzzleId={data.puzzleId} heading={data.heading} scale={data.scale} purpose={data.purpose} />
   <EndRun />
 {:else if data.state === 'feedback'}
-  <RunFeedback page={data} />
+  <RunFeedback page={data} {explanation} />
 {:else}
   <RunResult page={data} />
 {/if}

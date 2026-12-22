@@ -95,8 +95,14 @@ export interface Rating {
   readonly at: Date;
 }
 
-/** A player unfolding the explanation of a puzzle in a daily set. */
-export type ExplanationView = Serving;
+/** A player unfolding the explanation of a puzzle. */
+export interface ExplanationView {
+  readonly playerId: number;
+  readonly puzzleId: number;
+  /** Null for a puzzle of a run. */
+  readonly dailySetId: number | null;
+  readonly at: Date;
+}
 
 export interface Store extends RunStore {
   /** Stores the puzzle unless one with its level, seed and generator version is there; true when stored. */

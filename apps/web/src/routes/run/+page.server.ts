@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { logRunExplanationView } from '$lib/server/logging.ts';
 import { cookiesBlocked, refused } from '$lib/server/replies.ts';
 import { numberField, requestedPosition } from '$lib/server/requests.ts';
 import { BLOCKED_RUN_PAGE, runPage } from '$lib/server/run/runPage.ts';
@@ -60,6 +61,12 @@ export const actions: Actions = {
   end: withRun(async ({ state, at }) => {
     await endRunEarly(appStore(), state, at);
     redirect(303, '/run');
+  }),
+  explain: withRun(async ({ state, form, at }) => {
+    const puzzleId = puzzleIdOf(form);
+    const explanation = await logRunExplanationView(appStore(), state, { puzzleId, at });
+    if (explanation === undefined) return refused();
+    return { explanation, puzzleId };
   }),
   next: withRun(async ({ state, at }) => {
     await nextPuzzle(appStore(), state, automaticDrawing(at));

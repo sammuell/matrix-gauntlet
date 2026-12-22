@@ -128,6 +128,6 @@ export const ratings = mysqlTable('ratings', {
 export const explanationViews = mysqlTable('explanation_views', {
   playerId: int('player_id').notNull().references(() => players.id),
   puzzleId: int('puzzle_id').notNull().references(() => puzzles.id),
-  dailySetId: int('daily_set_id').notNull().references(() => dailySets.id),
+  dailySetId: int('daily_set_id').references(() => dailySets.id),
   viewedAt: instant('viewed_at').notNull(),
 }, (table) => [primaryKey({ columns: [table.playerId, table.puzzleId] })]);

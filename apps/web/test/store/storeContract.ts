@@ -131,6 +131,18 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
       await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: set.id, at: LATER });
       assert.equal(await store.explanationViewCountOfSet(set.id), 1);
     });
+
+    it('logs an explanation view without a daily set, once per player and puzzle, counting for no set', async () => {
+      const ids = await fourPuzzles();
+      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: ids, createdAt: AT });
+      assert.ok(set !== undefined);
+      const player = await store.createPlayer(AT);
+      const [first] = ids;
+      assert.ok(first !== undefined);
+      await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: null, at: AT });
+      await store.viewExplanation({ playerId: player, puzzleId: first, dailySetId: set.id, at: LATER });
+      assert.equal(await store.explanationViewCountOfSet(set.id), 0, 'the first view stands');
+    });
   });
 
   runStoreContract(name, makeStore);

@@ -13,7 +13,7 @@ export class MemoryStore extends MemoryRunStore implements Store {
   readonly #sessions = new Map<string, SessionRow>();
   readonly #visits = new Set<string>();
   readonly #ratings = new Map<string, number>();
-  readonly #explanationViews = new Map<string, number>();
+  readonly #explanationViews = new Map<string, number | null>();
   #players = 0;
 
   async insertPuzzle(record: PuzzleRecord, _importedAt: Date): Promise<boolean> {

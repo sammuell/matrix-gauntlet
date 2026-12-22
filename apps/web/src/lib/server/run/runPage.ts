@@ -50,6 +50,7 @@ export type RunPage =
     }
   | {
       readonly state: 'feedback';
+      readonly puzzleId: number;
       readonly number: number;
       readonly level: string;
       readonly correct: boolean;
@@ -118,7 +119,7 @@ async function feedbackPage(store: Store, { run, attempts }: RunState, attempt: 
   const correct = attempt.correct === true;
   const isLast = attempt.position === attempts.length;
   return {
-    state: 'feedback', number: attempt.position, level: romanOf(puzzle.level), correct,
+    state: 'feedback', puzzleId: attempt.puzzleId, number: attempt.position, level: romanOf(puzzle.level), correct,
     headline: headlineOf(attempt, puzzle),
     ...solvedView(puzzle, attempt.option),
     lives: livesShown(attempts.slice(0, attempt.position)),

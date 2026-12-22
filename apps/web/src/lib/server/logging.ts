@@ -2,6 +2,7 @@
 
 import { answerOf, type Play, type PuzzleAt } from './daily/play.ts';
 import { puzzleExplanation } from './explanation.ts';
+import type { RunState } from './run/runPlay.ts';
 import type { AttemptBase } from './store/runStore.ts';
 import type { Attempt, Store } from './store/store.ts';
 
@@ -55,6 +56,16 @@ export async function logExplanationView(store: Store, play: Play, { puzzleId, a
   const puzzle = answered === undefined || answered.attempt.ratingStepDoneAt === null ? undefined : await store.storedPuzzle(puzzleId);
   if (puzzle === undefined) return undefined;
   await store.viewExplanation({ playerId: play.playerId, puzzleId, dailySetId: play.set.id, at });
+  return puzzleExplanation(puzzle);
+}
+
+/** The same for a puzzle of the player's run; an expired run shows no feedback, so no explanation either. */
+export async function logRunExplanationView(store: Store, { run, attempts }: RunState, { puzzleId, at }: PuzzleAt): Promise<string | undefined> {
+  const attempt = attempts.find((served) => served.puzzleId === puzzleId);
+  if (run === undefined || run.outcome === 'expired' || attempt === undefined || attempt.ratingStepDoneAt === null) return undefined;
+  const puzzle = await store.storedPuzzle(puzzleId);
+  if (puzzle === undefined) return undefined;
+  await store.viewExplanation({ playerId: run.playerId, puzzleId, dailySetId: null, at });
   return puzzleExplanation(puzzle);
 }
 

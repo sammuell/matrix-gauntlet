@@ -71,11 +71,11 @@ feature name or value code in the text.
 
 **Independent test**: play a run with a correct answer, a wrong answer and a timeout; each feedback offers it.
 
-- [ ] T028 [US2] Write failing tests in `W/test/store/storeContract.ts`: an explanation view without a daily set (`data-model.md` `Explanation view.dailySetId` null) is stored once per player and puzzle and counts for no set
-- [ ] T029 [US2] Make `dailySetId` nullable in `W/src/lib/server/store/schema.ts`, `store.ts`, `drizzleStore.ts` and `memoryStore.ts`
-- [ ] T030 [US2] Write failing tests in `W/test/logging.test.ts` and `W/test/run/runPage.test.ts`: the view is allowed after an answer or a timeout with the rating step done, also on the last puzzle of a finished run; refused for an open puzzle, an open rating step or a puzzle of another run; nothing is stored on refusal (`contracts/web-and-commands.md`)
-- [ ] T031 [US2] Add run view logging to `W/src/lib/server/logging.ts`, using `W/src/lib/server/explanation.ts`
-- [ ] T032 [US2] Add the `explain` action to `W/src/routes/run/+page.server.ts`, pass the result through `W/src/routes/run/+page.svelte`, and show `Explanation.svelte` in `W/src/lib/components/RunFeedback.svelte` below the options; make the action address in `W/src/lib/components/Explanation.svelte` work on both pages and update the comment in `RunFeedback.svelte`
+- [X] T028 [US2] Write failing tests in `W/test/store/storeContract.ts`: an explanation view without a daily set (`data-model.md` `Explanation view.dailySetId` null) is stored once per player and puzzle and counts for no set
+- [X] T029 [US2] Make `dailySetId` nullable in `W/src/lib/server/store/schema.ts`, `store.ts`, `drizzleStore.ts` and `memoryStore.ts`
+- [X] T030 [US2] Write failing tests in `W/test/logging.test.ts` and `W/test/run/runPage.test.ts`: the view is allowed after an answer or a timeout with the rating step done, also on the last puzzle of a finished run; refused for an open puzzle, an open rating step or a puzzle of another run; nothing is stored on refusal (`contracts/web-and-commands.md`)
+- [X] T031 [US2] Add run view logging to `W/src/lib/server/logging.ts`, using `W/src/lib/server/explanation.ts`
+- [X] T032 [US2] Add the `explain` action to `W/src/routes/run/+page.server.ts`, pass the result through `W/src/routes/run/+page.svelte`, and show `Explanation.svelte` in `W/src/lib/components/RunFeedback.svelte` below the options; make the action address in `W/src/lib/components/Explanation.svelte` work on both pages and update the comment in `RunFeedback.svelte`
 - [ ] T033 [US2] Check `W/src/routes/run/+page.svelte` in the browser preview: the three feedbacks, with and without scripts, and that no countdown runs while the explanation is open
 
 ## Phase 5: User Story 3 - Nothing to prepare (P2)

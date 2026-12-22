@@ -62,6 +62,7 @@ describe('run page data', () => {
     assert.equal(data.solvedMatrixSvg, '<svg>solved</svg>');
     assert.deepEqual(data.options.map((option) => option.marking), ['wrong', 'correct']);
     assert.deepEqual([data.lives, data.next, data.inProgress], [{ left: 2, total: 3 }, 'puzzle', true]);
+    assert.equal(data.puzzleId, (await play.state()).attempts[0]?.puzzleId, 'to ask for the explanation');
     assert.ok(!('explanation' in data));
     assert.equal((await page('feedback')).number, 1, 'the run stays on the feedback until Next');
   });
