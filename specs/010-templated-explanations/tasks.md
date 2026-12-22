@@ -61,7 +61,7 @@ feature name or value code in the text.
 - [X] T024 [US1] Write `G/test/explanation/coverage.test.ts`: a fixed set of seeds on every level gives texts with no rule id, feature name, `undefined`, `{` or `}`; add the same check over 100 seeds per level to `G/test/gate.ts` (SC-002); fix what it finds
 - [X] T025 [US1] Write failing tests in `W/test/logging.test.ts`, `W/test/daily/play.test.ts` and `W/test/pageData.test.ts`: every feedback has the explanation part, the text is made from the stored solution block, scheduled and automatic sets alike, nothing before the rating step is done, the view is logged once, page data holds neither text nor solution block; put a valid version 1 block in a shared fixture `W/test/solutionFixture.ts`
 - [X] T026 [US1] Implement `W/src/lib/server/explanation.ts` (stored puzzle to text) and use it in `W/src/lib/server/logging.ts`; remove `explanationOf` from `W/src/lib/server/daily/play.ts` and `UNEXPLAINED_PARTS` from `W/src/lib/server/pageData.ts`
-- [ ] T027 [US1] In `W`, run `pnpm test`, `pnpm check` and `pnpm build`, then unfold an explanation in the browser preview at phone width
+- [X] T027 [US1] In `W`, run `pnpm test`, `pnpm check` and `pnpm build`, then unfold an explanation in the browser preview at phone width
 
 **Checkpoint**: MVP. Daily puzzles explain themselves; the old texts are no longer read.
 
@@ -76,7 +76,7 @@ feature name or value code in the text.
 - [X] T030 [US2] Write failing tests in `W/test/logging.test.ts` and `W/test/run/runPage.test.ts`: the view is allowed after an answer or a timeout with the rating step done, also on the last puzzle of a finished run; refused for an open puzzle, an open rating step or a puzzle of another run; nothing is stored on refusal (`contracts/web-and-commands.md`)
 - [X] T031 [US2] Add run view logging to `W/src/lib/server/logging.ts`, using `W/src/lib/server/explanation.ts`
 - [X] T032 [US2] Add the `explain` action to `W/src/routes/run/+page.server.ts`, pass the result through `W/src/routes/run/+page.svelte`, and show `Explanation.svelte` in `W/src/lib/components/RunFeedback.svelte` below the options; make the action address in `W/src/lib/components/Explanation.svelte` work on both pages and update the comment in `RunFeedback.svelte`
-- [ ] T033 [US2] Check `W/src/routes/run/+page.svelte` in the browser preview: the three feedbacks, with and without scripts, and that no countdown runs while the explanation is open
+- [X] T033 [US2] Check `W/src/routes/run/+page.svelte` in the browser preview: the three feedbacks, with and without scripts, and that no countdown runs while the explanation is open
 
 ## Phase 5: User Story 3 - Nothing to prepare (P2)
 
