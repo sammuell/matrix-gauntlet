@@ -82,14 +82,14 @@ code.
 
 **Independent Test**: Answer a puzzle of an automatic set (quickstart, by eye 6).
 
-- [ ] T016 [US4] In `apps/web/test/pageData.test.ts`, expect the feedback `parts` of an automatic set to be
+- [X] T016 [US4] In `apps/web/test/pageData.test.ts`, expect the feedback `parts` of an automatic set to be
       `['headline', 'solvedMatrix', 'options', 'next']`, those of a scheduled set to include `'explanation'`, and no
       `explanation` field in either (red); drop the `NO_EXPLANATION` import
-- [ ] T017 [US4] In `apps/web/src/lib/server/pageData.ts`, build `parts` by the set's kind, type it as a list of
+- [X] T017 [US4] In `apps/web/src/lib/server/pageData.ts`, build `parts` by the set's kind, type it as a list of
       parts, and remove `NO_EXPLANATION` and the `explanation` field (research 5; data-model.md) (green)
-- [ ] T018 [US4] In `apps/web/src/lib/components/Feedback.svelte`, render `Explanation` for the `explanation` part
+- [X] T018 [US4] In `apps/web/src/lib/components/Feedback.svelte`, render `Explanation` for the `explanation` part
       with no "none" branch
-- [ ] T019 [US4] Check in the browser: quickstart by eye 6
+- [X] T019 [US4] Check in the browser: quickstart by eye 6
 
 **Checkpoint**: Commit.
 

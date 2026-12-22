@@ -13,7 +13,6 @@ export const HOW_IT_WORKS = 'Find the rule in each row and column, then pick the
 /** The skill's fixed sentence for a puzzle with a hidden field (constitution V). */
 export const HATCHING_SENTENCE = 'The hatched field is hidden: it belongs to the matrix and follows the same rules, but its content is not shown. You only need to find the field with the "?".';
 export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
-export const NO_EXPLANATION = 'No explanation was written for this day.';
 /** Why the rating step asks, the same for every puzzle; it says nothing about the puzzle or the answer (FR-015). */
 export const RATING_PURPOSE = 'Your rating helps us improve estimating how hard each puzzle is.';
 /** The button that sends the selected option; a tap on an option only selects it (FR-002, FR-005). */
@@ -29,6 +28,9 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const RATING_SCALE = Array.from({ length: RATING_RANGE.max - RATING_RANGE.min + 1 }, (_, index) => RATING_RANGE.min + index);
 /** The order of the feedback's parts (FR-013); the rating comes before them, on the rating step. */
 const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'next'] as const;
+export type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
+/** An automatic set has no explanations, so its feedback has no such part. */
+const UNEXPLAINED_PARTS = FEEDBACK_PARTS.filter((part) => part !== 'explanation');
 
 export interface ShownOption {
   readonly index: number;
@@ -64,7 +66,7 @@ export type DailyPage =
     }
   | {
       readonly state: 'feedback';
-      readonly parts: typeof FEEDBACK_PARTS;
+      readonly parts: readonly FeedbackPart[];
       readonly puzzleId: number;
       readonly number: number;
       readonly total: number;
@@ -74,7 +76,6 @@ export type DailyPage =
       readonly solvedMatrixSvg: string;
       readonly solvedMatrixAlt: string;
       readonly options: readonly MarkedOption[];
-      readonly explanation: { readonly kind: 'folded' } | { readonly kind: 'none'; readonly text: string };
       readonly next: { readonly label: 'Next puzzle' | 'See result' };
     }
   | {
@@ -130,11 +131,10 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
   const solutionLetter = puzzle.optionSvgs[puzzle.answer]?.letter ?? '';
   const correct = attempt.correct === true;
   return {
-    state: 'feedback', parts: FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
+    state: 'feedback', parts: play.set.kind === 'automatic' ? UNEXPLAINED_PARTS : FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
     headline: correct ? 'Correct' : `Wrong. The solution is ${solutionLetter}.`,
     solvedMatrixSvg: puzzle.solvedMatrixSvg, solvedMatrixAlt: SOLVED_MATRIX_ALT,
     options: puzzle.optionSvgs.map((option, index) => markedOption(shownOption(option, index), { solution: puzzle.answer, choice: attempt.option })),
-    explanation: play.set.kind === 'automatic' ? { kind: 'none', text: NO_EXPLANATION } : { kind: 'folded' },
     next: { label: viewOf(play, undefined).kind === 'result' ? 'See result' : 'Next puzzle' },
   };
 }

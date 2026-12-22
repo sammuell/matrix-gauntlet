@@ -19,11 +19,7 @@
   {:else if part === 'options'}
     <MarkedOptions options={page.options} />
   {:else if part === 'explanation'}
-    {#if page.explanation.kind === 'none'}
-      <p class="secondary">{page.explanation.text}</p>
-    {:else}
-      <Explanation puzzleId={page.puzzleId} number={page.number} text={explanation} />
-    {/if}
+    <Explanation puzzleId={page.puzzleId} number={page.number} text={explanation} />
   {:else if part === 'next'}
     <StickyBar><a class="button primary" href="/">{page.next.label}</a></StickyBar>
   {/if}

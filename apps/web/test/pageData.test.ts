@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { currentPlay, explanationOf, submitAnswer } from '../src/lib/server/daily/play.ts';
 import { schedule } from '../src/lib/server/maintain/schedule.ts';
 import { skipRating } from '../src/lib/server/logging.ts';
-import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NO_EXPLANATION, NOTICES, RATING_PURPOSE, SUBMIT_LABEL, dailyPage } from '../src/lib/server/pageData.ts';
+import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL, dailyPage } from '../src/lib/server/pageData.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from './store/storeContract.ts';
 
@@ -104,7 +104,7 @@ describe('daily page data', () => {
     assert.equal(data.correct, false);
     assert.equal(data.solvedMatrixSvg, '<svg>solved</svg>');
     assert.deepEqual(data.options.map((option) => [option.letter, option.marking, option.label]), [['A', 'wrong', 'Your answer'], ['B', 'correct', 'Solution']]);
-    assert.deepEqual(data.explanation, { kind: 'folded' });
+    assert.ok(!('explanation' in data));
     assert.ok(!('rating' in data) && !('ratingScale' in data));
     assert.deepEqual(data.next, { label: 'Next puzzle' });
   });
@@ -117,13 +117,14 @@ describe('daily page data', () => {
     assert.deepEqual(data.options.map((option) => [option.marking, option.label]), [['other', null], ['correct', 'Your answer']]);
   });
 
-  it('says that an automatic set has no explanation and returns none', async () => {
+  it('leaves the explanation out of the feedback of an automatic set', async () => {
     const set = await store.dailySetOn(TODAY);
     await store.makeAutomatic(set?.id ?? 0);
     await answerAndSkip(CORRECT);
     const data = await page(1);
     assert.ok(data.state === 'feedback');
-    assert.deepEqual(data.explanation, { kind: 'none', text: NO_EXPLANATION });
+    assert.deepEqual(data.parts, ['headline', 'solvedMatrix', 'options', 'next']);
+    assert.ok(!('explanation' in data));
     assert.equal(explanationOf(await currentPlay(store, { playerId: player, today: TODAY }, drawing), data.puzzleId), undefined);
   });
 
