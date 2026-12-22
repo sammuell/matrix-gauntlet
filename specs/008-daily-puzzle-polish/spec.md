@@ -13,6 +13,8 @@
 * the submit button (and next button) should just be sticky if the page has scroll. otherwise, they should be shown directly below the options
 * suggest an alternative position of the checkmark. it moves the letter aside."
 
+Reworded 2026-12-22: "Your rating helps us better estimate the difficulty of each puzzle."
+
 Added 2026-12-22: "New puzzles at midnight, Swiss time." -- "replace this with an actual time of the local machine".
 
 ## Scope
@@ -90,8 +92,7 @@ buttons.
 
 **Acceptance Scenarios**:
 
-1. **Given** the rating step, **When** it is shown, **Then** the line "Your rating helps us improve estimating how
-   hard each puzzle is." stands below the grade and Skip buttons, and nowhere above them.
+1. **Given** the rating step, **When** it is shown, **Then** the line "Your rating helps us better estimate the difficulty of each puzzle." stands below the grade and Skip buttons, and nowhere above them.
 
 ---
 
@@ -140,7 +141,7 @@ On the result page the player reads at what time, on their own clock, the next p
 
 ### Functional Requirements
 
-- **FR-001**: The rating step MUST show "Your rating helps us improve estimating how hard each puzzle is." below the
+- **FR-001**: The rating step MUST show "Your rating helps us better estimate the difficulty of each puzzle." below the
   grade and Skip buttons. This replaces the wording and place of FR-015 of `specs/007-answer-flow`.
 - **FR-002**: Where a puzzle has no explanation, the feedback MUST show nothing in its place. This replaces the "No
   explanation was written for this day." text of FR-017 of `specs/006-web-daily-puzzles`.

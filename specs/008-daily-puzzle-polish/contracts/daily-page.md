@@ -4,8 +4,7 @@ Changes to `specs/007-answer-flow/contracts/web-routes.md`. Routes and form acti
 
 ## Rating step
 
-Order: puzzle line, question, grades 1–5 and Skip, then "Your rating helps us improve estimating how hard each
-puzzle is."
+Order: puzzle line, question, grades 1–5 and Skip, then "Your rating helps us better estimate the difficulty of each puzzle."
 
 ## Unanswered puzzle
 

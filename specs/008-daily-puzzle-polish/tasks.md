@@ -65,7 +65,7 @@ code.
 
 ## Phase 3: User Story 3 - Rating explanation below the buttons (Priority: P3)
 
-**Goal**: "Your rating helps us improve estimating how hard each puzzle is." below the grades and Skip.
+**Goal**: "Your rating helps us better estimate the difficulty of each puzzle." below the grades and Skip.
 
 **Independent Test**: Submit an answer and look at the rating step (quickstart, by eye 4).
 

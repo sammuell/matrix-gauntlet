@@ -25,7 +25,7 @@ Check at 360 px and 430 px width, each with a tall window (the page fits) and a 
    end, the line goes and it hides nothing.
 2. Select options one after another: dark frame, no radio symbol, no letter moves.
 3. With a keyboard in the short window: the focused option is never behind the bar.
-4. Submit: on the rating step the line "Your rating helps us improve estimating how hard each puzzle is." is below
+4. Submit: on the rating step the line "Your rating helps us better estimate the difficulty of each puzzle." is below
    the buttons.
 5. Feedback: badges on the top right corners, letters centered, nothing cut off at the right edge; Next behaves as
    Submit in both windows. Unfold the explanation: Next starts to stick if the page now scrolls.
