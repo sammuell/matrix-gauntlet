@@ -1,0 +1,16 @@
+// The puzzles whose explanations the maintainer reviews: together they show every rule family and arrangement
+// (test/explanation/sampleCases.test.ts says so when a generator change breaks that).
+import type { Level } from '../src/level.ts';
+
+export interface SampleCase {
+  readonly level: Level;
+  readonly seed: number;
+}
+
+/** Level and seed, lowest first. */
+const CASES: readonly (readonly [Level, number])[] = [
+  [1, 1], [3, 1], [4, 1], [4, 3], [4, 4], [5, 1], [5, 3], [5, 7], [7, 1], [7, 2], [7, 3], [8, 1], [8, 4],
+  [9, 1], [9, 3], [9, 6], [9, 22], [9, 70], [9, 139], [10, 1], [10, 2],
+];
+
+export const SAMPLE_CASES: readonly SampleCase[] = CASES.map(([level, seed]) => ({ level, seed }));

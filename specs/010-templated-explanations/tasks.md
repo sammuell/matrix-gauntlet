@@ -98,8 +98,8 @@ feature name or value code in the text.
 
 **Independent test**: open the page; each family and arrangement appears with a solved matrix and its text.
 
-- [ ] T041 [US4] Write a failing test in `G/test/explanation/sampleCases.test.ts`: the chosen samples hold every `Family` and every `Arrangement`
-- [ ] T042 [US4] Implement `G/scripts/explanationCases.ts` (pick seeds) and `G/scripts/previewExplanations.ts` (page with solved matrix and text, as `G/scripts/preview.ts` does), writing to a gitignored file
+- [X] T041 [US4] Write a failing test in `G/test/explanation/sampleCases.test.ts`: the chosen samples hold every `Family` and every `Arrangement`
+- [X] T042 [US4] Implement `G/scripts/explanationCases.ts` (pick seeds) and `G/scripts/previewExplanations.ts` (page with solved matrix and text, as `G/scripts/preview.ts` does), writing to a gitignored file
 - [ ] T043 [US4] Ask the maintainer to review the page (SC-004); apply the wording changes in `G/src/explanation/` with their tests. No big export before this is done
 
 ## Phase 7: Polish

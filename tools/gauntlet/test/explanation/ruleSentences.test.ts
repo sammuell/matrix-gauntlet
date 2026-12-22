@@ -36,7 +36,7 @@ describe('basic and progression sentences', () => {
     assert.equal(sentence('variableStep(change=1,first=1)/row'), 'In each row the step changes: it is +1 from field 1 to field 2 and +2 from field 2 to field 3.');
     assert.equal(sentence('stepByLine(change=-1,first=2)/column'), 'Each column has a step of its own: +2, then +1, then 0.');
     assert.equal(sentence('sequence(order=reading,step=1)/matrix'), 'It runs on through all nine fields, row by row from left to right, by +1 from field to field.');
-    assert.equal(sentence('sequence(order=snake,step=-2)/matrix'), 'It runs on through all nine fields as a snake, with the middle row from right to left, by -2 from field to field.');
+    assert.equal(sentence('sequence(order=snake,step=-2)/matrix'), 'It runs on through all nine fields as a snake, with the middle row from right to left, by −2 from field to field.');
   });
 });
 

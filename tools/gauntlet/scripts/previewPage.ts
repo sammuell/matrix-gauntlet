@@ -6,6 +6,8 @@ export interface PreviewCase {
   readonly title: string;
   /** The rendered puzzle, or the message of why it could not be drawn. */
   readonly rendered: RenderedPuzzle | string;
+  /** Shown below the picture, its line breaks kept. */
+  readonly text?: string;
 }
 
 export interface PreviewSection {
@@ -30,6 +32,7 @@ const STYLE = [
   '.themes{display:flex;flex-wrap:wrap;gap:12px}',
   'iframe{border:0;border-radius:6px}',
   '.failed{color:#b3261e}',
+  '.text{white-space:pre-wrap;max-width:70ch;line-height:1.5}',
 ].join('');
 
 // A panel's size in px: the matrix, then the options in rows of OPTIONS_ACROSS, each with its letter below.
@@ -57,15 +60,17 @@ function panel(theme: (typeof THEMES)[number], rendered: RenderedPuzzle): string
   const document = `<!DOCTYPE html><html><head><style>${PANEL_STYLE}</style></head><body style="${variables}">${rendered.matrix}<div class="options">${options}</div></body></html>`;
   const rows = Math.ceil(rendered.options.length / OPTIONS_ACROSS);
   const width = 2 * PANEL_PADDING + OPTIONS_ACROSS * OPTION_SIZE + (OPTIONS_ACROSS - 1) * OPTIONS_GAP;
-  const height = 2 * PANEL_PADDING + MATRIX_SIZE + OPTIONS_TOP + rows * (OPTION_SIZE + LETTER_HEIGHT) + (rows - 1) * OPTIONS_GAP;
+  const optionsHeight = rows === 0 ? 0 : OPTIONS_TOP + rows * (OPTION_SIZE + LETTER_HEIGHT) + (rows - 1) * OPTIONS_GAP;
+  const height = 2 * PANEL_PADDING + MATRIX_SIZE + optionsHeight;
   return `<iframe sandbox="" srcdoc="${escape(document)}" width="${width}" height="${height}" title="${theme.name}"></iframe>`;
 }
 
-function caseHtml({ title, rendered }: PreviewCase): string {
+function caseHtml({ title, rendered, text }: PreviewCase): string {
   const body = typeof rendered === 'string'
     ? `<p class="failed">${escape(rendered)}</p>`
     : `<div class="themes">${THEMES.map((theme) => panel(theme, rendered)).join('')}</div>`;
-  return `<h3>${escape(title)}</h3>${body}`;
+  const below = text === undefined ? '' : `<p class="text">${escape(text)}</p>`;
+  return `<h3>${escape(title)}</h3>${body}${below}`;
 }
 
 export function previewPage(title: string, sections: readonly PreviewSection[]): string {

@@ -57,7 +57,7 @@ function stepSentence(carrier: string, step: number, where: string): string {
   return fill(template, { step: size, degrees: size * DEGREES_PER_STEP, where });
 }
 
-const signed = (value: number): string => (value > 0 ? `+${value}` : String(value));
+const signed = (value: number): string => (value > 0 ? `+${value}` : String(value).replace('-', '−'));
 const numberOf = ({ id }: Rule, name: string): number => Number(id.params[name]);
 const textOf = ({ id }: Rule, name: string): string => String(id.params[name] ?? '');
 

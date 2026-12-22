@@ -14,6 +14,7 @@
     "compile": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=../../.claude/skills/matrix-gauntlet/gauntlet.mjs --log-level=warning \"--banner:js=// Generated from tools/gauntlet/src by pnpm build. Do not edit by hand.\"",
     "smoke": "node scripts/smoke.js",
     "preview": "node scripts/preview.ts",
+    "preview:explanations": "node scripts/previewExplanations.ts",
     "build": "pnpm typecheck && pnpm test && pnpm compile && pnpm smoke"
   },
   "devDependencies": {
