@@ -49,11 +49,11 @@ export const DIRECTION_WORDS: readonly string[] = ['up', 'up-right', 'right', 'd
 export const PLACE_WORDS: readonly string[] = ['top', 'top right', 'right', 'bottom right', 'bottom', 'bottom left', 'left', 'top left'];
 
 export const NOISE_SENTENCES: Readonly<Record<string, string>> = {
-  rotationPerShape: 'The direction of the shapes changes randomly and carries no rule.',
-  rotationPerField: 'The direction of the shapes changes from field to field at random and carries no rule.',
-  size: 'The size changes randomly and carries no rule.',
-  type: 'The shape changes randomly and carries no rule.',
-  sectorPosition: 'Where the filled sectors start is random and carries no rule.',
-  lineStyle: 'The line style changes randomly and carries no rule.',
-  countPlaces: 'Where the elements sit is random and carries no rule.',
+  rotationPerShape: 'The direction of the shapes changes randomly and **carries no rule**.',
+  rotationPerField: 'The direction of the shapes changes from field to field at random and **carries no rule**.',
+  size: 'The size changes randomly and **carries no rule**.',
+  type: 'The shape changes randomly and **carries no rule**.',
+  sectorPosition: 'Where the filled sectors start is random and **carries no rule**.',
+  lineStyle: 'The line style changes randomly and **carries no rule**.',
+  countPlaces: 'Where the elements sit is random and **carries no rule**.',
 };

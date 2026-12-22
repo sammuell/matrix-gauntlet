@@ -1,11 +1,15 @@
 <script lang="ts">
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
-  import { explanationBlocks } from '$lib/explanationBlocks.ts';
+  import { explanationBlocks, type Span } from '$lib/explanationBlocks.ts';
 
   /** Folded until tapped (FR-017); unfolding asks the server, which logs the view and returns the text. */
   let { puzzleId, number, text }: { puzzleId: number; number: number; text: string | undefined } = $props();
 </script>
+
+{#snippet words(spans: readonly Span[])}
+  {#each spans as span, index (index)}{#if span.bold}<strong>{span.text}</strong>{:else}{span.text}{/if}{/each}
+{/snippet}
 
 {#if text === undefined}
   <form method="POST" action="?puzzle={number}&/explain" {@attach fromAction(enhance)}>
@@ -16,10 +20,10 @@
   <section class="explanation" aria-label="Explanation">
     {#each explanationBlocks(text) as block, index (index)}
       {#if block.kind === 'paragraph'}
-        <p>{block.text}</p>
+        <p>{@render words(block.spans)}</p>
       {:else}
         <ul>
-          {#each block.items as item, itemIndex (itemIndex)}<li>{item}</li>{/each}
+          {#each block.items as item, itemIndex (itemIndex)}<li>{@render words(item)}</li>{/each}
         </ul>
       {/if}
     {/each}

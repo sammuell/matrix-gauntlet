@@ -8,6 +8,10 @@ import { SET_OPERATIONS } from '../../src/rules/sets.ts';
 import { blockOf, layerFacts } from './facts.ts';
 
 function sentence(rule: string, change: Partial<LayerFacts> = {}, block: Partial<SolutionBlock> = {}): string {
+  return marked(rule, change, block).replaceAll('**', '');
+}
+
+function marked(rule: string, change: Partial<LayerFacts> = {}, block: Partial<SolutionBlock> = {}): string {
   return ruleSentence(layerFacts({ rule, ...change }), blockOf(block));
 }
 
@@ -37,6 +41,19 @@ describe('basic and progression sentences', () => {
     assert.equal(sentence('stepByLine(change=-1,first=2)/column'), 'Each column has a step of its own: +2, then +1, then 0.');
     assert.equal(sentence('sequence(order=reading,step=1)/matrix'), 'It runs on through all nine fields, row by row from left to right, by +1 from field to field.');
     assert.equal(sentence('sequence(order=snake,step=-2)/matrix'), 'It runs on through all nine fields as a snake, with the middle row from right to left, by −2 from field to field.');
+  });
+});
+
+describe('key words', () => {
+  it('are bold: the direction of the rule and what it does', () => {
+    assert.equal(marked('progression(start=free,step=2)/row'), 'It **goes up by 2** from field to field in each **row**.');
+    assert.equal(marked('constant/column'), 'It **stays the same** within each **column**.');
+    assert.equal(marked('linear(a=1,b=1,offset=0)/row'), 'In each **row**, **field 3 = field 1 + field 2**.');
+    assert.equal(marked('setOperation(op=and,post=rotate180)/row'), 'In each **row**, field 3 has the places that are **filled in both field 1 and field 2**. Then the result is **turned by 180°**.');
+  });
+
+  it('are marked in pairs in every template', () => {
+    for (const { name } of SET_OPERATIONS) assert.equal(marked(`setOperation(op=${name})/row`).split('**').length % 2, 1, name);
   });
 });
 

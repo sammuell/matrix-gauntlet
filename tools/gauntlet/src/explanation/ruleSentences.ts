@@ -30,23 +30,23 @@ interface StepTemplates {
 }
 
 const PLAIN_STEP: StepTemplates = {
-  up: () => 'It goes up by {step} from field to field {where}.',
-  down: () => 'It goes down by {step} from field to field {where}.',
+  up: () => 'It **goes up by {step}** from field to field {where}.',
+  down: () => 'It **goes down by {step}** from field to field {where}.',
 };
 
 /** Carriers with a wrap-around turn or move instead of going up and down. */
 const WRAPPING_STEPS: Readonly<Record<string, StepTemplates>> = {
   rotation: {
-    up: () => 'It turns {degrees}° clockwise from field to field {where}.',
-    down: () => 'It turns {degrees}° counterclockwise from field to field {where}.',
+    up: () => 'It **turns {degrees}° clockwise** from field to field {where}.',
+    down: () => 'It **turns {degrees}° counterclockwise** from field to field {where}.',
   },
   position: {
-    up: (size) => `It moves {step} ${size === 1 ? 'place' : 'places'} clockwise from field to field {where}.`,
-    down: (size) => `It moves {step} ${size === 1 ? 'place' : 'places'} counterclockwise from field to field {where}.`,
+    up: (size) => `It **moves {step} ${size === 1 ? 'place' : 'places'} clockwise** from field to field {where}.`,
+    down: (size) => `It **moves {step} ${size === 1 ? 'place' : 'places'} counterclockwise** from field to field {where}.`,
   },
   sectorStart: {
-    up: (size) => `It moves {step} ${size === 1 ? 'sector' : 'sectors'} clockwise from field to field {where}.`,
-    down: (size) => `It moves {step} ${size === 1 ? 'sector' : 'sectors'} counterclockwise from field to field {where}.`,
+    up: (size) => `It **moves {step} ${size === 1 ? 'sector' : 'sectors'} clockwise** from field to field {where}.`,
+    down: (size) => `It **moves {step} ${size === 1 ? 'sector' : 'sectors'} counterclockwise** from field to field {where}.`,
   },
 };
 
@@ -63,19 +63,19 @@ const textOf = ({ id }: Rule, name: string): string => String(id.params[name] ??
 
 function progression(rule: Rule): string {
   const { carrier } = rule.layer;
-  if (rule.id.params['across'] === undefined) return stepSentence(carrier, numberOf(rule, 'step'), `in each ${rule.line}`);
-  return `${stepSentence(carrier, numberOf(rule, 'across'), 'along each row')} ${stepSentence(carrier, numberOf(rule, 'down'), 'down each column')}`;
+  if (rule.id.params['across'] === undefined) return stepSentence(carrier, numberOf(rule, 'step'), `in each **${rule.line}**`);
+  return `${stepSentence(carrier, numberOf(rule, 'across'), 'along each **row**')} ${stepSentence(carrier, numberOf(rule, 'down'), 'down each **column**')}`;
 }
 
-const LATIN_TEMPLATE = 'Each of three values appears once in every row and every column; equal values lie on the diagonals from {from} to {to}.';
+const LATIN_TEMPLATE = 'Each of three values appears **once in every row and every column**; equal values lie on the diagonals from {from} to {to}.';
 const LATIN_DIAGONALS: Readonly<Record<string, { readonly from: string; readonly to: string }>> = {
   rising: { from: 'bottom left', to: 'top right' },
   falling: { from: 'top left', to: 'bottom right' },
 };
 
 const SEQUENCE_TEMPLATES: Readonly<Record<string, string>> = {
-  reading: 'It runs on through all nine fields, row by row from left to right, by {step} from field to field.',
-  snake: 'It runs on through all nine fields as a snake, with the middle row from right to left, by {step} from field to field.',
+  reading: 'It **runs on through all nine fields**, row by row from left to right, by {step} from field to field.',
+  snake: 'It **runs on through all nine fields** as a snake, with the middle row from right to left, by {step} from field to field.',
 };
 
 /** "field 1 − field 2 + 1" from the coefficients of a linear rule. */
@@ -96,15 +96,15 @@ function formula(rule: Rule): string {
 const DIFFERENCE_FORMULAS: Readonly<Record<string, string>> = { firstMinusSecond: 'field 1 − field 2', secondMinusFirst: 'field 2 − field 1' };
 
 const SIDE_TEMPLATES: Readonly<Record<Division, string>> = {
-  horizontal: 'Elements above the line count as plus, elements below it as minus.',
-  vertical: 'Elements left of the line count as plus, elements right of it as minus.',
-  diagonal: 'Elements on the upper side of the line count as plus, elements on the lower side as minus.',
-  antiDiagonal: 'Elements on the upper side of the line count as plus, elements on the lower side as minus.',
+  horizontal: 'Elements above the line count as **plus**, elements below it as **minus**.',
+  vertical: 'Elements left of the line count as **plus**, elements right of it as **minus**.',
+  diagonal: 'Elements on the upper side of the line count as **plus**, elements on the lower side as **minus**.',
+  antiDiagonal: 'Elements on the upper side of the line count as **plus**, elements on the lower side as **minus**.',
 };
 
 function sides(rule: Rule, result: string): string {
-  const swap = rule.id.params['post'] === 'swap' ? ' Then the two sides swap.' : '';
-  return `${SIDE_TEMPLATES[rule.block.division ?? 'horizontal']} In each ${rule.line}, field 3 = ${result}.${swap}`;
+  const swap = rule.id.params['post'] === 'swap' ? ' Then the two sides **swap**.' : '';
+  return `${SIDE_TEMPLATES[rule.block.division ?? 'horizontal']} In each **${rule.line}**, **field 3 = ${result}**.${swap}`;
 }
 
 const SYMBOL_INTRO = 'Place by place, empty counts 0, a black symbol 1 and a white one 2, and counting wraps around after 2.';
@@ -120,63 +120,61 @@ const MOVES: Readonly<Record<SymmetryName, string>> = {
   mirrorAntiDiagonal: 'mirrored along the diagonal from bottom left to top right',
 };
 
-const INVERTED = 'inverted: filled places become empty and empty places filled';
-
 function postSentence(rule: Rule): string {
   const post = rule.id.params['post'];
   if (post === undefined) return '';
-  if (post === 'swap') return ' Then black and white swap.';
-  if (post === 'complement') return ` Then the result is ${INVERTED}.`;
-  return ` Then the result is ${MOVES[post as SymmetryName]}.`;
+  if (post === 'swap') return ' Then black and white **swap**.';
+  if (post === 'complement') return ` Then the result is **inverted**: filled places become empty and empty places filled.`;
+  return ` Then the result is **${MOVES[post as SymmetryName]}**.`;
 }
 
 function symbols(rule: Rule, result: string): string {
-  return `${SYMBOL_INTRO} In each ${rule.line}, field 3 = ${result}.${postSentence(rule)}`;
+  return `${SYMBOL_INTRO} In each **${rule.line}**, **field 3 = ${result}**.${postSentence(rule)}`;
 }
 
 const SET_TEMPLATES: Readonly<Record<SetOperationName, string>> = {
-  empty: 'In each {line}, field 3 has no filled place.',
-  nor: 'In each {line}, field 3 has the places that are empty in both field 1 and field 2.',
-  secondMinusFirst: 'In each {line}, field 3 has the places that are filled in field 2 but not in field 1.',
-  notFirst: 'In each {line}, field 3 has the places that are empty in field 1.',
-  firstMinusSecond: 'In each {line}, field 3 has the places that are filled in field 1 but not in field 2.',
-  notSecond: 'In each {line}, field 3 has the places that are empty in field 2.',
-  xor: 'In each {line}, field 3 has the places that are filled in field 1 or in field 2, but not in both.',
-  nand: 'In each {line}, field 3 has all places except those filled in both field 1 and field 2.',
-  and: 'In each {line}, field 3 has the places that are filled in both field 1 and field 2.',
-  xnor: 'In each {line}, field 3 has the places that are filled in both field 1 and field 2 or empty in both.',
-  second: 'In each {line}, field 3 has the places of field 2.',
-  firstImpliesSecond: 'In each {line}, field 3 has all places except those filled in field 1 but not in field 2.',
-  first: 'In each {line}, field 3 has the places of field 1.',
-  secondImpliesFirst: 'In each {line}, field 3 has all places except those filled in field 2 but not in field 1.',
-  or: 'In each {line}, field 3 has the places that are filled in field 1, in field 2 or in both.',
-  full: 'In each {line}, field 3 has every place filled.',
+  empty: 'In each **{line}**, field 3 has **no filled place**.',
+  nor: 'In each **{line}**, field 3 has the places that are **empty in both field 1 and field 2**.',
+  secondMinusFirst: 'In each **{line}**, field 3 has the places that are **filled in field 2 but not in field 1**.',
+  notFirst: 'In each **{line}**, field 3 has the places that are **empty in field 1**.',
+  firstMinusSecond: 'In each **{line}**, field 3 has the places that are **filled in field 1 but not in field 2**.',
+  notSecond: 'In each **{line}**, field 3 has the places that are **empty in field 2**.',
+  xor: 'In each **{line}**, field 3 has the places that are **filled in field 1 or in field 2, but not in both**.',
+  nand: 'In each **{line}**, field 3 has all places except those **filled in both field 1 and field 2**.',
+  and: 'In each **{line}**, field 3 has the places that are **filled in both field 1 and field 2**.',
+  xnor: 'In each **{line}**, field 3 has the places that are **filled in both field 1 and field 2 or empty in both**.',
+  second: 'In each **{line}**, field 3 has the places of **field 2**.',
+  firstImpliesSecond: 'In each **{line}**, field 3 has all places except those **filled in field 1 but not in field 2**.',
+  first: 'In each **{line}**, field 3 has the places of **field 1**.',
+  secondImpliesFirst: 'In each **{line}**, field 3 has all places except those **filled in field 2 but not in field 1**.',
+  or: 'In each **{line}**, field 3 has the places that are **filled in field 1, in field 2 or in both**.',
+  full: 'In each **{line}**, field 3 has every place **filled**.',
 };
 
 /** Typed by family, so a new family without a template fails the type check. */
 const RULE_TEMPLATES: Readonly<Record<Family, (rule: Rule) => string>> = {
-  constant: (rule) => `It stays the same within each ${rule.line}.`,
+  constant: (rule) => `It **stays the same** within each **${rule.line}**.`,
   latin: (rule) => fill(LATIN_TEMPLATE, LATIN_DIAGONALS[textOf(rule, 'orientation')] ?? {}),
-  distributeThree: (rule) => `Each ${rule.line} holds the same three values, each once.`,
-  allDifferent: () => 'All nine fields of the matrix have different values.',
+  distributeThree: (rule) => `Each **${rule.line}** holds the **same three values, each once**.`,
+  allDifferent: () => 'All nine fields of the matrix have **different values**.',
   progression,
   variableStep: (rule) =>
-    `In each ${rule.line} the step changes: it is ${signed(numberOf(rule, 'first'))} from field 1 to field 2 and ${signed(numberOf(rule, 'first') + numberOf(rule, 'change'))} from field 2 to field 3.`,
+    `In each **${rule.line}** the **step changes**: it is ${signed(numberOf(rule, 'first'))} from field 1 to field 2 and ${signed(numberOf(rule, 'first') + numberOf(rule, 'change'))} from field 2 to field 3.`,
   stepByLine: (rule) => {
     const [a, b, c] = [0, 1, 2].map((index) => signed(numberOf(rule, 'first') + index * numberOf(rule, 'change')));
-    return `Each ${rule.line} has a step of its own: ${a}, then ${b}, then ${c}.`;
+    return `Each **${rule.line}** has a **step of its own**: ${a}, then ${b}, then ${c}.`;
   },
   sequence: (rule) => fill(SEQUENCE_TEMPLATES[textOf(rule, 'order')] ?? '', { step: signed(numberOf(rule, 'step')) }),
-  linear: (rule) => `In each ${rule.line}, field 3 = ${formula(rule)}.`,
+  linear: (rule) => `In each **${rule.line}**, **field 3 = ${formula(rule)}**.`,
   absoluteDifference: (rule) => {
     const offset = numberOf(rule, 'offset');
     const more = offset === 0 ? '' : `, ${offset > 0 ? 'plus' : 'minus'} ${Math.abs(offset)}`;
-    return `In each ${rule.line}, field 3 is the difference of fields 1 and 2, the larger minus the smaller${more}.`;
+    return `In each **${rule.line}**, field 3 is the **difference** of fields 1 and 2, the larger minus the smaller${more}.`;
   },
-  constantSum: (rule) => `The three fields of each ${rule.line} add up to ${numberOf(rule, 'sum')}.`,
+  constantSum: (rule) => `The three fields of each **${rule.line}** **add up to ${numberOf(rule, 'sum')}**.`,
   setOperation: (rule) => `${fill(SET_TEMPLATES[textOf(rule, 'op') as SetOperationName], { line: rule.line })}${postSentence(rule)}`,
-  inversion: (rule) => `Each field is the inversion of the field before it in its ${rule.line}: filled places become empty and empty places filled.`,
-  symmetryStep: (rule) => `Each field is the field before it in its ${rule.line}, ${MOVES[textOf(rule, 'by') as SymmetryName]}.`,
+  inversion: (rule) => `Each field is the **inversion** of the field before it in its **${rule.line}**: filled places become empty and empty places filled.`,
+  symmetryStep: (rule) => `Each field is the field before it in its **${rule.line}**, **${MOVES[textOf(rule, 'by') as SymmetryName]}**.`,
   sideSum: (rule) => sides(rule, 'field 1 + field 2'),
   sideDifference: (rule) => sides(rule, DIFFERENCE_FORMULAS[textOf(rule, 'order')] ?? ''),
   symbolSum: (rule) => symbols(rule, 'field 1 + field 2'),

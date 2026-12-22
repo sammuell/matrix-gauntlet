@@ -19,5 +19,5 @@ export function assertReadable(generated: Generated): void {
   const text = explanationOf(block);
   // Formulas such as "field 3 = field 1 + field 2" are wanted; a "=" inside parentheses is a rule id.
   assert.doesNotMatch(text.replaceAll('field 3 = ', 'field 3 is '), INTERNAL, `level ${level}, seed ${seed}:\n${text}`);
-  assert.equal(text.split('\n').filter((line) => line.startsWith('- ')).length, block.layers.length + Number(block.noise !== null) + Number(block.hidden !== null));
+  assert.equal(text.split('\n').filter((line) => line.startsWith('- ')).length, Number(block.layers.length > 1) + block.layers.length + Number(block.noise !== null) + Number(block.hidden !== null));
 }

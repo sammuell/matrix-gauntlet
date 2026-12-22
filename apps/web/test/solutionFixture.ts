@@ -12,4 +12,4 @@ const BLOCK: SolutionBlock = {
 };
 
 export const SOLUTION_JSON = JSON.stringify(BLOCK);
-export const EXPLANATION = '- Number of elements: It goes up by 1 from field to field in each row. In the row with the "?": 3, 4, 5.\nDifficulty 4';
+export const EXPLANATION = '- **Number of elements:** It **goes up by 1** from field to field in each **row**. In the row with the "?": 3, 4, 5.\nDifficulty: 4';

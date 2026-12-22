@@ -6,7 +6,7 @@ export interface PreviewCase {
   readonly title: string;
   /** The rendered puzzle, or the message of why it could not be drawn. */
   readonly rendered: RenderedPuzzle | string;
-  /** Shown below the picture, its line breaks kept. */
+  /** Shown below the picture, its line breaks kept and words between "**" bold. */
   readonly text?: string;
 }
 
@@ -69,7 +69,7 @@ function caseHtml({ title, rendered, text }: PreviewCase): string {
   const body = typeof rendered === 'string'
     ? `<p class="failed">${escape(rendered)}</p>`
     : `<div class="themes">${THEMES.map((theme) => panel(theme, rendered)).join('')}</div>`;
-  const below = text === undefined ? '' : `<p class="text">${escape(text)}</p>`;
+  const below = text === undefined ? '' : `<p class="text">${escape(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`;
   return `<h3>${escape(title)}</h3>${body}${below}`;
 }
 

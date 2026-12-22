@@ -5,6 +5,7 @@
 
 import type { HiddenFacts, SolutionBlock, VisibleLine } from '../generator/solution.ts';
 import { layerLabels } from './layerName.ts';
+import { layoutSentence } from './layoutSentence.ts';
 import { ruleSentence, valuesSentence } from './ruleSentences.ts';
 import { NOISE_SENTENCES } from './words.ts';
 
@@ -13,10 +14,12 @@ const HIDDEN_SENTENCE = 'The hidden field follows the same rules.';
 
 export function explanationOf(block: SolutionBlock): string {
   const labels = layerLabels(block);
-  const entries = block.layers.map((layer, index) => [`${labels[index]}:`, ruleSentence(layer, block), valuesSentence(layer)].filter(Boolean).join(' '));
+  const entries = block.layers.map((layer, index) => [`**${labels[index]}:**`, ruleSentence(layer, block), valuesSentence(layer)].filter(Boolean).join(' '));
+  const layout = layoutSentence(block);
+  if (layout !== null) entries.unshift(layout);
   if (block.noise !== null) entries.push(NOISE_SENTENCES[block.noise] ?? '');
   if (block.hidden !== null) entries.push(hiddenEntry(block.hidden, block, labels));
-  return [...entries.map((entry) => `${LIST_MARK}${entry}`), `Difficulty ${difficultyText(block.difficulty.total)}`].join('\n');
+  return [...entries.map((entry) => `${LIST_MARK}${entry}`), `Difficulty: ${difficultyText(block.difficulty.total)}`].join('\n');
 }
 
 function hiddenEntry(hidden: HiddenFacts, block: SolutionBlock, labels: readonly string[]): string {
