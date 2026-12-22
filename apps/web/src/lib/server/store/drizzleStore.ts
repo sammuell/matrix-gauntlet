@@ -37,15 +37,14 @@ export class DrizzleStore extends DrizzleRunStore implements Store {
     return new Set(rows.map((row) => row.id));
   }
 
-  async insertDailySet({ day, kind, puzzleIds, createdAt }: NewDailySet): Promise<DailySet | undefined> {
+  async insertDailySet({ day, puzzleIds, createdAt }: NewDailySet): Promise<DailySet | undefined> {
     try {
-      const setId = await this.db.transaction(async (tx) => {
-        const [inserted] = await tx.insert(dailySets).values({ day, kind, createdAt }).$returningId();
+      await this.db.transaction(async (tx) => {
+        const [inserted] = await tx.insert(dailySets).values({ day, createdAt }).$returningId();
         if (inserted === undefined) throw new Error('No id for the new daily set.');
         await tx.insert(dailySetPuzzles).values(puzzleIds.map((puzzleId, index) => ({ setId: inserted.id, position: index + 1, puzzleId })));
-        return inserted.id;
       });
-      return await this.dailySetById(setId);
+      return await this.dailySetOn(day);
     } catch (error) {
       if (isDuplicate(error)) return undefined;
       throw error;
@@ -55,23 +54,6 @@ export class DrizzleStore extends DrizzleRunStore implements Store {
   async dailySetOn(day: Day): Promise<DailySet | undefined> {
     const [row] = await this.db.select().from(dailySets).where(eq(dailySets.day, day));
     return row === undefined ? undefined : this.#withPuzzles(row);
-  }
-
-  async dailySetById(id: number): Promise<DailySet | undefined> {
-    const [row] = await this.db.select().from(dailySets).where(eq(dailySets.id, id));
-    return row === undefined ? undefined : this.#withPuzzles(row);
-  }
-
-  async makeAutomatic(setId: number): Promise<void> {
-    await this.db.update(dailySets).set({ kind: 'automatic' }).where(eq(dailySets.id, setId));
-  }
-
-  async setExplanation(setId: number, position: number, text: string): Promise<void> {
-    await this.db.update(dailySetPuzzles).set({ explanation: text }).where(and(eq(dailySetPuzzles.setId, setId), eq(dailySetPuzzles.position, position)));
-  }
-
-  async markReady(setId: number, at: Date): Promise<void> {
-    await this.db.update(dailySets).set({ readyAt: at }).where(eq(dailySets.id, setId));
   }
 
   async createPlayer(at: Date): Promise<number> {
@@ -162,9 +144,9 @@ export class DrizzleStore extends DrizzleRunStore implements Store {
   }
 
   async #withPuzzles(row: typeof dailySets.$inferSelect): Promise<DailySet> {
-    const rows = await this.db.select({ position: dailySetPuzzles.position, puzzleId: dailySetPuzzles.puzzleId, explanation: dailySetPuzzles.explanation })
+    const rows = await this.db.select({ position: dailySetPuzzles.position, puzzleId: dailySetPuzzles.puzzleId })
       .from(dailySetPuzzles).where(eq(dailySetPuzzles.setId, row.id)).orderBy(asc(dailySetPuzzles.position));
-    return { id: row.id, day: row.day, kind: row.kind, readyAt: row.readyAt, puzzles: rows };
+    return { id: row.id, day: row.day, puzzles: rows };
   }
 }
 

@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../../src/lib/server/daily/play.ts';
 import { logExplanationView, rate, skipRating } from '../../src/lib/server/logging.ts';
-import { schedule } from '../../src/lib/server/maintain/schedule.ts';
+import { todaysSet } from '../../src/lib/server/daily/todaysSet.ts';
 import { stats } from '../../src/lib/server/maintain/stats.ts';
 import { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from '../store/storeContract.ts';
@@ -29,15 +29,10 @@ async function answerAndSkip(store: MemoryStore, player: number, day: string, co
 }
 
 describe('stats', () => {
-  it('counts per day: kind, visited, started, finished, returned, ratings and explanations opened', async () => {
+  it('counts per day: visited, started, finished, returned, ratings and explanations opened', async () => {
     const store = new MemoryStore();
     for (const level of [1, 3, 5, 7]) for (const seed of [0, 1]) await store.insertPuzzle(puzzleRecord(level, seed), AT);
-    await schedule(store, { from: '2027-01-03', days: 2 }, { random: () => 0, now: AT });
-    for (const day of ['2027-01-03', '2027-01-04']) {
-      const set = await store.dailySetOn(day);
-      for (const position of [1, 2, 3, 4]) await store.setExplanation(set?.id ?? 0, position, 'Text.');
-      await store.markReady(set?.id ?? 0, AT);
-    }
+    for (const day of ['2027-01-03', '2027-01-04']) await todaysSet(store, day, drawing);
     const [returning, finishing, browsing] = [await store.createPlayer(AT), await store.createPlayer(AT), await store.createPlayer(AT)];
     await store.recordVisit(returning, '2027-01-03');
     await answerAndSkip(store, returning, '2027-01-03', 4);
@@ -52,10 +47,10 @@ describe('stats', () => {
     assert.deepEqual(report, {
       ok: true,
       lines: [
-        'day         set        visited  started  finished  returned  ratings  explanations  runs  runners  won  failed  expired',
-        '2027-01-03  scheduled        1        1         1         0        0             0     0        0    0       0        0',
-        '2027-01-04  scheduled        3        2         1         1        1             1     0        0    0       0        0',
-        '2027-01-05  none             0        0         0         0        0             0     0        0    0       0        0',
+        'day         visited  started  finished  returned  ratings  explanations  runs  runners  won  failed  expired',
+        '2027-01-03        1        1         1         0        0             0     0        0    0       0        0',
+        '2027-01-04        3        2         1         1        1             1     0        0    0       0        0',
+        '2027-01-05        0        0         0         0        0             0     0        0    0       0        0',
       ],
     });
   });

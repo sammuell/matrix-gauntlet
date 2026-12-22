@@ -6,6 +6,3 @@ node_modules/
 apps/web/build/
 apps/web/.svelte-kit/
 apps/web/.env
-# Schedule output and explanation files: they hold answers and explanations before their day.
-/daily/
-apps/web/daily/

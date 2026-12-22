@@ -1,7 +1,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, resultOf, serve, submitAnswer, viewOf, type Play } from '../../src/lib/server/daily/play.ts';
-import { schedule } from '../../src/lib/server/maintain/schedule.ts';
+import { todaysSet } from '../../src/lib/server/daily/todaysSet.ts';
 import { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from '../store/storeContract.ts';
 
@@ -19,8 +19,7 @@ describe('daily play', () => {
   beforeEach(async () => {
     store = new MemoryStore();
     for (const level of [1, 3, 5, 7]) for (const seed of [0, 1]) await store.insertPuzzle(puzzleRecord(level, seed), START);
-    await schedule(store, { from: '2027-01-03', days: 2 }, { random: () => 0, now: START });
-    for (const day of ['2027-01-03', TODAY]) await store.markReady((await store.dailySetOn(day))?.id ?? 0, START);
+    for (const day of ['2027-01-03', TODAY]) await todaysSet(store, day, { random: () => 0, now: START, log: () => {} });
     player = await store.createPlayer(START);
   });
 

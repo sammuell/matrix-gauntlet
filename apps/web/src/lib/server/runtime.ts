@@ -35,7 +35,7 @@ export function appClock(): Clock {
   return clockOf(serverConfig().clockOverride);
 }
 
-/** How the site draws an automatic set: a secure random index, and a line in the server log. */
+/** How the site draws a daily set: a secure random index, and a line in the server log. */
 export function automaticDrawing(now: Date): AutomaticDrawing {
   return { random: randomInt, now, log: (line) => console.log(line) };
 }

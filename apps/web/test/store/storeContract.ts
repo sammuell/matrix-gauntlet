@@ -50,24 +50,11 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
 
     it('keeps at most one daily set a day, its puzzles ordered by position', async () => {
       const ids = await fourPuzzles();
-      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: ids, createdAt: AT });
-      assert.deepEqual(set?.puzzles.map((puzzle) => [puzzle.position, puzzle.puzzleId, puzzle.explanation]), ids.map((id, index) => [index + 1, id, null]));
-      assert.equal(await store.insertDailySet({ day: '2027-01-05', kind: 'automatic', puzzleIds: ids, createdAt: AT }), undefined);
+      const set = await store.insertDailySet({ day: '2027-01-05', puzzleIds: ids, createdAt: AT });
+      assert.deepEqual(set?.puzzles.map((puzzle) => [puzzle.position, puzzle.puzzleId]), ids.map((id, index) => [index + 1, id]));
+      assert.equal(await store.insertDailySet({ day: '2027-01-05', puzzleIds: ids, createdAt: AT }), undefined);
       assert.deepEqual(await store.dailySetOn('2027-01-05'), set);
       assert.deepEqual([...(await store.usedPuzzleIds())].sort(), [...ids].sort());
-    });
-
-    it('stores explanations, readiness and the switch to automatic', async () => {
-      const set = await store.insertDailySet({ day: '2027-01-06', kind: 'scheduled', puzzleIds: await fourPuzzles(), createdAt: AT });
-      assert.ok(set !== undefined);
-      await store.setExplanation(set.id, 2, 'Rows count up.');
-      await store.setExplanation(set.id, 2, 'Each row counts up by one.');
-      await store.markReady(set.id, LATER);
-      const ready = await store.dailySetById(set.id);
-      assert.equal(ready?.puzzles[1]?.explanation, 'Each row counts up by one.');
-      assert.equal(ready?.readyAt?.toISOString(), LATER.toISOString());
-      await store.makeAutomatic(set.id);
-      assert.equal((await store.dailySetById(set.id))?.kind, 'automatic');
     });
 
     it('ties a session to its player and records one visit a day', async () => {
@@ -86,7 +73,7 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
     it('writes the served time once and the first answer only', async () => {
       const [puzzleId, ...rest] = await fourPuzzles();
       assert.ok(puzzleId !== undefined);
-      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: [puzzleId, ...rest], createdAt: AT });
+      const set = await store.insertDailySet({ day: '2027-01-05', puzzleIds: [puzzleId, ...rest], createdAt: AT });
       assert.ok(set !== undefined);
       const player = await store.createPlayer(AT);
       const served = await store.serve({ playerId: player, dailySetId: set.id, puzzleId, at: AT });
@@ -103,7 +90,7 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
     it('closes the rating step of an answered attempt once', async () => {
       const [puzzleId, ...rest] = await fourPuzzles();
       assert.ok(puzzleId !== undefined);
-      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: [puzzleId, ...rest], createdAt: AT });
+      const set = await store.insertDailySet({ day: '2027-01-05', puzzleIds: [puzzleId, ...rest], createdAt: AT });
       assert.ok(set !== undefined);
       const player = await store.createPlayer(AT);
       const served = await store.serve({ playerId: player, dailySetId: set.id, puzzleId, at: AT });
@@ -118,7 +105,7 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
 
     it('replaces a rating and logs an explanation view once', async () => {
       const ids = await fourPuzzles();
-      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: ids, createdAt: AT });
+      const set = await store.insertDailySet({ day: '2027-01-05', puzzleIds: ids, createdAt: AT });
       assert.ok(set !== undefined);
       const player = await store.createPlayer(AT);
       const [first] = ids;
@@ -134,7 +121,7 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
 
     it('logs an explanation view without a daily set, once per player and puzzle, counting for no set', async () => {
       const ids = await fourPuzzles();
-      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: ids, createdAt: AT });
+      const set = await store.insertDailySet({ day: '2027-01-05', puzzleIds: ids, createdAt: AT });
       assert.ok(set !== undefined);
       const player = await store.createPlayer(AT);
       const [first] = ids;
@@ -206,7 +193,7 @@ function runStoreContract(name: string, makeStore: () => Promise<Store>): void {
     });
 
     it('knows the latest time each puzzle was served, in daily sets and runs', async () => {
-      const set = await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: [ids[0] ?? 0, ids[1] ?? 0], createdAt: AT });
+      const set = await store.insertDailySet({ day: '2027-01-05', puzzleIds: [ids[0] ?? 0, ids[1] ?? 0], createdAt: AT });
       assert.ok(set !== undefined);
       await store.serve({ playerId: player, dailySetId: set.id, puzzleId: ids[0] ?? 0, at: AT });
       const runId = await started();
@@ -218,9 +205,9 @@ function runStoreContract(name: string, makeStore: () => Promise<Store>): void {
     });
 
     it('lists the puzzles of daily sets from a day on', async () => {
-      await store.insertDailySet({ day: '2027-01-04', kind: 'scheduled', puzzleIds: [ids[0] ?? 0], createdAt: AT });
-      await store.insertDailySet({ day: '2027-01-05', kind: 'scheduled', puzzleIds: [ids[1] ?? 0], createdAt: AT });
-      await store.insertDailySet({ day: '2027-01-09', kind: 'scheduled', puzzleIds: [ids[2] ?? 0], createdAt: AT });
+      await store.insertDailySet({ day: '2027-01-04', puzzleIds: [ids[0] ?? 0], createdAt: AT });
+      await store.insertDailySet({ day: '2027-01-05', puzzleIds: [ids[1] ?? 0], createdAt: AT });
+      await store.insertDailySet({ day: '2027-01-09', puzzleIds: [ids[2] ?? 0], createdAt: AT });
       assert.deepEqual([...(await store.dailyPuzzleIdsFrom('2027-01-05'))].sort((a, b) => a - b), [ids[1], ids[2]]);
     });
 

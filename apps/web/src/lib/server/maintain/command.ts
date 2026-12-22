@@ -6,13 +6,11 @@ export type Command =
   | { readonly name: 'migrate' }
   | { readonly name: 'renew-pool' }
   | { readonly name: 'import'; readonly file: string }
-  | { readonly name: 'schedule'; readonly from: Day; readonly days: number }
-  | { readonly name: 'explanations'; readonly file: string }
   | { readonly name: 'stats'; readonly from: Day; readonly to: Day };
 
 export type Refusal = { readonly error: string };
 
-export const USAGE = 'Usage: maintain migrate | import <file> | schedule --from <YYYY-MM-DD> --days <n> | explanations <file> | stats --from <YYYY-MM-DD> --to <YYYY-MM-DD> | renew-pool';
+export const USAGE = 'Usage: maintain migrate | import <file> | stats --from <YYYY-MM-DD> --to <YYYY-MM-DD> | renew-pool';
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -23,15 +21,7 @@ export function parseCommand(argv: readonly string[]): Command | Refusal {
     case 'renew-pool':
       return { name };
     case 'import':
-    case 'explanations':
       return rest[0] === undefined ? { error: `${name} needs a file. ${USAGE}` } : { name, file: rest[0] };
-    case 'schedule': {
-      const from = dayOption(rest, '--from');
-      const days = Number(option(rest, '--days'));
-      if (from === undefined) return { error: `schedule needs --from <YYYY-MM-DD>. ${USAGE}` };
-      if (!Number.isInteger(days) || days < 1) return { error: `schedule needs --days with a whole number of at least 1. ${USAGE}` };
-      return { name, from, days };
-    }
     case 'stats': {
       const from = dayOption(rest, '--from');
       const to = dayOption(rest, '--to');

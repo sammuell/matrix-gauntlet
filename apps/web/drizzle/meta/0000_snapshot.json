@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "3ead638d-fdb5-46bb-97f2-c8f088e10705",
+  "id": "508f7c75-c7b8-41d6-9d24-42fc2c2dfab2",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "attempts": {
@@ -42,6 +42,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "run_position": {
+          "name": "run_position",
+          "type": "tinyint",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "served_at": {
           "name": "served_at",
           "type": "datetime(3)",
@@ -77,6 +84,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
+        },
+        "rating_step_done_at": {
+          "name": "rating_step_done_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {},
@@ -119,6 +133,19 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "attempts_run_id_runs_id_fk": {
+          "name": "attempts_run_id_runs_id_fk",
+          "tableFrom": "attempts",
+          "tableTo": "runs",
+          "columnsFrom": [
+            "run_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -136,6 +163,20 @@
             "player_id",
             "daily_set_id",
             "puzzle_id"
+          ]
+        },
+        "attempts_run_puzzle": {
+          "name": "attempts_run_puzzle",
+          "columns": [
+            "run_id",
+            "puzzle_id"
+          ]
+        },
+        "attempts_run_position": {
+          "name": "attempts_run_position",
+          "columns": [
+            "run_id",
+            "run_position"
           ]
         }
       },
@@ -163,13 +204,6 @@
           "type": "int",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "explanation": {
-          "name": "explanation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         }
       },
@@ -239,20 +273,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "kind": {
-          "name": "kind",
-          "type": "enum('scheduled','automatic')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "ready_at": {
-          "name": "ready_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "datetime(3)",
@@ -302,7 +322,7 @@
           "name": "daily_set_id",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "viewed_at": {
@@ -396,6 +416,118 @@
         }
       },
       "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "pool_puzzles": {
+      "name": "pool_puzzles",
+      "columns": {
+        "renewal_id": {
+          "name": "renewal_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "puzzle_id": {
+          "name": "puzzle_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pool_puzzles_renewal_id_pool_renewals_id_fk": {
+          "name": "pool_puzzles_renewal_id_pool_renewals_id_fk",
+          "tableFrom": "pool_puzzles",
+          "tableTo": "pool_renewals",
+          "columnsFrom": [
+            "renewal_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pool_puzzles_puzzle_id_puzzles_id_fk": {
+          "name": "pool_puzzles_puzzle_id_puzzles_id_fk",
+          "tableFrom": "pool_puzzles",
+          "tableTo": "puzzles",
+          "columnsFrom": [
+            "puzzle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pool_puzzles_renewal_id_puzzle_id_pk": {
+          "name": "pool_puzzles_renewal_id_puzzle_id_pk",
+          "columns": [
+            "renewal_id",
+            "puzzle_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "pool_renewals": {
+      "name": "pool_renewals",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "month": {
+          "name": "month",
+          "type": "char(7)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ordinal": {
+          "name": "ordinal",
+          "type": "tinyint",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "renewed_at": {
+          "name": "renewed_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "pool_renewals_id": {
+          "name": "pool_renewals_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "pool_renewals_once": {
+          "name": "pool_renewals_once",
+          "columns": [
+            "month",
+            "ordinal"
+          ]
+        }
+      },
       "checkConstraint": {}
     },
     "puzzles": {
@@ -636,6 +768,108 @@
         }
       },
       "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "runs": {
+      "name": "runs",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "active_player_id": {
+          "name": "active_player_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_action_at": {
+          "name": "last_action_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "enum('won','failed','expired')",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "runs_player": {
+          "name": "runs_player",
+          "columns": [
+            "player_id"
+          ],
+          "isUnique": false
+        },
+        "runs_started": {
+          "name": "runs_started",
+          "columns": [
+            "started_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "runs_player_id_players_id_fk": {
+          "name": "runs_player_id_players_id_fk",
+          "tableFrom": "runs",
+          "tableTo": "players",
+          "columnsFrom": [
+            "player_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "runs_id": {
+          "name": "runs_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "runs_active_player_id_unique": {
+          "name": "runs_active_player_id_unique",
+          "columns": [
+            "active_player_id"
+          ]
+        }
+      },
       "checkConstraint": {}
     },
     "sessions": {

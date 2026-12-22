@@ -41,31 +41,15 @@ export class MemoryStore extends MemoryRunStore implements Store {
     return new Set(this.sets.flatMap((set) => set.puzzles.map((puzzle) => puzzle.puzzleId)));
   }
 
-  async insertDailySet({ day, kind, puzzleIds }: NewDailySet): Promise<DailySet | undefined> {
+  async insertDailySet({ day, puzzleIds }: NewDailySet): Promise<DailySet | undefined> {
     if (this.sets.some((set) => set.day === day)) return undefined;
-    const set: DailySet = { id: this.sets.length + 1, day, kind, readyAt: null, puzzles: puzzleIds.map((puzzleId, index) => ({ position: index + 1, puzzleId, explanation: null })) };
+    const set: DailySet = { id: this.sets.length + 1, day, puzzles: puzzleIds.map((puzzleId, index) => ({ position: index + 1, puzzleId })) };
     this.sets.push(set);
     return set;
   }
 
   async dailySetOn(day: Day): Promise<DailySet | undefined> {
     return this.sets.find((set) => set.day === day);
-  }
-
-  async dailySetById(id: number): Promise<DailySet | undefined> {
-    return this.sets.find((set) => set.id === id);
-  }
-
-  async makeAutomatic(setId: number): Promise<void> {
-    this.#replaceSet(setId, (set) => ({ ...set, kind: 'automatic' }));
-  }
-
-  async setExplanation(setId: number, position: number, text: string): Promise<void> {
-    this.#replaceSet(setId, (set) => ({ ...set, puzzles: set.puzzles.map((puzzle) => (puzzle.position === position ? { ...puzzle, explanation: text } : puzzle)) }));
-  }
-
-  async markReady(setId: number, at: Date): Promise<void> {
-    this.#replaceSet(setId, (set) => ({ ...set, readyAt: at }));
   }
 
   async createPlayer(_at: Date): Promise<number> {
@@ -139,17 +123,11 @@ export class MemoryStore extends MemoryRunStore implements Store {
   }
 
   async ratingCountOfSet(dailySetId: number): Promise<number> {
-    const puzzleIds = new Set((await this.dailySetById(dailySetId))?.puzzles.map((puzzle) => puzzle.puzzleId));
+    const puzzleIds = new Set(this.sets.find((set) => set.id === dailySetId)?.puzzles.map((puzzle) => puzzle.puzzleId));
     return [...this.#ratings.keys()].filter((key) => puzzleIds.has(Number(key.split(' ')[1]))).length;
   }
 
   async explanationViewCountOfSet(dailySetId: number): Promise<number> {
     return [...this.#explanationViews.values()].filter((setId) => setId === dailySetId).length;
-  }
-
-  #replaceSet(setId: number, change: (set: DailySet) => DailySet): void {
-    const index = this.sets.findIndex((set) => set.id === setId);
-    const set = this.sets[index];
-    if (set !== undefined) this.sets[index] = change(set);
   }
 }

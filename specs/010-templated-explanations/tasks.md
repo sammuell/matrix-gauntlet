@@ -84,13 +84,13 @@ feature name or value code in the text.
 
 **Independent test**: do nothing before a new day; its puzzles are served with explanations.
 
-- [ ] T034 [US3] Change the tests first: `W/test/maintain/command.test.ts` (`schedule` and `explanations` are unknown), `W/test/maintain/stats.test.ts` (no `set` column), `W/test/daily/todaysSet.test.ts` (the day's set or a drawn one), `W/test/store/storeContract.ts` (sets without kind, ready time or texts)
-- [ ] T035 [US3] Remove `W/src/lib/server/maintain/schedule.ts`, `loadExplanations.ts`, `explanationFile.ts`, their tests, and both commands from `command.ts` and `W/scripts/maintain.ts` with `DAILY_FOLDER`
-- [ ] T036 [US3] Simplify `W/src/lib/server/daily/todaysSet.ts` and `maintain/stats.ts`
-- [ ] T037 [US3] Apply `data-model.md` "Database" and "Store interface" to `W/src/lib/server/store/schema.ts`, `store.ts`, `drizzleStore.ts` and `memoryStore.ts`: `Daily set` has no kind, `readyAt` or explanation; remove `makeAutomatic`, `setExplanation`, `markReady`, `dailySetById`
-- [ ] T038 [US3] Delete `W/drizzle/*.sql` and `W/drizzle/meta/`, then run `pnpm exec drizzle-kit generate --name initial` in `W`; check that `W/test/store/drizzleStore.test.ts` passes against an empty database when `TEST_DATABASE_URL` is set (research 9)
-- [ ] T039 [P] [US3] Remove the `daily/` entries from `.gitignore`; delete local `daily/` folders only after asking the maintainer
-- [ ] T040 [P] [US3] Search `W/src`, `W/test` and `W/README.md` for "schedul", "automatic set" and "explanation file" and remove what is left
+- [X] T034 [US3] Change the tests first: `W/test/maintain/command.test.ts` (`schedule` and `explanations` are unknown), `W/test/maintain/stats.test.ts` (no `set` column), `W/test/daily/todaysSet.test.ts` (the day's set or a drawn one), `W/test/store/storeContract.ts` (sets without kind, ready time or texts)
+- [X] T035 [US3] Remove `W/src/lib/server/maintain/schedule.ts`, `loadExplanations.ts`, `explanationFile.ts`, their tests, and both commands from `command.ts` and `W/scripts/maintain.ts` with `DAILY_FOLDER`
+- [X] T036 [US3] Simplify `W/src/lib/server/daily/todaysSet.ts` and `maintain/stats.ts`
+- [X] T037 [US3] Apply `data-model.md` "Database" and "Store interface" to `W/src/lib/server/store/schema.ts`, `store.ts`, `drizzleStore.ts` and `memoryStore.ts`: `Daily set` has no kind, `readyAt` or explanation; remove `makeAutomatic`, `setExplanation`, `markReady`, `dailySetById`
+- [X] T038 [US3] Delete `W/drizzle/*.sql` and `W/drizzle/meta/`, then run `pnpm exec drizzle-kit generate --name initial` in `W`; check that `W/test/store/drizzleStore.test.ts` passes against an empty database when `TEST_DATABASE_URL` is set (research 9)
+- [X] T039 [P] [US3] Remove the `daily/` entries from `.gitignore`; delete local `daily/` folders only after asking the maintainer
+- [X] T040 [P] [US3] Search `W/src`, `W/test` and `W/README.md` for "schedul", "automatic set" and "explanation file" and remove what is left
 
 ## Phase 6: User Story 4 - Reviewing the sentences (P3)
 

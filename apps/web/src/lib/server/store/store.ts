@@ -46,26 +46,20 @@ export interface StoredPuzzle extends PuzzleRecord {
   readonly id: number;
 }
 
-export type DailySetKind = 'scheduled' | 'automatic';
-
 export interface DailySetPuzzle {
   readonly position: number;
   readonly puzzleId: number;
-  readonly explanation: string | null;
 }
 
 export interface DailySet {
   readonly id: number;
   readonly day: Day;
-  readonly kind: DailySetKind;
-  readonly readyAt: Date | null;
   /** Ordered by position. */
   readonly puzzles: readonly DailySetPuzzle[];
 }
 
 export interface NewDailySet {
   readonly day: Day;
-  readonly kind: DailySetKind;
   readonly puzzleIds: readonly number[];
   readonly createdAt: Date;
 }
@@ -116,10 +110,6 @@ export interface Store extends RunStore {
   /** Undefined when the day has a set already: at most one set a day. */
   insertDailySet(set: NewDailySet): Promise<DailySet | undefined>;
   dailySetOn(day: Day): Promise<DailySet | undefined>;
-  dailySetById(id: number): Promise<DailySet | undefined>;
-  makeAutomatic(setId: number): Promise<void>;
-  setExplanation(setId: number, position: number, text: string): Promise<void>;
-  markReady(setId: number, at: Date): Promise<void>;
 
   createPlayer(at: Date): Promise<number>;
   createSession(tokenHash: string, playerId: number, at: Date): Promise<void>;

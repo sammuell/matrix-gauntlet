@@ -9,11 +9,9 @@ import type { RunOutcome } from '../store/runStore.ts';
 import type { Store } from '../store/store.ts';
 import { refused, type Report } from './report.ts';
 
-const COLUMNS = ['day', 'set', 'visited', 'started', 'finished', 'returned', 'ratings', 'explanations', 'runs', 'runners', 'won', 'failed', 'expired'] as const;
-/** Day and set left-aligned at these widths; the counts right-aligned under their headers. */
+const COLUMNS = ['day', 'visited', 'started', 'finished', 'returned', 'ratings', 'explanations', 'runs', 'runners', 'won', 'failed', 'expired'] as const;
+/** The day left-aligned at this width; the counts right-aligned under their headers. */
 const DAY_WIDTH = 10;
-const KIND_WIDTH = 'scheduled'.length;
-const NO_SET = 'none';
 
 type Counts = Record<(typeof COLUMNS)[number], string | number>;
 type RunCounts = Pick<Counts, 'runs' | 'runners' | 'won' | 'failed' | 'expired'>;
@@ -43,14 +41,13 @@ async function dailyCountsOn(store: Store, day: Day): Promise<Omit<Counts, keyof
   const visitors = await store.visitorsOn(day);
   const returned = (await store.visitedBefore(day, visitors)).length;
   const set = await store.dailySetOn(day);
-  if (set === undefined) return { day, set: NO_SET, visited: visitors.length, started: 0, finished: 0, returned, ratings: 0, explanations: 0 };
+  if (set === undefined) return { day, visited: visitors.length, started: 0, finished: 0, returned, ratings: 0, explanations: 0 };
   const answers = new Map<number, number>();
   for (const attempt of await store.attemptsOfSet(set.id)) {
     if (attempt.answeredAt !== null) answers.set(attempt.playerId, (answers.get(attempt.playerId) ?? 0) + 1);
   }
   return {
     day,
-    set: set.kind,
     visited: visitors.length,
     started: answers.size,
     finished: [...answers.values()].filter((count) => count === set.puzzles.length).length,
@@ -64,7 +61,6 @@ function row(counts: Counts): string {
   return COLUMNS.map((column, index) => {
     const text = String(counts[column]);
     if (index === 0) return text.padEnd(DAY_WIDTH);
-    if (index === 1) return text.padEnd(KIND_WIDTH);
     return text.padStart(column.length);
   }).join('  ');
 }

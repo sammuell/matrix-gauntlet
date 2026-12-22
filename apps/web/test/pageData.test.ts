@@ -1,7 +1,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, submitAnswer } from '../src/lib/server/daily/play.ts';
-import { schedule } from '../src/lib/server/maintain/schedule.ts';
+import { todaysSet } from '../src/lib/server/daily/todaysSet.ts';
 import { skipRating } from '../src/lib/server/logging.ts';
 import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL, dailyPage } from '../src/lib/server/pageData.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
@@ -43,10 +43,7 @@ describe('daily page data', () => {
     for (const level of [1, 3, 5, 7]) {
       await store.insertPuzzle(level === 3 ? { ...puzzleRecord(level, 0), hasHiddenField: true } : puzzleRecord(level, 0), START);
     }
-    await schedule(store, { from: TODAY, days: 1 }, { random: () => 0, now: START });
-    const set = await store.dailySetOn(TODAY);
-    for (const position of [1, 2, 3, 4]) await store.setExplanation(set?.id ?? 0, position, `Explanation ${position}.`);
-    await store.markReady(set?.id ?? 0, START);
+    await todaysSet(store, TODAY, drawing);
     player = await store.createPlayer(START);
   });
 
@@ -115,16 +112,6 @@ describe('daily page data', () => {
     assert.ok(data.state === 'feedback');
     assert.equal(data.headline, 'Correct');
     assert.deepEqual(data.options.map((option) => [option.marking, option.label]), [['other', null], ['correct', 'Your answer']]);
-  });
-
-  it('offers an explanation in the feedback of an automatically drawn set too', async () => {
-    const set = await store.dailySetOn(TODAY);
-    await store.makeAutomatic(set?.id ?? 0);
-    await answerAndSkip(CORRECT);
-    const data = await page(1);
-    assert.ok(data.state === 'feedback');
-    assert.ok(data.parts.includes('explanation'));
-    assert.ok(!('explanation' in data), 'sent only when unfolded');
   });
 
   it('ends with the result, its share text and the next-set line', async () => {

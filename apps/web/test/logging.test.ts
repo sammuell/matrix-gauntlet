@@ -4,7 +4,7 @@ import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.t
 import { logExplanationView, logRunExplanationView, rate, rateAttempt, RATING_RANGE, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
 import type { ExplanationView } from '../src/lib/server/store/store.ts';
 import { CORRECT, WRONG, runner, stocked } from './run/fixture.ts';
-import { schedule } from '../src/lib/server/maintain/schedule.ts';
+import { todaysSet } from '../src/lib/server/daily/todaysSet.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { EXPLANATION } from './solutionFixture.ts';
 import { puzzleRecord } from './store/storeContract.ts';
@@ -22,10 +22,8 @@ describe('logging ratings and explanation views', () => {
   beforeEach(async () => {
     store = new MemoryStore();
     for (const level of [1, 3, 5, 7]) await store.insertPuzzle(puzzleRecord(level, 0), AT);
-    await schedule(store, { from: TODAY, days: 1 }, { random: () => 0, now: AT });
+    await todaysSet(store, TODAY, { random: () => 0, now: AT, log: () => {} });
     const set = await store.dailySetOn(TODAY);
-    for (const position of [1, 2, 3, 4]) await store.setExplanation(set?.id ?? 0, position, 'Text.');
-    await store.markReady(set?.id ?? 0, AT);
     setId = set?.id ?? 0;
     firstId = set?.puzzles[0]?.puzzleId ?? 0;
     player = await store.createPlayer(AT);

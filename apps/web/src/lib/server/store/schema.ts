@@ -3,7 +3,7 @@
  * are Zurich dates, JSON is kept as text (research 3).
  */
 
-import { boolean, char, date, datetime, decimal, index, int, longtext, mysqlEnum, mysqlTable, primaryKey, text, tinyint, unique, varchar } from 'drizzle-orm/mysql-core';
+import { boolean, char, date, datetime, decimal, index, int, longtext, mysqlEnum, mysqlTable, primaryKey, tinyint, unique, varchar } from 'drizzle-orm/mysql-core';
 
 const instant = (name: string) => datetime(name, { mode: 'date', fsp: 3 });
 const day = (name: string) => date(name, { mode: 'string' });
@@ -34,13 +34,9 @@ export const puzzles = mysqlTable('puzzles', {
   index('puzzles_level').on(table.level),
 ]);
 
-export const DAILY_SET_KINDS = ['scheduled', 'automatic'] as const;
-
 export const dailySets = mysqlTable('daily_sets', {
   id: int('id').autoincrement().primaryKey(),
   day: day('day').notNull().unique(),
-  kind: mysqlEnum('kind', DAILY_SET_KINDS).notNull(),
-  readyAt: instant('ready_at'),
   createdAt: instant('created_at').notNull(),
 });
 
@@ -48,7 +44,6 @@ export const dailySetPuzzles = mysqlTable('daily_set_puzzles', {
   setId: int('set_id').notNull().references(() => dailySets.id),
   position: tinyint('position').notNull(),
   puzzleId: int('puzzle_id').notNull().references(() => puzzles.id),
-  explanation: text('explanation'),
 }, (table) => [
   primaryKey({ columns: [table.setId, table.position] }),
   unique('daily_set_puzzles_once').on(table.setId, table.puzzleId),
