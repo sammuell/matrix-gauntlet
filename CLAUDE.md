@@ -55,7 +55,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | level | the difficulty I–X of a puzzle |
 | life | 3 per run, shown as ♥ and ♡ |
 | introduction | number, level and lives before the graphic |
-| explanation | feedback and logic after an answer |
+| explanation | feedback and logic after an answer; on the website made from the solution block by templates |
 
 **Matrix and fields**
 
@@ -145,6 +145,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | pin | a part of the blueprint fixed from the command line, e.g. `--layer`, for tests and replays |
 | scene | the resolved picture `generate` prints: every element of every field and option, with center and radius in px |
 | solution block | the structured facts `generate` prints for the explanation; never shown before the answer |
+| template | a fixed sentence for one kind of fact of an explanation, filled from the solution block |
 | axis | one dimension of a rule family's variants, e.g. the step of a progression; each value has a level, a difficulty and a novelty group |
 | novelty group | the kind of novelty a contribution brings, e.g. a rule family or a structure; the rule type is the group that wins the rule level |
 | puzzle feature | a part of the puzzle outside its rules that adds difficulty: field class of the "?", hidden field, noise |
@@ -174,9 +175,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | active pool | the puzzles a run draws from: 30 per level since the last pool renewal |
 | pool renewal | drawing a new active pool from the stock, automatically each month; never "rotation", which only turns shapes |
 | daily puzzle | one of the 4 puzzles everyone gets on one day |
-| daily set | the 4 daily puzzles of one day, levels I, III, V and VII |
-| scheduled set | a daily set the maintainer scheduled; it goes live only with 4 reviewed explanations |
-| automatic set | a daily set the site draws itself on a day without a ready scheduled set; it has no explanations |
+| daily set | the 4 daily puzzles of one day, levels I, III, V and VII, drawn automatically |
 | daily play | one player's pass through one daily set; not stored, derived from the attempts |
 | player | an anonymous visitor, known only by a random id |
 | session | the server-side record behind the cookie that ties a browser to its player |

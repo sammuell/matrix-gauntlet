@@ -18,8 +18,8 @@ green (`pnpm test` in the package touched).
 
 ## Phase 1: Setup
 
-- [ ] T001 Check that the changes in `apps/web/svelte.config.js`, `apps/web/tsconfig.json` and `apps/web/test/svelteConfig.test.ts` that are not part of this feature are committed or set aside; if they are still there, ask the maintainer before going on
-- [ ] T002 [P] Update the glossary in `CLAUDE.md`: add "template" (a fixed sentence for one kind of fact, filled from the solution block); redefine "explanation" (feedback and logic after an answer, on the website made from the solution block by templates) and "daily set" (the 4 puzzles of one day, drawn automatically); remove "scheduled set" and "automatic set"
+- [X] T001 Check that the changes in `apps/web/svelte.config.js`, `apps/web/tsconfig.json` and `apps/web/test/svelteConfig.test.ts` that are not part of this feature are committed or set aside; if they are still there, ask the maintainer before going on
+- [X] T002 [P] Update the glossary in `CLAUDE.md`: add "template" (a fixed sentence for one kind of fact, filled from the solution block); redefine "explanation" (feedback and logic after an answer, on the website made from the solution block by templates) and "daily set" (the 4 puzzles of one day, drawn automatically); remove "scheduled set" and "automatic set"
 
 ## Phase 2: Foundational (solution block, version 1)
 
