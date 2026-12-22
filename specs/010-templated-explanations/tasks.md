@@ -104,9 +104,9 @@ feature name or value code in the text.
 
 ## Phase 7: Polish
 
-- [ ] T044 [P] Update `ROADMAP.md`: run and daily puzzles have templated explanations; no offline texts; paid tier no longer lists templated explanations
-- [ ] T045 [P] Update `W/README.md`: initial setup instead of migrations (deploy and restore steps, the `0001_rating_step` note), dropping the tables including `__drizzle_migrations`, the commands of `contracts/web-and-commands.md`
-- [ ] T046 Run `pnpm build` and `pnpm gate` in `G`, and `pnpm test`, `pnpm check`, `pnpm build` in `W`
+- [X] T044 [P] Update `ROADMAP.md`: run and daily puzzles have templated explanations; no offline texts; paid tier no longer lists templated explanations
+- [X] T045 [P] Update `W/README.md`: initial setup instead of migrations (deploy and restore steps, the `0001_rating_step` note), dropping the tables including `__drizzle_migrations`, the commands of `contracts/web-and-commands.md`
+- [X] T046 Run `pnpm build` and `pnpm gate` in `G`, and `pnpm test`, `pnpm check`, `pnpm build` in `W`
 - [ ] T047 Ask the maintainer to drop the local tables, then run `quickstart.md` "End to end"
 
 ## Dependencies

@@ -1,7 +1,8 @@
 # Matrix Gauntlet website
 
 The daily puzzles and the gauntlet run, served by SvelteKit (adapter-node) from the hosting's MariaDB. Design:
-`specs/006-web-daily-puzzles/`, `specs/009-gauntlet-run/`.
+`specs/006-web-daily-puzzles/`, `specs/009-gauntlet-run/`,
+`specs/010-templated-explanations/`.
 
 | Page | Shows |
 |---|---|
@@ -80,7 +81,17 @@ Settings in the Infomaniak Manager (site, advanced settings, Node.js):
 The hosting passes the port in `PORT`. The settings file is `apps/web/.env`, created once on the hosting from
 `.env.example`; Git ignores it, so a pull leaves it alone.
 
-For each deploy, database changes go in before the new version is served (FR-038):
+### Set up the database
+
+Once, on an empty database: over SSH in `apps/web`, after the first build, run
+`node --env-file=.env build/maintain.js migrate`, then import the puzzles.
+
+A database set up before `specs/010-templated-explanations` has another schema and solution blocks without what the
+templates need. Nothing carries over: drop all its tables, `__drizzle_migrations` among them, then set it up again.
+
+### Each deploy
+
+Database changes go in before the new version is served (FR-038):
 
 1. Push to `main`.
 2. Back up the database over SSH before a deploy that brings a new migration:
@@ -96,16 +107,13 @@ To go back, revert the commit, push, build and restart. That does not undo a mig
 
 Infomaniak's web hosting database is reachable only from the hosting itself, so the maintainer commands run there
 over SSH in `apps/web` (research 2): `node --env-file=.env build/maintain.js <command>`. Locally:
-`pnpm maintain <command>`. The commands are in `specs/006-web-daily-puzzles/contracts/maintainer-commands.md` and
-`specs/009-gauntlet-run/contracts/maintainer-commands.md`; `migrate` first.
+`pnpm maintain <command>`; `migrate` first. The commands:
 
-## Ratings for the difficulty analysis
+```text
+migrate | import <file> | stats --from <YYYY-MM-DD> --to <YYYY-MM-DD> | renew-pool
+```
 
-Since migration `0001_rating_step` the rating is asked on the rating step, before the player learns whether the
-answer was correct (`specs/007-answer-flow`). Ratings given before that were given after the feedback, so they may
-lean toward "hard" after a wrong answer: analyze them apart. The migration set `rating_step_done_at` to
-`answered_at` for every attempt answered before it, while a rating step closed later is always after the answer;
-so a rating whose attempt (same player and puzzle) has `rating_step_done_at = answered_at` is the old kind.
+The daily sets need no command: the first visit of a day draws its set.
 
 ## Store tests against a database
 

@@ -25,9 +25,7 @@ Decided in a grilling session on 2026-12-20. Each slice becomes its own spec kit
 
 ### After the answer
 
-- Run: correct or wrong, with the solution highlighted. No explanation.
-- Daily puzzles: correct or wrong, the solution, and an explanation for each of the 4. Explanations are written offline (the skill's agent drafts them from the solution block) and reviewed by hand, a week ahead in one sitting. Whether one was opened is logged, as evidence for paid explanations.
-- Templated explanations for every puzzle come with the paid slice.
+- Run and daily puzzles: correct or wrong, the solution, and on request an explanation. Sentence templates write it from the puzzle's solution block when it is shown (`specs/010-templated-explanations`); nothing is written by hand or stored. Whether one was opened is logged.
 
 ### Difficulty data
 
@@ -41,7 +39,7 @@ Decided in a grilling session on 2026-12-20. Each slice becomes its own spec kit
 - SvelteKit with `adapter-node`. Server logic stays in plain TS modules, tested with `node --test`. Fallback if it feels like too much magic after the first deploy: a small Hono server with HTML templates.
 - MariaDB on the Infomaniak web hosting, through Drizzle, which also supports Postgres.
 - Infomaniak Node.js site. The first step of the first slice is a hello-world deploy that proves the plan supports it.
-- One repository: `tools/gauntlet` stays as core and CLI, the web app goes to `apps/web`, and `pnpm-workspace.yaml` moves to the root and lists both. The pool, attempts and secrets stay out of the repository; daily sets and their explanations are never committed ahead of their day.
+- One repository: `tools/gauntlet` stays as core and CLI, the web app goes to `apps/web`, and `pnpm-workspace.yaml` moves to the root and lists both. The pool, attempts and secrets stay out of the repository; exports, which hold answers, are never committed.
 
 ### Puzzle pool
 
@@ -56,12 +54,13 @@ Decided in a grilling session on 2026-12-20. Each slice becomes its own spec kit
 Each slice is one spec kit feature. The MVP launches publicly after slice 3, complete.
 
 1. **Generator core as a shared package and pool export** (`specs/005-puzzle-pool-export`, done 2026-12-21). No web yet. The skill keeps working; the existing renderer draws the pool's SVGs.
-2. **Web skeleton and daily puzzles** (`specs/006-web-daily-puzzles`, built 2026-12-21; open: the deploy on Infomaniak and the legibility check on a phone). Hello-world deploy on Infomaniak first, then the import script, sessions with the anonymous player id, the 4 daily puzzles with explanations, attempt logging, the rating, and a privacy page for the cookie and the logging (nDSG). Legibility at phone width is checked by eye on the real page.
+2. **Web skeleton and daily puzzles** (`specs/006-web-daily-puzzles`, built 2026-12-21; open: the deploy on Infomaniak and the legibility check on a phone). Hello-world deploy on Infomaniak first, then the import script, sessions with the anonymous player id, the 4 daily puzzles, attempt logging, the rating, and a privacy page for the cookie and the logging (nDSG). Legibility at phone width is checked by eye on the real page.
 3. **Gauntlet run** (`specs/009-gauntlet-run`, built 2026-12-22; open: the deploy with its migration, the export and import of levels VIII–X on the hosting, and the legibility check on a phone). Lives, time limit per level, the rule type avoided after a wrong answer, active pool with monthly renewal, repeat rules.
+4. **Templated explanations** (`specs/010-templated-explanations`, built 2026-12-22; open: the maintainer's review of the sample page before a big export, and the fresh database setup). Explanations for every puzzle, written by templates; daily sets are drawn automatically.
 
 ### After the MVP
 
-- **Paid tier:** accounts (hosted auth), monthly subscription (Stripe), templated explanations for every puzzle, the paid timer rule (keep thinking after a timeout), unlimited practice by level, possibly run limits for the free tier.
+- **Paid tier:** accounts (hosted auth), monthly subscription (Stripe), the paid timer rule (keep thinking after a timeout), unlimited practice by level, possibly run limits for the free tier.
 - **Difficulty fitting** from the collected attempts and ratings, feeding new weights into the constants.
 
 ## Families the generator does not draw yet
