@@ -3,6 +3,7 @@
   import Explanation from './Explanation.svelte';
   import MarkedOptions from './MarkedOptions.svelte';
   import Matrix from './Matrix.svelte';
+  import StickyBar from './StickyBar.svelte';
 
   type FeedbackPage = Extract<DailyPage, { state: 'feedback' }>;
   /** The parts in the order the page data gives (FR-013); the rating came before, on the rating step. */
@@ -24,7 +25,7 @@
       <Explanation puzzleId={page.puzzleId} number={page.number} text={explanation} />
     {/if}
   {:else if part === 'next'}
-    <p><a class="button primary" href="/">{page.next.label}</a></p>
+    <StickyBar><a class="button primary" href="/">{page.next.label}</a></StickyBar>
   {/if}
 {/each}
 

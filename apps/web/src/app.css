@@ -25,8 +25,8 @@
   /* The smallest option that stays legible (FR-033): 3 fit at 360 px, 4 at 430 px. */
   --option-min: 90px;
   --tap-min: 44px;
-  /* The pinned Submit bar: a tap-sized button plus its padding; the page leaves this much room below (FR-007). */
-  --submit-bar-height: calc(var(--tap-min) + 2 * var(--gap) + 1px + env(safe-area-inset-bottom));
+  /* The sticky bar: a tap-sized button, its padding and its line. */
+  --sticky-bar-height: calc(var(--tap-min) + 2 * var(--gap) + 1px + env(safe-area-inset-bottom));
   font-family: Inter, system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
@@ -42,9 +42,9 @@ body {
   margin: 0;
 }
 
-/* While Submit is pinned to the bottom, scrolling to the end shows everything above it (FR-007). */
-body:has(.submit-bar) {
-  padding-bottom: var(--submit-bar-height);
+/* A focused option is scrolled clear of the stuck bar, not left behind it (WCAG 2.2, 2.4.11). */
+html:has(.sticky-bar) {
+  scroll-padding-bottom: var(--sticky-bar-height);
 }
 
 .visually-hidden {

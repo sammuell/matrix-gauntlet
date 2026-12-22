@@ -24,24 +24,24 @@ code.
 **Independent Test**: An unanswered puzzle and its feedback in a tall and in a short window (quickstart, by eye 1,
 3 and 5).
 
-- [ ] T001 [US1] Write the failing test `apps/web/test/stickyBar.test.ts` for `isStuck` of `$lib/stuck.ts`: given the
+- [X] T001 [US1] Write the failing test `apps/web/test/stickyBar.test.ts` for `isStuck` of `$lib/stuck.ts`: given the
       sentinel's observer entry (`isIntersecting`, `boundingClientRect.top`), stuck only when it is out of view below
       the screen; not when in view, not when above the screen (research 2)
-- [ ] T002 [US1] Add `isStuck` in `apps/web/src/lib/stuck.ts` so T001 passes
-- [ ] T003 [US1] Create `apps/web/src/lib/components/StickyBar.svelte` (research 1–3): a `.sticky-bar` with
+- [X] T002 [US1] Add `isStuck` in `apps/web/src/lib/stuck.ts` so T001 passes
+- [X] T003 [US1] Create `apps/web/src/lib/components/StickyBar.svelte` (research 1–3): a `.sticky-bar` with
       `position: sticky; bottom: 0` that renders its children, followed by a 1 px sentinel watched by an
       `IntersectionObserver` that calls `isStuck`. Padding (with the safe-area inset), white background and a
       transparent top border always; stuck colors the border `--surface-2`. Negative side margins of
       `--page-padding`; the `.button` inside fills the column. No gap below the content beyond the page's normal
       spacing (SC-002)
-- [ ] T004 [US1] In `apps/web/src/lib/components/Options.svelte`, put Submit in `StickyBar` and remove the
+- [X] T004 [US1] In `apps/web/src/lib/components/Options.svelte`, put Submit in `StickyBar` and remove the
       `.submit-bar` markup and styles
-- [ ] T005 [P] [US1] In `apps/web/src/lib/components/Feedback.svelte`, put the Next link in `StickyBar` in place of
+- [X] T005 [P] [US1] In `apps/web/src/lib/components/Feedback.svelte`, put the Next link in `StickyBar` in place of
       its `<p>`
-- [ ] T006 [P] [US1] In `apps/web/src/app.css`, replace `--submit-bar-height` with `--sticky-bar-height`, remove
+- [X] T006 [P] [US1] In `apps/web/src/app.css`, replace `--submit-bar-height` with `--sticky-bar-height`, remove
       `body:has(.submit-bar)` and its padding, and add `scroll-padding-bottom` of that height for
       `html:has(.sticky-bar)` (research 3)
-- [ ] T007 [US1] Check in the browser at 360 px and 430 px, tall and short windows: quickstart by eye 1, 3 and 5
+- [X] T007 [US1] Check in the browser at 360 px and 430 px, tall and short windows: quickstart by eye 1, 3 and 5
 
 **Checkpoint**: Both buttons behave as in [contracts/daily-page.md](./contracts/daily-page.md). Commit.
 
