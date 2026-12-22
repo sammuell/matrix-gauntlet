@@ -2,7 +2,6 @@
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
-  import { ICONS } from '$lib/icons.ts';
   import type { ShownOption } from '$lib/server/pageData.ts';
   import StickyBar from './StickyBar.svelte';
 
@@ -38,10 +37,7 @@
         <li>
           <label class={['option', 'selectable', { selected: selected === option.index }]}>
             <input type="radio" name="option" value={option.index} aria-label={option.name} bind:group={selected} disabled={sending} />
-            <span class="letter" aria-hidden="true">
-              {#if selected === option.index}<span class="icon">{@html ICONS.selected}</span>{/if}
-              {option.letter}
-            </span>
+            <span class="letter" aria-hidden="true">{option.letter}</span>
             <span class="picture">{@html option.svg}</span>
           </label>
         </li>
@@ -78,7 +74,7 @@
     opacity: 0;
   }
 
-  /* A neutral frame and a radio symbol: chosen, not judged; distinct from the ✓ and ✗ after the answer (research 3). */
+  /* A neutral dark frame: chosen, not judged; distinct from the colors and badges after the answer. */
   .selected {
     border-color: var(--text-primary);
   }

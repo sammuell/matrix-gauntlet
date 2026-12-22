@@ -51,14 +51,14 @@ code.
 
 **Independent Test**: Select options one after another, then submit; no letter moves (quickstart, by eye 2 and 5).
 
-- [ ] T008 [US2] Add the glossary term "badge" (the round ✓ or ✗ on the top right corner of a marked option) to the
+- [X] T008 [US2] Add the glossary term "badge" (the round ✓ or ✗ on the top right corner of a marked option) to the
       Website table in `CLAUDE.md`
-- [ ] T009 [US2] In `apps/web/src/lib/components/Options.svelte`, remove the radio symbol, the `ICONS` import and
+- [X] T009 [US2] In `apps/web/src/lib/components/Options.svelte`, remove the radio symbol, the `ICONS` import and
       fix the comments that mention the symbol; in `apps/web/src/lib/icons.ts`, remove `selected` and its import
-- [ ] T010 [P] [US2] In `apps/web/src/lib/components/MarkedOptions.svelte`, move ✓ and ✗ out of `.letter` into an
+- [X] T010 [P] [US2] In `apps/web/src/lib/components/MarkedOptions.svelte`, move ✓ and ✗ out of `.letter` into an
       `aria-hidden` badge as in research 4: 22 px circle in `--solution` or `--wrong`, white icon and ring,
       absolutely placed on the top right corner, overhanging the border edge by `--gap`
-- [ ] T011 [US2] Check in the browser at 360 px and 430 px: quickstart by eye 2 and 5; the badge is not cut off and
+- [X] T011 [US2] Check in the browser at 360 px and 430 px: quickstart by eye 2 and 5; the badge is not cut off and
       covers neither letter nor picture
 
 **Checkpoint**: Letters stay centered in every state. Commit.

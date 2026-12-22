@@ -179,6 +179,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | explanation view | the fact that a player unfolded a puzzle's explanation |
 | selected option | the option a player tapped but has not yet submitted; nothing is stored before Submit |
 | rating step | the page after an answer and before its feedback, where the player rates the puzzle or skips; the first rating or skip is final |
+| badge | the round ✓ or ✗ on the top right corner of a marked option |
 
 **Easily confused**
 - *difficulty* (hand-tuned weight sum, what "easier" means) vs. *description length* (how obvious a rule is, for counter-rules) vs. *level* (where a run is, only an indication of difficulty).
