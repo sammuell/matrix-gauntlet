@@ -25,15 +25,15 @@ green (`pnpm test` in the package touched).
 
 **Purpose**: the facts every template needs. Blocks all user stories.
 
-- [ ] T003 Write failing tests in `G/test/solutionBlock.test.ts` against `contracts/solution-block.md`, using `generate()` over several seeds and arrangements: `data-model.md` fields `Solution block.version` (1), `arrangement`, `regions`, `division`, `layers[].figure`, `layers[].layout`, `layers[].sectors`, `hidden.visibleLines` as `{ scope, number }`, and no `layers[].description`
-- [ ] T004 Write a failing test in `G/test/scene.test.ts`: `drawSolvedScene` also returns one figure per layer (region, shape, size grade, dots; shape and size null when they differ between fields or options), and every seed keeps the scene it had (research 4)
-- [ ] T005 Return the figures from `drawSolvedScene` in `G/src/generator/scene.ts` without drawing a random number, and pass them through `Generated` in `G/src/generator/generate.ts`
-- [ ] T006 Change `G/src/generator/solution.ts` to `data-model.md` "Solution block (changed)": export `SOLUTION_BLOCK_VERSION`, add the new fields (figures from `Generated`), remove `describe`; update the callers `G/src/pool/poolRecord.ts` and `G/src/generateCommand.ts`
-- [ ] T007 Export `SOLUTION_BLOCK_VERSION` and the `SolutionBlock` types from `G/src/index.ts`
-- [ ] T008 [P] Update `.claude/skills/matrix-gauntlet/SKILL.md`: the explanation reads `rule` instead of `description`, and `visibleLines` entries are `{ scope, number }`
-- [ ] T009 Write a failing test in `W/test/maintain/importPool.test.ts`: a record whose `solution.version` is missing or not 1 is refused and nothing of the file is stored
-- [ ] T010 Refuse such records in `W/src/lib/server/maintain/importPool.ts`; update the valid record in the same test file
-- [ ] T011 Run `pnpm build` in `G` and commit the rebuilt `.claude/skills/matrix-gauntlet/gauntlet.mjs`
+- [X] T003 Write failing tests in `G/test/solutionBlock.test.ts` against `contracts/solution-block.md`, using `generate()` over several seeds and arrangements: `data-model.md` fields `Solution block.version` (1), `arrangement`, `regions`, `division`, `layers[].figure`, `layers[].layout`, `layers[].sectors`, `hidden.visibleLines` as `{ scope, number }`, and no `layers[].description`
+- [X] T004 Write a failing test in `G/test/scene.test.ts`: `drawSolvedScene` also returns one figure per layer (region, shape, size grade, dots; shape and size null when they differ between fields or options), and every seed keeps the scene it had (research 4)
+- [X] T005 Return the figures from `drawSolvedScene` in `G/src/generator/scene.ts` without drawing a random number, and pass them through `Generated` in `G/src/generator/generate.ts`
+- [X] T006 Change `G/src/generator/solution.ts` to `data-model.md` "Solution block (changed)": export `SOLUTION_BLOCK_VERSION`, add the new fields (figures from `Generated`), remove `describe`; update the callers `G/src/pool/poolRecord.ts` and `G/src/generateCommand.ts`
+- [X] T007 Export `SOLUTION_BLOCK_VERSION` and the `SolutionBlock` types from `G/src/index.ts`
+- [X] T008 [P] Update `.claude/skills/matrix-gauntlet/SKILL.md`: the explanation reads `rule` instead of `description`, and `visibleLines` entries are `{ scope, number }`
+- [X] T009 Write a failing test in `W/test/maintain/importPool.test.ts`: a record whose `solution.version` is missing or not 1 is refused and nothing of the file is stored
+- [X] T010 Refuse such records in `W/src/lib/server/maintain/importPool.ts`; update the valid record in the same test file
+- [X] T011 Run `pnpm build` in `G` and commit the rebuilt `.claude/skills/matrix-gauntlet/gauntlet.mjs`
 
 **Checkpoint**: export writes version 1 blocks; the skill and the import work with them.
 

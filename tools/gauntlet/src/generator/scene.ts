@@ -11,7 +11,7 @@ import { ALL_POSITIONS, matrixFrom, samePosition, valueAt, type Matrix, type Pos
 import type { Option, Puzzle } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
-import { COUNT_LAYOUT, ROTATION } from './carriers.ts';
+import { carrierNamed, COUNT_LAYOUT, ROTATION, SHAPE } from './carriers.ts';
 import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, SECTOR_POSITION_NOISE, DIRECTIONAL_SHAPES, FILLS, NOISE_KINDS, BASE_SHAPES, CORNER_SHAPES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
@@ -351,6 +351,31 @@ export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle):
   return drawSolvedScene(random, blueprint, puzzle).scene;
 }
 
+/** What a layer is drawn on: shape and size grade are null when they differ between fields or options. */
+export interface LayerFigure {
+  readonly region: Region;
+  readonly shape: string | null;
+  readonly size: number | null;
+  readonly dots: boolean;
+}
+
+/** Read off the blueprint and the looks the scene starts from, so it draws no random number. */
+function figuresOf(blueprint: Blueprint, base: Figure, looks: readonly Look[]): readonly LayerFigure[] {
+  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
+  return blueprint.layers.map((_layer, index) => {
+    const slot = figureIndex(blueprint.arrangement, index);
+    const region = regions[slot] ?? 'whole';
+    const sharing = blueprint.layers.filter((_other, other) => figureIndex(blueprint.arrangement, other) === slot);
+    if (sharing.some((layer) => layer.dots)) return { region, shape: DOT, size: DOT_GRADE, dots: true };
+    const start = { ...figureIn(region, base, sharing[0]?.baseGrade ?? BASE_GRADE), ...looks[slot] };
+    // Noise leaves the outer figure alone (applyNoise).
+    const isNoisy = (feature: string): boolean => region !== 'outer' && blueprint.noise === feature;
+    const shapeVaries = isNoisy('type') || sharing.some((layer) => carrierNamed(layer.carrier)?.writes === SHAPE);
+    const sizeVaries = isNoisy('size') || sharing.some((layer) => layer.carrier === 'size');
+    return { region, shape: shapeVaries ? null : start.type, size: sizeVaries ? null : start.size, dots: false };
+  });
+}
+
 /** Every field as it is, the "?" field and the hidden field included: what the solved matrix shows. */
 export type SolvedFields = Matrix<Picture>;
 
@@ -358,7 +383,7 @@ export type SolvedFields = Matrix<Picture>;
  * The scene and the solved fields from the same draw. The solved fields use no random number and do not change which
  * figures turn black, so every seed keeps the scene it had.
  */
-export function drawSolvedScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): { readonly scene: Scene; readonly solvedFields: SolvedFields } {
+export function drawSolvedScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): { readonly scene: Scene; readonly solvedFields: SolvedFields; readonly figures: readonly LayerFigure[] } {
   const drawn = drawBaseFigure(random, blueprint);
   const outerType = blueprint.arrangement === 'nesting' ? (blueprint.outerShape ?? random.pick(OUTER_SHAPES)) : '';
   const most = mostStrokes(blueprint, puzzle);
@@ -383,7 +408,7 @@ export function drawSolvedScene(random: Random, blueprint: Blueprint, puzzle: Pu
   // A figure's fill holds in every field and option, so it turns black only once all of them are drawn.
   const drawnScene = sceneIn(new Set());
   const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
-  return { scene: black.size === 0 ? drawnScene : sceneIn(black), solvedFields: solvedIn(black) };
+  return { scene: black.size === 0 ? drawnScene : sceneIn(black), solvedFields: solvedIn(black), figures: figuresOf(blueprint, base, looks) };
 }
 
 /** Rules that tell their values by fill: their figure keeps every fill they draw. */

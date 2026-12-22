@@ -182,16 +182,16 @@ describe('generate', () => {
   });
 
   it('names for every option the layers it gets correct and the layers it misses', () => {
-    const { blueprint, puzzle } = generate({ level: 5, seed: 2 });
-    const block = solutionBlock(puzzle, blueprint);
+    const generated = generate({ level: 5, seed: 2 });
+    const { puzzle } = generated;
+    const block = solutionBlock(generated);
     const layers = block.layers.map((layer) => layer.feature).sort();
     for (const option of block.options) assert.deepEqual([...option.correct, ...option.missed.map((miss) => miss.layer)].sort(), layers);
     assert.deepEqual(block.options[puzzle.answer]?.missed, []);
   });
 
   it('states for every miss only the layer and the value, never a guessed reasoning error', () => {
-    const { blueprint, puzzle } = generate({ level: 5, seed: 2 });
-    const misses = solutionBlock(puzzle, blueprint).options.flatMap((option) => option.missed);
+    const misses = solutionBlock(generate({ level: 5, seed: 2 })).options.flatMap((option) => option.missed);
     assert.ok(misses.length > 0);
     for (const miss of misses) assert.deepEqual(Object.keys(miss).sort(), ['layer', 'value']);
   });
@@ -199,18 +199,18 @@ describe('generate', () => {
   it('shows the solution line along the scope of a rule that needs the whole matrix', () => {
     // distributeThree is a matrix-form rule; its column used to be printed as the row of the "?".
     const pins = parsePins({ layers: ['distributeThree/column@size'], question: '1,2', hidden: 'none' });
-    const { blueprint, puzzle } = generate({ level: 5, seed: 1, pins });
+    const generated = generate({ level: 5, seed: 1, pins });
+    const { puzzle } = generated;
     const [layer] = puzzle.features;
     const solution = puzzle.options[puzzle.answer];
     assert.ok(layer && solution);
     const column = [0, 1, 2].map((row) => (row === 1 ? optionValue(solution, layer.name) : layer.values[row]?.[2]));
-    assert.deepEqual(solutionBlock(puzzle, blueprint).layers[0]?.solutionLine, column.map((value) => formatValue(layer.kind, value ?? Number.NaN)));
+    assert.deepEqual(solutionBlock(generated).layers[0]?.solutionLine, column.map((value) => formatValue(layer.kind, value ?? Number.NaN)));
   });
 
   it('lists the visible lines on which a rule that needs the whole matrix still holds', () => {
     const pins = parsePins({ layers: ['distributeThree/column@size'], question: '1,2', hidden: '0,0' });
-    const { blueprint, puzzle } = generate({ level: 5, seed: 1, pins });
-    assert.deepEqual(solutionBlock(puzzle, blueprint).hidden?.visibleLines['size'], ['column 2']);
+    assert.deepEqual(solutionBlock(generate({ level: 5, seed: 1, pins })).hidden?.visibleLines['size'], [{ scope: 'column', number: 2 }]);
   });
 });
 

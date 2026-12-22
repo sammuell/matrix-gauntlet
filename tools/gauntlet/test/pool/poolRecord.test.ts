@@ -26,9 +26,9 @@ describe('pool record', () => {
   });
 
   it('holds the columns a run picks puzzles by', () => {
-    const { blueprint, puzzle } = generated;
+    const { blueprint } = generated;
     assert.deepEqual(record.novelty, blueprint.novelty);
-    assert.equal(record.difficulty, solutionBlock(puzzle, blueprint).difficulty.total);
+    assert.equal(record.difficulty, solutionBlock(generated).difficulty.total);
     assert.equal(record.fieldClass, blueprint.fieldClass);
     assert.equal(record.hasHiddenField, blueprint.hidden !== null);
     assert.equal(record.hasNoise, blueprint.noise !== null);
@@ -38,7 +38,7 @@ describe('pool record', () => {
     assert.equal(record.answer, generated.puzzle.answer);
     assert.ok(record.answer >= 0 && record.answer < record.optionSvgs.length);
     assert.deepEqual(record.blueprint, generated.blueprint);
-    assert.deepEqual(record.solution, solutionBlock(generated.puzzle, generated.blueprint));
+    assert.deepEqual(record.solution, solutionBlock(generated));
   });
 
   it('holds exactly the SVGs render draws from its scene and question', () => {

@@ -13,7 +13,7 @@ import type { History, Puzzle } from '../model.ts';
 import { drawBlueprint, type Avoid, type Blueprint, type Pins } from './blueprint.ts';
 import { drawFeatures, drawOptions, withSolutionOnly, withTurnedShapes } from './draft.ts';
 import { randomFrom, sceneSeedOf, type Random } from './random.ts';
-import { drawSolvedScene, type SolvedFields } from './scene.ts';
+import { drawSolvedScene, type LayerFigure, type SolvedFields } from './scene.ts';
 import type { Scene } from '../scene.ts';
 import { definedOnly } from '../optional.ts';
 import { CutoffReached, meterFor, WORK_BUDGET, WorkBudgetExceeded, type WorkKind, type WorkMeter } from '../workMeter.ts';
@@ -50,6 +50,8 @@ export interface Generated {
   readonly scene: Scene;
   /** Every field as it is, the "?" and the hidden field included; only the solved matrix shows it, after the answer. */
   readonly solvedFields: SolvedFields;
+  /** What each layer is drawn on, in the order of the blueprint's layers. */
+  readonly figures: readonly LayerFigure[];
   /** Warnings and info of the checks; errors never get this far. */
   readonly findings: readonly Finding[];
   readonly workUsed: number;
@@ -203,12 +205,12 @@ function drawUntilVerified(drawing: Drawing): Generated | undefined {
         }
         const options = draft.withOptions(drawn.options, drawn.answer);
         const puzzle: Puzzle = options.puzzle;
-        const { scene, solvedFields } = drawSolvedScene(sceneRandom, blueprint, puzzle);
+        const { scene, solvedFields, figures } = drawSolvedScene(sceneRandom, blueprint, puzzle);
         const drawnContext = options.withScene(scene);
         const blocker = firstBlockingFindings(drawnContext).find(isBlocking);
         if (blocker === undefined) {
           const findings = runChecksIn(drawnContext);
-          return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, solvedFields, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
+          return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, solvedFields, figures, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
         }
         count(failures.checks, blocker.check);
         count(repeats, blocker.check);

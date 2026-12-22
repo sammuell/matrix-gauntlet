@@ -4405,6 +4405,20 @@ function mostStrokes(blueprint, puzzle) {
   const spirals = puzzle.features.filter((_feature, index) => blueprint.layers[index]?.carrier === SPIRAL_CARRIER);
   return Math.max(0, ...spirals.flatMap((feature) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]));
 }
+function figuresOf(blueprint, base, looks) {
+  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
+  return blueprint.layers.map((_layer, index) => {
+    const slot = figureIndex(blueprint.arrangement, index);
+    const region = regions[slot] ?? "whole";
+    const sharing = blueprint.layers.filter((_other, other) => figureIndex(blueprint.arrangement, other) === slot);
+    if (sharing.some((layer) => layer.dots)) return { region, shape: DOT, size: DOT_GRADE, dots: true };
+    const start = { ...figureIn(region, base, sharing[0]?.baseGrade ?? BASE_GRADE), ...looks[slot] };
+    const isNoisy = (feature) => region !== "outer" && blueprint.noise === feature;
+    const shapeVaries = isNoisy("type") || sharing.some((layer) => carrierNamed(layer.carrier)?.writes === SHAPE);
+    const sizeVaries2 = isNoisy("size") || sharing.some((layer) => layer.carrier === "size");
+    return { region, shape: shapeVaries ? null : start.type, size: sizeVaries2 ? null : start.size, dots: false };
+  });
+}
 function drawSolvedScene(random, blueprint, puzzle) {
   const drawn = drawBaseFigure(random, blueprint);
   const outerType = blueprint.arrangement === "nesting" ? blueprint.outerShape ?? random.pick(OUTER_SHAPES) : "";
@@ -4428,7 +4442,7 @@ function drawSolvedScene(random, blueprint, puzzle) {
   };
   const drawnScene = sceneIn(/* @__PURE__ */ new Set());
   const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
-  return { scene: black.size === 0 ? drawnScene : sceneIn(black), solvedFields: solvedIn(black) };
+  return { scene: black.size === 0 ? drawnScene : sceneIn(black), solvedFields: solvedIn(black), figures: figuresOf(blueprint, base, looks) };
 }
 var FILL_CARRIERS = ["fill", "symbols"];
 function regionsInBlack(blueprint, pictures2) {
@@ -5364,12 +5378,12 @@ function drawUntilVerified(drawing) {
         }
         const options2 = draft.withOptions(drawn.options, drawn.answer);
         const puzzle = options2.puzzle;
-        const { scene, solvedFields } = drawSolvedScene(sceneRandom, blueprint, puzzle);
+        const { scene, solvedFields, figures } = drawSolvedScene(sceneRandom, blueprint, puzzle);
         const drawnContext = options2.withScene(scene);
         const blocker = firstBlockingFindings(drawnContext).find(isBlocking);
         if (blocker === void 0) {
           const findings = runChecksIn(drawnContext);
-          return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, solvedFields, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
+          return { blueprint, puzzle: withTurnedShapes(puzzle, scene), scene, solvedFields, figures, findings, workUsed: meter.used, assignments: { ...meter.assignments } };
         }
         count(failures.checks, blocker.check);
         count(repeats, blocker.check);
@@ -5381,11 +5395,7 @@ function drawUntilVerified(drawing) {
 }
 
 // src/generator/solution.ts
-function describe2(rule) {
-  const id = parseRuleId(rule);
-  const params = Object.entries(id.params).map(([key, value]) => `${key} ${String(value)}`);
-  return [id.family, ...params, id.scope === "matrix" ? "whole matrix" : `by ${id.scope}`].join(", ");
-}
+var SOLUTION_BLOCK_VERSION = 1;
 function lineScopeOf(rule) {
   const scope = rule?.id.scope;
   return scope === "matrix" ? void 0 : scope;
@@ -5397,8 +5407,14 @@ function lineOfQuestion(context, layer) {
   const scope = lineScopeOf(context.intendedRule(layer)) ?? "row";
   return linesOf(scope).find((line2) => isOnLine(line2, context.puzzle.question)) ?? linesOf("row")[0] ?? [];
 }
-function layerFacts(context, blueprint, layer, index) {
+function sectorsOf(spec) {
+  const setup = spec?.sectorFill;
+  return setup === null || setup === void 0 ? null : { pieces: setup.pieces, direction: setup.direction };
+}
+function layerFacts(context, { blueprint, figures }, layer, index) {
   const spec = blueprint.layers[index];
+  const figure = figures[index];
+  if (figure === void 0) throw new RangeError(`Layer ${layer.name} has no figure`);
   const line2 = lineOfQuestion(context, layer);
   const values = line2.map((position) => formatValue(layer.kind, samePosition(position, context.puzzle.question) ? context.solutionValue(layer) : valueOfAt(layer, position)));
   return {
@@ -5407,7 +5423,9 @@ function layerFacts(context, blueprint, layer, index) {
     type: spec?.type ?? "",
     direction: spec?.direction ?? "",
     carrier: spec?.carrier ?? "",
-    description: describe2(spec?.rule ?? ""),
+    figure,
+    layout: spec?.layout ?? null,
+    sectors: sectorsOf(spec),
     solutionLine: values
   };
 }
@@ -5422,7 +5440,7 @@ function hiddenFacts(context, position) {
     const rule = context.intendedRule(layer);
     const scope = lineScopeOf(rule);
     visibleLines[layer.name] = rule === void 0 || scope === void 0 ? [] : linesOf(scope).flatMap(
-      (line2, index) => isOnLine(line2, position) || isOnLine(line2, context.puzzle.question) || !holdsOnLine(rule, layer, line2) ? [] : [`${scopeWord(scope)} ${index + 1}`]
+      (line2, index) => isOnLine(line2, position) || isOnLine(line2, context.puzzle.question) || !holdsOnLine(rule, layer, line2) ? [] : [{ scope, number: index + 1 }]
     );
   }
   return { position, content, visibleLines };
@@ -5439,11 +5457,19 @@ function optionFacts(context, puzzle) {
     return { letter: optionLetter(index), correct, missed };
   });
 }
-function solutionBlock(puzzle, blueprint) {
+function divisionOf(blueprint) {
+  return blueprint.layers.some((layer) => layer.carrier === "sides") ? blueprint.division ?? NO_DIVISION : null;
+}
+function solutionBlock(generated) {
+  const { puzzle, blueprint } = generated;
   const context = createContext(puzzle, 1);
   const hidden = puzzle.hidden[0];
   return {
-    layers: context.layers.map((layer, index) => layerFacts(context, blueprint, layer, index)),
+    version: SOLUTION_BLOCK_VERSION,
+    arrangement: blueprint.arrangement,
+    regions: blueprint.arrangement === "separate" ? blueprint.regions ?? DEFAULT_DIRECTION : null,
+    division: divisionOf(blueprint),
+    layers: context.layers.map((layer, index) => layerFacts(context, generated, layer, index)),
     noise: blueprint.noise,
     hidden: hidden === void 0 ? null : hiddenFacts(context, hidden),
     options: optionFacts(context, puzzle),
@@ -5729,8 +5755,9 @@ function insetRect(width, attributes) {
 }
 
 // src/pool/poolRecord.ts
-function poolRecordOf({ blueprint, puzzle, scene, solvedFields }, generatorVersion) {
-  const solution = solutionBlock(puzzle, blueprint);
+function poolRecordOf(generated, generatorVersion) {
+  const { blueprint, puzzle, scene, solvedFields } = generated;
+  const solution = solutionBlock(generated);
   const rendered = renderPuzzle({ scene, question: puzzle.question });
   return {
     level: blueprint.level,
@@ -6013,7 +6040,7 @@ ${USAGE2}`);
       generated = generate({ ...request, avoid: avoidAfter(last, false) });
     }
     const { blueprint, puzzle, scene, findings } = generated;
-    const solution = solutionBlock(puzzle, blueprint);
+    const solution = solutionBlock(generated);
     io.writeFile(file, serialize2({ puzzle, novelty: blueprint.novelty }));
     const warnings = findings.filter((finding2) => finding2.severity === "warning").map((finding2) => `${finding2.check}: ${finding2.message}`);
     const printed = leafJson({ format: DEFINITION_FORMAT, seed, level: level2, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes });

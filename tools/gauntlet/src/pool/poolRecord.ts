@@ -40,8 +40,9 @@ export const POOL_RECORD_KEYS = [
   'hasHiddenField', 'hasNoise', 'matrixSvg', 'optionSvgs', 'answer', 'blueprint', 'solution', 'solvedMatrixSvg',
 ] as const satisfies readonly (keyof PoolRecord)[];
 
-export function poolRecordOf({ blueprint, puzzle, scene, solvedFields }: Generated, generatorVersion: string): PoolRecord {
-  const solution = solutionBlock(puzzle, blueprint);
+export function poolRecordOf(generated: Generated, generatorVersion: string): PoolRecord {
+  const { blueprint, puzzle, scene, solvedFields } = generated;
+  const solution = solutionBlock(generated);
   // Rendered from scene and question alone, as render does, so no picture can depend on the answer.
   const rendered = renderPuzzle({ scene, question: puzzle.question });
   return {

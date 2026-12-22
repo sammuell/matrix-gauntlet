@@ -3,7 +3,7 @@
  * line refuses the whole file (FR-004); a record already present is skipped, so importing again changes nothing.
  */
 
-import { DEFINITION_FORMAT, POOL_RECORD_KEYS } from 'matrix-gauntlet-tools';
+import { DEFINITION_FORMAT, POOL_RECORD_KEYS, SOLUTION_BLOCK_VERSION } from 'matrix-gauntlet-tools';
 import type { OptionSvg, PuzzleRecord, Store } from '../store/store.ts';
 import { refused, type Report } from './report.ts';
 
@@ -42,6 +42,8 @@ function recordOf(line: string): PuzzleRecord | string {
   const missing = POOL_RECORD_KEYS.find((key) => !(key in record));
   if (missing !== undefined) return `missing ${missing}`;
   if (record['format'] !== DEFINITION_FORMAT) return `unknown format ${String(record['format'])}`;
+  const version = (record['solution'] as { version?: unknown } | null)?.version;
+  if (version !== SOLUTION_BLOCK_VERSION) return `unknown solution block version ${String(version)}`;
   const optionSvgs = record['optionSvgs'] as readonly OptionSvg[];
   const answer = record['answer'];
   if (!Number.isInteger(answer) || (answer as number) < 0 || (answer as number) >= optionSvgs.length) return `answer ${String(answer)} is not one of the ${optionSvgs.length} options`;

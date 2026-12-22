@@ -36,3 +36,11 @@ describe('solved fields', () => {
     assert.equal(scene.fields[puzzle.question.row]?.[puzzle.question.column], null);
   });
 });
+
+describe('figures of the layers', () => {
+  it('gives one figure per layer, on the region the layer is drawn in', () => {
+    assert.equal(generated.figures.length, generated.blueprint.layers.length);
+    const regions = new Set(scene.options.flat().map((element) => element.region));
+    for (const figure of generated.figures) assert.ok(regions.has(figure.region), figure.region);
+  });
+});

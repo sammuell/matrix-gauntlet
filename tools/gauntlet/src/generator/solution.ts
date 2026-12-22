@@ -3,12 +3,21 @@
 import { createContext, type CheckContext } from '../checks/context.ts';
 import { puzzleDifficulty, type PuzzleDifficulty } from '../difficulty.ts';
 import { formatValue } from '../features.ts';
-import { isOnLine, lineValues, linesOf, samePosition, scopeWord, type Line, type LineScope, type Position } from '../matrix.ts';
+import type { Division, LayoutName } from '../layouts.ts';
+import { isOnLine, lineValues, linesOf, samePosition, type Line, type LineScope, type Position } from '../matrix.ts';
 import { optionLetter } from '../checks/types.ts';
 import { optionValue, type Feature, type Puzzle } from '../model.ts';
-import { parseRuleId } from '../rules/id.ts';
 import type { Rule } from '../rules/types.ts';
-import type { Blueprint } from './blueprint.ts';
+import type { RegionDirection, SectorDirection } from '../scene.ts';
+import type { Blueprint, LayerBlueprint } from './blueprint.ts';
+import { DEFAULT_DIRECTION } from './fieldGeometry.ts';
+import type { Generated } from './generate.ts';
+import { NO_DIVISION } from './room.ts';
+import type { LayerFigure } from './scene.ts';
+import type { Arrangement } from './structures.ts';
+
+/** Changes only when the facts change, never for wording. */
+export const SOLUTION_BLOCK_VERSION = 1;
 
 export interface LayerFacts {
   readonly feature: string;
@@ -16,9 +25,18 @@ export interface LayerFacts {
   readonly type: string;
   readonly direction: string;
   readonly carrier: string;
-  readonly description: string;
+  readonly figure: LayerFigure;
+  readonly layout: LayoutName | null;
+  /** How a sectors layer divides its figure. */
+  readonly sectors: { readonly pieces: number; readonly direction: SectorDirection } | null;
   /** The values of the line with the "?", the solution in its place. */
   readonly solutionLine: readonly string[];
+}
+
+export interface VisibleLine {
+  readonly scope: LineScope;
+  /** 1 to 3. */
+  readonly number: number;
 }
 
 export interface HiddenFacts {
@@ -26,7 +44,7 @@ export interface HiddenFacts {
   /** The hidden field's value per layer. */
   readonly content: Readonly<Record<string, string>>;
   /** Lines without the hidden field and the "?" on which each rule still holds. */
-  readonly visibleLines: Readonly<Record<string, readonly string[]>>;
+  readonly visibleLines: Readonly<Record<string, readonly VisibleLine[]>>;
 }
 
 export interface OptionFacts {
@@ -36,18 +54,17 @@ export interface OptionFacts {
 }
 
 export interface SolutionBlock {
+  readonly version: typeof SOLUTION_BLOCK_VERSION;
+  readonly arrangement: Arrangement;
+  /** The direction of the regions of separate layers. */
+  readonly regions: RegionDirection | null;
+  /** The dividing line of side as sign. */
+  readonly division: Division | null;
   readonly layers: readonly LayerFacts[];
   readonly noise: string | null;
   readonly hidden: HiddenFacts | null;
   readonly options: readonly OptionFacts[];
   readonly difficulty: PuzzleDifficulty;
-}
-
-/** "progression(start=free,step=2)/row" as "progression, start free, step 2, by row". */
-function describe(rule: string): string {
-  const id = parseRuleId(rule);
-  const params = Object.entries(id.params).map(([key, value]) => `${key} ${String(value)}`);
-  return [id.family, ...params, id.scope === 'matrix' ? 'whole matrix' : `by ${id.scope}`].join(', ');
 }
 
 /** The lines a rule runs along, also for a rule that needs the whole matrix, e.g. distributeThree by column; none for a whole-matrix scope. */
@@ -66,8 +83,15 @@ function lineOfQuestion(context: CheckContext, layer: Feature): readonly Positio
   return (linesOf(scope).find((line) => isOnLine(line, context.puzzle.question)) ?? linesOf('row')[0] ?? []) as readonly Position[];
 }
 
-function layerFacts(context: CheckContext, blueprint: Blueprint, layer: Feature, index: number): LayerFacts {
+function sectorsOf(spec: LayerBlueprint | undefined): LayerFacts['sectors'] {
+  const setup = spec?.sectorFill;
+  return setup === null || setup === undefined ? null : { pieces: setup.pieces, direction: setup.direction };
+}
+
+function layerFacts(context: CheckContext, { blueprint, figures }: Generated, layer: Feature, index: number): LayerFacts {
   const spec = blueprint.layers[index];
+  const figure = figures[index];
+  if (figure === undefined) throw new RangeError(`Layer ${layer.name} has no figure`);
   const line = lineOfQuestion(context, layer);
   const values = line.map((position) => formatValue(layer.kind, samePosition(position, context.puzzle.question) ? context.solutionValue(layer) : valueOfAt(layer, position)));
   return {
@@ -76,7 +100,9 @@ function layerFacts(context: CheckContext, blueprint: Blueprint, layer: Feature,
     type: spec?.type ?? '',
     direction: spec?.direction ?? '',
     carrier: spec?.carrier ?? '',
-    description: describe(spec?.rule ?? ''),
+    figure,
+    layout: spec?.layout ?? null,
+    sectors: sectorsOf(spec),
     solutionLine: values,
   };
 }
@@ -87,7 +113,7 @@ function valueOfAt(layer: Feature, position: Position): number {
 
 function hiddenFacts(context: CheckContext, position: Position): HiddenFacts {
   const content: Record<string, string> = {};
-  const visibleLines: Record<string, string[]> = {};
+  const visibleLines: Record<string, VisibleLine[]> = {};
   for (const layer of context.layers) {
     content[layer.name] = formatValue(layer.kind, valueOfAt(layer, position));
     const rule = context.intendedRule(layer);
@@ -96,7 +122,7 @@ function hiddenFacts(context: CheckContext, position: Position): HiddenFacts {
       rule === undefined || scope === undefined
         ? []
         : linesOf(scope).flatMap((line, index) =>
-            isOnLine(line, position) || isOnLine(line, context.puzzle.question) || !holdsOnLine(rule, layer, line) ? [] : [`${scopeWord(scope)} ${index + 1}`],
+            isOnLine(line, position) || isOnLine(line, context.puzzle.question) || !holdsOnLine(rule, layer, line) ? [] : [{ scope, number: index + 1 }],
           );
   }
   return { position, content, visibleLines };
@@ -115,11 +141,20 @@ function optionFacts(context: CheckContext, puzzle: Puzzle): readonly OptionFact
   });
 }
 
-export function solutionBlock(puzzle: Puzzle, blueprint: Blueprint): SolutionBlock {
+function divisionOf(blueprint: Blueprint): Division | null {
+  return blueprint.layers.some((layer) => layer.carrier === 'sides') ? (blueprint.division ?? NO_DIVISION) : null;
+}
+
+export function solutionBlock(generated: Generated): SolutionBlock {
+  const { puzzle, blueprint } = generated;
   const context = createContext(puzzle, 1);
   const hidden = puzzle.hidden[0];
   return {
-    layers: context.layers.map((layer, index) => layerFacts(context, blueprint, layer, index)),
+    version: SOLUTION_BLOCK_VERSION,
+    arrangement: blueprint.arrangement,
+    regions: blueprint.arrangement === 'separate' ? (blueprint.regions ?? DEFAULT_DIRECTION) : null,
+    division: divisionOf(blueprint),
+    layers: context.layers.map((layer, index) => layerFacts(context, generated, layer, index)),
     noise: blueprint.noise,
     hidden: hidden === undefined ? null : hiddenFacts(context, hidden),
     options: optionFacts(context, puzzle),

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFINITION_FORMAT } from 'matrix-gauntlet-tools';
+import { DEFINITION_FORMAT, SOLUTION_BLOCK_VERSION } from 'matrix-gauntlet-tools';
 import { importPool } from '../../src/lib/server/maintain/importPool.ts';
 import { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
 
@@ -11,7 +11,7 @@ function line(level: number, seed: number, change: Record<string, unknown> = {})
     level, seed, generatorVersion: 'b'.repeat(64), format: DEFINITION_FORMAT, scene: { fields: [], options: [], separations: [] },
     question: { row: 2, column: 2 }, novelty: { kind: 'rule', name: 'progression' }, difficulty: 8.25, fieldClass: 'A',
     hasHiddenField: false, hasNoise: false, matrixSvg: '<svg>m</svg>', optionSvgs: [{ letter: 'A', svg: '<svg>a</svg>' }, { letter: 'B', svg: '<svg>b</svg>' }],
-    answer: 0, blueprint: { level }, solution: { layers: [] }, solvedMatrixSvg: '<svg>s</svg>', ...change,
+    answer: 0, blueprint: { level }, solution: { version: SOLUTION_BLOCK_VERSION, layers: [] }, solvedMatrixSvg: '<svg>s</svg>', ...change,
   };
   return JSON.stringify(record);
 }
@@ -47,6 +47,8 @@ describe('importPool', () => {
     ['a missing key', JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(line(3, 1))).filter(([key]) => key !== 'solvedMatrixSvg'))), /line 2: missing solvedMatrixSvg/],
     ['an answer outside the options', line(3, 1, { answer: 2 }), /line 2: answer/],
     ['a line that is not JSON', '{oops', /line 2: not JSON/],
+    ['a solution block without a version', line(3, 1, { solution: { layers: [] } }), /line 2: unknown solution block version/],
+    ['a solution block of another version', line(3, 1, { solution: { version: SOLUTION_BLOCK_VERSION + 1 } }), /line 2: unknown solution block version/],
   ];
   for (const [what, bad, message] of refusals) {
     it(`refuses the whole file for ${what}`, async () => {

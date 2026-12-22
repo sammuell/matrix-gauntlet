@@ -126,7 +126,7 @@ export function generateCommand(argv: readonly string[], io: Io): ExitCode {
       generated = generate({ ...request, avoid: avoidAfter(last, false) });
     }
     const { blueprint, puzzle, scene, findings } = generated;
-    const solution = solutionBlock(puzzle, blueprint);
+    const solution = solutionBlock(generated);
     io.writeFile(file, serialize({ puzzle, novelty: blueprint.novelty }));
     const warnings = findings.filter((finding) => finding.severity === 'warning').map((finding) => `${finding.check}: ${finding.message}`);
     const printed = leafJson({ format: DEFINITION_FORMAT, seed, level, novelty: blueprint.novelty, question: puzzle.question, answer: puzzle.answer, scene, solution, warnings, notes });
