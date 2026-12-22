@@ -1,5 +1,9 @@
 {
   "name": "matrix-gauntlet",
   "private": true,
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "build": "npx --yes pnpm@12.28.0 install --frozen-lockfile --prod=false && npx --yes pnpm@12.28.0 --filter matrix-gauntlet-web build",
+    "start": "node --env-file=apps/web/.env apps/web/build/index.js"
+  }
 }

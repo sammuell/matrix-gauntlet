@@ -22,33 +22,62 @@ The server reads its settings from the environment (`src/lib/server/config.ts`):
 | `DATABASE_URL` | `mysql://user:password@host:3306/database` |
 | `SITE_ORIGIN` | the site's public address, as the share text shows it |
 | `CONTACT` | how to reach the maintainer, as the privacy page shows it |
+| `ORIGIN` | built server only: the address in the browser, when the server cannot tell it (see below) |
 | `CLOCK_OVERRIDE` | development only: a fixed "now" in ISO 8601, to play other days |
 
 Secrets live only in `.env` on the machine that runs the site, never in the repository (FR-002).
 
+SvelteKit refuses a form post with a 403 when its origin is not the server's own. The built server takes that from the
+`Host` header and assumes HTTPS, so set `ORIGIN` for plain HTTP on localhost, or behind a proxy that changes `Host`.
+
+## Test the built site on localhost
+
+The dev server hides some errors, such as a missing setting, so check the build before a push. With the local
+database running, at the repository root:
+
+```sh
+pnpm --filter matrix-gauntlet-web maintain migrate
+npm run build
+ORIGIN=http://localhost:3000 npm start
+```
+
+Open `http://localhost:3000/health`, then submit an answer. A database without puzzles needs an export first:
+`pnpm --filter matrix-gauntlet-web maintain import ../../pool/<export>.jsonl`.
+
 ## Deploy to the Infomaniak Node.js site
 
-Database changes go in before the new version is served, and a failed change leaves the old version running
-(FR-038):
+The hosting clones this repository, then builds and serves it in place. It offers only npm, so the root `package.json`
+has a `build` script that fetches pnpm with `npx`, and a `start` script.
 
-1. Build locally: `pnpm --filter matrix-gauntlet-web build`.
-2. Collect the app with its production dependencies into one folder:
-   `pnpm --filter matrix-gauntlet-web deploy --prod ../mg-deploy` (run at the repository root).
-3. Back up the database over SSH before a deploy that brings a new migration:
-   `mysqldump --single-transaction <database> > backup-<YYYY-MM-DD>.sql`.
-4. Upload that folder over SSH (rsync or SFTP) into a **new** folder next to the served one, and copy the served
-   folder's `.env` into it. The served folder stays untouched.
-5. In the new folder run `node --env-file=.env build/maintain.js migrate`. If it fails, stop here: the old folder
-   is still served and the database holds only the migrations that completed. Fix, upload again, and run
-   `migrate` again; it skips what is already applied.
-6. Point the Node.js site in the Infomaniak Manager at the new folder (Node 24, start command
-   `node --env-file=.env build/index.js`; the hosting passes the port in `PORT` and serves HTTPS) and restart it.
-7. Open `https://<site>/health`: `{"ok":true,"database":"reachable"}`. Keep the previous folder until the next
-   deploy, to switch back.
+Settings in the Infomaniak Manager (site, advanced settings, Node.js):
+
+| Setting | Value |
+|---|---|
+| Execution folder | the repository root, `./` |
+| Node.js version | 24 |
+| Build command | `git pull --ff-only && npm run build` |
+| Start command | `npm start` |
+
+The hosting passes the port in `PORT`. The settings file is `apps/web/.env`, created once on the hosting from
+`.env.example`; Git ignores it, so a pull leaves it alone.
+
+For each deploy, database changes go in before the new version is served (FR-038):
+
+1. Push to `main`.
+2. Back up the database over SSH before a deploy that brings a new migration:
+   `mysqldump --single-transaction <database> > backup-<YYYY-MM-DD>.sql`. Keep the file outside the repository.
+3. Run the build in the Manager. If it fails, stop here and do not restart.
+4. Over SSH in `apps/web`, run `node --env-file=.env build/maintain.js migrate`. If it fails, do not restart: the
+   running server is still the old version, and the database holds only the migrations that completed. Fix, build and
+   run `migrate` again; it skips what is already applied.
+5. Restart the site in the Manager.
+6. Open `https://<site>/health`: `{"ok":true,"database":"reachable"}`. Then submit an answer.
+
+To go back, revert the commit, push, build and restart. That does not undo a migration.
 
 Infomaniak's web hosting database is reachable only from the hosting itself, so the maintainer commands run there
-over SSH (research 2): `node --env-file=.env build/maintain.js <command>`. Locally: `pnpm maintain <command>`.
-The commands are in `specs/006-web-daily-puzzles/contracts/maintainer-commands.md`; `migrate` first.
+over SSH in `apps/web` (research 2): `node --env-file=.env build/maintain.js <command>`. Locally:
+`pnpm maintain <command>`. The commands are in `specs/006-web-daily-puzzles/contracts/maintainer-commands.md`; `migrate` first.
 
 ## Ratings for the difficulty analysis
 
