@@ -65,7 +65,7 @@ describe('daily page data', () => {
   it('asks how hard it was, says why, and offers the scale on the rating step (FR-008, FR-015)', async () => {
     await answer(CORRECT);
     const data = await page(1);
-    assert.equal(RATING_PURPOSE, 'Your rating helps us estimate how hard each puzzle is.');
+    assert.equal(RATING_PURPOSE, 'Your rating helps us improve estimating how hard each puzzle is.');
     assert.deepEqual(Object.keys(data).sort(), ['level', 'number', 'purpose', 'puzzleId', 'scale', 'state', 'total']);
     assert.ok(data.state === 'rating');
     assert.deepEqual([data.number, data.total, data.level, data.purpose, data.scale], [1, 4, 'I', RATING_PURPOSE, [1, 2, 3, 4, 5]]);

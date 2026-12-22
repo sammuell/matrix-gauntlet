@@ -15,7 +15,7 @@ export const HATCHING_SENTENCE = 'The hatched field is hidden: it belongs to the
 export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
 export const NO_EXPLANATION = 'No explanation was written for this day.';
 /** Why the rating step asks, the same for every puzzle; it says nothing about the puzzle or the answer (FR-015). */
-export const RATING_PURPOSE = 'Your rating helps us estimate how hard each puzzle is.';
+export const RATING_PURPOSE = 'Your rating helps us improve estimating how hard each puzzle is.';
 /** The button that sends the selected option; a tap on an option only selects it (FR-002, FR-005). */
 export const SUBMIT_LABEL = 'Submit';
 export const NOTICES = {

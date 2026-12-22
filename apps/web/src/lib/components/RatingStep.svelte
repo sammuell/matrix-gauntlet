@@ -24,13 +24,13 @@
   <input type="hidden" name="puzzle" value={page.puzzleId} />
   <fieldset>
     <legend><h1>How hard was it? <span class="secondary">(1 easy, 5 hard)</span></h1></legend>
-    <p class="secondary">{page.purpose}</p>
     <div class="choices">
       {#each page.scale as grade (grade)}
         <button class="button" name="value" value={grade} disabled={sending}>{grade}</button>
       {/each}
       <button class="button" formaction="?/skip" disabled={sending}>Skip</button>
     </div>
+    <p class="secondary">{page.purpose}</p>
   </fieldset>
 </form>
 

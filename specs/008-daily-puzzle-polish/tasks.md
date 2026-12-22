@@ -69,10 +69,10 @@ code.
 
 **Independent Test**: Submit an answer and look at the rating step (quickstart, by eye 4).
 
-- [ ] T012 [US3] In `apps/web/test/pageData.test.ts`, expect the new wording of `RATING_PURPOSE` (red)
-- [ ] T013 [US3] Change `RATING_PURPOSE` in `apps/web/src/lib/server/pageData.ts` (green)
-- [ ] T014 [US3] In `apps/web/src/lib/components/RatingStep.svelte`, move the purpose line below `.choices`
-- [ ] T015 [US3] Check in the browser: quickstart by eye 4
+- [X] T012 [US3] In `apps/web/test/pageData.test.ts`, expect the new wording of `RATING_PURPOSE` (red)
+- [X] T013 [US3] Change `RATING_PURPOSE` in `apps/web/src/lib/server/pageData.ts` (green)
+- [X] T014 [US3] In `apps/web/src/lib/components/RatingStep.svelte`, move the purpose line below `.choices`
+- [X] T015 [US3] Check in the browser: quickstart by eye 4
 
 **Checkpoint**: Commit.
 
