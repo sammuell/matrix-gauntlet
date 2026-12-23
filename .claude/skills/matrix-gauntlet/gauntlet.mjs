@@ -3940,6 +3940,21 @@ function candidatesAt(level2, lineStyles) {
   return found;
 }
 
+// src/generator/clashes.ts
+function clashesWithRotation(a, b) {
+  const clashes = (carrier2) => carrier2.writes === SHAPE || carrier2.writes === SECTOR_FILL;
+  return a.name === ROTATION && clashes(b) || b.name === ROTATION && clashes(a);
+}
+var HIDDEN_FILLINGS = {
+  spiral: ["fill", "sectors", "sectorStart"],
+  sectors: ["fill"],
+  sectorStart: ["fill"]
+};
+function hidesFilling(a, b) {
+  const hides = (over, filling) => HIDDEN_FILLINGS[over.name]?.includes(filling.name) ?? false;
+  return hides(a, b) || hides(b, a);
+}
+
 // src/generator/drawError.ts
 var DrawError = class extends Error {
 };
@@ -5058,10 +5073,6 @@ function noveltiesAt(level2, drawable) {
     ...STRUCTURES.filter((structure) => structure.level === level2).map((structure) => ({ kind: "structure", name: structure.name }))
   ];
 }
-function clashesWithRotation(a, b) {
-  const clashes = (carrier2) => carrier2.writes === SHAPE || carrier2.writes === SECTOR_FILL;
-  return a.name === ROTATION && clashes(b) || b.name === ROTATION && clashes(a);
-}
 var OUTER_FIXED = ["count", "position", "fill", "size", "type", "corners", ROTATION];
 var OVERLAID_CARRIERS = ["places", "sides"];
 function fitsArrangement(arrangement, chosen, candidate) {
@@ -5072,7 +5083,7 @@ function fitsArrangement(arrangement, chosen, candidate) {
   if (inner && carrier2.name === "position") return false;
   if (arrangement === "bundle" || arrangement === "nesting") {
     if (!carrier2.shapeFeature || chosen.some((other) => other.carrier.writes === carrier2.writes)) return false;
-    if (arrangement === "bundle" && chosen.some((other) => clashesWithRotation(other.carrier, carrier2))) return false;
+    if (arrangement === "bundle" && chosen.some((other) => clashesWithRotation(other.carrier, carrier2) || hidesFilling(other.carrier, carrier2))) return false;
     const mixesCountAndStyle = chosen.some((other) => other.carrier.counted && carrier2.name === "lineStyle" || carrier2.counted && other.carrier.name === "lineStyle");
     return arrangement === "nesting" || !mixesCountAndStyle;
   }
@@ -5534,7 +5545,8 @@ function sectorFillOf(shape, fill, clipId) {
   ];
   const indexes = Array.from({ length: count2 }, (_, index) => index);
   const pieces = indexes.map((index) => element("path", {
-    d: `M${pointData(center)}L${pointData(boundary(index))}L${pointData(boundary(index + 1))}Z`,
+    // Through the middle of its angle too: the two ends of a half lie on one line with the center.
+    d: `M${[center, boundary(index), boundary(index + 0.5), boundary(index + 1)].map(pointData).join("L")}Z`,
     fill: isFilled(index, fill) ? LINE_COLOR : WHITE
   }));
   const betweenFilled = (index) => isFilled(index, fill) && isFilled((index + count2 - 1) % count2, fill);

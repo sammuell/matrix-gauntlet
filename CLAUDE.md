@@ -67,6 +67,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | solution row | the row or column with the "?" |
 | hidden field | the hatched field whose content isn't shown (at most one per puzzle) |
 | hatching | how the hidden field is drawn |
+| filling | the fill of a shape, its sector fill and the start piece of it; a spiral has none |
 | anchor | the unchanging element in every field |
 | place | a fixed position inside a field, relative to the anchor |
 | grid | a 2×2 or 3×3 arrangement of places inside one field, never the matrix |

@@ -25,7 +25,7 @@ A rule runs on one feature of the layer (see "Features of a shape" in [drawing.m
   - a feature the puzzle or the place model does not offer: line style needs at least three styles in use; count and position need several places; stroke width is always offered.
 - **Why a draw:** without it the carrier is whatever comes to mind first (count, type, fill) and line style and stroke width stay constant. Both are as good a carrier as any other feature, so they get the same chance.
 - **Counted features stay solid:** a layer that counts something (corners, strokes) keeps a solid line; the line style can then only be carried by another layer or by another element in the field (see "Line style and counting" in [drawing.md](drawing.md)). A spiral is the exception: it may be dashed, wavy or zigzag and thin, medium or thick when that feature carries a rule, see "Spiral" in [drawing.md](drawing.md).
-- **Feature bundle:** a second carrier in the same layer is drawn the same way from the features that are left. The bundle is a structure (see "Structures").
+- **Feature bundle:** a second carrier in the same layer is drawn the same way from the features that are left. The bundle is a structure (see "Structures"). Some features never share a figure, since one would keep the other from showing: a spiral takes neither a fill nor a sector fill, and a sector fill no fill (`src/generator/clashes.ts`).
 - **Sizes:** the carrier's values set the least size of the shape; for dashed, dotted, wavy, zigzag and thick lines see "Minimum radius" in [drawing.md](drawing.md).
 
 ## Basic rules
