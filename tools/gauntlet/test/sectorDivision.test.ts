@@ -138,7 +138,7 @@ describe('difficulty of the division', () => {
     assert.ok(first);
     return { ...puzzle, features: [{ ...first, ...(sectorFill === undefined ? {} : { sectorFill }) }, ...rest] };
   };
-  const division = (puzzle: Puzzle) => puzzleDifficulty(puzzle).parts.find((part) => part.name === 'sector division')?.value;
+  const division = (puzzle: Puzzle) => puzzleDifficulty(puzzle).parts.find((part) => part.name === 'sectorDivision')?.value;
 
   it('weighs 0.5 for a division neither even nor through the corners', () => {
     assert.equal(UNEVEN_DIVISION_DIFFICULTY, 0.5);

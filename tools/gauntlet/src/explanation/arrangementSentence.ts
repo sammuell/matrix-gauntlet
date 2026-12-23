@@ -13,7 +13,7 @@ const REGION_FIGURES: Readonly<Record<RegionDirection, Readonly<Record<number, s
   leftToRight: { 2: 'a **left** and a **right** figure', 3: 'a **left**, a **middle** and a **right** figure' },
 };
 
-const LAYOUT_TEMPLATES: Readonly<Record<Exclude<Arrangement, 'single'>, (block: SolutionBlock) => string>> = {
+const ARRANGEMENT_TEMPLATES: Readonly<Record<Exclude<Arrangement, 'single'>, (block: SolutionBlock) => string>> = {
   separate: ({ regions, layers }) => `Each field has ${REGION_FIGURES[regions ?? 'leftToRight'][layers.length] ?? ''}, each with its own rule.`,
   // A nesting has two figures; a third layer runs on top of them.
   nesting: ({ layers }) => `Each field has an **outer** and an **inner** figure, ${layers.length > 2 ? 'and a third rule besides' : 'each with its own rule'}.`,
@@ -22,6 +22,6 @@ const LAYOUT_TEMPLATES: Readonly<Record<Exclude<Arrangement, 'single'>, (block: 
 };
 
 /** None for a field with one layer. */
-export function layoutSentence(block: SolutionBlock): string | null {
-  return block.arrangement === 'single' ? null : `${LAYOUT_TEMPLATES[block.arrangement](block)} ${INDEPENDENTLY}`;
+export function arrangementSentence(block: SolutionBlock): string | null {
+  return block.arrangement === 'single' ? null : `${ARRANGEMENT_TEMPLATES[block.arrangement](block)} ${INDEPENDENTLY}`;
 }

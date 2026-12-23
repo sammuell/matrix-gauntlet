@@ -92,8 +92,8 @@ describe('gauntlet difficulty', () => {
   it('prints the breakdown and the sum of a puzzle', () => {
     const { code, text } = output(['difficulty', 'p.json'], { 'p.json': JSON.stringify(validLevel4()) });
     assert.equal(code, 0);
-    assert.match(text, /layer count +\d+/);
-    assert.match(text, /field class +\d+/);
+    assert.match(text, /layer:count +\d+/);
+    assert.match(text, /fieldClass +\d+/);
     assert.match(text, /Total +\d+/);
   });
 

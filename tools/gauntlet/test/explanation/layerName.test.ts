@@ -31,8 +31,16 @@ describe('layer labels', () => {
 
   it('names overlaid layers by their shape, and by size where the shapes agree', () => {
     const look = (shape: string, size: number | null) => layerFacts({ carrier: 'places', figure: { region: 'whole', shape, size, dots: false } });
-    assert.deepEqual(layerLabels(blockOf({ arrangement: 'overlay', layers: [look('square', 2), look('circle', 2)] })), ['Squares, places', 'Circles, places']);
-    assert.deepEqual(layerLabels(blockOf({ arrangement: 'overlay', layers: [look('square', 1), look('square', 4)] })), ['Tiny squares, places', 'Large squares, places']);
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'overlay', layers: [look('square', 2), look('circle', 2)] })), ['Squares', 'Circles']);
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'overlay', layers: [look('square', 1), look('square', 4)] })), ['Tiny squares', 'Large squares']);
+  });
+
+  it('never says "places": it names the shape, else positions', () => {
+    const places = (region: 'whole' | 'start' | 'outer', shape: string | null) => layerFacts({ carrier: 'places', figure: { region, shape, size: null, dots: false } });
+    assert.deepEqual(layerLabels(blockOf({ layers: [places('whole', 'triangle')] })), ['Triangles']);
+    assert.deepEqual(layerLabels(blockOf({ layers: [places('whole', null)] })), ['Positions']);
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'separate', regions: 'topToBottom', layers: [places('start', 'circle')] })), ['Top figure, circles']);
+    assert.deepEqual(layerLabels(blockOf({ arrangement: 'nesting', layers: [places('outer', null)] })), ['Outer figure, positions']);
   });
 
   it('falls back to the property when a rule changes the shape, and numbers what still agrees', () => {

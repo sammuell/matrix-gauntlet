@@ -63,8 +63,8 @@ describe('puzzle difficulty', () => {
     const result = puzzleDifficulty(build(validLevel4()));
     assert.ok(result.parts.length >= 2);
     assert.equal(result.total, result.parts.reduce((sum, part) => sum + part.value, 0));
-    assert.ok(result.parts.some((part) => part.name.startsWith('layer ')));
-    assert.ok(result.parts.some((part) => part.name === 'field class'));
+    assert.ok(result.parts.some((part) => part.name.startsWith('layer:')));
+    assert.ok(result.parts.some((part) => part.name === 'fieldClass'));
   });
 
   /** The count puzzle with its count layer placed by `placement`. */
@@ -73,7 +73,7 @@ describe('puzzle difficulty', () => {
     return { ...raw, features: raw.features.map((feature) => ({ ...feature, placement })) };
   }
 
-  const fillOrderPart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'fill order')?.value;
+  const fillOrderPart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'fillOrder')?.value;
 
   it('adds 0.5 for a count that fills from a bottom corner, nothing for dice or a fill from the top', () => {
     assert.equal(fillOrderPart(placedBy('bottomLeftByColumn')), 0.5);
@@ -87,7 +87,7 @@ describe('puzzle difficulty', () => {
     assert.throws(() => build(placedBy('sideways')), /placement/);
   });
 
-  const hiddenFieldPart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'hidden field')?.value;
+  const hiddenFieldPart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'hiddenField')?.value;
   const HIDDEN = [{ row: 1, column: 0 }];
 
   it('weighs a hidden field 3 when every rule holds within a row', () => {
@@ -113,7 +113,7 @@ describe('puzzle difficulty', () => {
 
   const ROTATION = { name: 'rotation', kind: { type: 'cyclic', size: 8 }, role: 'layer', rule: 'progression(start=free,step=1)/row', attribute: 'rotation', values: [[0, 1, 2], [1, 2, 3], [2, 3, 4]] } as const;
   const turning = (shapes?: readonly string[]): RawPuzzle => singleLayer({ ...ROTATION, ...(shapes === undefined ? {} : { shapes }) }, [5, 4, 6, 3], 0);
-  const trianglePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'triangle direction')?.value;
+  const trianglePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'triangleDirection')?.value;
 
   it('adds 0.5 once when a rotation turns a triangle, nothing for teardrop, arrow, dart or without shapes', () => {
     assert.equal(trianglePart(turning(['triangle'])), 0.5);
@@ -122,7 +122,7 @@ describe('puzzle difficulty', () => {
     assert.equal(trianglePart(turning()), 0);
   });
 
-  const lineStylePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'line style')?.value;
+  const lineStylePart = (raw: RawPuzzle): number | undefined => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'lineStyle')?.value;
 
   it('adds 0.5 for a constant line style other than solid', () => {
     assert.equal(lineStylePart({ ...countPuzzle(), lineStyle: 'dotted' }), 0.5);

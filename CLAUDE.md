@@ -110,7 +110,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | rule type | the novelty group that wins a rule's level; after a wrong answer the next puzzle avoids it |
 | by row / by column | the direction of a layer's rule |
 | step | the change per field in a progression |
-| set operation | XOR, AND, OR, NOR, XNOR, difference on places |
+| set operation | XOR, AND, OR, NOR, NAND, XNOR, difference, NOT, implication on places |
 | post-processing | a step applied after an operation, e.g. mirroring |
 | place-wise form | a line rule that holds group by group, each group being one place of each field; the solver searches it group by group |
 | inversion | NOT: color inversion or place complement |
@@ -144,6 +144,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | draft | one draw of field values for a blueprint, shared by its option attempts; the checks of the matrix run once per draft |
 | pin | a part of the blueprint fixed from the command line, e.g. `--layer`, for tests and replays |
 | scene | the resolved picture `generate` prints: every element of every field and option, with center and radius in px |
+| shape, position | how explanations say a place: they name the shape that sits there, else say "shape" or "position", never "place" |
 | solution block | the structured facts `generate` prints for the explanation; never shown before the answer |
 | template | a fixed sentence for one kind of fact of an explanation, filled from the solution block |
 | axis | one dimension of a rule family's variants, e.g. the step of a progression; each value has a level, a difficulty and a novelty group |

@@ -61,7 +61,7 @@ describe('difficulty of the fill direction', () => {
     assert.ok(first);
     return { ...puzzle, features: [{ ...first, sectorFill }, ...rest] };
   };
-  const part = (puzzle: Puzzle) => puzzleDifficulty(puzzle).parts.find((entry) => entry.name === 'sector direction')?.value;
+  const part = (puzzle: Puzzle) => puzzleDifficulty(puzzle).parts.find((entry) => entry.name === 'sectorDirection')?.value;
 
   it('weighs 0.5 for counterclockwise, only on a count layer, where the direction shows', () => {
     assert.equal(COUNTERCLOCKWISE_FILL_DIFFICULTY, 0.5);

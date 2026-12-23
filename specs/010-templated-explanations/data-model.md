@@ -19,7 +19,7 @@ Stored as text in `puzzles.solution`. Full shape: [contracts/solution-block.md](
 
 ## Explanation (not stored)
 
-A string made from one solution block: "- " lines, then "Difficulty N". Every stored puzzle has one. See [contracts/explanation-text.md](contracts/explanation-text.md).
+A string made from one solution block: "- " lines, key words between `**`, then "Difficulty: N". Every stored puzzle has one. See [contracts/explanation-text.md](contracts/explanation-text.md).
 
 ## Database (changes to the schema, in one new initial setup)
 

@@ -14,7 +14,7 @@ export const PROPERTY_WORDS: Readonly<Record<string, string>> = {
   rotation: 'direction',
   position: 'position',
   spiral: 'number of strokes',
-  places: 'places',
+  places: 'positions',
   symbols: 'symbols',
   sides: 'sides',
 };
@@ -47,6 +47,20 @@ export const STROKE_WIDTH_WORDS: readonly string[] = ['thin', 'medium', 'thick']
 export const DIRECTION_WORDS: readonly string[] = ['up', 'up-right', 'right', 'down-right', 'down', 'down-left', 'left', 'up-left'];
 /** By place of the ring of 8, clockwise from the top. */
 export const PLACE_WORDS: readonly string[] = ['top', 'top right', 'right', 'bottom right', 'bottom', 'bottom left', 'left', 'top left'];
+
+/** By scope and line number from 1: a diagonal wraps around, so its fields name it. */
+export const DIAGONAL_WORDS: Readonly<Record<'diagonal' | 'antiDiagonal', readonly string[]>> = {
+  diagonal: [
+    'the diagonal from top left to bottom right',
+    'the diagonal through the top middle, middle right and bottom left fields',
+    'the diagonal through the top right, middle left and bottom middle fields',
+  ],
+  antiDiagonal: [
+    'the diagonal from top right to bottom left',
+    'the diagonal through the top middle, middle left and bottom right fields',
+    'the diagonal through the top left, middle right and bottom middle fields',
+  ],
+};
 
 export const NOISE_SENTENCES: Readonly<Record<string, string>> = {
   rotationPerShape: 'The direction of the shapes changes randomly and **carries no rule**.',

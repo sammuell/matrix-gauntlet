@@ -16,9 +16,18 @@ export function layerLabels(block: SolutionBlock): readonly string[] {
 }
 
 function labelOf(layer: LayerFacts, block: SolutionBlock): string {
-  const property = layer.carrier === 'count' && layer.figure.dots ? DOT_COUNT_WORDS : (PROPERTY_WORDS[layer.carrier] ?? '');
+  const property = propertyWords(layer);
   const figure = figureWords(layer, block);
-  return capitalized(figure === null ? property : `${figure}, ${property}`);
+  // An overlaid layer of places is already named by its shapes.
+  if (figure === null || (layer.carrier === 'places' && figure.endsWith(property))) return capitalized(figure ?? property);
+  return capitalized(`${figure}, ${property}`);
+}
+
+/** A rule on places is named by the shapes that sit in them. */
+function propertyWords({ carrier, figure }: LayerFacts): string {
+  if (carrier === 'count' && figure.dots) return DOT_COUNT_WORDS;
+  const shapes = carrier === 'places' ? SHAPE_PLURALS[figure.shape ?? ''] : undefined;
+  return shapes ?? PROPERTY_WORDS[carrier] ?? '';
 }
 
 /** Null where the layers share the whole field and nothing but the property tells them apart. */

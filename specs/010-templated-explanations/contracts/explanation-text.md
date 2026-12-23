@@ -34,8 +34,12 @@ The sentences are reviewed on the sample page before the big export; the wording
 
 ## Words
 
-- A line with the "?" is "this row" or "this column", with its place: "top", "middle", "bottom", "left", "right".
+- A line with the "?" is called the row with the "?", or column or diagonal; there is only one of each.
 - A whole-matrix rule speaks of "the matrix".
+- A diagonal the rule shows in without the hidden field is named by its three fields.
+- Never "place": the shape that sits there, else "shape" or "position".
+- A set operation is named (AND, OR, XOR, NOR, NAND, XNOR, difference, NOT, implication) and then told with the shape.
+  Copying a field, empty and full have no operation name.
 - Rotation and position values are directions: up, up-right, right, down-right, down, down-left, left, up-left.
-- Places and symbols are not listed: "the solved matrix shows them".
+- Places, symbols and first filled sectors are not listed; the entry says that the solved matrix shows them.
 - Glossary terms of `CLAUDE.md`, American English. Never a rule id, feature name or value code.

@@ -100,14 +100,14 @@ feature name or value code in the text.
 
 - [X] T041 [US4] Write a failing test in `G/test/explanation/sampleCases.test.ts`: the chosen samples hold every `Family` and every `Arrangement`
 - [X] T042 [US4] Implement `G/scripts/explanationCases.ts` (pick seeds) and `G/scripts/previewExplanations.ts` (page with solved matrix and text, as `G/scripts/preview.ts` does), writing to a gitignored file
-- [ ] T043 [US4] Ask the maintainer to review the page (SC-004); apply the wording changes in `G/src/explanation/` with their tests. No big export before this is done
+- [X] T043 [US4] Ask the maintainer to review the page (SC-004); apply the wording changes in `G/src/explanation/` with their tests. No big export before this is done
 
 ## Phase 7: Polish
 
 - [X] T044 [P] Update `ROADMAP.md`: run and daily puzzles have templated explanations; no offline texts; paid tier no longer lists templated explanations
 - [X] T045 [P] Update `W/README.md`: initial setup instead of migrations (deploy and restore steps, the `0001_rating_step` note), dropping the tables including `__drizzle_migrations`, the commands of `contracts/web-and-commands.md`
 - [X] T046 Run `pnpm build` and `pnpm gate` in `G`, and `pnpm test`, `pnpm check`, `pnpm build` in `W`
-- [ ] T047 Ask the maintainer to drop the local tables, then run `quickstart.md` "End to end"
+- [X] T047 Ask the maintainer to drop the local tables, then run `quickstart.md` "End to end"
 
 ## Dependencies
 
@@ -137,3 +137,20 @@ The sentence tasks T016–T021 share one file and run one after another.
 1. MVP: phases 1 to 3. Daily puzzles get templated explanations; nothing else has to change for that.
 2. Add the run (US2), then remove the old writing side (US3).
 3. Review the sentences (US4) before the big export, then polish.
+
+## Phase 8: Convergence
+
+- [X] T048 CRITICAL: rename the arrangement entry's code from "layout" (a glossary term for the places a layer uses) to "arrangement": `tools/gauntlet/src/explanation/layoutSentence.ts` to `arrangementSentence.ts` with `layoutSentence`, `LAYOUT_TEMPLATES` and the test name in `tools/gauntlet/test/explanation/explanation.test.ts` per Constitution III (contradicts)
+- [X] T049 Say in `tools/gauntlet/src/explanation/ruleSentences.ts` that a whole-matrix rule runs over the matrix, in the rule sentence and its values, test first per spec Edge Cases "a rule that holds only over the whole matrix" (partial)
+- [X] T050 Reword the sentences on places for players and refer to the solved matrix where values are not listed, test first, in `tools/gauntlet/src/explanation/`: no "places" in user-facing text (name the shape, else "shape" or "position"; label "Triangles:" instead of "Triangles, places:"; set operations, inversion and symbol sentences included); a layer with places, symbols or first filled sector says the solved matrix shows them; add to the `CLAUDE.md` glossary that explanations do not say "place" per FR-005, spec Edge Cases and Constitution III (partial)
+  - Name each set operation in bold, then say what it does: "In each **row**, field 3 is the **XOR** of fields 1 and 2: it has a triangle wherever exactly one of them has one."
+  - AND: only where both have one. OR: wherever at least one has one. XOR: wherever exactly one has one. NOR: only where neither has one. NAND: everywhere except where both have one. XNOR: wherever they agree (both have one, or neither has).
+  - difference: "it has field 1's triangles, minus those that field 2 also has"; the other direction swaps fields 1 and 2.
+  - NOT: "field 3 is **NOT** field 1: it has a triangle wherever field 1 has none." implication (1 → 2): "field 3 is the **implication** from field 1 to field 2: it has a triangle everywhere except where field 1 has one and field 2 doesn't."
+  - copy, empty, full get no operation name: "field 3 repeats field 1", "field 3 is empty", "field 3 has a triangle in every position".
+  - A step after the operation stays a second sentence. Add NAND and implication to the `CLAUDE.md` glossary.
+- [X] T051 Replace the English names of `difficulty.parts` in the solution block by identifiers, or record in `contracts/solution-block.md` that they count as identifiers; decide before the big export per FR-014 (partial)
+- [X] T052 Name the line with the "?" by its place ("top row", "middle column") where the solution block allows it, or drop that rule from `contracts/explanation-text.md` "Words" per plan: explanation-text contract (partial)
+- [X] T053 Make the diagonals in the hidden field entry recognizable to a player instead of "diagonal 2", test first per US1/AC4 (partial)
+- [X] T054 Bring `spec.md` (FR-003, Assumptions), `data-model.md` (Explanation) and `quickstart.md` up to date with the requested arrangement entry, bold key words and "Difficulty: N"; a `/speckit-specify` or manual edit, not `/speckit-implement`'s code work per FR-003 (contradicts)
+- [X] T055 Remove the test "knows every layout" and its duplicate import from `tools/gauntlet/test/explanation/ruleSentences.test.ts`, which checks nothing per Constitution II (unrequested)

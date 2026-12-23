@@ -139,8 +139,10 @@ solved matrix and its text.
 - **FR-002**: The explanation MUST be made from the puzzle's solution block by fixed templates on the server, when
   the player unfolds it. The player's browser receives only the finished text, never the solution block. It MUST NOT be
   stored.
-- **FR-003**: An explanation MUST hold one entry per layer (what the rule does and its direction), an entry for noise
-  and one for the hidden field when the puzzle has them, and last the line "Difficulty N".
+- **FR-003**: An explanation MUST hold, for a puzzle with several layers, a first entry saying how they share the
+  field and that each can be solved on its own; then one entry per layer (what the rule does and its direction), an
+  entry for noise and one for the hidden field when the puzzle has them, and last the line "Difficulty: N". The words
+  that matter most (the layer's name, the direction, what the rule does) MUST stand out in bold.
 - **FR-004**: Each entry MUST name its layer in words a player can match to what they see; with several layers no
   two entries may name their figures alike.
 - **FR-005**: Values of the solution row MUST be given where they read well as words or numbers (counts, sizes,
@@ -206,7 +208,7 @@ solved matrix and its text.
 - Looking at or choosing a day's puzzles ahead is not needed.
 - The explanation says nothing about the option a player chose; the marked options already show it. A sentence about
   the chosen option can be added later from the same solution block.
-- The "Difficulty N" line stays, as in the texts written so far.
+- The difficulty line stays, as in the texts written so far, written "Difficulty: N".
 - Explanation views of run puzzles are recorded; the maintainer's daily numbers keep counting daily puzzles only.
 - The privacy page already says that opened explanations are recorded.
 - Out of scope: other languages, translating the rest of the website, paid features, and changes to the skill's prose.

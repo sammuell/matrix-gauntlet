@@ -4,10 +4,10 @@
  */
 
 import type { HiddenFacts, SolutionBlock, VisibleLine } from '../generator/solution.ts';
+import { arrangementSentence } from './arrangementSentence.ts';
 import { layerLabels } from './layerName.ts';
-import { layoutSentence } from './layoutSentence.ts';
 import { ruleSentence, valuesSentence } from './ruleSentences.ts';
-import { NOISE_SENTENCES } from './words.ts';
+import { DIAGONAL_WORDS, NOISE_SENTENCES } from './words.ts';
 
 const LIST_MARK = '- ';
 const HIDDEN_SENTENCE = 'The hidden field follows the same rules.';
@@ -15,8 +15,8 @@ const HIDDEN_SENTENCE = 'The hidden field follows the same rules.';
 export function explanationOf(block: SolutionBlock): string {
   const labels = layerLabels(block);
   const entries = block.layers.map((layer, index) => [`**${labels[index]}:**`, ruleSentence(layer, block), valuesSentence(layer)].filter(Boolean).join(' '));
-  const layout = layoutSentence(block);
-  if (layout !== null) entries.unshift(layout);
+  const arrangement = arrangementSentence(block);
+  if (arrangement !== null) entries.unshift(arrangement);
   if (block.noise !== null) entries.push(NOISE_SENTENCES[block.noise] ?? '');
   if (block.hidden !== null) entries.push(hiddenEntry(block.hidden, block, labels));
   return [...entries.map((entry) => `${LIST_MARK}${entry}`), `Difficulty: ${difficultyText(block.difficulty.total)}`].join('\n');
@@ -30,7 +30,8 @@ function hiddenEntry(hidden: HiddenFacts, block: SolutionBlock, labels: readonly
   return [HIDDEN_SENTENCE, ...sentences].join(' ');
 }
 
-const lineName = ({ scope, number }: VisibleLine): string => `${scope === 'antiDiagonal' ? 'anti-diagonal' : scope} ${number}`;
+const lineName = ({ scope, number }: VisibleLine): string =>
+  scope === 'row' || scope === 'column' ? `${scope} ${number}` : (DIAGONAL_WORDS[scope][number - 1] ?? '');
 
 /** "row 1", "row 1 and row 2". */
 function listed(names: readonly string[]): string {

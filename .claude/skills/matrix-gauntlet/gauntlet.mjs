@@ -1102,7 +1102,7 @@ var NOISE_FEATURE_DIFFICULTY = 1;
 function layerParts(puzzle) {
   const rated = puzzle.features.filter((feature) => feature.role === "layer" && feature.rule !== null).map((feature) => ({ feature, rule: findRule(feature.kind, feature.rule ?? "", feature.attribute) }));
   return {
-    parts: rated.flatMap(({ feature, rule }) => rule === void 0 ? [] : [{ name: `layer ${feature.name}`, value: rule.difficulty }]),
+    parts: rated.flatMap(({ feature, rule }) => rule === void 0 ? [] : [{ name: `layer:${feature.name}`, value: rule.difficulty }]),
     unsupported: rated.filter(({ rule }) => rule === void 0).map(({ feature }) => feature.name)
   };
 }
@@ -1132,14 +1132,14 @@ function puzzleDifficulty(puzzle) {
   const layers = layerParts(puzzle);
   const parts = [
     ...layers.parts,
-    { name: "field class", value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
-    { name: "hidden field", value: hiddenFieldDifficulty(puzzle) },
+    { name: "fieldClass", value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
+    { name: "hiddenField", value: hiddenFieldDifficulty(puzzle) },
     { name: "noise", value: noise2 * NOISE_FEATURE_DIFFICULTY },
-    { name: "fill order", value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
-    { name: "sector division", value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
-    { name: "sector direction", value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },
-    { name: "triangle direction", value: turnsTriangle(puzzle) ? TRIANGLE_DIRECTION_DIFFICULTY : 0 },
-    { name: "line style", value: (puzzle.lineStyle ?? SOLID2) === SOLID2 ? 0 : LINE_STYLE_DIFFICULTY }
+    { name: "fillOrder", value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
+    { name: "sectorDivision", value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
+    { name: "sectorDirection", value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },
+    { name: "triangleDirection", value: turnsTriangle(puzzle) ? TRIANGLE_DIRECTION_DIFFICULTY : 0 },
+    { name: "lineStyle", value: (puzzle.lineStyle ?? SOLID2) === SOLID2 ? 0 : LINE_STYLE_DIFFICULTY }
   ];
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), unsupported: layers.unsupported };
 }

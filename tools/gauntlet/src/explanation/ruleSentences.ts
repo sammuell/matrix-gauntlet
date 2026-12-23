@@ -7,6 +7,7 @@ import type { FAMILIES } from '../rules/axes.ts';
 import { parseRuleId, type RuleId, type RuleScope } from '../rules/id.ts';
 import type { SetOperationName } from '../rules/sets.ts';
 import { fill } from './fill.ts';
+import { setSentence, shapeNouns } from './setSentences.ts';
 import { DIRECTION_WORDS, EMPTY_WORD, FILL_WORDS, LINE_STYLE_WORDS, PLACE_WORDS, SHAPE_WORDS, SIZE_WORDS, STROKE_WIDTH_WORDS } from './words.ts';
 
 export type Family = keyof typeof FAMILIES | 'setOperation';
@@ -41,8 +42,8 @@ const WRAPPING_STEPS: Readonly<Record<string, StepTemplates>> = {
     down: () => 'It **turns {degrees}° counterclockwise** from field to field {where}.',
   },
   position: {
-    up: (size) => `It **moves {step} ${size === 1 ? 'place' : 'places'} clockwise** from field to field {where}.`,
-    down: (size) => `It **moves {step} ${size === 1 ? 'place' : 'places'} counterclockwise** from field to field {where}.`,
+    up: (size) => `It **moves {step} ${size === 1 ? 'position' : 'positions'} clockwise** from field to field {where}.`,
+    down: (size) => `It **moves {step} ${size === 1 ? 'position' : 'positions'} counterclockwise** from field to field {where}.`,
   },
   sectorStart: {
     up: (size) => `It **moves {step} ${size === 1 ? 'sector' : 'sectors'} clockwise** from field to field {where}.`,
@@ -61,21 +62,25 @@ const signed = (value: number): string => (value > 0 ? `+${value}` : String(valu
 const numberOf = ({ id }: Rule, name: string): number => Number(id.params[name]);
 const textOf = ({ id }: Rule, name: string): string => String(id.params[name] ?? '');
 
+const WHOLE_MATRIX = 'Across the whole **matrix**';
+const uncapitalized = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+
 function progression(rule: Rule): string {
   const { carrier } = rule.layer;
   if (rule.id.params['across'] === undefined) return stepSentence(carrier, numberOf(rule, 'step'), `in each **${rule.line}**`);
-  return `${stepSentence(carrier, numberOf(rule, 'across'), 'along each **row**')} ${stepSentence(carrier, numberOf(rule, 'down'), 'down each **column**')}`;
+  const across = stepSentence(carrier, numberOf(rule, 'across'), 'along each **row**');
+  return `${WHOLE_MATRIX}: ${uncapitalized(across)} ${stepSentence(carrier, numberOf(rule, 'down'), 'down each **column**')}`;
 }
 
-const LATIN_TEMPLATE = 'Each of three values appears **once in every row and every column**; equal values lie on the diagonals from {from} to {to}.';
+const LATIN_TEMPLATE = 'Each of three values appears **once in every row and every column** of the **matrix**; equal values lie on the diagonals from {from} to {to}.';
 const LATIN_DIAGONALS: Readonly<Record<string, { readonly from: string; readonly to: string }>> = {
   rising: { from: 'bottom left', to: 'top right' },
   falling: { from: 'top left', to: 'bottom right' },
 };
 
 const SEQUENCE_TEMPLATES: Readonly<Record<string, string>> = {
-  reading: 'It **runs on through all nine fields**, row by row from left to right, by {step} from field to field.',
-  snake: 'It **runs on through all nine fields** as a snake, with the middle row from right to left, by {step} from field to field.',
+  reading: 'It **runs on through all nine fields** of the **matrix**, row by row from left to right, by {step} from field to field.',
+  snake: 'It **runs on through all nine fields** of the **matrix** as a snake, with the middle row from right to left, by {step} from field to field.',
 };
 
 /** "field 1 − field 2 + 1" from the coefficients of a linear rule. */
@@ -107,7 +112,7 @@ function sides(rule: Rule, result: string): string {
   return `${SIDE_TEMPLATES[rule.block.division ?? 'horizontal']} In each **${rule.line}**, **field 3 = ${result}**.${swap}`;
 }
 
-const SYMBOL_INTRO = 'Place by place, empty counts 0, a black symbol 1 and a white one 2, and counting wraps around after 2.';
+const SYMBOL_INTRO = 'Position by position, empty counts 0, a black symbol 1 and a white one 2, and counting wraps around after 2.';
 
 /** Where the result of an operation goes, as "turned by …" or "mirrored …". */
 const MOVES: Readonly<Record<SymmetryName, string>> = {
@@ -124,32 +129,13 @@ function postSentence(rule: Rule): string {
   const post = rule.id.params['post'];
   if (post === undefined) return '';
   if (post === 'swap') return ' Then black and white **swap**.';
-  if (post === 'complement') return ` Then the result is **inverted**: filled places become empty and empty places filled.`;
+  if (post === 'complement') return ` Then the result is **inverted**: ${shapeNouns(rule.layer).many} and gaps swap.`;
   return ` Then the result is **${MOVES[post as SymmetryName]}**.`;
 }
 
 function symbols(rule: Rule, result: string): string {
   return `${SYMBOL_INTRO} In each **${rule.line}**, **field 3 = ${result}**.${postSentence(rule)}`;
 }
-
-const SET_TEMPLATES: Readonly<Record<SetOperationName, string>> = {
-  empty: 'In each **{line}**, field 3 has **no filled place**.',
-  nor: 'In each **{line}**, field 3 has the places that are **empty in both field 1 and field 2**.',
-  secondMinusFirst: 'In each **{line}**, field 3 has the places that are **filled in field 2 but not in field 1**.',
-  notFirst: 'In each **{line}**, field 3 has the places that are **empty in field 1**.',
-  firstMinusSecond: 'In each **{line}**, field 3 has the places that are **filled in field 1 but not in field 2**.',
-  notSecond: 'In each **{line}**, field 3 has the places that are **empty in field 2**.',
-  xor: 'In each **{line}**, field 3 has the places that are **filled in field 1 or in field 2, but not in both**.',
-  nand: 'In each **{line}**, field 3 has all places except those **filled in both field 1 and field 2**.',
-  and: 'In each **{line}**, field 3 has the places that are **filled in both field 1 and field 2**.',
-  xnor: 'In each **{line}**, field 3 has the places that are **filled in both field 1 and field 2 or empty in both**.',
-  second: 'In each **{line}**, field 3 has the places of **field 2**.',
-  firstImpliesSecond: 'In each **{line}**, field 3 has all places except those **filled in field 1 but not in field 2**.',
-  first: 'In each **{line}**, field 3 has the places of **field 1**.',
-  secondImpliesFirst: 'In each **{line}**, field 3 has all places except those **filled in field 2 but not in field 1**.',
-  or: 'In each **{line}**, field 3 has the places that are **filled in field 1, in field 2 or in both**.',
-  full: 'In each **{line}**, field 3 has every place **filled**.',
-};
 
 /** Typed by family, so a new family without a template fails the type check. */
 const RULE_TEMPLATES: Readonly<Record<Family, (rule: Rule) => string>> = {
@@ -172,8 +158,8 @@ const RULE_TEMPLATES: Readonly<Record<Family, (rule: Rule) => string>> = {
     return `In each **${rule.line}**, field 3 is the **difference** of fields 1 and 2, the larger minus the smaller${more}.`;
   },
   constantSum: (rule) => `The three fields of each **${rule.line}** **add up to ${numberOf(rule, 'sum')}**.`,
-  setOperation: (rule) => `${fill(SET_TEMPLATES[textOf(rule, 'op') as SetOperationName], { line: rule.line })}${postSentence(rule)}`,
-  inversion: (rule) => `Each field is the **inversion** of the field before it in its **${rule.line}**: filled places become empty and empty places filled.`,
+  setOperation: (rule) => `${setSentence(textOf(rule, 'op') as SetOperationName, rule.layer, rule.line)}${postSentence(rule)}`,
+  inversion: (rule) => `Each field is the **inversion** of the field before it in its **${rule.line}**: ${shapeNouns(rule.layer).many} and gaps swap.`,
   symmetryStep: (rule) => `Each field is the field before it in its **${rule.line}**, **${MOVES[textOf(rule, 'by') as SymmetryName]}**.`,
   sideSum: (rule) => sides(rule, 'field 1 + field 2'),
   sideDifference: (rule) => sides(rule, DIFFERENCE_FORMULAS[textOf(rule, 'order')] ?? ''),
@@ -204,11 +190,18 @@ const VALUE_WORDS: Readonly<Record<string, (value: string) => string>> = {
   sides: (value) => value.replace('-', '−'),
 };
 
-/** Words would be clumsy for these; the solved matrix shows them. */
-const UNLISTED: readonly string[] = ['places', 'symbols', 'sectorStart'];
+/** Words would be clumsy for these values; the sentence sends the reader to the solved matrix instead. */
+const UNLISTED_SENTENCES: Readonly<Record<string, string>> = {
+  places: 'The solved matrix shows where they sit.',
+  symbols: 'The solved matrix shows the symbols.',
+  sectorStart: 'The solved matrix shows where the sectors start.',
+};
 
-export function valuesSentence({ carrier, rule, solutionLine }: LayerFacts): string | null {
-  if (UNLISTED.includes(carrier)) return null;
+export function valuesSentence({ carrier, rule, solutionLine }: LayerFacts): string {
+  const unlisted = UNLISTED_SENTENCES[carrier];
+  if (unlisted !== undefined) return unlisted;
   const word = VALUE_WORDS[carrier] ?? ((value: string) => value);
-  return `In the ${lineWord(parseRuleId(rule).scope)} with the "?": ${solutionLine.map(word).join(', ')}.`;
+  const { scope } = parseRuleId(rule);
+  const line = scope === 'matrix' ? 'row of the matrix' : LINE_WORDS[scope];
+  return `In the ${line} with the "?": ${solutionLine.map(word).join(', ')}.`;
 }

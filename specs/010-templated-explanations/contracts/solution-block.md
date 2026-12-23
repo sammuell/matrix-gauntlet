@@ -40,6 +40,8 @@ Written by `generate` and `export`, read by the templates and the skill. Private
 Rules:
 
 - No value is an English word or phrase meant for reading. Identifiers are fine; templates translate them.
+- The names of `difficulty.parts` are identifiers too: `layer:<feature>`, `fieldClass`, `hiddenField`, `noise`,
+  `fillOrder`, `sectorDivision`, `sectorDirection`, `triangleDirection`, `lineStyle`.
 - A template needs nothing but this block.
 - `version` changes only when facts change, never for wording.
 - `maintain import` refuses a record whose block has another version.

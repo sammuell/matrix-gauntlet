@@ -16,7 +16,7 @@ describe('explanationOf', () => {
     ].join('\n'));
   });
 
-  it('starts with the layout where a field has more than one layer', () => {
+  it('starts with the arrangement where a field has more than one layer', () => {
     const first = (block: Partial<SolutionBlock>) => explanationOf(blockOf(block)).split('\n')[0]?.replaceAll('**', '');
     const two = [layerFacts(), layerFacts()];
     const three = [...two, layerFacts()];
@@ -27,7 +27,7 @@ describe('explanationOf', () => {
     assert.equal(first({ arrangement: 'nesting', layers: three }), `- Each field has an outer and an inner figure, and a third rule besides. ${tail}`);
     assert.equal(first({ arrangement: 'overlay', layers: two }), `- Each field has two layers on top of each other, each with its own rule. ${tail}`);
     assert.equal(first({ arrangement: 'bundle', layers: three }), `- Each field combines three features, each with its own rule. ${tail}`);
-    assert.match(first({}) ?? '', /^- Number of elements:/, 'a single layer needs no layout');
+    assert.match(first({}) ?? '', /^- Number of elements:/, 'a single layer needs no arrangement entry');
   });
 
   it('says which feature is noise', () => {
@@ -37,6 +37,17 @@ describe('explanationOf', () => {
   it('says where the rules show without the hidden field', () => {
     const hidden = { position: { row: 0 as const, column: 1 as const }, content: { count: '4' }, visibleLines: { count: [{ scope: 'row' as const, number: 2 }, { scope: 'row' as const, number: 3 }] } };
     assert.match(explanationOf(blockOf({ hidden })), /\n- The hidden field follows the same rules\. Number of elements: the rule also shows in row 2 and row 3\.\n/);
+  });
+
+  it('names a diagonal by its three fields', () => {
+    const shown = (scope: 'diagonal' | 'antiDiagonal', number: number) =>
+      explanationOf(blockOf({ hidden: { position: { row: 0, column: 1 }, content: { count: '4' }, visibleLines: { count: [{ scope, number }] } } }));
+    assert.match(shown('diagonal', 1), /the rule also shows in the diagonal from top left to bottom right\./);
+    assert.match(shown('diagonal', 2), /in the diagonal through the top middle, middle right and bottom left fields\./);
+    assert.match(shown('diagonal', 3), /in the diagonal through the top right, middle left and bottom middle fields\./);
+    assert.match(shown('antiDiagonal', 1), /in the diagonal from top right to bottom left\./);
+    assert.match(shown('antiDiagonal', 2), /in the diagonal through the top middle, middle left and bottom right fields\./);
+    assert.match(shown('antiDiagonal', 3), /in the diagonal through the top left, middle right and bottom middle fields\./);
   });
 
   it('leaves the hidden line out of a rule no visible line shows', () => {

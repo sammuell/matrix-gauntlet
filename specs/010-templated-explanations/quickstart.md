@@ -22,7 +22,7 @@ Prerequisites: a database and `apps/web/.env` as the web README describes.
 
 | Check | Expected |
 |---|---|
-| Play a daily puzzle, skip the rating, tap "Show explanation" | one line per layer and "Difficulty N" ([contract](contracts/explanation-text.md)) |
+| Play a daily puzzle, skip the rating, tap "Show explanation" | how the layers share the field, one line per layer and "Difficulty: N" ([contract](contracts/explanation-text.md)) |
 | Reload, unfold again | same text; one view logged |
 | Run: answer correctly, answer wrong, let one time out | each feedback offers the explanation |
 | Read the page source and requests before the feedback | no explanation and no solution block |
