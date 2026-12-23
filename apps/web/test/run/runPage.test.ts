@@ -1,6 +1,6 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, RUN_ABOUT } from '../../src/lib/server/pageParts.ts';
+import { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, RUN_HOW_TO_SOLVE, RUN_INTRO } from '../../src/lib/server/pageParts.ts';
 import { BLOCKED_RUN_PAGE, runPage, type RunPage } from '../../src/lib/server/run/runPage.ts';
 import type { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
 import { CORRECT, WRONG, runner, stocked } from './fixture.ts';
@@ -19,7 +19,8 @@ describe('run page data', () => {
   };
 
   it('offers a start before the first run, and says when there can be none', async () => {
-    assert.equal((await page('start')).about, RUN_ABOUT);
+    const { intro, howToSolve } = await page('start');
+    assert.deepEqual([intro, howToSolve], [RUN_INTRO, RUN_HOW_TO_SOLVE]);
     store = await stocked(9);
     play = await runner(store);
     await page('unavailable');

@@ -21,7 +21,8 @@
   <p><a class="button" href="/run">Back to the run</a></p>
 {:else if data.state === 'start'}
   <h1>Gauntlet run</h1>
-  <p>{data.about}</p>
+  <p>{data.intro}</p>
+  <p><strong>How to solve:</strong> {data.howToSolve}</p>
   <StartRun label="Start run" />
 {:else if data.state === 'unavailable'}
   <h1>Gauntlet run</h1>

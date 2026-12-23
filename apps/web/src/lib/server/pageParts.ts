@@ -4,8 +4,11 @@ import type { OptionSvg, Store, StoredPuzzle } from './store/store.ts';
 
 /** The skill's fixed sentence for a puzzle with a hidden field (constitution V). */
 export const HATCHING_SENTENCE = 'The hatched field is hidden: it belongs to the matrix and follows the same rules, but its content is not shown. You only need to find the field with the "?".';
-/** The run in one line, as the start page and the run page say it. */
+/** The run in one line, as the start page says it. */
 export const RUN_ABOUT = 'Ten levels, three lives, and a time limit for each puzzle.';
+/** What the run page says above its start button; it names no rule, so it is no hint. */
+export const RUN_INTRO = 'Find the missing field in each picture puzzle. Solve one and you go up a level; miss one, or run out of time, and you lose a life. Can you beat all ten levels with three lives?';
+export const RUN_HOW_TO_SOLVE = 'Each puzzle follows hidden rules, usually along the rows or down the columns. Work out the rules from the complete ones. A field can combine several parts, each with its own rule, so follow one part at a time. Then pick the option that fits them all.';
 const MATRIX_ALT = 'Puzzle matrix, one field missing';
 const SOLVED_MATRIX_ALT = 'Solved puzzle matrix';
 /** Why the rating step asks, the same for every puzzle; it says nothing about the puzzle or the answer (FR-015). */
