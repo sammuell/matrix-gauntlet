@@ -18,6 +18,7 @@
   --border-strong: #888;
   --solution: #1a7f37;
   --wrong: #b42318;
+  --life: var(--wrong);
   --focus: #1d4ed8;
   --gap: 8px;
   --page-padding: 16px;
@@ -176,6 +177,11 @@ footer {
 
 .verdict-wrong {
   color: var(--wrong);
+}
+
+/* The hearts, kept and lost alike. */
+.lives {
+  color: var(--life);
 }
 
 /* A result's list of puzzles or levels. */

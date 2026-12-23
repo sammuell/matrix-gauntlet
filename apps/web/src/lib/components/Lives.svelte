@@ -6,4 +6,4 @@
   const hearts = $derived('♥'.repeat(lives.left) + '♡'.repeat(lives.total - lives.left));
 </script>
 
-<span role="img" aria-label="{lives.left} of {lives.total} lives left">{hearts}</span>
+<span class="lives" role="img" aria-label="{lives.left} of {lives.total} lives left">{hearts}</span>
