@@ -522,12 +522,21 @@ describe('side as sign', () => {
 });
 
 describe('scene of a sectors layer', () => {
-  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines (IX/11; IX/5 until doomed drafts drew no options)', () => {
-    const { scene } = generate({ level: 9, seed: 11, history: null, avoid: {} });
-    const outerOf = (picture: Picture | null): Element | undefined => (picture ?? []).find((element) => element.region === 'outer');
-    const figures = [...scene.fields.flat(), ...scene.options].map(outerOf).filter((figure) => figure !== undefined);
-    assert.ok(figures.every((figure) => figure.sectors !== undefined));
-    assert.deepEqual(scene.options.map(outerOf).map((figure) => figure?.sectors), [3, 0, 3, 4, 2, 2, 0, 4]);
+  it('keeps sectors 0 on a divided figure with no piece filled, so it still shows its dividing lines', () => {
+    const pins = parsePins({ layers: ['progression(start=free,step=1)/row@sectors'] });
+    let empty = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const blueprint = drawBlueprint({ level: 5, seed, pins }, randomFrom(seed));
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      if (features === undefined) continue;
+      const elements = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null)).fields.flat().flatMap((picture) => picture ?? []);
+      const divided = new Set(elements.filter((element) => element.sectors !== undefined).map((element) => element.region));
+      for (const element of elements.filter((candidate) => divided.has(candidate.region))) {
+        assert.ok(element.sectors !== undefined, JSON.stringify(element));
+        if (element.sectors === 0) empty++;
+      }
+    }
+    assert.ok(empty > 0);
   });
 });
 

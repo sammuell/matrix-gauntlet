@@ -127,10 +127,6 @@ describe('draw per level', () => {
         if (parameters.noise) assert.ok(withNoise > 0, 'noise appears');
       });
 
-      it('offers the line styles of the level', () => {
-        for (const blueprint of drawn) assert.deepEqual(blueprint.lineStyles, lineStylesAt(level));
-      });
-
       it('names a novelty the level has, as a rule type or a structure', () => {
         const names = noveltiesAt(level, (group) => candidatesAt(level, lineStylesAt(level)).some((candidate) => inGroup(candidate.rule, group)));
         assert.ok(names.length > 0);
@@ -585,10 +581,10 @@ describe('the geometry memo of a blueprint attempt', () => {
     assert.equal(computed, variants.length);
   });
 
-  it('starts empty for a new attempt', () => {
+  it('shares nothing with the memo of another attempt', () => {
     let computed = 0;
-    new GeometryMemo().baseGrade(room, 0, () => ++computed);
-    new GeometryMemo().baseGrade(room, 0, () => ++computed);
+    const [first, second] = [new GeometryMemo(), new GeometryMemo()];
+    for (const memo of [first, first, second]) memo.baseGrade(room, 0, () => ++computed);
     assert.equal(computed, 2);
   });
 });

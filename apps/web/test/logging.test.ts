@@ -1,7 +1,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.ts';
-import { logExplanationView, logRunExplanationView, rate, rateAttempt, RATING_RANGE, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
+import { logExplanationView, logRunExplanationView, rate, rateAttempt, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
 import type { ExplanationView } from '../src/lib/server/store/store.ts';
 import { CORRECT, WRONG, runner, stocked } from './run/fixture.ts';
 import { todaysSet } from '../src/lib/server/daily/todaysSet.ts';
@@ -33,9 +33,13 @@ describe('logging ratings and explanation views', () => {
     await submitAnswer(store, await play(), { puzzleId: firstId, option: 1, at: AT });
   };
 
-  it('rates 1 to 5', () => {
-    assert.deepEqual(RATING_RANGE, { min: 1, max: 5 });
-  });
+  for (const value of [1, 5]) {
+    it(`accepts ${value}, an end of the rating range`, async () => {
+      await answerFirst();
+      assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value, at: AT }), { kind: 'done', position: 1 });
+      assert.equal(await store.ratingOf(player, firstId), value);
+    });
+  }
 
   it('rates only after the answer and within the range, and closes the rating step', async () => {
     assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 3, at: AT }), { kind: 'refused' }, 'not answered yet');

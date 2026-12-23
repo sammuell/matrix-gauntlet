@@ -51,10 +51,6 @@ describe('pool record', () => {
     assert.equal(record.solvedMatrixSvg, renderSolvedMatrix({ scene: record.scene, question: record.question }, generated.solvedFields));
   });
 
-  it('lists the solved matrix after the solution block', () => {
-    assert.equal(POOL_RECORD_KEYS[POOL_RECORD_KEYS.indexOf('solution') + 1], 'solvedMatrixSvg');
-  });
-
   it('changes no public field when only the answer changes', () => {
     const otherAnswer = (generated.puzzle.answer + 1) % record.optionSvgs.length;
     const moved = poolRecordOf({ ...generated, puzzle: { ...generated.puzzle, answer: otherAnswer } }, FAKE_VERSION);

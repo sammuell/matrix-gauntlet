@@ -4,7 +4,13 @@ import { FILL_ORDERS, placesOf, SCATTERS, scatteredPlaces } from '../src/countPl
 
 describe('fill orders', () => {
   it('are the 4 start corners, each by row or by column', () => {
-    assert.equal(FILL_ORDERS.length, 8);
+    const corners = { topLeft: 0, topRight: 2, bottomLeft: 6, bottomRight: 8 };
+    const expected = Object.keys(corners).flatMap((corner) => [`${corner}ByRow`, `${corner}ByColumn`]);
+    assert.deepEqual([...FILL_ORDERS].sort(), expected.sort());
+    for (const [corner, place] of Object.entries(corners)) {
+      for (const line of ['ByRow', 'ByColumn']) assert.equal(placesOf(`${corner}${line}` as (typeof FILL_ORDERS)[number], 1)[0], place);
+    }
+    assert.equal(new Set(FILL_ORDERS.map((order) => placesOf(order, 9).join())).size, FILL_ORDERS.length);
   });
 
   it('fill from the start corner along its row or column, then the next one', () => {

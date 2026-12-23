@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { explanationOf } from '../../src/explanation/explanation.ts';
 import { blockOf, layerFacts } from './facts.ts';
 import type { SolutionBlock } from '../../src/generator/solution.ts';
@@ -55,8 +56,14 @@ describe('explanationOf', () => {
     assert.match(explanationOf(blockOf({ hidden })), /\n- The hidden field follows the same rules\.\n/);
   });
 
-  it('is kept out of the generator bundle, so a wording fix changes no generator version', () => {
-    const main = readFileSync(new URL('../../../../.claude/skills/matrix-gauntlet/gauntlet.mjs', import.meta.url), 'utf8');
-    assert.doesNotMatch(main, /follows the same rules\./);
+  it('is kept out of the generator bundle, so a wording fix changes no generator version', async () => {
+    // Bundled from the sources, not read from the committed gauntlet.mjs, which may be older than they are.
+    const { metafile } = await build({
+      absWorkingDir: fileURLToPath(new URL('../../', import.meta.url)),
+      entryPoints: ['src/main.ts'], bundle: true, platform: 'node', format: 'esm', write: false, metafile: true, logLevel: 'silent',
+    });
+    const inputs = Object.keys(metafile.inputs);
+    assert.ok(inputs.includes('src/generator/generate.ts'), 'the bundle holds the generator');
+    assert.deepEqual(inputs.filter((input) => input.startsWith('src/explanation/')), []);
   });
 });

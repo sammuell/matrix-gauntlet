@@ -32,8 +32,10 @@ describe('solved fields', () => {
     }
   });
 
-  it('leaves the scene of every seed as it was', () => {
-    assert.equal(scene.fields[puzzle.question.row]?.[puzzle.question.column], null);
+  it('leaves the "?" field and the hidden field blank in the scene', () => {
+    const blank = ALL_POSITIONS.filter((position) => scene.fields[position.row]?.[position.column] === null);
+    assert.deepEqual(blank, ALL_POSITIONS.filter((position) => [puzzle.question, ...puzzle.hidden].some((other) => samePosition(other, position))));
+    assert.equal(blank.length, 2);
   });
 });
 

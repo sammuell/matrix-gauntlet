@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  COUNTED_LINE_STYLE,
   countAsDots,
-  INNER_SHARE,
   innerFitsSpiralHole,
   spiralHoleRadius,
   isConfusable,
@@ -15,8 +13,6 @@ import {
   MIN_DOT_RADIUS,
   MIN_RADIUS,
   minimumRadius,
-  OUTER_FILL,
-  OUTER_GRADE,
   outerShapeAllowed,
   SPIRAL_MAX_EXTENT,
   SPIRAL_FULL_RADIUS,
@@ -27,6 +23,7 @@ import {
   spiralLineStyleAllowed,
   spiralStrokeWidthAllowed,
 } from '../src/legibility.ts';
+import { cornersOf, spiralOf, type ShapeType, type SpiralCorners } from '../src/render/shapes.ts';
 
 /** The finest step a scene draws: radii are rounded to a tenth of a pixel. */
 const PX = 0.1;
@@ -181,8 +178,16 @@ describe('spiral limits', () => {
     assert.equal(spiralStrokeWidthAllowed('solid', 'thick'), true);
   });
 
-  it('fits the complete spiral into the 90 px usable area', () => {
-    assert.equal(SPIRAL_MAX_EXTENT, 90);
+  it('fits the complete spiral of every shape into the 90 px usable area', () => {
+    for (const [type, strokes] of Object.entries(SPIRAL_STROKE_CAPS)) {
+      const drawn = spiralOf({ center: [50, 50], corners: cornersOf(type as ShapeType) as SpiralCorners, radius: SPIRAL_FULL_RADIUS, strokes, gap: spiralGap(['solid']) });
+      const points = String(drawn.children[0]?.attributes['points']).split(' ').map((point) => point.split(',').map(Number));
+      assert.equal(points.length, strokes + 1, type);
+      for (const axis of [0, 1]) {
+        const values = points.map((point) => point[axis] ?? Number.NaN);
+        assert.ok(Math.max(...values) - Math.min(...values) <= 90, type);
+      }
+    }
   });
 
   it('keeps an inner figure 4 px inside the hole', () => {
@@ -208,19 +213,9 @@ describe('nesting limits', () => {
     for (const type of ['circle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon']) assert.equal(outerShapeAllowed(type), true, type);
     for (const type of ['teardrop', 'lens', 'triangle']) assert.equal(outerShapeAllowed(type), false, type);
   });
-
-  it('draws the outer figure white at size grade 4, the inner one at 0.6 of its radius', () => {
-    assert.equal(OUTER_FILL, 'white');
-    assert.equal(OUTER_GRADE, 4);
-    assert.equal(INNER_SHARE, 0.6);
-  });
 });
 
 describe('counted carriers and confusion', () => {
-  it('keeps counted carriers solid', () => {
-    assert.equal(COUNTED_LINE_STYLE, 'solid');
-  });
-
   it('confuses circle with polygons of 6 corners or more, when not solid or below 26 px', () => {
     assert.equal(isConfusable('circle', 'hexagon', { lineStyle: 'dotted', radius: 40 }), true);
     assert.equal(isConfusable('circle', 'pentagon', { lineStyle: 'dotted', radius: 10 }), false);

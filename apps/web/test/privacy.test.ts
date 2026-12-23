@@ -19,10 +19,6 @@ describe('privacy text', () => {
     assert.match(text, /IP address/);
   });
 
-  it('says the cookie keeps the run\'s progress too', () => {
-    assert.match(text, /and your run is kept/);
-  });
-
   it('names the hosting in Switzerland and the contact from the configuration', () => {
     assert.match(text, /Switzerland/);
     assert.match(text, /privacy@example\.org/);

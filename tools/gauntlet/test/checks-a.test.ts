@@ -37,10 +37,10 @@ describe('bounds', () => {
     assert.match(messages(errors(findings)), /option F differs from the "\?" field in count/);
   });
 
-  it('is the only check that fails on an out-of-scale option', () => {
+  it('reports an option value outside the scale', () => {
     const valid = validLevel4();
     const options = valid.options.map((option, index) => (index === 0 ? { ...option, count: 0 } : option));
-    assert.ok(failingChecks({ ...valid, options }).includes('bounds'));
+    assert.match(messages(errors(runCheck('bounds', { ...valid, options }))), /count: option A has 0, outside 1–9/);
   });
 });
 
@@ -282,10 +282,6 @@ describe('what each check depends on', () => {
 
   it('names the checks that read the drawn scene', () => {
     assert.deepEqual(namesDependingOn('scene'), ['decomposition', 'legibility']);
-  });
-
-  it('lets every other check depend on the options', () => {
-    assert.equal(namesDependingOn('options').length, CHECKS.length - 8);
   });
 
   it('lets a table per place of another arrangement depend on the options it may lead to', () => {

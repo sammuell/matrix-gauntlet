@@ -69,8 +69,13 @@ describe('solution block', () => {
     assert.equal(single.division, null);
   });
 
-  it('holds no English prose', () => {
-    for (const layer of single.layers) assert.equal('description' in layer, false);
+  it('holds identifiers and numbers, no English prose', () => {
+    const prose = (value: unknown, path: string): string[] => {
+      if (typeof value === 'string') return /\s/.test(value) ? [`${path}: ${value}`] : [];
+      if (value === null || typeof value !== 'object') return [];
+      return Object.entries(value).flatMap(([key, child]) => prose(child, `${path}.${key}`));
+    };
+    for (const block of [single, separate, nesting, overlay]) assert.deepEqual(prose(block, ''), []);
   });
 
   it('names visible lines by scope and number', () => {

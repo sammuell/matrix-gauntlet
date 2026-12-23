@@ -12,7 +12,8 @@ const url = process.env['TEST_DATABASE_URL'];
 const TABLES = ['explanation_views', 'ratings', 'attempts', 'runs', 'pool_puzzles', 'pool_renewals', 'visits', 'sessions', 'players', 'daily_set_puzzles', 'daily_sets', 'puzzles'];
 
 if (url === undefined) {
-  it('runs against MariaDB when TEST_DATABASE_URL is set', { skip: 'TEST_DATABASE_URL is not set' }, () => {});
+  const skip = 'set TEST_DATABASE_URL to a database the suite may empty (see README.md)';
+  it('store contract against a real database: NOT RUN, the production store is unverified', { skip }, () => {});
 } else {
   const pool = connect(url);
   const db = drizzle(pool);

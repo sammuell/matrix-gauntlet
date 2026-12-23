@@ -32,8 +32,17 @@ describe('todaysSet', () => {
     assert.match(logged.join('\n'), /2027-01-04: daily set drawn/);
   });
 
-  it('keeps puzzles in the stock after their day, so the fallback can draw them again', async () => {
-    const yesterday = await todaysSet(store, '2027-01-03', drawing());
-    for (const puzzle of yesterday.puzzles) assert.ok(await store.publicPuzzle(puzzle.puzzleId));
+  it('serves one puzzle each of the levels I, III, V and VII', async () => {
+    await store.insertPuzzle(puzzleRecord(2, 0), AT);
+    const { puzzles } = await todaysSet(store, TODAY, drawing());
+    assert.equal(puzzles.length, 4);
+    for (const [index, level] of [1, 3, 5, 7].entries()) assert.ok((await store.puzzleIdsOfLevel(level)).includes(puzzles[index]?.puzzleId ?? 0), `level ${level}`);
+  });
+
+  it('draws a puzzle of an earlier day again once a level has no unused one left', async () => {
+    store = new MemoryStore();
+    for (const level of [1, 3, 5, 7]) await store.insertPuzzle(puzzleRecord(level, 0), AT);
+    const idsOn = async (day: string) => (await todaysSet(store, day, drawing())).puzzles.map((puzzle) => puzzle.puzzleId);
+    assert.deepEqual(await idsOn(TODAY), await idsOn('2027-01-03'));
   });
 });

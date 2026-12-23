@@ -258,9 +258,10 @@ describe('levels on an attribute', () => {
     assert.equal(of({ type: 'cyclic', size: 8 }, 'progression(start=free,step=2)/row', 'movement'), 5);
   });
 
-  it('keeps the catalogue of a kind without attribute apart', () => {
-    assert.notEqual(rulesFor(corners, 'corners'), rulesFor(corners));
-    assert.equal(rulesFor(corners, 'corners').length, rulesFor(corners).length);
+  it('keeps the catalogue of a kind without attribute apart from that of an attribute', () => {
+    const strokes: FeatureKind = { type: 'ordinal', min: 0, max: 12 };
+    const level = (attribute: string | null): number | undefined => findRule(strokes, 'progression(across=1,down=1)/matrix', attribute)?.level;
+    assert.deepEqual([level(null), level('spiral'), level(null)], [1, 2, 1]);
   });
 });
 

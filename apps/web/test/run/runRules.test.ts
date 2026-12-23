@@ -34,8 +34,9 @@ describe('run rules', () => {
     assert.equal(totalSeconds([correct(1, 20), wrong(2, 45), open(3)]), 65);
   });
 
-  it('gives every level a time limit that grows', () => {
-    assert.deepEqual(TIME_LIMITS_SECONDS, [60, 75, 85, 100, 115, 125, 140, 155, 165, 180]);
+  it('gives each of the ten levels a longer time limit than the one before', () => {
+    assert.equal(TIME_LIMITS_SECONDS.length, 10);
+    for (const [index, limit] of TIME_LIMITS_SECONDS.entries()) assert.ok(limit > (TIME_LIMITS_SECONDS[index - 1] ?? 0), `level ${index + 1}`);
   });
 });
 

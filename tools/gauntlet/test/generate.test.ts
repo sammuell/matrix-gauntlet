@@ -270,13 +270,19 @@ describe('generate command', () => {
   });
 
   it('draws after a wrong answer without the rule type just explained', () => {
+    // Seeds 9 and 11 both draw the novelty "latin" on level III, unless the previous one is avoided.
     const first = fakeIo({});
     run(['generate', '--level', '3', '--seed', '9'], first);
-    const before = JSON.parse(first.output) as { novelty: { kind: string; name: string } };
-    const second = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
-    assert.equal(run(['generate', '--level', '3', '--seed', '10', '--after', 'wrong'], second), 0);
-    const after = JSON.parse(second.output) as { novelty: { kind: string; name: string }; notes: string[] };
-    if (after.notes.length === 0 && before.novelty.kind === 'rule') assert.notEqual(after.novelty.name, before.novelty.name);
+    const next = (...after: string[]) => {
+      const io = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
+      assert.equal(run(['generate', '--level', '3', '--seed', '11', ...after], io), 0);
+      return JSON.parse(io.output) as { novelty: { kind: string; name: string }; notes: string[] };
+    };
+    const { novelty: before } = JSON.parse(first.output) as { novelty: { kind: string; name: string } };
+    assert.deepEqual(next().novelty, before, 'the seeds no longer draw the same rule type: choose others');
+    const after = next('--after', 'wrong');
+    assert.deepEqual(after.notes, []);
+    assert.notEqual(after.novelty.name, before.name);
   });
 });
 
