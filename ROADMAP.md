@@ -86,6 +86,10 @@ Nesting and the feature bundle are structures: they need the model and the drawi
 
 - Add a cross. It shows only 2 distinct rotations in 45° steps, so it is no directional shape: rotation would need its own limit on the steps it may turn.
 
+## Fills
+
+- Add a fourth fill, light gray, so that filled sectors can be drawn in the fill color and carry a fill rule: black, gray and light gray, with no field or option showing 0 filled sectors. Until then a shape never has both a fill rule and filled sectors (`specs/011-visible-fillings`). To settle first: legibility on a phone (light gray `#d3d1c7` has about 1.5:1 contrast on white, gray 3.6:1), its dark-mode color, whether plain shapes get it too, and the effect on difficulty and the work budget.
+
 ## Generator
 
 - Widen the gate of levels VII–X (`tools/gauntlet/test/gate.ts`, `pnpm gate`) from 20 to 50 seeds (`SEEDS_HARD` in `test/gateSeeds.ts`). Since `specs/004-generator-performance` every level gives a puzzle for all of its gate seeds, and levels VII–X for all of seeds 1–50, the slowest in 1.75 s (measured 2026-12-20). The work budget and the limit of one search (`MAX_SEARCH_SHARE`) now bound every run; recalibrate both with `scripts/workRate.ts` when the solver or the checks change.
