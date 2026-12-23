@@ -33,6 +33,41 @@ function contains(polygon: readonly Point[], [x, y]: Point): boolean {
   return inside;
 }
 
+/** The angle of a point seen from the center, in whole degrees clockwise from the top. */
+const degreesFrom = ([cx, cy]: Point, [x, y]: Point): number => Math.round(((Math.atan2(x - cx, cy - y) * 180) / Math.PI + 360) % 360);
+
+describe('sector fill of the triangle', () => {
+  const TRIANGLE: Shape = { type: 'triangle', center: [50, 50], radius: 30 };
+  const startsOf = (pieces: number, rotation = 0): number[] =>
+    partsOf({ ...TRIANGLE, rotation }, 1, 0, pieces).pieces.map((piece) => degreesFrom(TRIANGLE.center, cornersOf(piece)[1] as Point));
+
+  it('divides into 3 pieces through its corners', () => {
+    assert.deepEqual(startsOf(3), [0, 130, 230]);
+  });
+
+  it('divides into 6 pieces through its corners and the middles of its sides', () => {
+    assert.deepEqual(startsOf(6), [0, 65, 130, 180, 230, 295]);
+  });
+
+  it('divides into pieces of equal angle for every other division', () => {
+    for (const pieces of [2, 4, 5, 8]) {
+      assert.deepEqual(startsOf(pieces), Array.from({ length: pieces }, (_unused, index) => Math.round((360 * index) / pieces)), `${pieces}`);
+    }
+  });
+
+  it('turns the boundaries with the shape and ends each piece where the next begins', () => {
+    assert.deepEqual(startsOf(3, 90), [90, 220, 320]);
+    const { pieces } = partsOf(TRIANGLE, 1, 0, 6);
+    pieces.forEach((piece, index) => assert.deepEqual(cornersOf(piece)[3], cornersOf(pieces[(index + 1) % 6])[1], `piece ${index}`));
+  });
+
+  it('draws its dividing lines to the same boundaries', () => {
+    const lines = childrenOf(partsOf(TRIANGLE, 0, 0, 6).dividingLines)[0];
+    const ends = String(lines?.attributes['d']).split('M').filter(Boolean).map((line) => line.split('L')[1]?.split(',').map(Number) as Point);
+    assert.deepEqual(ends.map((end) => degreesFrom(TRIANGLE.center, end)), [0, 65, 130, 180, 230, 295]);
+  });
+});
+
 describe('sector fill', () => {
   it('divides the shape into 8 pieces', () => {
     assert.equal(partsOf(SQUARE, 3, 0).pieces.length, 8);

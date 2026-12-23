@@ -1,10 +1,10 @@
-// Sector fill: the shape divided from the center of its circumcircle into pieces of equal angle, some filled black,
+// Sector fill: the shape divided from the center of its circumcircle into pieces, some filled black,
 // clipped by the outline, with thin dividing lines that show on filled pieces too, and the outline drawn on top
 // (docs/drawing.md).
 import { LINE_COLOR, WHITE } from './colors.ts';
 import { SECTOR_PIECES } from '../legibility.ts';
 import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from '../scene.ts';
-import { STROKE_WIDTH, cornersOf, firstCornerTurn, outlineOf, type Point, type Shape } from './shapes.ts';
+import { STROKE_WIDTH, TRIANGLE_CORNERS, cornerTurns, cornersOf, outlineOf, type Point, type Shape } from './shapes.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
 
 export type { SectorDirection };
@@ -14,7 +14,7 @@ export interface SectorFill {
   sectors: number;
   /** First filled piece, counted clockwise from piece 0, 0 to `pieces` − 1. */
   sectorStart: number;
-  /** The division k: pieces of equal angle, 2 to 8. */
+  /** The division k, 2 to 8: pieces of equal angle, but for a triangle divided through its corners. */
   pieces: number;
   /** The way the filled pieces run from the start piece. */
   direction: SectorDirection;
@@ -53,12 +53,26 @@ function isFilled(piece: number, { sectors, sectorStart, pieces, direction }: Se
 }
 
 /**
- * Where piece 0 starts, in radians: the pieces turn with the shape; when k equals the corners of a polygon, the
- * dividing lines run through the corners and piece 0 starts at the first corner clockwise from the top.
+ * The angles of the dividing lines, in radians clockwise from the top of the unturned shape, piece i running from
+ * entry i to entry i + 1. They run through the corners when k equals the corners of a polygon, and on the triangle
+ * with twice that also through the middles of its sides; else they cut equal angles, from the top.
  */
-function firstBoundary(shape: Shape, pieces: number): number {
-  const throughCorners = cornersOf(shape.type) === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
-  return TOP + ((shape.rotation ?? 0) * Math.PI) / DEGREES + (throughCorners ? firstCornerTurn(pieces) : 0);
+function boundaryTurns(type: Shape['type'], pieces: number): number[] {
+  const corners = cornersOf(type);
+  if (corners === TRIANGLE_CORNERS && pieces === 2 * corners) return closed(cornerTurns(corners)).flatMap(withMiddle).slice(0, pieces + 1);
+  if (corners >= POLYGON_CORNERS.min && corners <= POLYGON_CORNERS.max && corners === pieces) return closed(cornerTurns(corners));
+  return Array.from({ length: pieces + 1 }, (_, index) => (2 * Math.PI * index) / pieces);
+}
+
+/** The turns of one cycle, ending where it began. */
+function closed(turns: readonly number[]): number[] {
+  return [...turns, (turns[0] ?? 0) + 2 * Math.PI];
+}
+
+/** A turn and, unless it is the last, the one halfway to the next. */
+function withMiddle(turn: number, index: number, turns: readonly number[]): number[] {
+  const next = turns[index + 1];
+  return next === undefined ? [turn] : [turn, (turn + next) / 2];
 }
 
 /**
@@ -70,17 +84,16 @@ export function sectorFillOf(shape: Shape, fill: SectorFill, clipId: string): Sv
   const { pieces: count } = fill;
   const { center } = shape;
   const reach = shape.radius * PIECE_REACH;
-  const start = firstBoundary(shape, count);
-  const angle = (2 * Math.PI) / count;
-  const boundary = (index: number): Point => [
-    center[0] + reach * Math.cos(start + index * angle),
-    center[1] + reach * Math.sin(start + index * angle),
-  ];
+  const turns = boundaryTurns(shape.type, count);
+  const top = TOP + ((shape.rotation ?? 0) * Math.PI) / DEGREES;
+  const pointAt = (turn: number): Point => [center[0] + reach * Math.cos(top + turn), center[1] + reach * Math.sin(top + turn)];
+  const turnAt = (index: number): number => turns[index] ?? 0;
+  const boundary = (index: number): Point => pointAt(turnAt(index));
   const indexes = Array.from({ length: count }, (_, index) => index);
 
   const pieces = indexes.map((index) => element('path', {
     // Through the middle of its angle too: the two ends of a half lie on one line with the center.
-    d: `M${[center, boundary(index), boundary(index + 0.5), boundary(index + 1)].map(pointData).join('L')}Z`,
+    d: `M${[center, boundary(index), pointAt((turnAt(index) + turnAt(index + 1)) / 2), boundary(index + 1)].map(pointData).join('L')}Z`,
     fill: isFilled(index, fill) ? LINE_COLOR : WHITE,
   }));
   // A line between two filled pieces would vanish in the text color, so it takes the surface color there.

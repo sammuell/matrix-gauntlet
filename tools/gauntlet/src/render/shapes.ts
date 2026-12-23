@@ -119,6 +119,9 @@ const DART_NOTCH = 0.35;
 
 const TOP = -Math.PI / 2;
 const SQUARE_CORNERS = 4;
+export const TRIANGLE_CORNERS = 3;
+/** The angle at the tip of the triangle: by eye, narrow enough to point and wide enough not to pass for a dart. */
+const TRIANGLE_TIP = (50 * Math.PI) / 180;
 
 /** Item at an index the code knows to exist; throws instead of going on with undefined. */
 function at<T>(items: readonly T[], index: number): T {
@@ -176,19 +179,24 @@ function closedLines(corners: readonly Point[]): Piece[] {
   return corners.map((corner, k) => line(straightLine(corner, at(corners, (k + 1) % corners.length))));
 }
 
-/** Regular polygon with a corner at the top; the square stands on an edge. */
+/** A polygon with a corner at the top; the square stands on an edge. */
 function polygonSegments(corners: number, radius: number): Piece[] {
   return closedLines(polygonVertices(corners, radius));
 }
 
-/** Corners of the regular polygon around (0, 0), clockwise from the top; the square is turned to stand on an edge. */
+/** Corners of the polygon on its circle around (0, 0), clockwise from the top. */
 function polygonVertices(corners: number, radius: number): Point[] {
-  return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + firstCornerTurn(corners) + (2 * Math.PI * k) / corners));
+  return cornerTurns(corners).map((turn) => pointOnCircle([0, 0], radius, TOP + turn));
 }
 
-/** How far the first corner of a regular polygon lies clockwise from the top, in radians: the square stands on an edge. */
-export function firstCornerTurn(corners: number): number {
-  return corners === SQUARE_CORNERS ? Math.PI / 4 : 0;
+/**
+ * Where the corners of a polygon lie on its circle, in radians clockwise from the top. All are regular except the
+ * triangle: isosceles, so that its tip shows which way it points; the square is turned to stand on an edge.
+ */
+export function cornerTurns(corners: number): number[] {
+  if (corners === TRIANGLE_CORNERS) return [0, Math.PI - TRIANGLE_TIP, Math.PI + TRIANGLE_TIP];
+  const first = corners === SQUARE_CORNERS ? Math.PI / 4 : 0;
+  return Array.from({ length: corners }, (_, k) => first + (2 * Math.PI * k) / corners);
 }
 
 /** A shaft with a triangular head, tip at the top; corners clockwise from the tip. */

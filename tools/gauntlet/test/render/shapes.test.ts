@@ -60,6 +60,16 @@ describe('outline of arrow and dart', () => {
   });
 });
 
+describe('outline of the triangle', () => {
+  it('is isosceles with a tip of 50°: its corners lie 0°, 130° and 230° clockwise from the top', () => {
+    const degrees = pathPoints(String(outlineOf({ type: 'triangle', center: [0, 0], radius: 40 }).attributes['d']))
+      .map(([x, y]) => Math.round(((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360));
+    // The path ends at the tip again.
+    degrees.length = 3;
+    assert.deepEqual(degrees, [0, 130, 230]);
+  });
+});
+
 describe('outline', () => {
   it('writes a plain polygon as its corners and a circle as two arcs, to keep the SVG small', () => {
     for (const type of ['triangle', 'square', 'octagon'] as const) {
