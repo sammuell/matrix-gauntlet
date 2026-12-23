@@ -54,8 +54,8 @@ This phase comes first: both other stories build on it.
 
 - [X] T017 In `scripts/previewShapes.ts`, add a case with darts and triangles mixed at minimum size in white, gray and black
 - [X] T018 [P] In `scripts/previewCases.ts`, add the triangle divided into 2–8 at radius 20 and triangle spirals in every line style with 7 strokes; correct notes that no longer hold
-- [ ] T019 Run `pnpm preview` and check by eye with the user everything listed in `specs/012-circumcircle-shapes/quickstart.md` (SC-002, SC-003, FR-009)
-- [ ] T020 Only for limits that fail T019: failing test in `test/legibility.test.ts`, then raise the limit in `src/legibility.ts`; correct the triangle width in the `MIN_RADIUS` comment in any case
+- [X] T019 Run `pnpm preview` and check by eye with the user everything listed in `specs/012-circumcircle-shapes/quickstart.md` (SC-002, SC-003, FR-009)
+- [X] T020 Only for limits that fail T019: failing test in `test/legibility.test.ts`, then raise the limit in `src/legibility.ts`; correct the triangle width in the `MIN_RADIUS` comment in any case
 - [X] T021 [P] Correct the comments that say a triangle does not point one way, in `src/difficulty.ts` and `src/generator/pools.ts` (the surcharge stays 0.5)
 - [X] T022 [P] Update `docs/drawing.md` (placement, triangle, dart, sector boundaries, spiral construction) and `docs/rules.md` where they describe these
 - [X] T023 [P] Update `.claude/skills/matrix-gauntlet/references/drawing.md` and, if it describes these forms, `.claude/skills/matrix-gauntlet/SKILL.md`
