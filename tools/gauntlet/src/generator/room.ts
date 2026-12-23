@@ -4,11 +4,12 @@
  */
 
 import { layoutOf, SIDE_LAYOUTS, type Division } from '../layouts.ts';
-import { MIN_RADIUS, OUTER_GRADE, SPIRAL_STROKE_CAPS, spiralHoldsInnerFigure, spiralHoleRadius, spiralInnerRoom, spiralMaxStrokes } from '../legibility.ts';
+import { MIN_RADIUS, OUTER_GRADE, SPIRAL_STROKE_CAPS, spiralHoldsInnerFigure, spiralHoleRadius, spiralInnerRoom, spiralMaxStrokes, spiralRuleStyles } from '../legibility.ts';
 import type { Region, RegionDirection } from '../scene.ts';
 import type { LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT } from './carriers.ts';
-import { BASE_GRADE, boxAround, boxOf, DEFAULT_DIRECTION, figureIndex, gradesFrom, innerBox, isBand, MARGIN, MIDDLE, placesIn, px, radiusOf, regionsOf, SMALLEST_GRADE, USABLE, type Box, type PlaceSet } from './fieldGeometry.ts';
+import { figureCount, figureSlots } from './spiralEnds.ts';
+import { BASE_GRADE, boxAround, boxOf, DEFAULT_DIRECTION, gradesFrom, innerBox, isBand, MARGIN, MIDDLE, placesIn, px, radiusOf, regionsOf, SMALLEST_GRADE, USABLE, type Box, type PlaceSet } from './fieldGeometry.ts';
 import type { Arrangement } from './structures.ts';
 
 export const SPIRAL_TYPES: readonly string[] = Object.keys(SPIRAL_STROKE_CAPS);
@@ -23,7 +24,7 @@ const SIZE_GRADES_FROM_BASE: readonly number[] = gradesFrom(BASE_GRADE);
 /** What the room of the elements depends on, of a blueprint still being drawn. */
 export interface Room {
   readonly arrangement: Arrangement;
-  readonly layers: readonly (Pick<LayerBlueprint, 'carrier' | 'layout'> & Partial<Pick<LayerBlueprint, 'baseGrade'>>)[];
+  readonly layers: readonly (Pick<LayerBlueprint, 'carrier' | 'layout'> & Partial<Pick<LayerBlueprint, 'baseGrade' | 'end'>>)[];
   readonly noise: string | null;
   readonly division: Division | null;
   /** The direction of the regions of separate layers: it turns a band, and so the room along each axis. */
@@ -33,12 +34,24 @@ export interface Room {
 }
 
 /** The layers that draw into the same figure as `layer`. */
-export function figureMates(room: Room, layer: number): Room['layers'] {
-  return room.layers.filter((_other, other) => figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
+export function figureMates(room: Pick<Room, 'arrangement' | 'layers'>, layer: number): Room['layers'] {
+  const slots = figureSlots(room.arrangement, room.layers);
+  return room.layers.filter((_other, other) => slots[other] === slots[layer]);
+}
+
+/** The styles a line style rule on the spiral's figure may draw; null when the puzzle has no such rule. */
+export function spiralStylesOfRule(pool: readonly string[], room: Pick<Room, 'arrangement' | 'layers'>): readonly string[] | null {
+  const spiral = room.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
+  const carriers = spiral < 0 ? [] : figureMates(room, spiral).map((mate) => mate.carrier);
+  return carriers.includes('lineStyle') ? spiralRuleStyles(pool, carriers.includes('strokeWidth')) : null;
 }
 
 export function regionOfLayer(room: Room, layer: number): Region {
-  return regionsOf(room.arrangement, room.layers.length)[figureIndex(room.arrangement, layer)] ?? 'whole';
+  return figureRegions(room)[figureSlots(room.arrangement, room.layers)[layer] ?? 0] ?? 'whole';
+}
+
+function figureRegions(room: Room): readonly Region[] {
+  return regionsOf(room.arrangement, figureCount(room.arrangement, room.layers));
 }
 
 /** The figure's smallest size grade: the lowest grade if a size rule or size noise varies it, else the fixed base grade. */
@@ -79,7 +92,7 @@ function placesOfFigure(room: Room, layer: number): PlaceSet {
 /** The box a layer's figure is drawn in, at its smallest: an inner figure in the smallest outer figure. */
 function smallestBoxOf(room: Room, layer: number): Box {
   const region = regionOfLayer(room, layer);
-  if (region !== 'inner') return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length, room.regions ?? DEFAULT_DIRECTION);
+  if (region !== 'inner') return boxOf(region, figureRegions(room).filter(isBand).length, room.regions ?? DEFAULT_DIRECTION);
   const center = [MARGIN + USABLE / 2, MARGIN + USABLE / 2] as const;
   if (room.layers[0]?.carrier === SPIRAL_CARRIER) return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2, room.spiralGap)));
   return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: '' }], 0, room.spiralGap);
@@ -114,7 +127,7 @@ export interface MemoRoom extends Room {
 
 /** Everything the geometry of a room reads, as one key: rooms with the same key have the same geometry. */
 export function roomKey(room: MemoRoom): string {
-  const layers = room.layers.map(({ carrier, layout, dots, baseGrade }) => [carrier, layout, dots ?? false, baseGrade ?? null]);
+  const layers = room.layers.map(({ carrier, layout, dots, baseGrade, end }) => [carrier, layout, dots ?? false, baseGrade ?? null, end ?? null]);
   return JSON.stringify([room.arrangement, room.regions, room.division, room.noise, room.spiralGap, layers]);
 }
 

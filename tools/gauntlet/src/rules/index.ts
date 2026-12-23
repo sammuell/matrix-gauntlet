@@ -3,7 +3,7 @@
 import type { FeatureKind } from '../features.ts';
 import { arithmeticRules } from './arithmetic.ts';
 import { basicRules } from './basic.ts';
-import { carrierContributions } from './axes.ts';
+import { carrierContributions, weighedOnCarrier } from './axes.ts';
 import { formatRuleId, parseRuleId, type RuleId } from './id.ts';
 import { progressionRules } from './progression.ts';
 import { setRules } from './sets.ts';
@@ -32,7 +32,10 @@ function buildRules(kind: FeatureKind): readonly Rule[] {
 
 /** Adds what the carrier of the feature contributes: the rules that appear later on this feature get a higher level. */
 function onFeature(rules: readonly Rule[], kind: FeatureKind, attribute: string | null): readonly Rule[] {
-  return rules.map((rule) => onCarrier(rule, carrierContributions(rule.id.family, kind, attribute)));
+  return rules.map((rule) => {
+    const weighed = { ...rule, contributions: weighedOnCarrier(rule.contributions, rule.id.family, attribute) };
+    return onCarrier(weighed, carrierContributions(rule.id.family, kind, attribute));
+  });
 }
 
 /** Every candidate rule for a kind of feature; the attribute (e.g. corners) and an empty value can raise their levels. */

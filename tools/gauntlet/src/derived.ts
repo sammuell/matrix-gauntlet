@@ -34,6 +34,7 @@ export function viewsOf(puzzle: Puzzle): readonly View[] {
     ...placesets.flatMap(countViews),
     ...puzzle.features.flatMap(symbolViews),
     ...puzzle.features.flatMap(sideViews),
+    ...strokeViews(puzzle.features),
     ...combinedSideViews(puzzle.features.filter((feature) => feature.kind.type === 'sides')),
     ...(placesets.length >= 2 ? [totalView(placesets)] : []),
   ];
@@ -131,6 +132,54 @@ function sideViews(feature: Feature): readonly View[] {
     derivedView(feature, 'minus', capacity, minusSide),
     derivedView(feature, 'count', capacity, Math.abs),
   ];
+}
+
+/** A value as a player reads it: on a spiral whose outer end changes, the number of strokes the index leaves. */
+export function playerValueOf(feature: Feature, value: number): number {
+  return feature.end === 'outer' && feature.kind.type === 'ordinal' ? feature.kind.max - value + 1 : value;
+}
+
+const SPIRAL = 'spiral';
+
+export interface SpiralEnds {
+  readonly inner: Feature;
+  readonly outer: Feature;
+}
+
+/** The two features of a two-ended spiral; undefined for a puzzle without one. */
+export function twoEndsOf(features: readonly Feature[]): SpiralEnds | undefined {
+  const ends = features.filter((feature) => feature.role === 'layer' && feature.attribute === SPIRAL);
+  const inner = ends.find((feature) => feature.end !== 'outer');
+  const outer = ends.find((feature) => feature.end === 'outer');
+  return inner === undefined || outer === undefined ? undefined : { inner, outer };
+}
+
+/**
+ * The number of strokes of a spiral, where a player counts something else than the features hold: both ends together,
+ * or the index of a lone outer end. It keeps the attribute and adds no description length, so a rule on it weighs like
+ * one on a feature.
+ */
+function strokeViews(features: readonly Feature[]): readonly View[] {
+  const ends = twoEndsOf(features);
+  if (ends !== undefined) return [betweenView(ends)];
+  return features.flatMap((feature) => {
+    if (feature.end !== 'outer' || feature.kind.type !== 'ordinal') return [];
+    const view = viewWithKind(feature, 'strokes', feature.kind, (value) => playerValueOf(feature, value));
+    return [{ ...view, attribute: feature.attribute, extraDescriptionLength: 0 }];
+  });
+}
+
+function betweenView({ inner, outer }: SpiralEnds): View {
+  const strokes = (valueOf: (feature: Feature) => number): number => valueOf(inner) - valueOf(outer) + 1;
+  return {
+    name: `${inner.name}.strokes`,
+    sources: [inner.name, outer.name],
+    kind: inner.kind,
+    attribute: inner.attribute,
+    extraDescriptionLength: 0,
+    values: matrixFrom((position) => strokes((feature) => valueAt(feature.values, position))),
+    valueOfOption: (option) => strokes((feature) => optionValue(option, feature.name)),
+  };
 }
 
 export const SIDES_VIEW = 'sides';

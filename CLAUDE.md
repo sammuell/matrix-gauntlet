@@ -97,6 +97,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | cycle | one full pass around the places of a wrap-around, e.g. "half a cycle"; never "lap" or "turn" |
 | turn | one winding of a spiral |
 | end | the inner end or the outer end of a spiral, each with its own progression |
+| two-ended spiral | a spiral whose outer end and inner end each have their own rule; like a feature bundle, one layer with two features |
 | teardrop | the closed shape with one tip, 1 on the corner scale; never "drop" |
 | directional shape | a shape whose 8 rotation steps of 45° all look different: teardrop, arrow, dart, triangle; the only shapes a rotation (rule or noise) may use. The triangle is isosceles with a tip of 50°, less plain than that of the others, so its direction is harder to read; polygons with more corners are never directional, even when their rotations differ |
 | noise | random features that carry no rule |

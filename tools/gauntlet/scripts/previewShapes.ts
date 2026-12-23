@@ -2,13 +2,14 @@
 // all 8 rotations at its minimum radius, per line style, with its fills and stroke widths in the options. A check by
 // eye that the direction reads at the smallest size the generator may draw (testing scope: legibility by eye).
 import { FILLS, STROKE_WIDTHS } from '../src/generator/pools.ts';
-import { isLegibleSize, minimumRadius, SMALL_SHAPE_FILL, SPIRAL_FULL_RADIUS, SPIRAL_STROKE_CAPS } from '../src/legibility.ts';
-import { placesInField, radiusOf } from '../src/generator/fieldGeometry.ts';
+import { isLegibleSize, minimumRadius, SMALL_SHAPE_FILL, SPIRAL_FULL_RADIUS, SPIRAL_STROKE_CAPS, spiralGap, spiralLineStyleAllowed, spiralMaxStrokes } from '../src/legibility.ts';
+import { boxOf, MIDDLE, placesIn, placesInField, radiusOf } from '../src/generator/fieldGeometry.ts';
 import { SIZE_GRADES } from '../src/generator/pools.ts';
 import type { LayoutName } from '../src/layouts.ts';
 import { LINE_STYLES } from '../test/render/shapeCases.ts';
 import { renderPuzzle } from '../src/render/renderPuzzle.ts';
-import type { Element, Picture, Scene } from '../src/scene.ts';
+import { cornersOf, type ShapeType } from '../src/render/shapes.ts';
+import type { Element, Picture, Region, Scene } from '../src/scene.ts';
 import type { PreviewCase, PreviewSection } from './previewPage.ts';
 
 /** The directional shapes, the new ones first; the triangle and the teardrop to compare the dart with. */
@@ -145,11 +146,115 @@ function spiralScene(lineStyle: string): Scene {
 export function triangleSection(): PreviewSection {
   return {
     title: 'Triangle and dart',
-    note: 'Darts and triangles mixed at their minimum radius: each must be named at once. The triangle divided into 2–8 pieces at the least radius for sectors: every piece countable. The triangle spiral in every line style: every stroke countable.',
+    note: 'Darts and triangles mixed at their minimum radius: each must be named at once. The triangle divided into 2–8 pieces at the least radius for sectors: every piece countable.',
     cases: [
       ...[WHITE, 'gray', SMALL_SHAPE_FILL].map((fill) => previewCase(`darts and triangles mixed, ${fill}`, mixedScene(fill))),
       ...DIVISIONS.map((pieces) => previewCase(`triangle in ${pieces} pieces`, sectorScene(pieces))),
-      ...SPIRAL_LINE_STYLES.map((lineStyle) => previewCase(`triangle spiral, ${lineStyle}`, spiralScene(lineStyle))),
     ],
+  };
+}
+
+export function triangleSpiralSection(): PreviewSection {
+  return {
+    title: 'Triangle spirals',
+    note: 'The triangle spiral in every line style: every stroke countable.',
+    cases: SPIRAL_LINE_STYLES.map((lineStyle) => previewCase(`triangle spiral, ${lineStyle}`, spiralScene(lineStyle))),
+  };
+}
+
+/** 1 or 2 figures per field, one below the other, the spiral on top. Level X's 3 side by side are to be removed. */
+const FIGURE_COUNTS = [1, 2] as const;
+/** The figures that share a field with the spiral, so its size is judged among them. */
+const COMPANIONS = ['circle'] as const;
+const COMPANION_GRADE = 3;
+
+interface Slot {
+  readonly region: Region;
+  readonly center: readonly [number, number];
+  /** The side of the place a figure sits in. */
+  readonly size: number;
+}
+
+function slotsOf(figures: number): readonly Slot[] {
+  const regions: readonly Region[] = figures === 1 ? ['whole'] : ['start', 'end'];
+  return regions.map((region) => {
+    const { centers, size } = placesIn(boxOf(region, figures, 'topToBottom'), MIDDLE);
+    return { region, center: [centers[0]![0], centers[0]![1]], size };
+  });
+}
+
+const spiralRadiusIn = (figures: number): number => slotsOf(figures)[0]!.size / 2;
+
+function companions(figures: number): Picture {
+  return slotsOf(figures).slice(1).map(({ region, center, size }, index) => {
+    const look = { type: COMPANIONS[index]!, ...SOLID_MEDIUM, fill: WHITE };
+    return { ...element(look, 0, radiusOf(COMPANION_GRADE, size)), region, center, size: COMPANION_GRADE };
+  });
+}
+
+/** A spiral from one stroke of the full spiral to another, among the other figures of its field. */
+function spiralPicture(type: string, lineStyle: string, figures: number): (outerStroke: number, innerStroke: number) => Picture {
+  const { region, center } = slotsOf(figures)[0]!;
+  const spiral = { ...element({ type, lineStyle, strokeWidth: 'medium', fill: WHITE }, 0, spiralRadiusIn(figures)), region, center };
+  // Ends that have passed each other leave no spiral, so no stroke count repeats.
+  return (outerStroke, innerStroke) => [...(outerStroke > innerStroke ? [] : [{ ...spiral, strokes: innerStroke - outerStroke + 1, outerStroke }]), ...companions(figures)];
+}
+
+const mostStrokesIn = (type: string, lineStyle: string, figures: number): number => spiralMaxStrokes(type, spiralRadiusIn(figures), spiralGap([lineStyle]));
+
+function fieldsOf(pictureAt: (row: number, column: number) => Picture): readonly (readonly (Picture | null)[])[] {
+  return [0, 1, 2].map((row) => [0, 1, 2].map((column) => (row === QUESTION.row && column === QUESTION.column ? null : pictureAt(row, column))));
+}
+
+/**
+ * A spiral whose outer end moves: the first 8 fields start at stroke 1 to 8 and end at the innermost stroke. Options:
+ * two outer ends one turn apart, then the last stroke alone.
+ */
+function outerEndScene(type: string, lineStyle: string, figures: number): Scene {
+  const most = mostStrokesIn(type, lineStyle, figures);
+  const spiral = spiralPicture(type, lineStyle, figures);
+  const from = (outerStroke: number): Picture => spiral(outerStroke, most);
+  const fields = fieldsOf((row, column) => from(row * 3 + column + 1));
+  return { fields, options: [1, 1 + cornersOf(type as ShapeType), most].map(from), separations: [] } as unknown as Scene;
+}
+
+/** The outer and inner stroke of each field: one row shrinks, one grows and one slides, a stroke per field. */
+function endsOf(most: number): readonly ((column: number) => readonly [number, number])[] {
+  const shrinking = (column: number): readonly [number, number] => [1 + column, most - column];
+  return [shrinking, (column) => shrinking(2 - column), (column) => [1 + column, most - 2 + column]];
+}
+
+/** Options: the field with the "?", then the outermost and the innermost stroke alone. */
+function twoEndScene(type: string, lineStyle: string, figures: number): Scene {
+  const most = mostStrokesIn(type, lineStyle, figures);
+  const spiral = spiralPicture(type, lineStyle, figures);
+  const rows = endsOf(most);
+  const picture = ([outer, inner]: readonly [number, number]): Picture => spiral(outer, inner);
+  const fields = fieldsOf((row, column) => picture(rows[row]!(column)));
+  return { fields, options: [rows[2]!(2), [1, 1] as const, [most, most] as const].map(picture), separations: [] } as unknown as Scene;
+}
+
+/** A case per spiral shape, line style and size; a spiral of less than a full turn and a stroke is left out. */
+function spiralCases(scene: (type: string, lineStyle: string, figures: number) => Scene): readonly PreviewCase[] {
+  return Object.keys(SPIRAL_STROKE_CAPS).flatMap((type) => SPIRAL_LINE_STYLES
+    .filter((lineStyle) => spiralLineStyleAllowed(type, lineStyle))
+    .flatMap((lineStyle) => FIGURE_COUNTS
+      .filter((figures) => mostStrokesIn(type, lineStyle, figures) > cornersOf(type as ShapeType))
+      .map((figures) => previewCase(`${type}, ${lineStyle}, ${figures} ${figures === 1 ? 'figure' : 'figures'} per field`, scene(type, lineStyle, figures)))));
+}
+
+export function twoEndSection(): PreviewSection {
+  return {
+    title: 'Two-ended spirals',
+    note: 'Each spiral shape, line style and size as above. Row 1 shrinks and row 2 grows by both ends at once; row 3 slides with the same number of strokes. A field whose ends have passed each other shows no spiral. Every stroke must lie where the full spiral has it, and both ends must be readable, also at phone width. Option A continues row 3, B is the outermost stroke alone, C the innermost.',
+    cases: spiralCases(twoEndScene),
+  };
+}
+
+export function outerEndSection(): PreviewSection {
+  return {
+    title: 'Spirals whose outer end changes',
+    note: 'Each spiral shape, line style and size: the spiral is as small as it gets when the field holds 1 or 2 figures, the other figure below it. The fields start at stroke 1 to 8 of the full spiral (as far as it has strokes; later fields show no spiral) and all end at its innermost stroke. Every stroke a field shows must lie where the full spiral has it, and the number of strokes must be countable. Options A and B are one turn apart: they must be told apart at once. Option C is the innermost stroke alone. A shape too small to hold a spiral is left out.',
+    cases: spiralCases(outerEndScene),
   };
 }

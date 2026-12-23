@@ -16,7 +16,7 @@ import { definedOnly } from './optional.ts';
 const USAGE = [
   'Usage: node gauntlet.mjs generate --level N [--after wrong]',
   '  pins (for tests and replays; the skill passes none of them):',
-  '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
+  '    --layer "<rule id>@<carrier>" (repeatable; spiral:outer changes the outer end)  --question row,column  --hidden row,column|none',
   '    --fill-order dice|topLeftByRow|topLeftByColumn|… (placement of every count layer)  --line-style <style> (constant)',
   '    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)',
   '    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)  --sector-pieces 2…8 (division of every sectors layer)',

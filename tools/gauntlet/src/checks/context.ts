@@ -24,6 +24,8 @@ export interface CheckContext {
   readonly meter: WorkMeter;
   /** The feature itself and the views derived only from it. */
   viewsOfFeature(feature: Feature): readonly View[];
+  /** The views of the strokes between the two ends of a spiral, which read both. */
+  endViews(): readonly View[];
   baseView(feature: Feature): View;
   candidatesOf(view: View): readonly Candidate[];
   /** The intended rule, or undefined when the verifier does not know it. */
@@ -66,6 +68,7 @@ function contextOver(puzzle: Puzzle, draft: Draft, scene: Scene | null): CheckCo
     scene,
     meter,
     viewsOfFeature: (feature) => views.filter((view) => view.sources.length === 1 && view.sources[0] === feature.name),
+    endViews: () => views.filter((view) => view.attribute === 'spiral' && view.sources.length > 1),
     baseView: featureView,
     candidatesOf(view) {
       const cached = candidateCache.get(view.name);

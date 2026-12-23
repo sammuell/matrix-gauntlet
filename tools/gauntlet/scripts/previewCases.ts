@@ -101,6 +101,15 @@ const allDice = all('dice patterns 1–9', (printed) => DICE_COUNTS.every((count
 
 const generated = (title: string, args: readonly string[], shows: GeneratedCase['shows']): GeneratedCase => ({ title, args, shows });
 
+export const SPIRAL_CASE_SECTION: CaseSection = {
+  title: 'Spiral from the outer end (A-21, C-07)',
+  note: 'Generated spirals whose inner end changes; a changing outer end and two ends have their own sections above.',
+  cases: [
+    generated('solid', ['--level', '8', '--seed', '1', '--layer', SPIRAL_ROW], spiral),
+    generated('wavy, gap 8', ['--level', '8', '--seed', '5', '--layer', SPIRAL_ROW, '--line-style', 'wavy'], both(spiral, lineStyle('wavy'))),
+  ],
+};
+
 export const CASE_SECTIONS: readonly CaseSection[] = [
   {
     title: 'Minimum radii (A-01)',
@@ -166,14 +175,6 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
       generated('dividing line, anti-diagonal', ['--level', '1', '--seed', '1', '--layer', SIDES, '--division', 'antiDiagonal'], line('anti-diagonal', (from, to) => from[0] !== to[0] && from[1] !== to[1])),
       generated('guide lines', ['--level', '7', '--seed', '1', '--layer', NOR, '--separation', 'guideLines'], separation('guideLines')),
       generated('faint dots', ['--level', '7', '--seed', '1', '--layer', NOR, '--separation', 'faintDots'], separation('faintDots')),
-    ],
-  },
-  {
-    title: 'Spiral from the outer end (A-21, C-07)',
-    note: 'A spiral with two ends has no case: the scene gives a spiral only its number of strokes from the outer end.',
-    cases: [
-      generated('solid', ['--level', '8', '--seed', '1', '--layer', SPIRAL_ROW], spiral),
-      generated('wavy, gap 8', ['--level', '8', '--seed', '5', '--layer', SPIRAL_ROW, '--line-style', 'wavy'], both(spiral, lineStyle('wavy'))),
     ],
   },
   {

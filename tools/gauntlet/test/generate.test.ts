@@ -419,3 +419,62 @@ describe('what ends a generation', () => {
     assert.deepEqual(second.puzzle, first.puzzle);
   });
 });
+
+describe('a pinned outer end', () => {
+  const PINS = parsePins({ layers: ['progression(across=1,down=1)/matrix@spiral:outer'] });
+
+  it('gives a puzzle that names the end and that its number of strokes does not undermine', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const { puzzle, findings } = generate({ level: 2, seed, pins: PINS });
+      assert.equal(puzzle.features[0]?.end, 'outer', `seed ${seed}`);
+      const onStrokes = findings.filter((finding) => finding.subject === 'spiral.strokes' && finding.severity === 'error');
+      assert.deepEqual(onStrokes, [], `seed ${seed}`);
+    }
+  });
+});
+
+describe('pinned two-ended spirals', () => {
+  const PINS = ['progression(across=1,down=1)/matrix@spiral:inner', 'progression(start=free,step=-1)/row@spiral:outer'];
+
+  it('give verified puzzles whose options never cross the ends', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { puzzle } = generate({ level: 4, seed, pins: parsePins({ layers: PINS }) });
+      assert.deepEqual(puzzle.features.map((feature) => feature.name), ['spiral', 'spiral2']);
+      for (const option of puzzle.options) assert.ok((option.get('spiral2') ?? 0) <= (option.get('spiral') ?? 0), `seed ${seed}`);
+    }
+  });
+});
+
+describe('drawn puzzles with a line style rule on the spiral', () => {
+  /** Seeds whose blueprint puts a line style rule on the spiral; the second also has a stroke width rule there. */
+  const DRAWN: readonly { readonly level: Level; readonly seed: number; readonly width: boolean }[] = [
+    { level: 5, seed: 285, width: false },
+    { level: 6, seed: 11860, width: true },
+  ];
+
+  for (const { level, seed, width } of DRAWN) {
+    it(`level ${level} seed ${seed} verifies and draws one spiral shape`, () => {
+      const { blueprint, scene } = generate({ level, seed });
+      const carriers = blueprint.layers.map((layer) => layer.carrier);
+      assert.ok(carriers.includes('spiral') && carriers.includes('lineStyle'), carriers.join());
+      assert.equal(carriers.includes('strokeWidth'), width);
+      const pictures = [...scene.fields.flat().filter((picture) => picture !== null), ...scene.options];
+      const spirals = pictures.map((picture) => picture.filter((element) => element.strokes !== undefined));
+      for (const spiral of spirals) assert.equal(spiral.length, 1);
+      assert.equal(new Set(spirals.map(([spiral]) => spiral?.type)).size, 1);
+    });
+  }
+});
+
+describe('drawn puzzles with spiral ends', () => {
+  it('verify with inner, outer and both ends, and never have more than 3 features', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 100 && seen.size < 3; seed++) {
+      const { blueprint, puzzle } = generate({ level: 5, seed });
+      assert.ok(puzzle.features.filter((feature) => feature.role === 'layer').length <= 3);
+      const ends = blueprint.layers.flatMap((layer) => (layer.end === null ? [] : [layer.end])).join('+');
+      if (ends !== '') seen.add(ends);
+    }
+    assert.deepEqual([...seen].sort(), ['inner', 'inner+outer', 'outer']);
+  });
+});

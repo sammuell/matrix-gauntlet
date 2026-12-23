@@ -105,16 +105,11 @@ export function regionsOf(arrangement: Arrangement, count: number): readonly Reg
   return count === 2 ? ['start', 'end'] : ['start', 'middle', 'end'];
 }
 
-/** The figure a layer writes into: layers share one in a bundle, and have their own otherwise. */
-export function figureIndex(arrangement: Arrangement, layer: number): number {
-  return arrangement === 'bundle' || arrangement === 'single' ? 0 : layer;
-}
-
 /** The inner figure sits in the middle of the outer one, inside its free area: for a spiral, the smallest hole. */
-export function innerBox(outer: readonly Pick<Element, 'center' | 'radius' | 'type' | 'strokes'>[], mostStrokes: number, gap: number): Box {
+export function innerBox(outer: readonly Pick<Element, 'center' | 'radius' | 'type' | 'strokes'>[], innermostStroke: number, gap: number): Box {
   const shape = outer[0];
   if (shape === undefined) return WHOLE;
-  const hole = shape.strokes === undefined ? null : spiralHoleRadius(shape.type, shape.radius, mostStrokes, gap);
+  const hole = shape.strokes === undefined ? null : spiralHoleRadius(shape.type, shape.radius, innermostStroke, gap);
   return boxAround(shape.center, hole === null ? 2 * shape.radius * INNER_SHARE : 2 * spiralInnerRoom(hole));
 }
 

@@ -67,3 +67,22 @@ describe('explanationOf', () => {
     assert.deepEqual(inputs.filter((input) => input.startsWith('src/explanation/')), []);
   });
 });
+
+describe('the explanation of a two-ended spiral', () => {
+  const figure = (region: 'whole' | 'start' | 'end') => ({ region, shape: 'square', size: null, dots: false });
+  const end = (side: 'inner' | 'outer', region: 'whole' | 'start' = 'whole') =>
+    layerFacts({ carrier: 'spiral', end: side, figure: figure(region), layout: null, solutionLine: ['3', '4', '5'] });
+  const linesOf = (block: Partial<SolutionBlock>) => explanationOf(blockOf(block)).replaceAll('**', '').split('\n');
+
+  it('names each end and sends the reader to the solved matrix, with no arrangement entry', () => {
+    const [first, second] = linesOf({ layers: [end('inner'), end('outer')] });
+    assert.equal(first, '- Inner end: It gains 1 stroke from field to field in each row. The solved matrix shows the ends.');
+    assert.equal(second, '- Outer end: It loses 1 stroke from field to field in each row. The solved matrix shows the ends.');
+  });
+
+  it('counts figures, not layers, beside a second figure', () => {
+    const layers = [end('inner', 'start'), end('outer', 'start'), layerFacts({ figure: figure('end') })];
+    const [first] = linesOf({ arrangement: 'separate', regions: 'leftToRight', layers });
+    assert.equal(first, '- Each field has a left and a right figure, each with its own rule. You can solve them independently.');
+  });
+});

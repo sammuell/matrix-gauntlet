@@ -33,5 +33,8 @@ export const FORCED_ARRANGEMENT: Readonly<Record<string, Arrangement>> = {
   overlay: 'overlay',
 };
 
+/** The most layers a puzzle has, the two ends of a spiral counted each: the options combine at most 3 features. */
+export const MAX_LAYERS = 3;
+
 /** A feature bundle carries two features, from level VI also three (2×2×2 options). */
 export const THREE_FEATURE_BUNDLE_FROM_LEVEL: Level = 6;

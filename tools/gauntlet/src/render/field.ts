@@ -47,7 +47,7 @@ function elementOf(drawn: Element, id: string, context: FieldContext): SvgElemen
   };
   if (drawn.strokes !== undefined) {
     const { type, fill: _unfilled, ...spiral } = shape;
-    return spiralOf({ ...spiral, corners: cornersOf(type) as SpiralCorners, strokes: drawn.strokes, gap: context.spiralGap });
+    return spiralOf({ ...spiral, corners: cornersOf(type) as SpiralCorners, strokes: drawn.strokes, outerStroke: drawn.outerStroke ?? 1, gap: context.spiralGap });
   }
   if (drawn.sectors !== undefined) {
     const fill = { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0, pieces: drawn.sectorPieces ?? EIGHTHS, direction: drawn.sectorDirection ?? CLOCKWISE };

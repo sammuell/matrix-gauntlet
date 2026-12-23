@@ -49,6 +49,36 @@ describe('field', () => {
     assert.deepEqual(drawn, { tag: 'circle', attributes: { cx: 50, cy: 50, r: 4.5, fill: LINE_COLOR }, children: [] });
   });
 
+  describe('a spiral shown from a later stroke', () => {
+    const square = (lineStyle: string, strokes: number, outerStroke?: number): Element =>
+      ({ ...SHAPE, type: 'square', radius: 45, strokes, lineStyle, rotation: 0, ...(outerStroke === undefined ? {} : { outerStroke }) });
+    const piece = (element: Element): readonly SvgElement[] => elementsOf(drawField([element], [], [0, 0], CONTEXT))[0]?.children ?? [];
+    const points = (element: Element): readonly string[] => String(piece(element)[0]?.attributes['points']).split(' ');
+    const wide = (element: Element): readonly string[] => String(elementsOf(drawField([element], [], [0, 0], { ...CONTEXT, spiralGap: 8 }))[0]?.children[0]?.attributes['points']).split(' ');
+
+    it('draws strokes 3 to 6 where the full spiral has them', () => {
+      assert.deepEqual(points(square('solid', 4, 3)), points(square('solid', 6)).slice(2));
+    });
+
+    it('draws the same waves as the full spiral on those strokes', () => {
+      const [all, shown] = [wide(square('wavy', 6)), wide(square('wavy', 4, 3))];
+      assert.deepEqual(shown, all.slice(all.length - shown.length));
+    });
+
+    it('draws the same dashed lines as the full spiral', () => {
+      assert.deepEqual(piece(square('longDash', 4, 3)), piece(square('longDash', 6)).slice(2));
+    });
+
+    it('starts at stroke 1 without an outer stroke', () => {
+      assert.deepEqual(points(square('solid', 6, 1)), points(square('solid', 6)));
+    });
+
+    it('rejects an outer stroke below 1 and strokes past the hole', () => {
+      assert.throws(() => piece(square('solid', 4, 0)), /outer stroke/);
+      assert.throws(() => piece(square('solid', 6, 20)), /strokes/);
+    });
+  });
+
   it('draws a spiral with the gap of the puzzle', () => {
     const spiral: Element = { ...SHAPE, type: 'square', radius: 45, strokes: 6, lineStyle: 'solid', rotation: 0 };
     const [drawn] = elementsOf(drawField([spiral], [], [0, 0], { ...CONTEXT, spiralGap: 8 }));

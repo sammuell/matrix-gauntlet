@@ -148,10 +148,16 @@ describe('spiral limits', () => {
         for (const gap of [6, 8]) {
           const most = spiralMaxStrokes(type, radius, gap);
           if (most > 0) assert.ok(spiralHoleRadius(type, radius, most, gap) >= gap, `${type} ${radius} ${gap}`);
-          if (most < (SPIRAL_STROKE_CAPS[type] ?? 0)) assert.ok(spiralHoleRadius(type, radius, most + 1, gap) < gap, `${type} ${radius} ${gap}`);
+          if (most > 0 && most < (SPIRAL_STROKE_CAPS[type] ?? 0)) assert.ok(spiralHoleRadius(type, radius, most + 1, gap) < gap, `${type} ${radius} ${gap}`);
         }
       }
     }
+  });
+
+  it('winds no spiral that cannot make one turn', () => {
+    assert.equal(spiralMaxStrokes('square', 15, 6), 0);
+    assert.equal(spiralMaxStrokes('pentagon', 15, 6), 5);
+    assert.equal(spiralMaxStrokes('hexagon', 15, 6), 6);
   });
 
   it('winds a triangle spiral only at full size, where it needs no hole', () => {

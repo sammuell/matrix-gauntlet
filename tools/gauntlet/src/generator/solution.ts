@@ -6,7 +6,9 @@ import { formatValue } from '../features.ts';
 import type { Division, LayoutName } from '../layouts.ts';
 import { isOnLine, lineValues, linesOf, samePosition, type Line, type LineScope, type Position } from '../matrix.ts';
 import { optionLetter } from '../checks/types.ts';
-import { optionValue, type Feature, type Puzzle } from '../model.ts';
+import { playerValueOf } from '../derived.ts';
+import { optionValue, type Feature, type Puzzle, type SpiralEnd } from '../model.ts';
+import { definedOnly } from '../optional.ts';
 import type { Rule } from '../rules/types.ts';
 import type { RegionDirection, SectorDirection } from '../scene.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
@@ -27,6 +29,8 @@ export interface LayerFacts {
   readonly carrier: string;
   readonly figure: LayerFigure;
   readonly layout: LayoutName | null;
+  /** The changing end of a spiral layer; absent on every other layer, and in blocks stored before spirals named it. */
+  readonly end?: SpiralEnd;
   /** How a sectors layer divides its figure. */
   readonly sectors: { readonly pieces: number; readonly direction: SectorDirection } | null;
   /** The values of the line with the "?", the solution in its place. */
@@ -93,7 +97,7 @@ function layerFacts(context: CheckContext, { blueprint, figures }: Generated, la
   const figure = figures[index];
   if (figure === undefined) throw new RangeError(`Layer ${layer.name} has no figure`);
   const line = lineOfQuestion(context, layer);
-  const values = line.map((position) => formatValue(layer.kind, samePosition(position, context.puzzle.question) ? context.solutionValue(layer) : valueOfAt(layer, position)));
+  const values = line.map((position) => shown(layer, samePosition(position, context.puzzle.question) ? context.solutionValue(layer) : valueOfAt(layer, position)));
   return {
     feature: layer.name,
     rule: spec?.rule ?? '',
@@ -102,10 +106,13 @@ function layerFacts(context: CheckContext, { blueprint, figures }: Generated, la
     carrier: spec?.carrier ?? '',
     figure,
     layout: spec?.layout ?? null,
+    ...definedOnly({ end: spec?.end ?? undefined }),
     sectors: sectorsOf(spec),
     solutionLine: values,
   };
 }
+
+const shown = (layer: Feature, value: number): string => formatValue(layer.kind, playerValueOf(layer, value));
 
 function valueOfAt(layer: Feature, position: Position): number {
   return layer.values[position.row]?.[position.column] ?? Number.NaN;
@@ -115,7 +122,7 @@ function hiddenFacts(context: CheckContext, position: Position): HiddenFacts {
   const content: Record<string, string> = {};
   const visibleLines: Record<string, VisibleLine[]> = {};
   for (const layer of context.layers) {
-    content[layer.name] = formatValue(layer.kind, valueOfAt(layer, position));
+    content[layer.name] = shown(layer, valueOfAt(layer, position));
     const rule = context.intendedRule(layer);
     const scope = lineScopeOf(rule);
     visibleLines[layer.name] =
@@ -135,7 +142,7 @@ function optionFacts(context: CheckContext, puzzle: Puzzle): readonly OptionFact
     for (const layer of context.layers) {
       const value = optionValue(option, layer.name);
       if (value === context.solutionValue(layer)) correct.push(layer.name);
-      else missed.push({ layer: layer.name, value: formatValue(layer.kind, value) });
+      else missed.push({ layer: layer.name, value: shown(layer, value) });
     }
     return { letter: optionLetter(index), correct, missed };
   });

@@ -548,8 +548,8 @@ describe('halo', () => {
   const halos = (pictures: readonly Picture[], region: string): (boolean | undefined)[] =>
     [...new Set(pictures.flat().filter((element) => element.region === region).map((element) => element.halo))];
 
-  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/5)', () => {
-    const pictures = scenePictures(9, 5);
+  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/3)', () => {
+    const pictures = scenePictures(9, 3);
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
   });
@@ -601,5 +601,91 @@ describe('small arrow and dart in black', () => {
   it('leaves the fill to a fill rule, which needs every fill it draws', () => {
     const fills = new Set(pinnedShapeElements('arrow', [COUNT_LAYER, 'distributeThree/row@fill']).filter((element) => element.type === 'arrow').map((element) => element.fill));
     assert.ok(fills.size > 1, `fills ${[...fills].join(', ')}`);
+  });
+});
+
+describe('a spiral whose outer end changes', () => {
+  const RULE = 'progression(across=1,down=1)/matrix@spiral:outer';
+  const innermostOf = (spiral: Element): number => (spiral.outerStroke ?? 1) - 1 + (spiral.strokes ?? 0);
+
+  function drawnOf(seed: number, pin = RULE) {
+    const blueprint = drawBlueprint({ level: 2, seed, pins: parsePins({ layers: [pin] }) }, randomFrom(seed));
+    const features = drawFeatures(randomFrom(seed), blueprint);
+    assert.ok(features, `values for seed ${seed}`);
+    const puzzle = withSolutionOnly(blueprint, features, null);
+    const scene = drawScene(randomFrom(seed), blueprint, puzzle);
+    const spirals = [...scene.fields.flat(), ...scene.options].flatMap((picture) => picture ?? []);
+    return { scene, spirals, feature: features[0]! };
+  }
+
+  it('keeps the inner end at the same stroke in every field and option', () => {
+    for (let seed = 0; seed < SEEDS; seed++) assert.equal(new Set(drawnOf(seed).spirals.map(innermostOf)).size, 1, `seed ${seed}`);
+  });
+
+  it('shows the first stroke of the full spiral in some field or option', () => {
+    for (let seed = 0; seed < SEEDS; seed++) assert.ok(drawnOf(seed).spirals.some((spiral) => spiral.outerStroke === undefined), `seed ${seed}`);
+  });
+
+  it('shows the strokes from the value of a field to the fixed inner end', () => {
+    for (let seed = 0; seed < SEEDS; seed++) {
+      const { scene, feature } = drawnOf(seed);
+      assert.ok(feature.kind.type === 'ordinal');
+      const most = feature.kind.max;
+      assert.equal(scene.fields[0]?.[0]?.[0]?.strokes, most - feature.values[0][0] + 1, `seed ${seed}`);
+    }
+  });
+
+  it('leaves a spiral of the inner end starting at stroke 1', () => {
+    for (const spiral of drawnOf(1, 'progression(across=1,down=1)/matrix@spiral').spirals) assert.equal(spiral.outerStroke, undefined);
+  });
+
+  it('fits an inner figure into the hole of the innermost stroke shown anywhere', () => {
+    let seen = 0;
+    for (let seed = 0; seed < 120; seed++) {
+      const drawn = drawBlueprint({ level: 6, seed }, randomFrom(seed));
+      if (drawn.arrangement !== 'nesting' || drawn.layers[0]?.carrier !== 'spiral') continue;
+      const blueprint = { ...drawn, layers: drawn.layers.map((layer, index) => (index === 0 ? { ...layer, end: 'outer' as const } : layer)) };
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      if (features === undefined) continue;
+      const scene = drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+      const pictures = [...scene.fields.flat(), ...scene.options];
+      const spirals = pictures.flatMap((picture) => picture ?? []).filter((element) => element.strokes !== undefined);
+      const most = Math.max(...spirals.map(innermostOf));
+      for (const picture of pictures) {
+        const outer = (picture ?? []).find((element) => element.region === 'outer');
+        if (outer === undefined) continue;
+        const hole = spiralHoleRadius(outer.type, outer.radius, most, spiralGapOf(spirals));
+        for (const inner of (picture ?? []).filter((element) => element.region === 'inner')) {
+          assert.ok(innerFitsSpiralHole(inner.radius, hole), `seed ${seed}: inner ${inner.radius} in hole ${hole}`);
+          seen++;
+        }
+      }
+    }
+    assert.ok(seen > 0);
+  });
+});
+
+describe('a two-ended spiral', () => {
+  const PINS = ['progression(across=1,down=1)/matrix@spiral:inner', 'progression(start=free,step=1)/row@spiral:outer'];
+
+  function drawnOf(seed: number) {
+    const blueprint = drawBlueprint({ level: 4, seed, pins: parsePins({ layers: PINS }) }, randomFrom(seed));
+    const features = drawFeatures(randomFrom(seed), blueprint);
+    assert.ok(features, `values for seed ${seed}`);
+    return drawScene(randomFrom(seed), blueprint, withSolutionOnly(blueprint, features, null));
+  }
+
+  it('draws one spiral per picture, from its outer to its inner end', () => {
+    for (let seed = 0; seed < SEEDS; seed++) {
+      const scene = drawnOf(seed);
+      const pictures = [...scene.fields.flat(), ...scene.options].filter((picture) => picture !== null);
+      for (const picture of pictures) {
+        assert.equal(picture.length, 1, `seed ${seed}`);
+        assert.ok((picture[0]?.strokes ?? 0) >= 1, `seed ${seed}`);
+      }
+      const spirals = pictures.flatMap((picture) => picture);
+      assert.equal(new Set(spirals.map((spiral) => `${spiral.type} ${spiral.radius} ${spiral.center.join()}`)).size, 1, `seed ${seed}: one spiral`);
+      assert.ok(spirals.some((spiral) => spiral.outerStroke === undefined), `seed ${seed}: as large as it can be`);
+    }
   });
 });

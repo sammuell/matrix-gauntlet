@@ -2,6 +2,7 @@
 
 import { domainOf, type FeatureKind } from '../features.ts';
 import type { CheckContext } from '../checks/context.ts';
+import { twoEndsOf } from '../derived.ts';
 import { easierCandidates } from '../checks/shortcut.ts';
 import { alternativesFor } from '../checks/uniqueSolution.ts';
 import { plausibleWrongValues } from '../checks/distractors.ts';
@@ -13,9 +14,10 @@ import type { Rule } from '../rules/types.ts';
 import { findRule } from '../rules/index.ts';
 import { dividesFigure, type Blueprint, type LayerBlueprint } from './blueprint.ts';
 import { carrierNamed, ROTATION, SHAPE, type Carrier } from './carriers.ts';
-import { figureMates } from './room.ts';
+import { figureMates, spiralStylesOfRule } from './room.ts';
+import { drawEndValues, isSecondEnd, type EndRule } from './spiralEnds.ts';
 import type { Scene } from '../scene.ts';
-import { maxSectorPieces } from '../legibility.ts';
+import { maxSectorPieces, tooFewStrokes } from '../legibility.ts';
 import { LINE_STYLE_NOISE, NOISE_KINDS, SECTOR_POSITION_NOISE, type NoiseKind } from './pools.ts';
 import type { Random } from './random.ts';
 import { drawLayerValues, drawValue } from './values.ts';
@@ -61,21 +63,57 @@ export function withTurnedShapes(puzzle: Puzzle, scene: Scene): Puzzle {
 /** Layers and noise with their values in the matrix; undefined when a layer finds no values. */
 export function drawFeatures(random: Random, blueprint: Blueprint): readonly Feature[] | undefined {
   const names = featureNames(blueprint.layers);
-  const layers: Feature[] = [];
-  for (const [index, layer] of blueprint.layers.entries()) {
-    const drawnKind = kindOfLayer(blueprint.lineStyles, layer);
-    const kind = carrierOf(layer).writes === SHAPE && figureMates(blueprint, index).some(dividesFigure) ? divisible(drawnKind) : drawnKind;
-    const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
-    if (rule === undefined) return undefined;
-    const values = drawLayerValues(random, kind, rule);
-    if (values === undefined) return undefined;
+  const ruled = blueprint.layers.map((_layer, index) => ruleOfLayer(blueprint, index));
+  const drawn = drawValues(random, blueprint, ruled);
+  if (drawn === undefined) return undefined;
+  const layers = blueprint.layers.map((layer, index): Feature => {
+    const { kind } = ruled[index]!;
+    const values = drawn[index]!;
     const variants = domainOf(kind).length < MAX_VARIANTS_BEFORE_NULL ? domainOf(kind).length : null;
     const placement = layer.placement === null ? {} : { placement: layer.placement };
     const sectorFill = layer.sectorFill === null ? {} : { sectorFill: layer.sectorFill };
-    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: 'layer', rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement, ...sectorFill });
-  }
+    const end = layer.end === 'outer' ? { end: layer.end } : {};
+    return { name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: 'layer', rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement, ...sectorFill, ...end };
+  });
   const noise = drawNoiseFeature(random, blueprint);
   return noise === undefined ? layers : [...layers, noise];
+}
+
+/** The values of every layer, in order; the two ends of a spiral are drawn together. */
+function drawValues(random: Random, blueprint: Blueprint, ruled: readonly (EndRule | undefined)[]): readonly Matrix<number>[] | undefined {
+  const drawn: Matrix<number>[] = [];
+  for (let index = 0; index < ruled.length; index++) {
+    const first = ruled[index];
+    const second = isSecondEnd(blueprint.layers, index + 1) ? ruled[index + 1] : undefined;
+    if (first === undefined) return undefined;
+    if (second === undefined) {
+      const values = drawLayerValues(random, first.kind, first.rule);
+      if (values === undefined) return undefined;
+      drawn.push(values);
+    } else {
+      const both = drawEndValues(random, first, second);
+      if (both === undefined) return undefined;
+      drawn.push(...both);
+      index++;
+    }
+  }
+  return drawn;
+}
+
+/** The values a layer may take and its rule on them; undefined when the carrier has no such rule. */
+function ruleOfLayer(blueprint: Blueprint, index: number): EndRule | undefined {
+  const layer = blueprint.layers[index]!;
+  const drawnKind = kindOfLayer(blueprint.lineStyles, layer);
+  const fitting = layer.carrier === 'lineStyle' ? onSpiral(blueprint, drawnKind) : drawnKind;
+  const kind = carrierOf(layer).writes === SHAPE && figureMates(blueprint, index).some(dividesFigure) ? divisible(fitting) : fitting;
+  const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
+  return rule === undefined ? undefined : { kind, rule };
+}
+
+/** A line style rule on a spiral draws only the styles that keep its strokes countable. */
+function onSpiral(blueprint: Blueprint, kind: FeatureKind): FeatureKind {
+  const styles = spiralStylesOfRule(blueprint.lineStyles, blueprint);
+  return styles === null || kind.type !== 'nominal' ? kind : { ...kind, values: styles };
 }
 
 /** A divided figure never takes a shape that cannot be divided (legibility.ts, maxSectorPieces). */
@@ -146,11 +184,30 @@ function judge(context: CheckContext, layer: Feature, intended: Rule): { readonl
   };
 }
 
+interface Wanted {
+  readonly count: number;
+  readonly allowed: (value: number) => boolean;
+}
+
+/**
+ * The values a layer's wrong options may take beside the layers already picked: the ends of a two-ended spiral
+ * keep their strokes between them. The inner end is picked first, so the outer one keeps clear of every value of it.
+ */
+function allowedBeside(context: CheckContext, layer: Feature, picked: ReadonlyMap<string, readonly number[]>): (value: number) => boolean {
+  const ends = twoEndsOf(context.puzzle.features);
+  if (ends === undefined) return () => true;
+  const truthOf = (feature: Feature): number => valueAt(feature.values, context.puzzle.question);
+  if (layer.name === ends.inner.name) return (value) => !tooFewStrokes(value, truthOf(ends.outer));
+  if (layer.name !== ends.outer.name) return () => true;
+  const earliestEnd = Math.min(...(picked.get(ends.inner.name) ?? [truthOf(ends.inner)]));
+  return (value) => !tooFewStrokes(earliestEnd, value);
+}
+
 /** Wrong values that avoid the alternatives and cover as many easier rules as possible; undefined when too few exist. */
-function pickWrong(random: Random, context: CheckContext, layer: Feature, intended: Rule, count: number): readonly number[] | undefined {
+function pickWrong(random: Random, context: CheckContext, layer: Feature, intended: Rule, { count, allowed }: Wanted): readonly number[] | undefined {
   const judging = judge(context, layer, intended);
-  const typical = plausibleWrongValues(context, layer, intended);
-  const domain = domainOf(layer.kind);
+  const typical = plausibleWrongValues(context, layer, intended).filter(allowed);
+  const domain = domainOf(layer.kind).filter(allowed);
   const truth = valueAt(layer.values, context.puzzle.question);
   const others = judging.easier > 0 ? domain.filter((value) => value !== truth && !typical.includes(value)) : [];
   const extra = Array.from({ length: Math.min(EXTRA_BLOCKERS_TRIED, others.length) }, () => others.splice(random.int(others.length), 1)[0] ?? truth);
@@ -201,16 +258,20 @@ export function drawOptions(random: Random, context: CheckContext): { readonly o
   const { puzzle } = context;
   const pools = context.layers.map((layer) => {
     const intended = context.intendedRule(layer);
-    return intended === undefined ? [] : plausibleWrongValues(context, layer, intended);
+    return intended === undefined ? [] : plausibleWrongValues(context, layer, intended).filter(allowedBeside(context, layer, new Map()));
   });
   const counts = wrongCounts(random, context, pools);
   if (counts === undefined) return undefined;
   const sets: (readonly number[])[] = [];
+  const picked = new Map<string, readonly number[]>();
   for (const [index, layer] of context.layers.entries()) {
     const intended = context.intendedRule(layer);
-    const wrong = intended === undefined ? undefined : pickWrong(random, context, layer, intended, counts[index] ?? 1);
+    const wanted = { count: counts[index] ?? 1, allowed: allowedBeside(context, layer, picked) };
+    const wrong = intended === undefined ? undefined : pickWrong(random, context, layer, intended, wanted);
     if (wrong === undefined) return undefined;
-    sets.push([valueAt(layer.values, puzzle.question), ...wrong]);
+    const set = [valueAt(layer.values, puzzle.question), ...wrong];
+    picked.set(layer.name, set);
+    sets.push(set);
   }
   const combinations = sets.reduce<readonly (readonly number[])[]>((all, set) => all.flatMap((prefix) => set.map((value) => [...prefix, value])), [[]]);
   const shuffled = shuffledIndices(random, combinations.length);

@@ -13,8 +13,8 @@ import { fieldClass, samePosition, type FieldClass, type Position } from '../mat
 import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { hiddenPositions, needsVisiblePlaces, questionPositions } from './constraints.ts';
-import { candidatesInGroup, type Candidate } from './candidates.ts';
-import { clashesWithRotation, hidesFilling } from './clashes.ts';
+import { candidatesAt, candidatesInGroup, type Candidate } from './candidates.ts';
+import { clashesWithRotation, hidesFilling, lineStyleSpoilsCount } from './clashes.ts';
 import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SECTOR_FILL, SHAPE } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
@@ -22,10 +22,11 @@ import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
 import { BASE_GRADE } from './fieldGeometry.ts';
-import { figureMates, GeometryMemo, legibleBaseGrade, regionOfLayer, smallestRadius, spiralStrokesAt, type Room } from './room.ts';
+import { figureMates, GeometryMemo, legibleBaseGrade, regionOfLayer, smallestRadius, spiralStrokesAt, spiralStylesOfRule, type Room } from './room.ts';
+import { drawEndValues, drawEnds, endKindsAt, figureCount, figureSlots, isSecondEnd, type EndDraw, type EndKind, type EndRule } from './spiralEnds.ts';
 import { baseShapesOf } from './scene.ts';
 import { ALL_SECTOR_PIECES, COUNTERCLOCKWISE_CHANCE, divisionPossible, divisionsFor, EITHER_DIRECTION_FROM_LEVEL, runsThroughCorners } from './sectorDivision.ts';
-import type { SectorSetup } from '../model.ts';
+import type { SectorSetup, SpiralEnd } from '../model.ts';
 import { kindOfLayer, MAX_WRONG_VALUES } from './draft.ts';
 import { drawLayerValues } from './values.ts';
 import { randomFrom } from './random.ts';
@@ -35,7 +36,7 @@ import { DIVISIONS, type Division } from '../layouts.ts';
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, maxSectorPieces, minimumRadius, OUTER_SHAPES, spiralGap } from '../legibility.ts';
 import type { Random } from './random.ts';
-import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
+import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, MAX_LAYERS, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
 
 /** The room of the elements, with the layers as the blueprint has them so far. */
 interface LayerRoom extends Room {
@@ -61,6 +62,8 @@ export interface LayerBlueprint {
   readonly dots: boolean;
   /** The grade the layer's figure starts at: the base grade, or a larger one where it would fall below 7 px. */
   readonly baseGrade: number;
+  /** The changing end of a spiral layer; null for every other carrier. */
+  readonly end: SpiralEnd | null;
   /** The most strokes a spiral layer may show at its radius; null for every other carrier. */
   readonly maxStrokes: number | null;
   /** How a sectors layer divides its figure; null for every other carrier. */
@@ -106,6 +109,8 @@ export interface Blueprint {
 /** A layer fixed by the caller: a rule and the carrier it runs on. */
 export interface PinnedLayer {
   readonly candidate: Candidate;
+  /** The changing end of a pinned spiral; the inner one when absent. */
+  readonly end?: SpiralEnd;
 }
 
 export interface Pins {
@@ -149,7 +154,8 @@ export interface DrawRequest {
 const MAX_ATTEMPTS = 400;
 /** Layouts of 4 to 6 places stay below this; 8 and 9 places do not. */
 const MAX_VALUES_ON_SHARED_LINE = 64;
-const MAX_LAYERS = 3;
+/** How often the ends of a spiral are drawn again before the blueprint is: many pairs cross on the shape. */
+const END_ATTEMPTS = 10;
 /** From level IV a count layer is dice or a fill order, half and half. */
 const DICE_CHANCE = 0.5;
 /** The carrier whose strokes wind from the outer end. */
@@ -182,6 +188,7 @@ function layerOf(candidate: Candidate): LayerBlueprint {
     placement: null,
     dots: false,
     baseGrade: BASE_GRADE,
+    end: candidate.carrier.name === SPIRAL ? 'inner' : null,
     maxStrokes: null,
     sectorFill: null,
   };
@@ -193,6 +200,10 @@ function layerOf(candidate: Candidate): LayerBlueprint {
  */
 function withCountDots(attempt: Attempt, room: LayerRoom): readonly LayerBlueprint[] {
   return room.layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestRadiusOf(attempt, room, index)) ? { ...layer, dots: true } : layer));
+}
+
+function withEnd(layer: LayerBlueprint, end: SpiralEnd | undefined): LayerBlueprint {
+  return end === undefined ? layer : { ...layer, end };
 }
 
 /**
@@ -269,11 +280,19 @@ const TRIAL_SEED = 0;
  */
 function withSpiralStrokes(attempt: Attempt, room: LayerRoom): readonly LayerBlueprint[] | undefined {
   const layers = room.layers.map((layer, index) => (layer.carrier === SPIRAL ? { ...layer, maxStrokes: spiralStrokesAt(room, index) } : layer));
-  const fits = layers.every((layer) => {
-    if (layer.maxStrokes === null) return true;
+  const ruleOf = (layer: LayerBlueprint): EndRule | undefined => {
     const kind = kindOfLayer(attempt.draw.lineStyles, layer);
     const rule = findRule(kind, layer.rule, carrierNamed(layer.carrier)?.attribute ?? null);
-    return rule !== undefined && drawLayerValues(randomFrom(TRIAL_SEED), kind, rule) !== undefined;
+    return rule === undefined ? undefined : { kind, rule };
+  };
+  const fits = layers.every((layer, index) => {
+    if (layer.maxStrokes === null || isSecondEnd(layers, index)) return true;
+    const first = ruleOf(layer);
+    const next = layers[index + 1];
+    if (first === undefined) return false;
+    if (next === undefined || !isSecondEnd(layers, index + 1)) return drawLayerValues(randomFrom(TRIAL_SEED), first.kind, first.rule) !== undefined;
+    const second = ruleOf(next);
+    return second !== undefined && drawEndValues(randomFrom(TRIAL_SEED), first, second) !== undefined;
   });
   return fits ? layers : undefined;
 }
@@ -411,7 +430,9 @@ function dotsCarryOnlyCount(arrangement: Arrangement, layers: readonly LayerBlue
  */
 function spiralKeepsFullSize(arrangement: Arrangement, layers: readonly LayerBlueprint[]): boolean {
   const carriers = layers.map((layer) => layer.carrier);
-  if (arrangement === 'nesting') return !(carriers[0] === SPIRAL && carriers[1] === 'count');
+  const slots = figureSlots(arrangement, layers);
+  const inside = carriers.filter((_carrier, index) => slots[index] !== 0);
+  if (arrangement === 'nesting') return !(carriers[0] === SPIRAL && inside.includes('count'));
   return arrangement !== 'bundle' || !(carriers.includes(SPIRAL) && carriers.includes('size'));
 }
 
@@ -455,9 +476,9 @@ function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[],
   if (arrangement === 'bundle' || arrangement === 'nesting') {
     if (!carrier.shapeFeature || chosen.some((other) => other.carrier.writes === carrier.writes)) return false;
     if (arrangement === 'bundle' && chosen.some((other) => clashesWithRotation(other.carrier, carrier) || hidesFilling(other.carrier, carrier))) return false;
-    // A counted feature stays solid, so it cannot share a figure with a line style rule.
-    const mixesCountAndStyle = chosen.some((other) => (other.carrier.counted && carrier.name === 'lineStyle') || (carrier.counted && other.carrier.name === 'lineStyle'));
-    return arrangement === 'nesting' || !mixesCountAndStyle;
+    // The outer figure of a nesting is chosen first and shares with no one.
+    const sharing = arrangement === 'bundle' ? chosen : chosen.slice(1);
+    return !lineStyleSpoilsCount([...sharing.map((other) => other.carrier), carrier]);
   }
   if (arrangement === 'overlay') return OVERLAID_CARRIERS.includes(carrier.name) && chosen.every((other) => other.layout === candidate.layout);
   return carrier.shapeFeature ? chosen.every((other) => other.carrier.name !== carrier.name) : true;
@@ -575,22 +596,65 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
   const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
   const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
-  const arrangement = pinned ? (pinnedCount > 1 ? 'separate' : 'single') : pickArrangement(attempt, novelty);
+  const arrangement = pinned ? pinnedArrangement(pins, pinnedCount) : pickArrangement(attempt, novelty);
   const count = pinned ? pinnedCount : layerCount(attempt, arrangement);
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === undefined) return undefined;
+  const plain: LayerDraw = { novelty, arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
+  const spiral = pinned ? undefined : drawn.find((candidate) => candidate.carrier.name === SPIRAL);
+  const accepted = complete(attempt, { seed, pins }, plain);
+  if (accepted === undefined || spiral === undefined) return accepted;
+  // The ends are drawn only for layers already accepted, so no kind of end makes a spiral more frequent; the kind is
+  // drawn once, and ends that find no room are drawn again, so the kinds stay equally frequent.
+  const kind = random.pick(endKindsAt(level));
+  for (let tries = 0; tries < END_ATTEMPTS; tries++) {
+    const ended = drawSpiralEnds(attempt, plain, kind);
+    const blueprint = ended === undefined ? undefined : complete(attempt, { seed, pins }, { ...plain, ...ended });
+    if (blueprint !== undefined) return blueprint;
+  }
+  return undefined;
+}
+
+/** What the caller asked for, beyond the level. */
+interface Origin {
+  readonly seed: number;
+  readonly pins: Pins | undefined;
+}
+
+/** The layers of a blueprint before anything that depends on their rules is drawn. */
+interface LayerDraw extends EndDraw {
+  readonly novelty: Novelty | null;
+  readonly arrangement: Arrangement;
+}
+
+function drawSpiralEnds(attempt: Attempt, { novelty, candidates }: LayerDraw, kind: EndKind): EndDraw | undefined {
+  const { random, level, draw, avoid, poolOf } = attempt;
+  const others = candidates.filter((candidate) => candidate.carrier.name !== SPIRAL);
+  const open = (pool: readonly Candidate[]): readonly Candidate[] =>
+    pool.filter((candidate) => candidate.carrier.name === SPIRAL && !avoid.types?.has(candidate.rule.type) && fitsDirection(draw, novelty, others, candidate));
+  const isNovelty = novelty?.kind === 'rule' && candidates[0]?.carrier.name === SPIRAL;
+  const request = { level, drawn: candidates, pool: open(candidatesAt(level, draw.lineStyles)), noveltyPool: isNovelty ? open(poolOf(novelty.name)) : null };
+  return drawEnds(random, request, kind);
+}
+
+/** Everything that follows from the layers: the "?", the hidden field, noise, the look and the room of every figure. */
+function complete(attempt: Attempt, { seed, pins }: Origin, { novelty, arrangement, candidates: drawn, ends }: LayerDraw): Blueprint | undefined {
+  const { random, level, draw } = attempt;
+  const pinned = pins !== undefined && pins.layers.length > 0;
   const rules = drawn.map((candidate) => candidate.rule);
   const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
   if (question === undefined) return undefined;
   const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
-  const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  const placed = drawn.map(layerOf).map((layer, index) => withEnd(layer, ends[index])).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
   const division = placed.some((layer) => layer.carrier === 'sides') ? drawDivision(attempt, arrangement, pins) : null;
   if (division === undefined) return undefined;
   // The direction of the regions sets the room of every layer, so it comes before dots, grades and line styles.
-  // A spiral is counted, so its line stays solid unless pinned: no line style rule shares its figure (fitsArrangement).
-  const spiralGapOfPuzzle = spiralGap([pins?.lineStyle ?? COUNTED_LINE_STYLE]);
+  // A spiral is counted, so its line stays solid unless a rule on its figure varies it, or it is pinned.
+  const ruledStyles = spiralStylesOfRule(attempt.draw.lineStyles, { arrangement, layers: placed });
+  if (ruledStyles !== null && ruledStyles.length < (carrierNamed('lineStyle')?.minLineStyles ?? 0)) return undefined;
+  const spiralGapOfPuzzle = spiralGap(ruledStyles ?? [pins?.lineStyle ?? COUNTED_LINE_STYLE]);
   const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null, spiralGap: spiralGapOfPuzzle }, pins?.regions);
   if (regions === undefined) return undefined;
   // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
@@ -641,6 +705,12 @@ function drawRemaining(attempt: Attempt, fixed: readonly Candidate[], arrangemen
     chosen.push(next);
   }
   return chosen;
+}
+
+/** Pinned layers, and those added to reach the level's count, each get a figure of their own, but for a second end. */
+function pinnedArrangement(pins: Pins, count: number): Arrangement {
+  const layers = pins.layers.map(({ candidate, end }) => ({ carrier: candidate.carrier.name, end: candidate.carrier.name === SPIRAL ? (end ?? 'inner') : null }));
+  return figureCount('separate', layers) + count - layers.length > 1 ? 'separate' : 'single';
 }
 
 function sharesLine(a: Position, b: Position): boolean {

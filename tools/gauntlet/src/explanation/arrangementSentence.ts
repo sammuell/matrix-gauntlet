@@ -14,14 +14,21 @@ const REGION_FIGURES: Readonly<Record<RegionDirection, Readonly<Record<number, s
 };
 
 const ARRANGEMENT_TEMPLATES: Readonly<Record<Exclude<Arrangement, 'single'>, (block: SolutionBlock) => string>> = {
-  separate: ({ regions, layers }) => `Each field has ${REGION_FIGURES[regions ?? 'leftToRight'][layers.length] ?? ''}, each with its own rule.`,
+  separate: (block) => `Each field has ${REGION_FIGURES[block.regions ?? 'leftToRight'][figureCount(block)] ?? ''}, each with its own rule.`,
   // A nesting has two figures; a third layer runs on top of them.
-  nesting: ({ layers }) => `Each field has an **outer** and an **inner** figure, ${layers.length > 2 ? 'and a third rule besides' : 'each with its own rule'}.`,
+  nesting: (block) => `Each field has an **outer** and an **inner** figure, ${figureCount(block) > 2 ? 'and a third rule besides' : 'each with its own rule'}.`,
   overlay: ({ layers }) => fill('Each field has {count} layers **on top of each other**, each with its own rule.', { count: NUMBER_WORDS[layers.length] ?? layers.length }),
   bundle: ({ layers }) => fill('Each field combines **{count} features**, each with its own rule.', { count: NUMBER_WORDS[layers.length] ?? layers.length }),
 };
 
-/** None for a field with one layer. */
+/** The two ends of a spiral are two layers of one figure. */
+export function hasTwoEnds({ layers }: SolutionBlock): boolean {
+  return layers.some((layer) => layer.end === 'inner') && layers.some((layer) => layer.end === 'outer');
+}
+
+const figureCount = (block: SolutionBlock): number => block.layers.length - (hasTwoEnds(block) ? 1 : 0);
+
+/** None for a field with one figure. */
 export function arrangementSentence(block: SolutionBlock): string | null {
   return block.arrangement === 'single' ? null : `${ARRANGEMENT_TEMPLATES[block.arrangement](block)} ${INDEPENDENTLY}`;
 }

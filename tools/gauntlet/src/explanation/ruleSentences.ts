@@ -3,6 +3,7 @@
 import type { LayerFacts, SolutionBlock } from '../generator/solution.ts';
 import type { Division, SymmetryName } from '../layouts.ts';
 import type { LineScope } from '../matrix.ts';
+import type { SpiralEnd } from '../model.ts';
 import type { FAMILIES } from '../rules/axes.ts';
 import { parseRuleId, type RuleId, type RuleScope } from '../rules/id.ts';
 import type { SetOperationName } from '../rules/sets.ts';
@@ -51,8 +52,26 @@ const WRAPPING_STEPS: Readonly<Record<string, StepTemplates>> = {
   },
 };
 
-function stepSentence(carrier: string, step: number, where: string): string {
-  const templates = WRAPPING_STEPS[carrier] ?? PLAIN_STEP;
+const strokes = (size: number): string => (size === 1 ? 'stroke' : 'strokes');
+
+/** A step counts stroke indices from the outer end, so it adds strokes at the inner end and takes them at the outer one. */
+const END_STEPS: Readonly<Record<SpiralEnd, StepTemplates>> = {
+  inner: {
+    up: (size) => `It **gains {step} ${strokes(size)}** from field to field {where}.`,
+    down: (size) => `It **loses {step} ${strokes(size)}** from field to field {where}.`,
+  },
+  outer: {
+    up: (size) => `It **loses {step} ${strokes(size)}** from field to field {where}.`,
+    down: (size) => `It **gains {step} ${strokes(size)}** from field to field {where}.`,
+  },
+};
+
+function stepTemplates({ carrier, end }: LayerFacts): StepTemplates {
+  return end === undefined ? (WRAPPING_STEPS[carrier] ?? PLAIN_STEP) : END_STEPS[end];
+}
+
+function stepSentence(layer: LayerFacts, step: number, where: string): string {
+  const templates = stepTemplates(layer);
   const size = Math.abs(step);
   const template = step > 0 ? templates.up(size) : templates.down(size);
   return fill(template, { step: size, degrees: size * DEGREES_PER_STEP, where });
@@ -66,10 +85,12 @@ const WHOLE_MATRIX = 'Across the whole **matrix**';
 const uncapitalized = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 function progression(rule: Rule): string {
-  const { carrier } = rule.layer;
-  if (rule.id.params['across'] === undefined) return stepSentence(carrier, numberOf(rule, 'step'), `in each **${rule.line}**`);
-  const across = stepSentence(carrier, numberOf(rule, 'across'), 'along each **row**');
-  return `${WHOLE_MATRIX}: ${uncapitalized(across)} ${stepSentence(carrier, numberOf(rule, 'down'), 'down each **column**')}`;
+  const { layer } = rule;
+  if (rule.id.params['across'] === undefined) return stepSentence(layer, numberOf(rule, 'step'), `in each **${rule.line}**`);
+  const [acrossStep, downStep] = [numberOf(rule, 'across'), numberOf(rule, 'down')];
+  if (acrossStep === downStep) return stepSentence(layer, acrossStep, 'along each **row** and down each **column**');
+  const across = stepSentence(layer, acrossStep, 'along each **row**');
+  return `${WHOLE_MATRIX}: ${uncapitalized(across)} ${stepSentence(layer, downStep, 'down each **column**')}`;
 }
 
 const LATIN_TEMPLATE = 'Each of three values appears **once in every row and every column** of the **matrix**; equal values lie on the diagonals from {from} to {to}.';

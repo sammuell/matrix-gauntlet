@@ -12,6 +12,13 @@ describe('layer labels', () => {
     assert.deepEqual(layerLabels(blockOf({ arrangement: 'bundle', layers: [layerFacts(), fillLayer()] })), ['Number of elements', 'Fill']);
   });
 
+  it('names the changing end of a spiral, and its number of strokes in a block stored without it', () => {
+    const spiral = (change = {}) => layerFacts({ carrier: 'spiral', ...change });
+    assert.deepEqual(layerLabels(blockOf({ layers: [spiral({ end: 'inner' })] })), ['Inner end']);
+    assert.deepEqual(layerLabels(blockOf({ layers: [spiral({ end: 'outer' })] })), ['Outer end']);
+    assert.deepEqual(layerLabels(blockOf({ layers: [spiral()] })), ['Number of strokes']);
+  });
+
   it('counts dots as dots', () => {
     const dots = layerFacts({ figure: { region: 'whole', shape: 'dot', size: 1, dots: true } });
     assert.deepEqual(layerLabels(blockOf({ layers: [dots] })), ['Number of dots']);

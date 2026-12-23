@@ -93,6 +93,12 @@ describe('legibility check', () => {
     assert.equal(errorsOn(sceneWith([element({ type: 'dot', radius: 2.9 })])).length, 1);
   });
 
+  it('counts the strokes a later outer stroke leaves out toward the hole', () => {
+    const spiral = (outerStroke: number): Element => element({ type: 'pentagon', radius: 15, strokes: 3, outerStroke });
+    assert.deepEqual(errorsOn(sceneWith([spiral(3)])), []);
+    assert.match(errorsOn(sceneWith([spiral(4)]))[0] ?? '', /leave no hole/);
+  });
+
   it('rejects a spiral line style and width the strokes cannot be counted in', () => {
     const spiral = (lineStyle: string, strokeWidth = 'thin'): Element => element({ type: 'pentagon', strokes: 4, lineStyle, strokeWidth });
     assert.deepEqual(errorsOn(sceneWith([spiral('longDash')])), []);

@@ -1,5 +1,7 @@
 /** The words for the identifiers of a solution block; another language is another set of these tables. */
 
+import type { SpiralEnd } from '../model.ts';
+
 /** What a rule runs on, as the label of its layer names it. */
 export const PROPERTY_WORDS: Readonly<Record<string, string>> = {
   type: 'shape',
@@ -20,6 +22,9 @@ export const PROPERTY_WORDS: Readonly<Record<string, string>> = {
 };
 
 export const DOT_COUNT_WORDS = 'number of dots';
+
+/** A spiral layer is named by the end that changes. */
+export const END_WORDS: Readonly<Record<SpiralEnd, string>> = { inner: 'inner end', outer: 'outer end' };
 
 export const SHAPE_WORDS: Readonly<Record<string, string>> = {
   circle: 'circle', teardrop: 'teardrop', lens: 'lens', triangle: 'triangle', square: 'square', pentagon: 'pentagon',

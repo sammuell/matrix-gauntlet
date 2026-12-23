@@ -11,6 +11,11 @@ const FIELD_CLASSES: readonly FieldClass[] = ['A', 'B', 'C', 'D', 'E'];
 /** Counts are placed as dice up to level III; from IV a count layer may fill its places in a fixed order instead. */
 export const FILL_ORDER_FROM_LEVEL: Level = 4;
 
+/** A two-ended spiral is drawn from this level; an outer end has the levels of the same inner-end rule. */
+export const TWO_END_FROM_LEVEL: Level = 4;
+/** From this level a two-ended spiral may take a step of ±2, or run one end by row and the other by column. */
+export const HARDER_TWO_END_FROM_LEVEL: Level = 5;
+
 /** Line styles in the order they become available (docs/drawing.md, "Ordered scales"); each list extends the last. */
 const SOLID_ONLY: readonly string[] = ['solid'];
 const BASIC_LINE_STYLES: readonly string[] = [...SOLID_ONLY, 'longDash', 'dotted'];

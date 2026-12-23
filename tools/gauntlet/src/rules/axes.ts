@@ -4,7 +4,8 @@
  *
  * The rule level is the largest level over all contributions of a rule; the rule type is the group of the
  * contribution that wins it; the rule difficulty is the sum of the difficulties. All three are derived in
- * `summarize`; there are no combination overrides.
+ * `summarize`. A carrier may weigh a value of an axis differently (`axisDifficulties`); there are no other
+ * combination overrides.
  *
  * Levels are only an indication of approximate difficulty. The difficulties are hand-tuned guesses, not derived
  * from the levels, and are meant to replace the levels later.
@@ -35,6 +36,11 @@ interface Entry {
   readonly group: string;
   readonly difficulty: number;
   readonly toolkit?: false;
+}
+
+/** A carrier's entry for a family; on it, a value of an axis may weigh differently, keyed "axis=value". */
+interface CarrierEntry extends Entry {
+  readonly axisDifficulties?: Readonly<Record<string, number>>;
 }
 
 export interface Axis {
@@ -160,14 +166,17 @@ export function postContributions(post: string | null): readonly Contribution[] 
  * Carriers on which a family appears later than its own level says. Progression ±1 in both directions is
  * level I, but on the number of corners of a shape it is level II.
  */
-const CARRIER_ENTRIES: Readonly<Record<string, Readonly<Record<string, Entry>>>> = {
+const CARRIER_ENTRIES: Readonly<Record<string, Readonly<Record<string, CarrierEntry>>>> = {
   corners: { progression: { level: 2, group: 'corners', difficulty: 1 } },
   /** The angle of a single shape: rotation is level II. */
   rotation: { progression: { level: 2, group: 'rotation', difficulty: 1 } },
   /** The position of one of two moving elements: movement is level IV. */
   movement: { progression: { level: 4, group: 'movement', difficulty: 3 } },
-  /** Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. */
-  spiral: { progression: { level: 2, group: 'spiral', difficulty: 1 } },
+  /**
+   * Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. An end is
+   * read off one line, so both add less difficulty than on other features.
+   */
+  spiral: { progression: { level: 2, group: 'spiral', difficulty: 1, axisDifficulties: { 'start=free': 1, 'step=2': 1 } } },
   /** The first filled piece of a sector fill: a fill that turns is a rotation, level II. */
   sectorStart: { progression: { level: 2, group: 'rotation', difficulty: 1 } },
 };
@@ -193,6 +202,18 @@ export function carrierContributions(family: string, kind: FeatureKind, attribut
   const emptyEntry = usesEmpty ? EMPTY_VALUE_ENTRIES[family] : undefined;
   if (emptyEntry !== undefined) found.push(carrierContribution(EMPTY_VALUE, emptyEntry));
   return found;
+}
+
+const axisKey = (contribution: Contribution): string => `${contribution.name}=${contribution.value}`;
+
+/** The contributions of a rule with the difficulties its carrier gives the values of its axes. */
+export function weighedOnCarrier(contributions: readonly Contribution[], family: string, attribute: string | null): readonly Contribution[] {
+  const weights = attribute === null ? undefined : CARRIER_ENTRIES[attribute]?.[family]?.axisDifficulties;
+  if (weights === undefined) return contributions;
+  return contributions.map((contribution) => {
+    const difficulty = contribution.source === 'axis' ? weights[axisKey(contribution)] : undefined;
+    return difficulty === undefined ? contribution : { ...contribution, difficulty };
+  });
 }
 
 // ——— Scope ———
@@ -252,6 +273,13 @@ export interface Row {
 export function allRows(): readonly Row[] {
   const plain = (contribution: Contribution): Row => ({ contribution, appliesTo: null });
   const axes = [PROGRESSION_START, PROGRESSION_STEP, SET_OPERATION, POST_PROCESSING];
+  const reweighed = Object.entries(CARRIER_ENTRIES).flatMap(([attribute, byFamily]) =>
+    Object.keys(byFamily).flatMap((family) => {
+      const listed = axes.flatMap((from) => Object.keys(from.values).map((value) => axisContribution(from, value)));
+      const changed = weighedOnCarrier(listed, family, attribute).filter((contribution, index) => contribution !== listed[index]);
+      return changed.map((contribution) => ({ contribution, appliesTo: `${family} on ${attribute}` }));
+    }),
+  );
   const carriers = [
     ...Object.entries(CARRIER_ENTRIES).flatMap(([attribute, byFamily]) =>
       Object.entries(byFamily).map(([family, entry]) => ({ contribution: carrierContribution(attribute, entry), appliesTo: family })),
@@ -261,6 +289,7 @@ export function allRows(): readonly Row[] {
   return [
     ...Object.values(FAMILIES).map(plain),
     ...axes.flatMap((from) => Object.keys(from.values).map((value) => plain(axisContribution(from, value)))),
+    ...reweighed,
     ...carriers,
     ...(Object.keys(SCOPE_ENTRIES) as RuleScope[]).map((scope) => plain(scopeContribution(scope))),
   ];

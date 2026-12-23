@@ -16,10 +16,20 @@ export interface Alternative {
   readonly candidate: Candidate;
 }
 
-/** Cheapest alternative per view and wrong value. */
 export function alternativesFor(context: CheckContext, feature: Feature, intendedKey: string, budget: number): readonly Alternative[] {
+  return alternativesOn(context, context.viewsOfFeature(feature), { intendedKey, budget });
+}
+
+interface Bounds {
+  /** The rule that is no alternative on a view that is the feature itself. */
+  readonly intendedKey: string | null;
+  readonly budget: number;
+}
+
+/** Cheapest alternative per view and wrong value. */
+function alternativesOn(context: CheckContext, views: readonly View[], { intendedKey, budget }: Bounds): readonly Alternative[] {
   const found = new Map<string, Alternative>();
-  for (const view of context.viewsOfFeature(feature)) {
+  for (const view of views) {
     const truth = context.truthOf(view);
     for (const candidate of context.candidatesOf(view)) {
       const isIntended = view.extraDescriptionLength === 0 && candidate.rule.key === intendedKey;
@@ -59,8 +69,17 @@ function checkFeature(context: CheckContext, feature: Feature): readonly Finding
   return alternativesFor(context, feature, intended.key, budget).map((alternative) => report(context, alternative, budget));
 }
 
+/** The strokes between two ends are no feature with a rule of its own: only a rule that leads to an option counts. */
+function checkEnds(context: CheckContext): readonly Finding[] {
+  return context.endViews().flatMap((view) => {
+    const lengths = context.layers.filter((layer) => view.sources.includes(layer.name)).map((layer) => context.intendedRule(layer)?.descriptionLength ?? 0);
+    const budget = Math.max(...lengths) + context.margin;
+    return alternativesOn(context, [view], { intendedKey: null, budget }).map((alternative) => report(context, alternative, budget)).filter((found) => found.severity === 'error');
+  });
+}
+
 export const uniqueSolution: Check = {
   name: 'uniqueSolution',
   dependsOn: 'options',
-  run: (context) => context.ruled.flatMap((feature) => checkFeature(context, feature)),
+  run: (context) => [...context.ruled.flatMap((feature) => checkFeature(context, feature)), ...checkEnds(context)],
 };

@@ -1,11 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { build, cyclic, nominal, ordinal, placeset, singleLayer, symbols, type RawMatrix, type RawPuzzle } from './helpers.ts';
+import { build, cyclic, nominal, ordinal, placeset, singleLayer, symbols, type RawFeature, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, failingChecks, messages, runCheck, severities } from './check-helpers.ts';
 import { validLevel4 } from './puzzles.ts';
 import { CHECKS, firstBlockingFindings, GENERATOR_ORDER, runChecksIn, runMatrixChecks } from '../src/checks/index.ts';
 import { createContext } from '../src/checks/context.ts';
 import { finding, type Finding } from '../src/checks/types.ts';
+import { viewsOf } from '../src/derived.ts';
 import { meterFor, UNLIMITED, WorkBudgetExceeded } from '../src/workMeter.ts';
 
 function withCount(values: RawPuzzle['features'][number]['values']): RawPuzzle {
@@ -390,5 +391,59 @@ describe('the work meter of a check context', () => {
 
   it('is unlimited when none is given', () => {
     assert.equal(createContext(build(validLevel4()), 1).meter, UNLIMITED);
+  });
+});
+
+describe('the strokes of a spiral whose outer end changes', () => {
+  const MOST = 12;
+  /** Stroke indices whose numbers of strokes are `counts`. */
+  const indicesOf = (counts: RawMatrix): RawMatrix => counts.map((row) => row.map((count) => MOST + 1 - Number(count))) as unknown as RawMatrix;
+  const spiral = (counts: RawMatrix): RawFeature =>
+    ({ ...ordinal('spiral', 1, MOST, 'progression(across=1,down=1)/matrix', indicesOf(counts)), attribute: 'spiral', end: 'outer' });
+
+  it('are a view rules run on', () => {
+    const puzzle = build(singleLayer(spiral([[1, 2, 3], [2, 3, 4], [3, 4, 5]]), [8, 7, 9, 6], 0, 2));
+    const view = viewsOf(puzzle).find(({ name }) => name === 'spiral.strokes');
+    assert.deepEqual(view?.values, [[1, 2, 3], [2, 3, 4], [3, 4, 5]]);
+    assert.equal(view?.valueOfOption(puzzle.options[0]!), 5);
+    assert.equal(view?.attribute, 'spiral');
+    assert.equal(view?.extraDescriptionLength, 0);
+  });
+
+  it('report a rule on them that leads to another option', () => {
+    // The visible fields also fit "field 1 plus field 2 strokes give field 3": 7 strokes instead of 5, stroke index 6.
+    const puzzle = singleLayer(spiral([[1, 2, 3], [2, 3, 5], [3, 4, 5]]), [8, 7, 6, 9], 0, 2);
+    const onStrokes = errors(runCheck('uniqueSolution', puzzle)).filter((finding) => finding.subject === 'spiral.strokes');
+    assert.ok(onStrokes.length > 0);
+  });
+});
+
+describe('a two-ended spiral', () => {
+  const MOST = 12;
+  const end = (name: string, rule: string, values: RawMatrix): RawFeature => ({ ...ordinal(name, 1, MOST, rule, values), attribute: 'spiral' });
+  // Both ends move one stroke inward per field, so every field shows 5 strokes.
+  const INNER = end('spiral', 'progression(across=1,down=1)/matrix', [[5, 6, 7], [6, 7, 8], [7, 8, 9]]);
+  const OUTER: RawFeature = { ...end('spiral2', 'progression(across=1,down=1)/matrix', [[1, 2, 3], [2, 3, 4], [3, 4, 5]]), end: 'outer' };
+  const sliding = (options: readonly (readonly [number, number])[]): RawPuzzle =>
+    ({ ...singleLayer(INNER, [], 0, 2), features: [INNER, OUTER], options: options.map(([inner, outer]) => ({ spiral: inner, spiral2: outer })) });
+  const SLIDING = sliding([[9, 5], [8, 5], [9, 4], [8, 4]]);
+
+  it('counts its strokes between the ends, and offers no count of one end', () => {
+    const views = viewsOf(build(SLIDING)).filter(({ name }) => name.endsWith('.strokes'));
+    assert.deepEqual(views.map(({ name, sources }) => [name, sources]), [['spiral.strokes', ['spiral', 'spiral2']]]);
+    assert.deepEqual(views[0]?.values, [[5, 5, 5], [5, 5, 5], [5, 5, 5]]);
+    assert.equal(views[0]?.valueOfOption(build(SLIDING).options[3]!), 5);
+  });
+
+  it('passes when it slides with a constant number of strokes', () => {
+    assert.deepEqual(errors(runCheck('uniqueSolution', SLIDING)), []);
+  });
+
+  it('is an error when an option ends before it starts', () => {
+    assert.match(messages(errors(runCheck('legibility', sliding([[9, 5], [3, 5], [9, 4], [3, 4]])))), /fewer than 2 strokes/);
+  });
+
+  it('is an error when an option is a single stroke', () => {
+    assert.match(messages(errors(runCheck('legibility', sliding([[9, 5], [5, 5], [9, 4], [5, 4]])))), /fewer than 2 strokes/);
   });
 });

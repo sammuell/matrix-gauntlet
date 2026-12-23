@@ -27,6 +27,7 @@ describe('basic and progression sentences', () => {
     assert.equal(sentence('progression(start=free,step=2)/row'), 'It goes up by 2 from field to field in each row.');
     assert.equal(sentence('progression(start=free,step=-1)/column'), 'It goes down by 1 from field to field in each column.');
     assert.equal(sentence('progression(across=1,down=-2)/matrix'), 'Across the whole matrix: it goes up by 1 from field to field along each row. It goes down by 2 from field to field down each column.');
+    assert.equal(sentence('progression(across=1,down=1)/matrix'), 'It goes up by 1 from field to field along each row and down each column.');
   });
 
   it('turns and moves what has a wrap-around', () => {
@@ -40,6 +41,27 @@ describe('basic and progression sentences', () => {
     assert.equal(sentence('stepByLine(change=-1,first=2)/column'), 'Each column has a step of its own: +2, then +1, then 0.');
     assert.equal(sentence('sequence(order=reading,step=1)/matrix'), 'It runs on through all nine fields of the matrix, row by row from left to right, by +1 from field to field.');
     assert.equal(sentence('sequence(order=snake,step=-2)/matrix'), 'It runs on through all nine fields of the matrix as a snake, with the middle row from right to left, by −2 from field to field.');
+  });
+});
+
+describe('spiral end sentences', () => {
+  const inner = { carrier: 'spiral', end: 'inner' as const };
+  const outer = { carrier: 'spiral', end: 'outer' as const };
+
+  it('gains strokes at the inner end with a step up, and loses them at the outer end', () => {
+    assert.equal(sentence('progression(start=free,step=1)/row', inner), 'It gains 1 stroke from field to field in each row.');
+    assert.equal(sentence('progression(start=free,step=1)/row', outer), 'It loses 1 stroke from field to field in each row.');
+    assert.equal(sentence('progression(start=free,step=-2)/column', inner), 'It loses 2 strokes from field to field in each column.');
+    assert.equal(sentence('progression(start=free,step=-2)/column', outer), 'It gains 2 strokes from field to field in each column.');
+  });
+
+  it('says both directions of an outer end', () => {
+    assert.equal(sentence('progression(across=1,down=-2)/matrix', outer),
+      'Across the whole matrix: it loses 1 stroke from field to field along each row. It gains 2 strokes from field to field down each column.');
+  });
+
+  it('reads a block stored without the end as before', () => {
+    assert.equal(sentence('progression(start=free,step=1)/row', { carrier: 'spiral' }), 'It goes up by 1 from field to field in each row.');
   });
 });
 

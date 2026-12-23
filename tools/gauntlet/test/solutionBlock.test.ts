@@ -84,3 +84,27 @@ describe('solution block', () => {
     assert.deepEqual(block.hidden?.visibleLines['size'], [{ scope: 'column', number: 2 }]);
   });
 });
+
+describe('the solution block of a spiral end', () => {
+  const generatedWith = (end: string): Generated => generate({ level: 2, seed: 1, pins: parsePins({ layers: [`progression(across=1,down=1)/matrix@spiral:${end}`] }) });
+
+  it('names the end', () => {
+    assert.equal(solutionBlock(generatedWith('inner')).layers[0]?.end, 'inner');
+    assert.equal(solutionBlock(generatedWith('outer')).layers[0]?.end, 'outer');
+    assert.equal(solutionBlock(generate({ level: 1, seed: 1 })).layers[0]?.end, undefined);
+  });
+
+  it('gives an outer end in numbers of strokes, as a player counts them', () => {
+    const generated = generatedWith('outer');
+    const { features, options, question } = generated.puzzle;
+    const feature = features[0]!;
+    assert.ok(feature.kind.type === 'ordinal');
+    const most = feature.kind.max;
+    const strokes = (index: number): string => String(most - index + 1);
+    const block = solutionBlock(generated);
+    assert.deepEqual(block.layers[0]?.solutionLine, feature.values[question.row].map(strokes));
+    for (const [option, facts] of block.options.entries()) {
+      for (const missed of facts.missed) assert.equal(missed.value, strokes(Number(options[option]?.get('spiral'))));
+    }
+  });
+});

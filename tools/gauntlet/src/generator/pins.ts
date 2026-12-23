@@ -8,9 +8,10 @@ import { findRule } from '../rules/index.ts';
 import { isLevel, MAX_LEVEL, type Level } from '../level.ts';
 import { lineStylesAt } from './levels.ts';
 import { ALL_POSITIONS, samePosition, type Position } from '../matrix.ts';
-import type { Pins } from './blueprint.ts';
+import type { PinnedLayer, Pins } from './blueprint.ts';
+import { isSpiralEnd } from '../model.ts';
+import { SPIRAL_CARRIER } from './room.ts';
 import { DrawError } from './drawError.ts';
-import type { Candidate } from './candidates.ts';
 import { carrierNamed, CARRIERS, layoutsOf } from './carriers.ts';
 import { allowsQuestionAt } from './constraints.ts';
 import { DIVISIONS, isLayoutName, type Division } from '../layouts.ts';
@@ -19,6 +20,7 @@ import { isSectorDirection, PLACE_DISPLAYS, REGION_DIRECTIONS, SECTOR_DIRECTIONS
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
 import { SECTOR_PIECES } from '../legibility.ts';
 import { definedOnly, mapDefined } from '../optional.ts';
+import { MAX_LAYERS } from './structures.ts';
 
 export interface RawPins {
   readonly layers: readonly string[];
@@ -42,7 +44,6 @@ export interface RawPins {
   readonly sectorDirection?: string;
 }
 
-const MAX_LAYERS = 3;
 /** Pins ignore the level, so a line style rule may use every style. */
 const ALL_LINE_STYLES = lineStylesAt(MAX_LEVEL);
 
@@ -56,14 +57,16 @@ function parsePosition(text: string, pin: string): Position {
   return found ?? fail(`${pin}: expected "row,column" with both from 0 to 2, got "${text}"`);
 }
 
-/** Resolves "<rule id>@<carrier>[:<layout>|:empty]" to a candidate. */
-function resolveLayer(text: string): Candidate {
+/** Resolves "<rule id>@<carrier>[:<layout>|:empty|:<end>]" to a candidate and, on a spiral, its changing end. */
+function resolveLayer(text: string): PinnedLayer {
   const pin = `--layer "${text}"`;
   const at = text.lastIndexOf('@');
   if (at < 0) fail(`${pin}: expected "<rule id>@<carrier>"`);
   const id = text.slice(0, at);
-  const [carrierName = '', option] = text.slice(at + 1).split(':');
+  const [carrierName = '', suffix] = text.slice(at + 1).split(':');
   const carrier = carrierNamed(carrierName) ?? fail(`${pin}: unknown carrier "${carrierName}"; carriers: ${CARRIERS.map((entry) => entry.name).join(', ')}`);
+  const end = carrierName === SPIRAL_CARRIER && isSpiralEnd(suffix) ? suffix : undefined;
+  const option = end === undefined ? suffix : undefined;
   const withEmpty = option === EMPTY_VALUE;
   if (withEmpty && !carrier.canBeEmpty) fail(`${pin}: carrier ${carrier.name} has no empty value`);
   const allowed = layoutsOf(carrier);
@@ -79,7 +82,7 @@ function resolveLayer(text: string): Candidate {
     }
     if (rule === undefined) continue;
     if (!carrier.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier.name} cannot carry ${rule.id.family}`);
-    return { carrier, layout, withEmpty, rule };
+    return { candidate: { carrier, layout, withEmpty, rule }, ...definedOnly({ end }) };
   }
   return fail(`${pin}: no rule ${id} on carrier ${carrier.name}`);
 }
@@ -91,7 +94,7 @@ export function parsePins(raw: RawPins): Pins {
   const fillOrder = raw.fillOrder === undefined ? undefined : parseFillOrder(raw.fillOrder);
   if (raw.lineStyle !== undefined && !ALL_LINE_STYLES.includes(raw.lineStyle)) fail(`--line-style "${raw.lineStyle}": unknown; use ${ALL_LINE_STYLES.join(', ')}`);
   return {
-    layers: raw.layers.map((text) => ({ candidate: resolveLayer(text) })),
+    layers: innerEndFirst(raw.layers.map(resolveLayer)),
     ...definedOnly({
       question,
       hidden,
@@ -132,6 +135,16 @@ function parseFillOrder(text: string): CountPlacement {
   return isCountPlacement(text) ? text : fail(`--fill-order "${text}": unknown; use ${COUNT_PLACEMENTS.join(', ')}`);
 }
 
+const isSpiralPin = (layer: PinnedLayer): boolean => layer.candidate.carrier.name === SPIRAL_CARRIER;
+const endOf = (layer: PinnedLayer): string => layer.end ?? 'inner';
+
+/** Two ends are drawn into one figure, the inner end's layer first and the outer end's right after it. */
+function innerEndFirst(layers: readonly PinnedLayer[]): readonly PinnedLayer[] {
+  const outer = layers.find((layer) => isSpiralPin(layer) && endOf(layer) === 'outer');
+  if (outer === undefined || !layers.some((layer) => isSpiralPin(layer) && endOf(layer) === 'inner')) return layers;
+  return layers.filter((layer) => layer !== outer).flatMap((layer) => (isSpiralPin(layer) && endOf(layer) === 'inner' ? [layer, outer] : [layer]));
+}
+
 /** Without --level, the level is the largest rule level among the pins. */
 export function levelOfPins(pins: Pins): Level | undefined {
   const levels = pins.layers.map((layer) => layer.candidate.rule.level);
@@ -142,8 +155,10 @@ export function levelOfPins(pins: Pins): Level | undefined {
 /** Checks the pins against each other; throws a DrawError that names the pin at fault. */
 export function checkPins(pins: Pins, level: Level): void {
   const rules = pins.layers.map((layer) => layer.candidate.rule);
-  const carriers = pins.layers.filter((layer) => layer.candidate.carrier.shapeFeature).map((layer) => layer.candidate.carrier.name);
-  const repeated = carriers.find((name, index) => carriers.indexOf(name) !== index);
+  const features = pins.layers.filter((layer) => layer.candidate.carrier.shapeFeature);
+  // A spiral has two features, its ends.
+  const keys = features.map((layer) => (isSpiralPin(layer) ? `${SPIRAL_CARRIER}:${endOf(layer)}` : layer.candidate.carrier.name));
+  const repeated = features[keys.findIndex((key, index) => keys.indexOf(key) !== index)]?.candidate.carrier.name;
   if (repeated !== undefined) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
   const { question, hidden } = pins;
   if (question !== undefined) {

@@ -8,7 +8,7 @@ import { formatValue, type FeatureKind } from '../features.ts';
 import { toDigits } from '../symbols.ts';
 import { layoutOf, SIDE_LAYOUTS, type Division, type LayoutName } from '../layouts.ts';
 import { ALL_POSITIONS, matrixFrom, samePosition, valueAt, type Matrix, type Position } from '../matrix.ts';
-import type { Option, Puzzle } from '../model.ts';
+import type { Option, Puzzle, SpiralEnd } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
 import { carrierNamed, COUNT_LAYOUT, ROTATION, SHAPE } from './carriers.ts';
@@ -17,9 +17,10 @@ import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, SECTOR_POSITIO
 import type { Random } from './random.ts';
 import type { Element, Picture, Point, Region, Scene, SectorDirection, Separation } from '../scene.ts';
 import { needsVisiblePlaces } from './constraints.ts';
-import { BASE_GRADE, boxOf, boxPoint, DEFAULT_DIRECTION, figureIndex, gradesFrom, innerBox, isBand, MIDDLE, placesIn, px, radiusOf, regionsOf, type Box } from './fieldGeometry.ts';
+import { BASE_GRADE, boxOf, boxPoint, DEFAULT_DIRECTION, gradesFrom, innerBox, isBand, MIDDLE, placesIn, px, radiusOf, regionsOf, type Box } from './fieldGeometry.ts';
 import { NO_DIVISION, RING_PLACES, SPIRAL_CARRIER, SPIRAL_TYPES, spiralRadius } from './room.ts';
 import { parseRuleId } from '../rules/id.ts';
+import { figureCount, figureSlots } from './spiralEnds.ts';
 import {
   DOT,
   DOT_FILL,
@@ -50,13 +51,17 @@ interface Figure {
   /** The division k of the figure's sectors layer. */
   sectorPieces: number;
   sectorDirection: SectorDirection;
-  strokes: number;
+  /** The stroke indices of the first and last stroke of a spiral, counted from the outer end of the full spiral; innerIndex 0 means no spiral. */
+  outerIndex: number;
+  innerIndex: number;
+  /** How far every spiral of the scene moves outward, so that the outermost stroke shown anywhere is stroke 1. */
+  shift: number;
   /** The shape of the outer figure of a nesting: one with room in the middle (src/legibility.ts). */
   outerType: string;
   /** The shape a spiral is wound on: one per scene, so the spiral keeps its shape in every field and option. */
   spiralType: string;
-  /** The most strokes any spiral of the scene shows: its hole is the smallest an inner figure must fit. */
-  mostStrokes: number;
+  /** The innermost stroke any spiral of the scene shows, after the shift: its hole is the smallest an inner figure must fit. */
+  innermostStroke: number;
   /** The layout of side as sign: four places on each side of the dividing line of the puzzle's division. */
   sidesLayout: LayoutName;
   empty: boolean;
@@ -132,7 +137,7 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       figure.places = { layout: RING_PLACES, indexes: [value] };
       break;
     case 'spiral':
-      figure.strokes = value;
+      applyEnd(figure, layer, kind, value);
       figure.type = figure.spiralType;
       break;
     case 'places':
@@ -151,6 +156,29 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       break;
   }
   if (kind.type === 'nominal' && formatValue(kind, value) === EMPTY_VALUE) figure.empty = true;
+}
+
+const isSpiral = (figure: Figure): boolean => figure.innerIndex > 0;
+
+/**
+ * The value moves one end of the spiral; an end no layer moves stays at its end of the full range. The inner end's
+ * layer comes first, so the outer one finds it set.
+ */
+function applyEnd(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, value: number): void {
+  if (layer.end !== 'outer') figure.innerIndex = value;
+  else {
+    figure.outerIndex = value;
+    figure.innerIndex ||= fullStrokes(kind);
+  }
+}
+
+const fullStrokes = (kind: FeatureKind): number => (kind.type === 'ordinal' ? kind.max : 0);
+
+/** The elements of a figure carry its strokes; a spiral that starts at stroke 1 does not say so. */
+function strokesShown(figure: Figure): { readonly strokes?: number; readonly outerStroke?: number } {
+  if (!isSpiral(figure)) return {};
+  const outerStroke = figure.outerIndex - figure.shift;
+  return { strokes: figure.innerIndex - figure.outerIndex + 1, ...(outerStroke > 1 ? { outerStroke } : {}) };
 }
 
 function applyNoise(figures: readonly Figure[], noise: string | null, kind: FeatureKind | undefined, value: number): void {
@@ -191,7 +219,7 @@ function elementsOf(drawn: Figure, box: Box): Picture {
     strokeWidth: figure.strokeWidth,
     rotation: figure.rotation,
     ...(figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart, sectorPieces: figure.sectorPieces, sectorDirection: figure.sectorDirection } : {}),
-    ...(figure.strokes > 0 ? { strokes: figure.strokes } : {}),
+    ...strokesShown(figure),
     ...(figure.halo ? { halo: true } : {}),
   };
   if (figure.places !== null) {
@@ -205,7 +233,7 @@ function elementsOf(drawn: Figure, box: Box): Picture {
 
 /** A spiral counts its strokes from the outer end, so it fills its place in every field; other shapes take their grade. */
 function radiusIn(figure: Figure, place: number): number {
-  return figure.strokes > 0 ? px(place / 2) : radiusOf(figure.size, place);
+  return isSpiral(figure) ? px(place / 2) : radiusOf(figure.size, place);
 }
 
 /** The shape and size grade a layer's figure starts with. */
@@ -232,10 +260,11 @@ function overlayLooks(random: Random, blueprint: Blueprint): readonly Look[] {
 
 function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: readonly Look[], black: ReadonlySet<Region>, valueOf: (feature: string) => number): Picture {
   const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== undefined);
-  const regions = regionsOf(blueprint.arrangement, layers.length);
+  const regions = figureRegions(blueprint);
+  const slots = figureSlots(blueprint.arrangement, blueprint.layers);
   const figures: Figure[] = [];
   for (const [index, feature] of layers.entries()) {
-    const slot = figureIndex(blueprint.arrangement, index);
+    const slot = slots[index] ?? 0;
     const layer = blueprint.layers[index];
     const region = regions[slot] ?? 'whole';
     figures[slot] ??= { ...figureIn(region, base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot], ...(black.has(region) ? { fill: SMALL_SHAPE_FILL } : {}) };
@@ -250,10 +279,15 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: re
   const count = regions.filter(isBand).length;
   const drawn: Element[] = [];
   for (const figure of figures) {
-    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer'), figure.mostStrokes, blueprint.spiralGap) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
+    const box = figure.region === 'inner' ? innerBox(drawn.filter((element) => element.region === 'outer'), figure.innermostStroke, blueprint.spiralGap) : boxOf(figure.region, count, blueprint.regions ?? DEFAULT_DIRECTION);
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
+}
+
+/** The region of each figure slot. */
+function figureRegions({ arrangement, layers }: Blueprint): readonly Region[] {
+  return regionsOf(arrangement, figureCount(arrangement, layers));
 }
 
 /** The fills that leave a figure's area empty. */
@@ -269,7 +303,7 @@ function liesOn(upper: Region, lower: Region): boolean {
  * not per field, so a figure on it has its halo in every field alike. A spiral is lines only.
  */
 function hasFilledArea(figure: Figure, carriers: readonly string[]): boolean {
-  if (figure.strokes > 0) return false;
+  if (isSpiral(figure)) return false;
   return figure.divided || figure.dots || !UNFILLED.includes(figure.fill) || carriers.includes('fill');
 }
 
@@ -280,8 +314,8 @@ function hasFilledArea(figure: Figure, carriers: readonly string[]): boolean {
  * lines meeting at a junction, which a halo would cut apart.
  */
 function haloed(figures: Figure[], blueprint: Blueprint): void {
-  const carriersOf = (slot: number): string[] =>
-    blueprint.layers.flatMap((layer, index) => (figureIndex(blueprint.arrangement, index) === slot ? [layer.carrier] : []));
+  const slots = figureSlots(blueprint.arrangement, blueprint.layers);
+  const carriersOf = (slot: number): string[] => blueprint.layers.flatMap((layer, index) => (slots[index] === slot ? [layer.carrier] : []));
   for (const [slot, figure] of figures.entries()) {
     if (figure === undefined) continue;
     figure.halo = figures.slice(0, slot).some((lower, index) => lower !== undefined && liesOn(figure.region, lower.region) && hasFilledArea(lower, carriersOf(index)));
@@ -323,9 +357,11 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     // Only a sectors layer divides the figure, and it sets its own division.
     sectorPieces: SECTOR_PIECES.max,
     sectorDirection: 'clockwise',
-    strokes: 0,
+    outerIndex: 1,
+    innerIndex: 0,
+    shift: 0,
     spiralType: '',
-    mostStrokes: 0,
+    innermostStroke: 0,
     sidesLayout: SIDE_LAYOUTS[blueprint.division ?? NO_DIVISION],
     outerType: '',
     empty: false,
@@ -336,15 +372,26 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
   };
 }
 
-/** Only polygons wind into countable strokes; keep the drawn shape if it holds the most strokes at its radius, else the square, else the first that fits. */
-function spiralTypeFor(type: string, mostStrokes: number, radius: number, gap: number): string {
-  const fitting = SPIRAL_TYPES.filter((spiral) => spiralMaxStrokes(spiral, radius, gap) >= mostStrokes);
+/** Only polygons wind into countable strokes; keep the drawn shape if it holds the innermost stroke at its radius, else the square, else the first that fits. */
+function spiralTypeFor(type: string, innermostStroke: number, radius: number, gap: number): string {
+  const fitting = SPIRAL_TYPES.filter((spiral) => spiralMaxStrokes(spiral, radius, gap) >= innermostStroke);
   return [type, 'square'].find((spiral) => fitting.includes(spiral)) ?? fitting[0] ?? type;
 }
 
-function mostStrokes(blueprint: Blueprint, puzzle: Puzzle): number {
-  const spirals = puzzle.features.filter((_feature, index) => blueprint.layers[index]?.carrier === SPIRAL_CARRIER);
-  return Math.max(0, ...spirals.flatMap((feature) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]));
+/** How far the spirals move outward, and the innermost stroke any of them shows then. */
+function spiralSpan(blueprint: Blueprint, puzzle: Puzzle): { readonly shift: number; readonly innermostStroke: number } {
+  const spirals = puzzle.features.flatMap((feature, index) => {
+    const layer = blueprint.layers[index];
+    return layer?.carrier === SPIRAL_CARRIER ? [{ layer, feature }] : [];
+  });
+  if (spirals.length === 0) return { shift: 0, innermostStroke: 0 };
+  const valuesAt = (end: SpiralEnd): readonly number[] =>
+    spirals.filter(({ layer }) => layer.end === end).flatMap(({ feature }) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]);
+  const outers = valuesAt('outer');
+  const inners = valuesAt('inner');
+  const shift = outers.length > 0 ? Math.min(...outers) - 1 : 0;
+  const innermost = inners.length > 0 ? Math.max(...inners) : Math.max(...spirals.map(({ feature }) => fullStrokes(feature.kind)));
+  return { shift, innermostStroke: innermost - shift };
 }
 
 export function drawScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): Scene {
@@ -361,11 +408,12 @@ export interface LayerFigure {
 
 /** Read off the blueprint and the looks the scene starts from, so it draws no random number. */
 function figuresOf(blueprint: Blueprint, base: Figure, looks: readonly Look[]): readonly LayerFigure[] {
-  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
+  const regions = figureRegions(blueprint);
+  const slots = figureSlots(blueprint.arrangement, blueprint.layers);
   return blueprint.layers.map((_layer, index) => {
-    const slot = figureIndex(blueprint.arrangement, index);
+    const slot = slots[index] ?? 0;
     const region = regions[slot] ?? 'whole';
-    const sharing = blueprint.layers.filter((_other, other) => figureIndex(blueprint.arrangement, other) === slot);
+    const sharing = blueprint.layers.filter((_other, other) => slots[other] === slot);
     if (sharing.some((layer) => layer.dots)) return { region, shape: DOT, size: DOT_GRADE, dots: true };
     const start = { ...figureIn(region, base, sharing[0]?.baseGrade ?? BASE_GRADE), ...looks[slot] };
     // Noise leaves the outer figure alone (applyNoise).
@@ -386,10 +434,10 @@ export type SolvedFields = Matrix<Picture>;
 export function drawSolvedScene(random: Random, blueprint: Blueprint, puzzle: Puzzle): { readonly scene: Scene; readonly solvedFields: SolvedFields; readonly figures: readonly LayerFigure[] } {
   const drawn = drawBaseFigure(random, blueprint);
   const outerType = blueprint.arrangement === 'nesting' ? (blueprint.outerShape ?? random.pick(OUTER_SHAPES)) : '';
-  const most = mostStrokes(blueprint, puzzle);
+  const span = spiralSpan(blueprint, puzzle);
   const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
   const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);
-  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius, blueprint.spiralGap), mostStrokes: most };
+  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, span.innermostStroke, radius, blueprint.spiralGap), ...span };
   const looks = overlayLooks(random, blueprint);
   const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
   const solvedIn = (black: ReadonlySet<Region>): SolvedFields => matrixFrom((position) =>
@@ -421,8 +469,9 @@ const FILL_CARRIERS: readonly string[] = ['fill', 'symbols'];
  */
 function regionsInBlack(blueprint: Blueprint, pictures: readonly (Picture | null)[]): ReadonlySet<Region> {
   if (blueprint.arrangement === 'overlay') return new Set();
-  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
-  const fillTold = new Set(blueprint.layers.flatMap((layer, index) => (FILL_CARRIERS.includes(layer.carrier) ? [regions[figureIndex(blueprint.arrangement, index)]] : [])));
+  const regions = figureRegions(blueprint);
+  const slots = figureSlots(blueprint.arrangement, blueprint.layers);
+  const fillTold = new Set(blueprint.layers.flatMap((layer, index) => (FILL_CARRIERS.includes(layer.carrier) ? [regions[slots[index] ?? 0]] : [])));
   const rescued = pictures.flatMap((picture) => picture ?? []).filter((element) => !isLegibleSize(element) && isLegibleSize({ ...element, fill: SMALL_SHAPE_FILL }));
   return new Set(rescued.map((element) => element.region).filter((region) => !fillTold.has(region)));
 }
@@ -449,8 +498,8 @@ function guideLinesThrough(centers: readonly Point[]): readonly (readonly [Point
 
 /** The box of a layer's figure outside a nesting, where every layer that needs a separation sits. */
 function layerBox(blueprint: Blueprint, layer: number): { readonly region: Region; readonly box: Box } {
-  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
-  const region = regions[figureIndex(blueprint.arrangement, layer)] ?? 'whole';
+  const regions = figureRegions(blueprint);
+  const region = regions[figureSlots(blueprint.arrangement, blueprint.layers)[layer] ?? 0] ?? 'whole';
   return { region, box: boxOf(region, regions.filter(isBand).length, blueprint.regions ?? DEFAULT_DIRECTION) };
 }
 

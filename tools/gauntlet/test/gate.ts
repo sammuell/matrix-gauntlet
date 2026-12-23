@@ -8,8 +8,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { generate, GenerateFailure } from '../src/generator/generate.ts';
+import { parsePins } from '../src/generator/pins.ts';
 import { isLevel, type Level } from '../src/level.ts';
 import { assertReadable } from './explanation/readable.ts';
+import { OUTER_END_VARIANTS, TWO_END_VARIANTS } from '../scripts/spiralVariants.ts';
 import { GATE_SEEDS } from './gateSeeds.ts';
 
 /** Seeds that must succeed per level, of the gate's seeds. */
@@ -63,6 +65,25 @@ describe('explanation gate', () => {
           if (!(error instanceof GenerateFailure)) throw error;
         }
       }
+    });
+  }
+});
+
+/** A line style rule on a spiral is drawn in about 1 of 18,000 blueprints, too rare for the seeds above to reach. */
+const LINE_STYLE_SPIRAL_SEEDS: readonly (readonly [Level, number])[] = [[5, 234], [5, 285], [5, 2974], [5, 3065], [6, 11860]];
+
+describe('spiral line style gate', () => {
+  for (const [level, seed] of LINE_STYLE_SPIRAL_SEEDS) {
+    it(`level ${level} seed ${seed}: a verified puzzle`, () => {
+      assert.doesNotThrow(() => generate({ level, seed }));
+    });
+  }
+});
+
+describe('spiral end gate', () => {
+  for (const { name, level, layers } of [...OUTER_END_VARIANTS, ...TWO_END_VARIANTS]) {
+    it(`level ${level}, ${name}: every gate seed gives a verified puzzle with a readable explanation`, () => {
+      for (let seed = 1; seed <= GATE_SEEDS[level]; seed++) assertReadable(generate({ level, seed, pins: parsePins({ layers }) }));
     });
   }
 });

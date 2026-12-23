@@ -1,5 +1,5 @@
 // Which carriers never share a figure, since one would hide or confuse what the other shows.
-import { ROTATION, SECTOR_FILL, SHAPE, type Carrier } from './carriers.ts';
+import { PLACEMENT, ROTATION, SECTOR_FILL, SHAPE, type Carrier } from './carriers.ts';
 
 /**
  * Rotation shows only on a shape that keeps its type, and never turns a sectors figure: the start piece carries every
@@ -16,6 +16,16 @@ const HIDDEN_FILLINGS: Readonly<Record<string, readonly string[]>> = {
   sectors: ['fill'],
   sectorStart: ['fill'],
 };
+
+/**
+ * Whether a line style rule on a figure would spoil what another of its carriers counts: dashes and waves fake corners.
+ * Spiral strokes stay countable, but not on the small spirals that several places leave room for.
+ */
+export function lineStyleSpoilsCount(figure: readonly Carrier[]): boolean {
+  if (!figure.some((carrier) => carrier.name === 'lineStyle')) return false;
+  if (figure.some((carrier) => carrier.counted && !carrier.countsThroughLineStyles)) return true;
+  return figure.some((carrier) => carrier.countsThroughLineStyles) && figure.some((carrier) => carrier.writes === PLACEMENT);
+}
 
 /** Whether one of two carriers on one figure would keep the other's filling from showing. */
 export function hidesFilling(a: Carrier, b: Carrier): boolean {

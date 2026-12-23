@@ -3,8 +3,8 @@
  * fix reaches every stored puzzle without a new generator version.
  */
 
-import type { HiddenFacts, SolutionBlock, VisibleLine } from '../generator/solution.ts';
-import { arrangementSentence } from './arrangementSentence.ts';
+import type { HiddenFacts, LayerFacts, SolutionBlock, VisibleLine } from '../generator/solution.ts';
+import { arrangementSentence, hasTwoEnds } from './arrangementSentence.ts';
 import { layerLabels } from './layerName.ts';
 import { ruleSentence, valuesSentence } from './ruleSentences.ts';
 import { DIAGONAL_WORDS, NOISE_SENTENCES } from './words.ts';
@@ -12,9 +12,16 @@ import { DIAGONAL_WORDS, NOISE_SENTENCES } from './words.ts';
 const LIST_MARK = '- ';
 const HIDDEN_SENTENCE = 'The hidden field follows the same rules.';
 
+/** Neither end of a two-ended spiral shows its values alone: only the drawn spiral tells both. */
+const ENDS_SENTENCE = 'The solved matrix shows the ends.';
+
+function shownValues(layer: LayerFacts, block: SolutionBlock): string {
+  return layer.end !== undefined && hasTwoEnds(block) ? ENDS_SENTENCE : valuesSentence(layer);
+}
+
 export function explanationOf(block: SolutionBlock): string {
   const labels = layerLabels(block);
-  const entries = block.layers.map((layer, index) => [`**${labels[index]}:**`, ruleSentence(layer, block), valuesSentence(layer)].filter(Boolean).join(' '));
+  const entries = block.layers.map((layer, index) => [`**${labels[index]}:**`, ruleSentence(layer, block), shownValues(layer, block)].filter(Boolean).join(' '));
   const arrangement = arrangementSentence(block);
   if (arrangement !== null) entries.unshift(arrangement);
   if (block.noise !== null) entries.push(NOISE_SENTENCES[block.noise] ?? '');

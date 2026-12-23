@@ -3,9 +3,12 @@
  * A runtime guard: the generator draws again on a violation; a puzzle file without a scene is skipped.
  */
 
-import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, maxSectorPieces, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralMaxStrokes, spiralStrokeWidthAllowed } from '../legibility.ts';
+import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, maxSectorPieces, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralMaxStrokes, spiralStrokeWidthAllowed, SPIRAL_MIN_STROKES_BETWEEN_ENDS, tooFewStrokes } from '../legibility.ts';
 import { spiralGapOf, STROKE_WIDTH } from '../render/shapes.ts';
 import type { Element, Picture } from '../scene.ts';
+import { twoEndsOf } from '../derived.ts';
+import { ALL_POSITIONS, valueAt } from '../matrix.ts';
+import { optionValue, type Feature } from '../model.ts';
 import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';
 import { pictures, type Located } from './pictures.ts';
@@ -26,8 +29,8 @@ function spiralProblem(element: Element, gap: number): string | null {
   if (!spiralLineStyleAllowed(element.type, element.lineStyle)) return `${element.lineStyle} hides the strokes of a ${element.type} spiral`;
   if (!spiralStrokeWidthAllowed(element.lineStyle, element.strokeWidth)) return `${element.strokeWidth} ${element.lineStyle} turns of a spiral touch`;
   const most = spiralMaxStrokes(element.type, element.radius, gap);
-  const strokes = element.strokes ?? 0;
-  if (strokes > most) return `${strokes} strokes on a ${element.type} spiral of radius ${element.radius} leave no hole: at most ${most}`;
+  const innermost = (element.outerStroke ?? 1) - 1 + (element.strokes ?? 0);
+  if (innermost > most) return `${innermost} strokes on a ${element.type} spiral of radius ${element.radius} leave no hole: at most ${most}`;
   return null;
 }
 
@@ -116,6 +119,19 @@ function confusions(context: CheckContext): readonly Finding[] {
   });
 }
 
+/** Read off the features, so a puzzle file without a scene is checked too. */
+function shortEnds(context: CheckContext): readonly Finding[] {
+  const ends = twoEndsOf(context.puzzle.features);
+  if (ends === undefined) return [];
+  const { inner, outer } = ends;
+  const short = (where: string, valueOf: (feature: Feature) => number): readonly Finding[] =>
+    tooFewStrokes(valueOf(inner), valueOf(outer)) ? [finding('legibility', 'error', where, `its spiral has fewer than ${SPIRAL_MIN_STROKES_BETWEEN_ENDS} strokes`)] : [];
+  return [
+    ...ALL_POSITIONS.flatMap((position) => short(`field ${position.row},${position.column}`, (feature) => valueAt(feature.values, position))),
+    ...context.puzzle.options.flatMap((option, index) => short(`option ${optionLetter(index)}`, (feature) => optionValue(option, feature.name))),
+  ];
+}
+
 export const legibility: Check = {
   name: 'legibility',
   dependsOn: 'scene',
@@ -123,6 +139,6 @@ export const legibility: Check = {
     const located = pictures(context);
     // Every spiral of a puzzle is drawn with one gap, as render derives it.
     const gap = spiralGapOf(located.flatMap(({ picture }) => picture));
-    return [...located.flatMap((entry) => problemsIn(entry, gap)), ...confusions(context)];
+    return [...shortEnds(context), ...located.flatMap((entry) => problemsIn(entry, gap)), ...confusions(context)];
   },
 };

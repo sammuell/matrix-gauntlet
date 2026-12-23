@@ -21,6 +21,7 @@ export interface RawFeature {
   readonly variants?: number;
   readonly values: RawMatrix;
   readonly shapes?: readonly string[];
+  readonly end?: string;
 }
 
 export interface RawPuzzle {

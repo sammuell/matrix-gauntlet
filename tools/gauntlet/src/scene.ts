@@ -35,8 +35,10 @@ export interface Element {
   readonly sectorPieces?: number;
   /** The way the fill runs from its start piece; clockwise when absent. */
   readonly sectorDirection?: SectorDirection;
-  /** Strokes of a spiral, counted from the outer end: stroke 1 is the outermost, more strokes wind inward. */
+  /** Strokes of a spiral that are shown, wound inward from outerStroke. */
   readonly strokes?: number;
+  /** The outermost stroke shown, counted from the outer end of the full-size spiral; 1 when absent. */
+  readonly outerStroke?: number;
   /** Drawn with a halo in the surface color, because it lies on a filled area of an earlier layer. */
   readonly halo?: boolean;
 }

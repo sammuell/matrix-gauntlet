@@ -26,6 +26,13 @@ function withChange(change: Readonly<Record<string, unknown>>): unknown {
 }
 
 describe('model', () => {
+  it('reads the outer end of a spiral feature and no other end', () => {
+    const spiral = (end: string): RawPuzzle => singleLayer({ ...COUNT, attribute: 'spiral', end }, [5, 4, 6, 3], 0);
+    assert.equal(build(spiral('outer')).features[0]?.end, 'outer');
+    assert.equal(build(VALID).features[0]?.end, undefined);
+    for (const end of ['inner', 'middle']) assert.match(problemsOf(spiral(end)).join(), /end: expected "outer"/);
+  });
+
   it('loads a valid puzzle', () => {
     const puzzle = build(VALID);
     assert.equal(puzzle.level, 4);

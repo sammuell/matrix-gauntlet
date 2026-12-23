@@ -130,3 +130,30 @@ describe('puzzle difficulty', () => {
     assert.equal(lineStylePart(countPuzzle()), 0);
   });
 });
+
+describe('the weight of a spiral', () => {
+  it('counts a free start on a spiral end as 1', () => {
+    const spiral = { ...ordinal('spiral', 1, 12, 'progression(start=free,step=1)/row', [[1, 2, 3], [2, 3, 4], [3, 4, 5]]), attribute: 'spiral' };
+    const part = puzzleDifficulty(build(singleLayer(spiral, [5, 4, 6, 3], 0))).parts.find(({ name }) => name === 'layer:spiral');
+    assert.equal(part?.value, 3);
+  });
+});
+
+describe('the weight of a two-ended spiral', () => {
+  const PLAIN = 'progression(across=1,down=1)/matrix';
+  const FREE = 'progression(start=free,step=1)/row';
+  const DOUBLE = 'progression(start=free,step=2)/row';
+  const ends = (inner: string, outer: string): number => {
+    const end = (name: string, rule: string) => ({ ...ordinal(name, 1, 12, rule, [[1, 2, 3], [2, 3, 4], [3, 4, 5]]), attribute: 'spiral' });
+    const raw = singleLayer(end('spiral', inner), [], 0);
+    const puzzle = build({ ...raw, features: [end('spiral', inner), { ...end('spiral2', outer), end: 'outer' }], options: [{ spiral: 5, spiral2: 1 }] });
+    return puzzleDifficulty(puzzle).parts.filter(({ name }) => name.startsWith('layer:')).reduce((sum, part) => sum + part.value, 0);
+  };
+
+  it('counts the heavier end in full and the lighter one at half', () => {
+    assert.equal(ends(PLAIN, PLAIN), 3);
+    assert.equal(ends(PLAIN, FREE), 4);
+    assert.equal(ends(FREE, FREE), 4.5);
+    assert.equal(ends(DOUBLE, DOUBLE), 6);
+  });
+});

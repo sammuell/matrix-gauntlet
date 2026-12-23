@@ -71,8 +71,6 @@ The generator only draws families that `tools/gauntlet` implements (rule specs i
 |---|---|---|
 | Foreground and background | II | a feature for which shape is in front; rule on swapping it |
 | Movement of two elements | IV | two moving elements per layer, each with its own path |
-| Spiral with two ends, same direction | IV | inner end and outer end as two features of one spiral; step ±1 |
-| Spiral with two ends, step ±2 or different directions | V | the same, with one end by row and the other by column |
 | Coupling between features | V | one feature determines another; candidate search over feature pairs |
 | Hidden features: intersections, total corners | V | counted attributes derived from the drawn shapes |
 | Hidden features: enclosed areas, free line ends | VI | the same |
@@ -85,6 +83,10 @@ Nesting and the feature bundle are structures: they need the model and the drawi
 ## Shapes
 
 - Add a cross. It shows only 2 distinct rotations in 45° steps, so it is no directional shape: rotation would need its own limit on the steps it may turn.
+
+## Spirals
+
+- Evaluate whether spirals can rotate. To settle: which spiral shapes and rotation steps can be told apart by eye; confusion with a moving end (dropping a stroke at the outer end looks much like turning the spiral); interaction with nesting, noise and two ends; the level. A spiral is no directional shape yet, so rotation would widen that glossary entry.
 
 ## Fills
 

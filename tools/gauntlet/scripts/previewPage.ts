@@ -78,10 +78,19 @@ function caseHtml({ title, rendered, text }: PreviewCase): string {
   return `<h3>${escape(title)}</h3>${body}${below}`;
 }
 
+const sectionId = (index: number): string => `section-${index + 1}`;
+
+function tableOfContents(sections: readonly PreviewSection[]): string {
+  const items = sections.map((section, index) => `<li><a href="#${sectionId(index)}">${escape(section.title)}</a></li>`).join('');
+  return `<nav><ul>${items}</ul></nav>`;
+}
+
+function sectionHtml(section: PreviewSection, index: number): string {
+  const note = section.note === undefined ? '' : `<p>${escape(section.note)}</p>`;
+  return `<h2 id="${sectionId(index)}">${escape(section.title)}</h2>${note}${section.cases.map(caseHtml).join('')}`;
+}
+
 export function previewPage(title: string, sections: readonly PreviewSection[]): string {
-  const body = sections.map((section) => {
-    const note = section.note === undefined ? '' : `<p>${escape(section.note)}</p>`;
-    return `<h2>${escape(section.title)}</h2>${note}${section.cases.map(caseHtml).join('')}`;
-  }).join('');
+  const body = `${tableOfContents(sections)}${sections.map(sectionHtml).join('')}`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escape(title)}</title><style>${STYLE}</style></head><body><h1>${escape(title)}</h1>${body}</body></html>\n`;
 }

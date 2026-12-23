@@ -30,6 +30,14 @@ const CLOCKWISE: SectorDirection = 'clockwise';
 
 export type Role = 'layer' | 'constant' | 'noise';
 
+/** The changing end of a spiral. */
+export const SPIRAL_ENDS = ['inner', 'outer'] as const;
+export type SpiralEnd = (typeof SPIRAL_ENDS)[number];
+
+export function isSpiralEnd(value: unknown): value is SpiralEnd {
+  return SPIRAL_ENDS.some((end) => end === value);
+}
+
 export interface Feature {
   readonly name: string;
   readonly kind: FeatureKind;
@@ -47,6 +55,8 @@ export interface Feature {
   readonly sectorFill?: SectorSetup;
   /** The shapes a rotation turns, as the scene draws them; the difficulty reads it, since it never sees the scene. */
   readonly shapes?: readonly string[];
+  /** Set on a spiral whose outer end changes; a spiral feature without it changes its inner end. */
+  readonly end?: 'outer';
 }
 
 /** The division of a sectors layer, constant in the layer. */
@@ -173,10 +183,13 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
   if (placement !== undefined && !isCountPlacement(placement)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(', ')}`);
   const sectorFill = readSectorSetup(object['sectorFill'], `${path}.sectorFill`, problems);
   const shapes = readShapes(object['shapes'], `${path}.shapes`, problems);
+  const end = object['end'];
+  if (end !== undefined && end !== 'outer') problems.add(`${path}.end`, 'expected "outer"');
   return {
     name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values,
     ...(isCountPlacement(placement) ? { placement } : {}),
     ...definedOnly({ sectorFill, shapes }),
+    ...(end === 'outer' ? { end } : {}),
   };
 }
 

@@ -44,6 +44,13 @@ describe('preview page', () => {
     assert.ok(noted.includes('Two ends have no case.'));
   });
 
+  it('lists the sections at the top, each linked to its heading', () => {
+    const two = previewPage('Cases', [{ title: 'Shapes', cases: [] }, { title: 'Ends <2>', cases: [] }]);
+    const toc = '<nav><ul><li><a href="#section-1">Shapes</a></li><li><a href="#section-2">Ends &lt;2&gt;</a></li></ul></nav>';
+    assert.ok(two.includes(`<h1>Cases</h1>${toc}<h2 id="section-1">Shapes</h2>`));
+    assert.ok(two.includes('<h2 id="section-2">Ends &lt;2&gt;</h2>'));
+  });
+
   it('runs no script', () => {
     assert.doesNotMatch(page, /<script/);
   });

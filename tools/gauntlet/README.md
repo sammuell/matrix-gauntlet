@@ -152,6 +152,8 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | axis | op = or | V | simpleSet | 4 | yes |
 | axis | op = full | X | exoticSet | 13 | no |
 | axis | post = any | VII | postProcessing | 3 | yes |
+| axis | start = free (progression on spiral) | IV | freeStart | 1 | yes |
+| axis | step = 2 (progression on spiral) | V | stepTwo | 1 | yes |
 | carrier | carrier = corners (progression) | II | corners | 1 | yes |
 | carrier | carrier = rotation (progression) | II | rotation | 1 | yes |
 | carrier | carrier = movement (progression) | IV | movement | 3 | yes |
@@ -178,8 +180,8 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 
 - `pnpm build`: strict type check, tests, compile to `gauntlet.mjs`, smoke run of the compiled file on every
   fixture (`test/fixtures/valid` exits 0, `invalid` 1, `unsupported` 2) and `generate` plus `render` on every level
-- `pnpm preview`: writes `preview.html` with the golden puzzles and the visual-check cases; open it in a browser to
-  check by eye, in light and dark mode
+- `pnpm preview`: writes `preview-renderer.html` with the golden puzzles and the visual-check cases, and
+  `preview-spirals.html` with every spiral case; open them in a browser to check by eye, in light and dark mode
 - `scripts/writeGolden.ts`: rewrites the golden files after a wanted change of a rule set or a drawing
 - `pnpm test`: `node --test` runs the TypeScript directly (Node 24 strips the types itself)
 - `pnpm gate`: the generator gate (`test/gate.ts`), seeds per level that must give a verified puzzle within the time
@@ -198,7 +200,7 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 |---|---|
 | `format` | `1`, as `generate` writes it; `verify` exits 1 without it or with another number |
 | `level` | 1–10 |
-| `features[]` | `name`, `kind`, `role` (`layer`, `constant`, `noise`), `rule` (not for noise), optional `attribute`, `values` as a 3×3 matrix |
+| `features[]` | `name`, `kind`, `role` (`layer`, `constant`, `noise`), `rule` (not for noise), optional `attribute` and `end`, `values` as a 3×3 matrix |
 | `hidden` | positions `{ "row", "column" }`, 0-based |
 | `question` | position of the "?" |
 | `options[]` | values of **all** features per option, noise included |
@@ -209,10 +211,15 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 Attributes name the drawn property where a check or a rule level depends on it: `corners` (number of corners of a
 shape: no arithmetic), `size` (4 grades, only ±1, no arithmetic), `rotation` (angle of a shape: as a layer a progression is a
 rotation; as noise it is checked against turning rules; an optional `shapes` lists the shapes it turns, as the scene
-draws them, and a `triangle` among them adds the part `triangle direction`; an unknown name is a read error), `spiral` (strokes of a spiral with one end, at most ±2),
+draws them, and a `triangle` among them adds the part `triangle direction`; an unknown name is a read error), `spiral` (strokes of a spiral, see below; at most ±2),
 `movement` (position of one of two moving elements), `sectorStart` (first filled piece of a sector fill: as a layer a
 progression is a rotation). `gauntlet.mjs explain <rule id> --carrier <attribute>` shows what
 each adds to level and difficulty. Without an attribute a feature is only its kind.
+
+A spiral layer changes its inner end, or its outer end with `"end": "outer"`, the only value of `end`. Its values are
+stroke indices counted from the outer end of the full-size spiral, so a higher index lies further in. A spiral with two
+ends is two such layers, one with `end` and one without; every field and option shows the strokes from the outer index
+to the inner one, at least 2.
 
 An optional `variants` on a layer gives its number of plausible values, solution included, when it is below 4. The
 check that the harder layer gets the 4 option values then skips that layer.
@@ -271,7 +278,6 @@ the checks stricter.
 
 - Every feature is solved on its own. An alternative that explains one layer through another feature
   (coupling) is not found.
-- Overlaid layers, coupling, inventories, covering and spirals with two ends are reported as unsupported
-  (exit 2).
+- Overlaid layers, coupling, inventories and covering are reported as unsupported (exit 2).
 - `shortcut` reports a layer that a lower-level rule solves as an error only when no layer carrying the
   puzzle's level is left; otherwise it warns, because one easier layer next to a harder one is allowed.

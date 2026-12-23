@@ -7,6 +7,38 @@ import { tmpdir } from "node:os";
 import { dirname, join as join3 } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// src/bits.ts
+function fromPlaces(places) {
+  return places.reduce((mask, place) => mask | 1 << place, 0);
+}
+function toPlaces(mask) {
+  const places = [];
+  for (let place = 0; mask >> place !== 0; place++) {
+    if (hasPlace(mask, place)) places.push(place);
+  }
+  return places;
+}
+function hasPlace(mask, place) {
+  return (mask >> place & 1) === 1;
+}
+function popcount(mask) {
+  return toPlaces(mask).length;
+}
+function fullMask(size) {
+  return (1 << size) - 1;
+}
+function complement(mask, size) {
+  return ~mask & fullMask(size);
+}
+function permute(mask, permutation) {
+  return fromPlaces(toPlaces(mask).map((place) => imageOf(permutation, place)));
+}
+function imageOf(permutation, place) {
+  const image = permutation[place];
+  if (image === void 0) throw new RangeError(`Place ${place} outside the permutation`);
+  return image;
+}
+
 // src/matrix.ts
 var INDICES = [0, 1, 2];
 var ALL_POSITIONS = INDICES.flatMap((row) => INDICES.map((column) => ({ row, column })));
@@ -84,6 +116,219 @@ function isOnLine(line2, position) {
   return line2.some((other) => samePosition(other, position));
 }
 
+// src/layouts.ts
+var LAYOUT_NAMES = ["corners4", "edges4", "grid2x2", "grid3x3", "ring8", "halves6", "halves8", "leftRight8", "diagonal8", "antiDiagonal8"];
+var PLACE_LAYOUT_NAMES = ["corners4", "edges4", "grid2x2", "grid3x3", "ring8", "halves6"];
+var DIVISIONS = ["horizontal", "vertical", "diagonal", "antiDiagonal"];
+var SIDE_LAYOUTS = {
+  horizontal: "halves8",
+  vertical: "leftRight8",
+  diagonal: "diagonal8",
+  antiDiagonal: "antiDiagonal8"
+};
+var SYMMETRY_NAMES = [
+  "rotate90",
+  "rotate180",
+  "rotate270",
+  "mirrorLeftRight",
+  "mirrorTopBottom",
+  "mirrorDiagonal",
+  "mirrorAntiDiagonal"
+];
+var THIRD = 1 / 3;
+var DIAGONAL_STEP = 0.37;
+var D = DIAGONAL_STEP;
+var SPECS = {
+  corners4: { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]], regions: {} },
+  edges4: { points: [[0, -1], [1, 0], [0, 1], [-1, 0]], regions: {} },
+  grid2x2: {
+    points: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+    regions: { top: [0, 1], bottom: [2, 3], left: [0, 2], right: [1, 3] }
+  },
+  grid3x3: {
+    points: [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]],
+    regions: {}
+  },
+  ring8: {
+    points: [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]],
+    regions: {}
+  },
+  halves6: {
+    points: [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]],
+    regions: { top: [0, 1, 2], bottom: [3, 4, 5] }
+  },
+  halves8: {
+    points: [[-1, -1], [-THIRD, -1], [THIRD, -1], [1, -1], [-1, 1], [-THIRD, 1], [THIRD, 1], [1, 1]],
+    regions: { top: [0, 1, 2, 3], bottom: [4, 5, 6, 7] },
+    divider: [[-1, 0], [1, 0]]
+  },
+  leftRight8: {
+    points: [[-1, -1], [-1, -THIRD], [-1, THIRD], [-1, 1], [1, -1], [1, -THIRD], [1, THIRD], [1, 1]],
+    regions: { left: [0, 1, 2, 3], right: [4, 5, 6, 7] },
+    divider: [[0, -1], [0, 1]]
+  },
+  // The line runs from the top left corner of the box to the bottom right one, so in a band it is flatter than 45°.
+  diagonal8: {
+    points: [[-D, -2 * D], [0, -D], [D, 0], [2 * D, D], [D, 2 * D], [0, D], [-D, 0], [-2 * D, -D]],
+    regions: { upper: [0, 1, 2, 3], lower: [4, 5, 6, 7] },
+    spread: "box",
+    divider: [[-1, -1], [1, 1]]
+  },
+  // diagonal8 mirrored left to right.
+  antiDiagonal8: {
+    points: [[D, -2 * D], [0, -D], [-D, 0], [-2 * D, D], [-D, 2 * D], [0, D], [D, 0], [2 * D, -D]],
+    regions: { upper: [0, 1, 2, 3], lower: [4, 5, 6, 7] },
+    spread: "box",
+    divider: [[-1, 1], [1, -1]]
+  }
+};
+var TRANSFORMS = {
+  rotate90: ([x, y]) => [-y, x],
+  rotate180: ([x, y]) => [-x, -y],
+  rotate270: ([x, y]) => [y, -x],
+  mirrorLeftRight: ([x, y]) => [-x, y],
+  mirrorTopBottom: ([x, y]) => [x, -y],
+  mirrorDiagonal: ([x, y]) => [y, x],
+  mirrorAntiDiagonal: ([x, y]) => [-y, -x]
+};
+function samePoint(a, b) {
+  return a[0] === b[0] && a[1] === b[1];
+}
+function permutationOf(points, transform) {
+  const images = points.map((point) => points.findIndex((other) => samePoint(other, transform(point))));
+  return images.every((image) => image >= 0) ? images : null;
+}
+function symmetriesOf(points) {
+  return SYMMETRY_NAMES.flatMap((name) => {
+    const permutation = permutationOf(points, TRANSFORMS[name]);
+    return permutation === null ? [] : [{ name, permutation }];
+  });
+}
+function buildLayout(name) {
+  const spec = SPECS[name];
+  return {
+    name,
+    size: spec.points.length,
+    points: spec.points,
+    regions: spec.regions,
+    symmetries: symmetriesOf(spec.points),
+    spread: spec.spread ?? "cells",
+    divider: spec.divider ?? null
+  };
+}
+var LAYOUTS = new Map(LAYOUT_NAMES.map((name) => [name, buildLayout(name)]));
+function isLayoutName(value) {
+  return typeof value === "string" && LAYOUT_NAMES.includes(value);
+}
+function layoutOf(name) {
+  return LAYOUTS.get(name) ?? buildLayout(name);
+}
+
+// src/countPlaces.ts
+var DICE = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+  7: [0, 2, 3, 4, 5, 6, 8],
+  8: [0, 1, 2, 3, 5, 6, 7, 8],
+  9: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+};
+var FILL_ORDERS = [
+  "topLeftByRow",
+  "topLeftByColumn",
+  "topRightByRow",
+  "topRightByColumn",
+  "bottomLeftByRow",
+  "bottomLeftByColumn",
+  "bottomRightByRow",
+  "bottomRightByColumn"
+];
+var DICE_PLACEMENT = "dice";
+var COUNT_PLACEMENTS = [DICE_PLACEMENT, ...FILL_ORDERS];
+var GRID_SIDE = 3;
+function isCountPlacement(value) {
+  return COUNT_PLACEMENTS.includes(value);
+}
+function startsAtBottom(placement2) {
+  return placement2.startsWith("bottom");
+}
+function fillSequence(order, side) {
+  const line2 = Array.from({ length: side }, (_unused, index) => index);
+  const rows = order.startsWith("top") ? line2 : [...line2].reverse();
+  const columns2 = order.includes("Left") ? line2 : [...line2].reverse();
+  const byRow = order.endsWith("ByRow");
+  return (byRow ? rows : columns2).flatMap((outer) => (byRow ? columns2 : rows).map((inner) => byRow ? outer * side + inner : inner * side + outer));
+}
+function placesOf(placement2, count2, side = GRID_SIDE) {
+  if (placement2 !== DICE_PLACEMENT) return fillSequence(placement2, side).slice(0, count2);
+  if (side !== GRID_SIDE) throw new RangeError("Dice patterns need the 3\xD73 grid");
+  const places = DICE[count2];
+  if (places === void 0) throw new RangeError(`No dice pattern for a count of ${count2}`);
+  return places;
+}
+var SCATTERS = [
+  [4, 0, 7, 2, 5, 6, 1, 8, 3],
+  [1, 6, 5, 0, 8, 3, 4, 2, 7],
+  [3, 2, 8, 7, 0, 4, 6, 5, 1],
+  [5, 7, 0, 1, 6, 2, 8, 3, 4],
+  [6, 1, 3, 8, 2, 5, 0, 4, 7],
+  [8, 3, 1, 4, 7, 0, 2, 6, 5],
+  [2, 4, 6, 0, 3, 8, 7, 1, 5],
+  [7, 5, 2, 6, 1, 4, 3, 0, 8]
+];
+var SMALL_SCATTERS = [
+  [3, 0, 2, 1],
+  [1, 2, 0, 3],
+  [2, 1, 3, 0],
+  [0, 3, 1, 2],
+  [3, 1, 0, 2],
+  [1, 3, 2, 0],
+  [2, 0, 1, 3],
+  [0, 2, 3, 1]
+];
+function scatteredPlaces(scatter, count2, side = GRID_SIDE) {
+  const order = (side === GRID_SIDE ? SCATTERS : SMALL_SCATTERS)[scatter];
+  if (order === void 0) throw new RangeError(`No scattered order ${scatter}`);
+  return order.slice(0, count2);
+}
+
+// src/generator/pools.ts
+var COUNT_PLACES_NOISE = "countPlaces";
+var LINE_STYLE_NOISE = "lineStyle";
+var SECTOR_POSITION_NOISE = "sectorPosition";
+var MIN_NOISE_LINE_STYLES = 2;
+var STROKE_WIDTHS = ["thin", "medium", "thick"];
+var BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
+var FILLS = ["black", "white", "gray"];
+var CORNER_SHAPES = ["circle", "teardrop", "lens", "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
+var ARROW_SHAPES = ["arrow", "dart"];
+var SHAPES = [...CORNER_SHAPES, ...ARROW_SHAPES];
+var BASE_SHAPES = ["circle", "teardrop", "lens", "triangle", ...ARROW_SHAPES];
+var LAYOUTS2 = PLACE_LAYOUT_NAMES;
+var SIZE_GRADES = 4;
+var DIRECTIONAL_SHAPES = ["teardrop", "triangle", ...ARROW_SHAPES];
+var NOISE_KINDS = [
+  { name: "rotationPerShape", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
+  { name: "rotationPerField", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
+  { name: "size", carrier: "size", rotation: false, needs: null, kind: { type: "ordinal", min: 1, max: SIZE_GRADES }, attribute: null },
+  { name: "type", carrier: "type", rotation: false, needs: null, kind: { type: "nominal", values: BASE_SHAPES }, attribute: null },
+  { name: SECTOR_POSITION_NOISE, carrier: "sectorStart", rotation: false, needs: "sectors", kind: { type: "cyclic", size: 8 }, attribute: null },
+  // Its values are the styles every element of the puzzle has room for (blueprint.fittingLineStyles), not this list.
+  { name: LINE_STYLE_NOISE, carrier: "lineStyle", rotation: false, needs: null, kind: { type: "nominal", values: [] }, attribute: null },
+  { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: "count", kind: { type: "nominal", values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null }
+];
+
+// src/scene.ts
+var REGION_DIRECTIONS = ["topToBottom", "leftToRight"];
+var PLACE_DISPLAYS = ["guideLines", "faintDots"];
+var SECTOR_DIRECTIONS = ["clockwise", "counterclockwise"];
+function isSectorDirection(value) {
+  return SECTOR_DIRECTIONS.some((direction) => direction === value);
+}
+
 // src/level.ts
 var MIN_LEVEL = 1;
 var MAX_LEVEL = 10;
@@ -143,6 +388,566 @@ var SIDE_RULES = {
   difference: { descriptionLength: 4 },
   swapSides: { descriptionLength: 2 }
 };
+
+// src/rules/id.ts
+var RULE_SCOPES = ["row", "column", "diagonal", "antiDiagonal", "matrix"];
+var ID_PATTERN = /^([A-Za-z]+)(?:\(([^()]*)\))?\/([A-Za-z]+)$/;
+var INTEGER_PATTERN = /^-?\d+$/;
+function formatRuleId(id) {
+  const params = Object.keys(id.params).sort().map((key) => `${key}=${String(id.params[key])}`).join(",");
+  return params === "" ? `${id.family}/${id.scope}` : `${id.family}(${params})/${id.scope}`;
+}
+function parseRuleId(text) {
+  const match = ID_PATTERN.exec(text);
+  if (match === null) throw new SyntaxError(`Malformed rule id "${text}"`);
+  const [, family = "", params = "", scope = ""] = match;
+  return { family, params: parseParams(params, text), scope: parseScope(scope, text) };
+}
+function parseScope(scope, text) {
+  const found = RULE_SCOPES.find((candidate) => candidate === scope);
+  if (found === void 0) throw new SyntaxError(`Unknown scope "${scope}" in rule id "${text}"`);
+  return found;
+}
+function parseParams(params, text) {
+  if (params === "") return {};
+  return Object.fromEntries(params.split(",").map((pair) => parseParam(pair, text)));
+}
+function parseParam(pair, text) {
+  const [key, value, ...rest2] = pair.split("=");
+  if (key === void 0 || key === "" || value === void 0 || value === "" || rest2.length > 0) {
+    throw new SyntaxError(`Malformed parameter "${pair}" in rule id "${text}"`);
+  }
+  return [key, INTEGER_PATTERN.test(value) ? Number(value) : value];
+}
+
+// src/symbols.ts
+var SYMBOL_BASE = 3;
+function fromDigits(digits) {
+  return digits.reduceRight((value, digit) => value * SYMBOL_BASE + digit, 0);
+}
+function toDigits(value, places) {
+  return Array.from({ length: places }, (_unused, place) => Math.floor(value / SYMBOL_BASE ** place) % SYMBOL_BASE);
+}
+function symbolDomainSize(places) {
+  return SYMBOL_BASE ** places;
+}
+function combineDigits(first, second, places, combine) {
+  const a = toDigits(first, places);
+  const b = toDigits(second, places);
+  return fromDigits(a.map((digit, place) => combine(digit, b[place] ?? 0)));
+}
+function permuteDigits(value, permutation) {
+  const digits = toDigits(value, permutation.length);
+  const moved = new Array(permutation.length).fill(0);
+  digits.forEach((digit, place) => {
+    const target = permutation[place];
+    if (target !== void 0) moved[target] = digit;
+  });
+  return fromDigits(moved);
+}
+function placesWith(value, places, accept) {
+  return toDigits(value, places).reduce((mask, digit, place) => accept(digit) ? mask | 1 << place : mask, 0);
+}
+
+// src/reader.ts
+var ProblemList = class {
+  problems = [];
+  add(path, message) {
+    this.problems.push(`${path}: ${message}`);
+  }
+  get all() {
+    return this.problems;
+  }
+};
+function isObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function readObject(value, path, problems) {
+  if (isObject(value)) return value;
+  problems.add(path, "expected an object");
+  return void 0;
+}
+function readArray(value, path, problems) {
+  if (Array.isArray(value)) return value;
+  problems.add(path, "expected a list");
+  return void 0;
+}
+function readString(value, path, problems) {
+  if (typeof value === "string" && value !== "") return value;
+  problems.add(path, "expected a non-empty text");
+  return void 0;
+}
+function readInteger(value, path, problems) {
+  if (typeof value === "number" && Number.isInteger(value)) return value;
+  problems.add(path, "expected a whole number");
+  return void 0;
+}
+function readStringList(value, path, problems) {
+  const list = readArray(value, path, problems);
+  if (list === void 0) return void 0;
+  const strings = list.map((item, index) => readString(item, `${path}[${index}]`, problems));
+  return strings.every((item) => item !== void 0) ? strings : void 0;
+}
+function readEach(value, path, problems, read) {
+  const list = readArray(value, path, problems);
+  if (list === void 0) return void 0;
+  const items = [];
+  let complete2 = true;
+  list.forEach((item, index) => {
+    const result = read(item, `${path}[${index}]`);
+    if (result === void 0) complete2 = false;
+    else items.push(result);
+  });
+  return complete2 ? items : void 0;
+}
+
+// src/optional.ts
+function definedOnly(fields) {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== void 0));
+}
+function mapDefined(value, convert) {
+  return value === void 0 ? void 0 : convert(value);
+}
+
+// src/model.ts
+var CLOCKWISE = "clockwise";
+var SPIRAL_ENDS = ["inner", "outer"];
+function isSpiralEnd(value) {
+  return SPIRAL_ENDS.some((end) => end === value);
+}
+var PuzzleFormatError = class extends Error {
+  problems;
+  constructor(problems) {
+    super(`Invalid puzzle file:
+${problems.map((problem) => `- ${problem}`).join("\n")}`);
+    this.name = "PuzzleFormatError";
+    this.problems = problems;
+  }
+};
+var ROLES = ["layer", "constant", "noise"];
+function loadPuzzle(raw) {
+  const problems = new ProblemList();
+  const puzzle = readPuzzle(raw, problems);
+  if (puzzle === void 0 || problems.all.length > 0) throw new PuzzleFormatError(problems.all);
+  return puzzle;
+}
+function optionValue(option, featureName) {
+  const value = option?.get(featureName);
+  if (value === void 0) throw new RangeError(`Option has no value for ${featureName}`);
+  return value;
+}
+function readPuzzle(raw, problems) {
+  const object = readObject(raw, "puzzle", problems);
+  if (object === void 0) return void 0;
+  const level2 = readLevel(object["level"], problems);
+  const features = readEach(object["features"], "features", problems, (item, path) => readFeature(item, path, problems));
+  const question = readPosition(object["question"], "question", problems);
+  const hidden = readHidden(object["hidden"], question, problems);
+  const options2 = features === void 0 ? void 0 : readOptions(object["options"], features, problems);
+  const answer = readAnswer(object["answer"], options2, problems);
+  const history2 = readHistory(object["history"], problems);
+  const lineStyle = object["lineStyle"] === void 0 ? void 0 : readString(object["lineStyle"], "lineStyle", problems);
+  if (level2 === void 0 || features === void 0 || question === void 0) return void 0;
+  if (hidden === void 0 || options2 === void 0 || answer === void 0 || history2 === void 0) return void 0;
+  return { level: level2, features, hidden, question, options: options2, answer, history: history2, ...definedOnly({ lineStyle }) };
+}
+function readLevel(value, problems) {
+  if (isLevel(value)) return value;
+  problems.add("level", "expected a level from 1 to 10");
+  return void 0;
+}
+function readIndex(value, path, problems) {
+  if (value === 0 || value === 1 || value === 2) return value;
+  problems.add(path, "expected 0, 1 or 2");
+  return void 0;
+}
+function readPosition(value, path, problems) {
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  const row = readIndex(object["row"], `${path}.row`, problems);
+  const column = readIndex(object["column"], `${path}.column`, problems);
+  return row === void 0 || column === void 0 ? void 0 : { row, column };
+}
+function readHidden(value, question, problems) {
+  const hidden = readEach(value, "hidden", problems, (item, path) => readPosition(item, path, problems));
+  if (hidden === void 0) return void 0;
+  if (question !== void 0 && hidden.some((position) => samePosition(position, question))) {
+    problems.add("hidden", 'the "?" field cannot be hidden');
+  }
+  hidden.forEach((position, index) => {
+    if (hidden.findIndex((other) => samePosition(other, position)) < index) {
+      problems.add("hidden", `field ${position.row},${position.column} is listed twice`);
+    }
+  });
+  return hidden;
+}
+function readFeature(value, path, problems) {
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  const name = readString(object["name"], `${path}.name`, problems);
+  const kind = readKind(object["kind"], `${path}.kind`, problems);
+  const role = readRole(object["role"], `${path}.role`, problems);
+  const rule = role === void 0 ? void 0 : readRule(object["rule"], role, `${path}.rule`, problems);
+  const attribute = object["attribute"] === void 0 ? null : readString(object["attribute"], `${path}.attribute`, problems);
+  const values = kind === void 0 ? void 0 : readMatrix(object["values"], kind, `${path}.values`, problems);
+  if (name === void 0 || kind === void 0 || role === void 0 || rule === void 0) return void 0;
+  const variants = object["variants"] === void 0 ? null : readInteger(object["variants"], `${path}.variants`, problems);
+  if (attribute === void 0 || values === void 0 || variants === void 0) return void 0;
+  if (variants !== null && variants < 1) problems.add(`${path}.variants`, "expected at least 1 plausible value");
+  const placement2 = object["placement"];
+  if (placement2 !== void 0 && !isCountPlacement(placement2)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(", ")}`);
+  const sectorFill = readSectorSetup(object["sectorFill"], `${path}.sectorFill`, problems);
+  const shapes = readShapes(object["shapes"], `${path}.shapes`, problems);
+  const end = object["end"];
+  if (end !== void 0 && end !== "outer") problems.add(`${path}.end`, 'expected "outer"');
+  return {
+    name,
+    kind: markEmptyUse(kind, values),
+    role,
+    rule,
+    attribute,
+    variants,
+    values,
+    ...isCountPlacement(placement2) ? { placement: placement2 } : {},
+    ...definedOnly({ sectorFill, shapes }),
+    ...end === "outer" ? { end } : {}
+  };
+}
+function readShapes(value, path, problems) {
+  if (value === void 0) return void 0;
+  const shapes = readStringList(value, path, problems);
+  const unknown = shapes?.filter((shape) => !SHAPES.includes(shape)) ?? [];
+  if (unknown.length > 0) problems.add(path, `unknown shape ${unknown.map((shape) => `"${shape}"`).join(", ")}`);
+  return unknown.length > 0 ? void 0 : shapes;
+}
+function readSectorSetup(value, path, problems) {
+  if (value === void 0) return void 0;
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  const pieces = readInteger(object["pieces"], `${path}.pieces`, problems);
+  const throughCorners = object["throughCorners"];
+  if (typeof throughCorners !== "boolean") problems.add(`${path}.throughCorners`, "expected true or false");
+  const filled = object["filled"] === void 0 ? void 0 : readInteger(object["filled"], `${path}.filled`, problems);
+  const direction = object["direction"] ?? CLOCKWISE;
+  if (!isSectorDirection(direction)) problems.add(`${path}.direction`, `expected one of ${SECTOR_DIRECTIONS.join(", ")}`);
+  if (pieces === void 0 || typeof throughCorners !== "boolean" || !isSectorDirection(direction)) return void 0;
+  return { pieces, throughCorners, direction, ...definedOnly({ filled }) };
+}
+function markEmptyUse(kind, values) {
+  if (kind.type !== "nominal") return kind;
+  const index = kind.values.indexOf(EMPTY_VALUE);
+  if (index < 0) return kind;
+  return { ...kind, usesEmpty: values.flat().includes(index) };
+}
+function readRole(value, path, problems) {
+  const role = ROLES.find((candidate) => candidate === value);
+  if (role === void 0) problems.add(path, 'expected "layer", "constant" or "noise"');
+  return role;
+}
+function readRule(value, role, path, problems) {
+  if (role === "noise") {
+    if (value !== void 0) problems.add(path, "noise follows no rule");
+    return null;
+  }
+  if (value === void 0) {
+    problems.add(path, `a ${role} needs a rule`);
+    return void 0;
+  }
+  const text = readString(value, path, problems);
+  if (text === void 0) return void 0;
+  try {
+    return parseRuleId(text);
+  } catch (error) {
+    problems.add(path, error instanceof Error ? error.message : String(error));
+    return void 0;
+  }
+}
+function readKind(value, path, problems) {
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  switch (object["type"]) {
+    case "nominal":
+      return readNominalKind(object, path, problems);
+    case "ordinal":
+      return readOrdinalKind(object, path, problems);
+    case "cyclic":
+      return readCyclicKind(object, path, problems);
+    case "placeset":
+    case "symbols":
+      return readLayoutKind(object["type"], object, path, problems);
+    case "sides":
+      return readSidesKind(object, path, problems);
+    default:
+      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic", "placeset", "symbols" or "sides"');
+      return void 0;
+  }
+}
+function readNominalKind(object, path, problems) {
+  const values = readStringList(object["values"], `${path}.values`, problems);
+  return values === void 0 ? void 0 : { type: "nominal", values };
+}
+function readOrdinalKind(object, path, problems) {
+  const min = readInteger(object["min"], `${path}.min`, problems);
+  const max = readInteger(object["max"], `${path}.max`, problems);
+  if (min === void 0 || max === void 0) return void 0;
+  if (min > max) problems.add(path, "min is larger than max");
+  return { type: "ordinal", min, max };
+}
+function readCyclicKind(object, path, problems) {
+  const size = readInteger(object["size"], `${path}.size`, problems);
+  return size === void 0 ? void 0 : { type: "cyclic", size };
+}
+function readSidesKind(object, path, problems) {
+  const capacity = readInteger(object["capacity"], `${path}.capacity`, problems);
+  if (capacity === void 0) return void 0;
+  if (capacity < 1) {
+    problems.add(`${path}.capacity`, "expected a capacity of at least 1 element per side");
+    return void 0;
+  }
+  return { type: "sides", capacity };
+}
+function readLayoutKind(type, object, path, problems) {
+  const layout = object["layout"];
+  if (isLayoutName(layout)) return { type, layout };
+  problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
+  return void 0;
+}
+function readValue(value, kind, path, problems) {
+  switch (kind.type) {
+    case "nominal":
+      return readNominalValue(value, kind.values, path, problems);
+    case "placeset":
+      return readPlaces(value, path, problems);
+    case "symbols":
+      return readSymbols(value, layoutOf(kind.layout).size, path, problems);
+    case "ordinal":
+    case "cyclic":
+    case "sides":
+      return readInteger(value, path, problems);
+  }
+}
+function readSymbols(value, places, path, problems) {
+  const digits = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
+  if (digits === void 0) return void 0;
+  if (digits.length !== places) {
+    problems.add(path, `expected a symbol for each of ${places} places, found ${digits.length}`);
+    return void 0;
+  }
+  if (digits.some((digit) => digit < 0 || digit >= SYMBOL_BASE)) {
+    problems.add(path, "expected 0, 1 or 2 on each place");
+    return void 0;
+  }
+  return fromDigits(digits);
+}
+function readNominalValue(value, names, path, problems) {
+  const index = names.findIndex((name) => name === value);
+  if (index >= 0) return index;
+  problems.add(path, `unknown value ${JSON.stringify(value)}`);
+  return void 0;
+}
+function readPlaces(value, path, problems) {
+  const places = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
+  return places === void 0 ? void 0 : fromPlaces(places);
+}
+function readMatrix(value, kind, path, problems) {
+  const rows = readArray(value, path, problems);
+  if (rows === void 0) return void 0;
+  if (rows.length !== 3) {
+    problems.add(path, "expected 3 rows");
+    return void 0;
+  }
+  const [first, second, third] = rows.map((row, index) => readRow(row, kind, `${path}[${index}]`, problems));
+  return first === void 0 || second === void 0 || third === void 0 ? void 0 : [first, second, third];
+}
+function readRow(value, kind, path, problems) {
+  const fields = readArray(value, path, problems);
+  if (fields === void 0) return void 0;
+  if (fields.length !== 3) {
+    problems.add(path, "expected 3 fields");
+    return void 0;
+  }
+  const [a, b, c] = fields.map((field, index) => readValue(field, kind, `${path}[${index}]`, problems));
+  return a === void 0 || b === void 0 || c === void 0 ? void 0 : [a, b, c];
+}
+function readOptions(value, features, problems) {
+  return readEach(value, "options", problems, (item, path) => readOption(item, features, path, problems));
+}
+function readOption(value, features, path, problems) {
+  const object = readObject(value, path, problems);
+  if (object === void 0) return void 0;
+  const entries = features.map((feature) => {
+    const featurePath = `${path}.${feature.name}`;
+    const raw = object[feature.name];
+    if (raw === void 0) problems.add(featurePath, "missing");
+    return [feature.name, raw === void 0 ? void 0 : readValue(raw, feature.kind, featurePath, problems)];
+  });
+  const complete2 = entries.filter((entry) => entry[1] !== void 0);
+  return complete2.length === entries.length ? new Map(complete2) : void 0;
+}
+function readAnswer(value, options2, problems) {
+  const isIndex2 = typeof value === "number" && Number.isInteger(value) && value >= 0;
+  if (isIndex2 && (options2 === void 0 || value < options2.length)) return value;
+  problems.add("answer", "expected an option index");
+  return void 0;
+}
+function readHistory(value, problems) {
+  if (value === void 0 || value === null) return null;
+  if (!isObject(value)) {
+    problems.add("history", "expected an object");
+    return void 0;
+  }
+  const question = readPosition(value["question"], "history.question", problems);
+  const rules = readStringList(value["rules"], "history.rules", problems);
+  if (question === void 0 || rules === void 0) return void 0;
+  return { question, rules };
+}
+
+// src/derived.ts
+var TOTAL_ELEMENTS_VIEW = "elements";
+function viewsOf(puzzle) {
+  const placesets = puzzle.features.filter((feature) => feature.kind.type === "placeset");
+  return [
+    ...puzzle.features.map(featureView),
+    ...placesets.flatMap(countViews),
+    ...puzzle.features.flatMap(symbolViews),
+    ...puzzle.features.flatMap(sideViews),
+    ...strokeViews(puzzle.features),
+    ...combinedSideViews(puzzle.features.filter((feature) => feature.kind.type === "sides")),
+    ...placesets.length >= 2 ? [totalView(placesets)] : []
+  ];
+}
+function featureView(feature) {
+  return {
+    name: feature.name,
+    sources: [feature.name],
+    kind: feature.kind,
+    attribute: feature.attribute,
+    extraDescriptionLength: 0,
+    values: feature.values,
+    valueOfOption: (option) => optionValue(option, feature.name)
+  };
+}
+function placeCount(feature) {
+  return feature.kind.type === "placeset" ? layoutOf(feature.kind.layout).size : 0;
+}
+function derivedView(feature, suffix, max, map) {
+  return viewWithKind(feature, suffix, { type: "ordinal", min: 0, max }, map);
+}
+function viewWithKind(feature, suffix, kind, map) {
+  return {
+    name: `${feature.name}.${suffix}`,
+    sources: [feature.name],
+    kind,
+    attribute: null,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
+    values: mapMatrix(feature.values, map),
+    valueOfOption: (option) => map(optionValue(option, feature.name))
+  };
+}
+function countViews(feature) {
+  if (feature.kind.type !== "placeset") return [];
+  const regions = Object.entries(layoutOf(feature.kind.layout).regions);
+  return [
+    derivedView(feature, "count", placeCount(feature), popcount),
+    ...regions.map(([region, places]) => {
+      const regionMask = places.reduce((mask, place) => mask | 1 << place, 0);
+      return derivedView(feature, region, places.length, (mask) => popcount(mask & regionMask));
+    })
+  ];
+}
+function totalView(features) {
+  const total = (valueOf) => features.reduce((sum, feature) => sum + popcount(valueOf(feature)), 0);
+  const values = matrixFrom((position) => total((feature) => valueAt(feature.values, position)));
+  return {
+    name: TOTAL_ELEMENTS_VIEW,
+    sources: features.map((feature) => feature.name),
+    kind: { type: "ordinal", min: 0, max: features.reduce((sum, feature) => sum + placeCount(feature), 0) },
+    attribute: null,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
+    values,
+    valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
+  };
+}
+function symbolViews(feature) {
+  if (feature.kind.type !== "symbols") return [];
+  const layout = feature.kind.layout;
+  const size = layoutOf(layout).size;
+  const places = (accept) => (value) => placesWith(value, size, accept);
+  const placeset = { type: "placeset", layout };
+  return [
+    viewWithKind(feature, "ones", placeset, places((digit) => digit === 1)),
+    viewWithKind(feature, "twos", placeset, places((digit) => digit === 2)),
+    viewWithKind(feature, "occupied", placeset, places((digit) => digit > 0)),
+    derivedView(feature, "count", size, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
+    derivedView(feature, "sum", size * (SYMBOL_BASE - 1), (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0))
+  ];
+}
+var plusSide = (net) => Math.max(net, 0);
+var minusSide = (net) => Math.max(-net, 0);
+function sideViews(feature) {
+  if (feature.kind.type !== "sides") return [];
+  const capacity = feature.kind.capacity;
+  return [
+    derivedView(feature, "plus", capacity, plusSide),
+    derivedView(feature, "minus", capacity, minusSide),
+    derivedView(feature, "count", capacity, Math.abs)
+  ];
+}
+function playerValueOf(feature, value) {
+  return feature.end === "outer" && feature.kind.type === "ordinal" ? feature.kind.max - value + 1 : value;
+}
+var SPIRAL = "spiral";
+function twoEndsOf(features) {
+  const ends = features.filter((feature) => feature.role === "layer" && feature.attribute === SPIRAL);
+  const inner = ends.find((feature) => feature.end !== "outer");
+  const outer = ends.find((feature) => feature.end === "outer");
+  return inner === void 0 || outer === void 0 ? void 0 : { inner, outer };
+}
+function strokeViews(features) {
+  const ends = twoEndsOf(features);
+  if (ends !== void 0) return [betweenView(ends)];
+  return features.flatMap((feature) => {
+    if (feature.end !== "outer" || feature.kind.type !== "ordinal") return [];
+    const view2 = viewWithKind(feature, "strokes", feature.kind, (value) => playerValueOf(feature, value));
+    return [{ ...view2, attribute: feature.attribute, extraDescriptionLength: 0 }];
+  });
+}
+function betweenView({ inner, outer }) {
+  const strokes = (valueOf) => valueOf(inner) - valueOf(outer) + 1;
+  return {
+    name: `${inner.name}.strokes`,
+    sources: [inner.name, outer.name],
+    kind: inner.kind,
+    attribute: inner.attribute,
+    extraDescriptionLength: 0,
+    values: matrixFrom((position) => strokes((feature) => valueAt(feature.values, position))),
+    valueOfOption: (option) => strokes((feature) => optionValue(option, feature.name))
+  };
+}
+var SIDES_VIEW = "sides";
+function combinedSideViews(features) {
+  if (features.length < 2) return [];
+  const capacity = features.reduce((sum, feature) => sum + (feature.kind.type === "sides" ? feature.kind.capacity : 0), 0);
+  const ordinal2 = { type: "ordinal", min: 0, max: capacity };
+  return [
+    combinedView(features, "plus", ordinal2, plusSide),
+    combinedView(features, "minus", ordinal2, minusSide),
+    combinedView(features, "count", ordinal2, Math.abs),
+    combinedView(features, "net", { type: "sides", capacity }, (net) => net)
+  ];
+}
+function combinedView(features, suffix, kind, map) {
+  const total = (valueOf) => features.reduce((sum, feature) => sum + map(valueOf(feature)), 0);
+  return {
+    name: `${SIDES_VIEW}.${suffix}`,
+    sources: features.map((feature) => feature.name),
+    kind,
+    attribute: null,
+    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
+    values: matrixFrom((position) => total((feature) => valueAt(feature.values, position))),
+    valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
+  };
+}
 
 // src/rules/axes.ts
 var SOURCE_ORDER = ["family", "axis", "carrier", "scope"];
@@ -236,8 +1041,11 @@ var CARRIER_ENTRIES = {
   rotation: { progression: { level: 2, group: "rotation", difficulty: 1 } },
   /** The position of one of two moving elements: movement is level IV. */
   movement: { progression: { level: 4, group: "movement", difficulty: 3 } },
-  /** Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. */
-  spiral: { progression: { level: 2, group: "spiral", difficulty: 1 } },
+  /**
+   * Strokes of a spiral end: step ±1 is level II; free start and step ±2 are already raised by their axes. An end is
+   * read off one line, so both add less difficulty than on other features.
+   */
+  spiral: { progression: { level: 2, group: "spiral", difficulty: 1, axisDifficulties: { "start=free": 1, "step=2": 1 } } },
   /** The first filled piece of a sector fill: a fill that turns is a rotation, level II. */
   sectorStart: { progression: { level: 2, group: "rotation", difficulty: 1 } }
 };
@@ -256,6 +1064,15 @@ function carrierContributions(family, kind, attribute) {
   const emptyEntry = usesEmpty ? EMPTY_VALUE_ENTRIES[family] : void 0;
   if (emptyEntry !== void 0) found.push(carrierContribution(EMPTY_VALUE, emptyEntry));
   return found;
+}
+var axisKey = (contribution) => `${contribution.name}=${contribution.value}`;
+function weighedOnCarrier(contributions, family, attribute) {
+  const weights = attribute === null ? void 0 : CARRIER_ENTRIES[attribute]?.[family]?.axisDifficulties;
+  if (weights === void 0) return contributions;
+  return contributions.map((contribution) => {
+    const difficulty = contribution.source === "axis" ? weights[axisKey(contribution)] : void 0;
+    return difficulty === void 0 ? contribution : { ...contribution, difficulty };
+  });
 }
 var SCOPE_ENTRIES = {
   row: { level: 1, group: "row", difficulty: 0 },
@@ -285,6 +1102,13 @@ function summarize(contributions) {
 function allRows() {
   const plain = (contribution) => ({ contribution, appliesTo: null });
   const axes = [PROGRESSION_START, PROGRESSION_STEP, SET_OPERATION, POST_PROCESSING];
+  const reweighed = Object.entries(CARRIER_ENTRIES).flatMap(
+    ([attribute, byFamily]) => Object.keys(byFamily).flatMap((family) => {
+      const listed = axes.flatMap((from) => Object.keys(from.values).map((value) => axisContribution(from, value)));
+      const changed = weighedOnCarrier(listed, family, attribute).filter((contribution, index) => contribution !== listed[index]);
+      return changed.map((contribution) => ({ contribution, appliesTo: `${family} on ${attribute}` }));
+    })
+  );
   const carriers = [
     ...Object.entries(CARRIER_ENTRIES).flatMap(
       ([attribute, byFamily]) => Object.entries(byFamily).map(([family, entry]) => ({ contribution: carrierContribution(attribute, entry), appliesTo: family }))
@@ -294,40 +1118,10 @@ function allRows() {
   return [
     ...Object.values(FAMILIES).map(plain),
     ...axes.flatMap((from) => Object.keys(from.values).map((value) => plain(axisContribution(from, value)))),
+    ...reweighed,
     ...carriers,
     ...Object.keys(SCOPE_ENTRIES).map((scope) => plain(scopeContribution(scope)))
   ];
-}
-
-// src/rules/id.ts
-var RULE_SCOPES = ["row", "column", "diagonal", "antiDiagonal", "matrix"];
-var ID_PATTERN = /^([A-Za-z]+)(?:\(([^()]*)\))?\/([A-Za-z]+)$/;
-var INTEGER_PATTERN = /^-?\d+$/;
-function formatRuleId(id) {
-  const params = Object.keys(id.params).sort().map((key) => `${key}=${String(id.params[key])}`).join(",");
-  return params === "" ? `${id.family}/${id.scope}` : `${id.family}(${params})/${id.scope}`;
-}
-function parseRuleId(text) {
-  const match = ID_PATTERN.exec(text);
-  if (match === null) throw new SyntaxError(`Malformed rule id "${text}"`);
-  const [, family = "", params = "", scope = ""] = match;
-  return { family, params: parseParams(params, text), scope: parseScope(scope, text) };
-}
-function parseScope(scope, text) {
-  const found = RULE_SCOPES.find((candidate) => candidate === scope);
-  if (found === void 0) throw new SyntaxError(`Unknown scope "${scope}" in rule id "${text}"`);
-  return found;
-}
-function parseParams(params, text) {
-  if (params === "") return {};
-  return Object.fromEntries(params.split(",").map((pair) => parseParam(pair, text)));
-}
-function parseParam(pair, text) {
-  const [key, value, ...rest2] = pair.split("=");
-  if (key === void 0 || key === "" || value === void 0 || value === "" || rest2.length > 0) {
-    throw new SyntaxError(`Malformed parameter "${pair}" in rule id "${text}"`);
-  }
-  return [key, INTEGER_PATTERN.test(value) ? Number(value) : value];
 }
 
 // src/rules/types.ts
@@ -525,146 +1319,6 @@ function sequence(order, step, wrap) {
   );
 }
 
-// src/bits.ts
-function fromPlaces(places) {
-  return places.reduce((mask, place) => mask | 1 << place, 0);
-}
-function toPlaces(mask) {
-  const places = [];
-  for (let place = 0; mask >> place !== 0; place++) {
-    if (hasPlace(mask, place)) places.push(place);
-  }
-  return places;
-}
-function hasPlace(mask, place) {
-  return (mask >> place & 1) === 1;
-}
-function popcount(mask) {
-  return toPlaces(mask).length;
-}
-function fullMask(size) {
-  return (1 << size) - 1;
-}
-function complement(mask, size) {
-  return ~mask & fullMask(size);
-}
-function permute(mask, permutation) {
-  return fromPlaces(toPlaces(mask).map((place) => imageOf(permutation, place)));
-}
-function imageOf(permutation, place) {
-  const image = permutation[place];
-  if (image === void 0) throw new RangeError(`Place ${place} outside the permutation`);
-  return image;
-}
-
-// src/layouts.ts
-var LAYOUT_NAMES = ["corners4", "edges4", "grid2x2", "grid3x3", "ring8", "halves6", "halves8", "leftRight8", "diagonal8", "antiDiagonal8"];
-var PLACE_LAYOUT_NAMES = ["corners4", "edges4", "grid2x2", "grid3x3", "ring8", "halves6"];
-var DIVISIONS = ["horizontal", "vertical", "diagonal", "antiDiagonal"];
-var SIDE_LAYOUTS = {
-  horizontal: "halves8",
-  vertical: "leftRight8",
-  diagonal: "diagonal8",
-  antiDiagonal: "antiDiagonal8"
-};
-var SYMMETRY_NAMES = [
-  "rotate90",
-  "rotate180",
-  "rotate270",
-  "mirrorLeftRight",
-  "mirrorTopBottom",
-  "mirrorDiagonal",
-  "mirrorAntiDiagonal"
-];
-var THIRD = 1 / 3;
-var DIAGONAL_STEP = 0.37;
-var D = DIAGONAL_STEP;
-var SPECS = {
-  corners4: { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]], regions: {} },
-  edges4: { points: [[0, -1], [1, 0], [0, 1], [-1, 0]], regions: {} },
-  grid2x2: {
-    points: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
-    regions: { top: [0, 1], bottom: [2, 3], left: [0, 2], right: [1, 3] }
-  },
-  grid3x3: {
-    points: [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]],
-    regions: {}
-  },
-  ring8: {
-    points: [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]],
-    regions: {}
-  },
-  halves6: {
-    points: [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]],
-    regions: { top: [0, 1, 2], bottom: [3, 4, 5] }
-  },
-  halves8: {
-    points: [[-1, -1], [-THIRD, -1], [THIRD, -1], [1, -1], [-1, 1], [-THIRD, 1], [THIRD, 1], [1, 1]],
-    regions: { top: [0, 1, 2, 3], bottom: [4, 5, 6, 7] },
-    divider: [[-1, 0], [1, 0]]
-  },
-  leftRight8: {
-    points: [[-1, -1], [-1, -THIRD], [-1, THIRD], [-1, 1], [1, -1], [1, -THIRD], [1, THIRD], [1, 1]],
-    regions: { left: [0, 1, 2, 3], right: [4, 5, 6, 7] },
-    divider: [[0, -1], [0, 1]]
-  },
-  // The line runs from the top left corner of the box to the bottom right one, so in a band it is flatter than 45°.
-  diagonal8: {
-    points: [[-D, -2 * D], [0, -D], [D, 0], [2 * D, D], [D, 2 * D], [0, D], [-D, 0], [-2 * D, -D]],
-    regions: { upper: [0, 1, 2, 3], lower: [4, 5, 6, 7] },
-    spread: "box",
-    divider: [[-1, -1], [1, 1]]
-  },
-  // diagonal8 mirrored left to right.
-  antiDiagonal8: {
-    points: [[D, -2 * D], [0, -D], [-D, 0], [-2 * D, D], [-D, 2 * D], [0, D], [D, 0], [2 * D, -D]],
-    regions: { upper: [0, 1, 2, 3], lower: [4, 5, 6, 7] },
-    spread: "box",
-    divider: [[-1, 1], [1, -1]]
-  }
-};
-var TRANSFORMS = {
-  rotate90: ([x, y]) => [-y, x],
-  rotate180: ([x, y]) => [-x, -y],
-  rotate270: ([x, y]) => [y, -x],
-  mirrorLeftRight: ([x, y]) => [-x, y],
-  mirrorTopBottom: ([x, y]) => [x, -y],
-  mirrorDiagonal: ([x, y]) => [y, x],
-  mirrorAntiDiagonal: ([x, y]) => [-y, -x]
-};
-function samePoint(a, b) {
-  return a[0] === b[0] && a[1] === b[1];
-}
-function permutationOf(points, transform) {
-  const images = points.map((point) => points.findIndex((other) => samePoint(other, transform(point))));
-  return images.every((image) => image >= 0) ? images : null;
-}
-function symmetriesOf(points) {
-  return SYMMETRY_NAMES.flatMap((name) => {
-    const permutation = permutationOf(points, TRANSFORMS[name]);
-    return permutation === null ? [] : [{ name, permutation }];
-  });
-}
-function buildLayout(name) {
-  const spec = SPECS[name];
-  return {
-    name,
-    size: spec.points.length,
-    points: spec.points,
-    regions: spec.regions,
-    symmetries: symmetriesOf(spec.points),
-    spread: spec.spread ?? "cells",
-    divider: spec.divider ?? null
-  };
-}
-var LAYOUTS = new Map(LAYOUT_NAMES.map((name) => [name, buildLayout(name)]));
-function isLayoutName(value) {
-  return typeof value === "string" && LAYOUT_NAMES.includes(value);
-}
-function layoutOf(name) {
-  return LAYOUTS.get(name) ?? buildLayout(name);
-}
-
 // src/rules/sets.ts
 var SET_OPERATIONS = [
   { name: "empty", table: 0, descriptionLength: 6 },
@@ -795,35 +1449,6 @@ function sideRules() {
   return OPERATIONS.flatMap((operation) => [...sideRule(operation, false), ...sideRule(operation, true)]);
 }
 
-// src/symbols.ts
-var SYMBOL_BASE = 3;
-function fromDigits(digits) {
-  return digits.reduceRight((value, digit) => value * SYMBOL_BASE + digit, 0);
-}
-function toDigits(value, places) {
-  return Array.from({ length: places }, (_unused, place) => Math.floor(value / SYMBOL_BASE ** place) % SYMBOL_BASE);
-}
-function symbolDomainSize(places) {
-  return SYMBOL_BASE ** places;
-}
-function combineDigits(first, second, places, combine) {
-  const a = toDigits(first, places);
-  const b = toDigits(second, places);
-  return fromDigits(a.map((digit, place) => combine(digit, b[place] ?? 0)));
-}
-function permuteDigits(value, permutation) {
-  const digits = toDigits(value, permutation.length);
-  const moved = new Array(permutation.length).fill(0);
-  digits.forEach((digit, place) => {
-    const target = permutation[place];
-    if (target !== void 0) moved[target] = digit;
-  });
-  return fromDigits(moved);
-}
-function placesWith(value, places, accept) {
-  return toDigits(value, places).reduce((mask, digit, place) => accept(digit) ? mask | 1 << place : mask, 0);
-}
-
 // src/rules/symbols.ts
 var rest = (value) => (value % SYMBOL_BASE + SYMBOL_BASE) % SYMBOL_BASE;
 var identityDigit = (digit) => digit;
@@ -890,7 +1515,10 @@ function buildRules(kind) {
   }
 }
 function onFeature(rules, kind, attribute) {
-  return rules.map((rule) => onCarrier(rule, carrierContributions(rule.id.family, kind, attribute)));
+  return rules.map((rule) => {
+    const weighed = { ...rule, contributions: weighedOnCarrier(rule.contributions, rule.id.family, attribute) };
+    return onCarrier(weighed, carrierContributions(rule.id.family, kind, attribute));
+  });
 }
 function rulesFor(kind, attribute = null) {
   const key = JSON.stringify({ kind, attribute });
@@ -903,77 +1531,6 @@ function rulesFor(kind, attribute = null) {
 function findRule(kind, id, attribute = null) {
   const key = typeof id === "string" ? formatRuleId(parseRuleId(id)) : formatRuleId(id);
   return rulesFor(kind, attribute).find((rule) => rule.key === key);
-}
-
-// src/countPlaces.ts
-var DICE = {
-  1: [4],
-  2: [0, 8],
-  3: [0, 4, 8],
-  4: [0, 2, 6, 8],
-  5: [0, 2, 4, 6, 8],
-  6: [0, 2, 3, 5, 6, 8],
-  7: [0, 2, 3, 4, 5, 6, 8],
-  8: [0, 1, 2, 3, 5, 6, 7, 8],
-  9: [0, 1, 2, 3, 4, 5, 6, 7, 8]
-};
-var FILL_ORDERS = [
-  "topLeftByRow",
-  "topLeftByColumn",
-  "topRightByRow",
-  "topRightByColumn",
-  "bottomLeftByRow",
-  "bottomLeftByColumn",
-  "bottomRightByRow",
-  "bottomRightByColumn"
-];
-var DICE_PLACEMENT = "dice";
-var COUNT_PLACEMENTS = [DICE_PLACEMENT, ...FILL_ORDERS];
-var GRID_SIDE = 3;
-function isCountPlacement(value) {
-  return COUNT_PLACEMENTS.includes(value);
-}
-function startsAtBottom(placement2) {
-  return placement2.startsWith("bottom");
-}
-function fillSequence(order, side) {
-  const line2 = Array.from({ length: side }, (_unused, index) => index);
-  const rows = order.startsWith("top") ? line2 : [...line2].reverse();
-  const columns2 = order.includes("Left") ? line2 : [...line2].reverse();
-  const byRow = order.endsWith("ByRow");
-  return (byRow ? rows : columns2).flatMap((outer) => (byRow ? columns2 : rows).map((inner) => byRow ? outer * side + inner : inner * side + outer));
-}
-function placesOf(placement2, count2, side = GRID_SIDE) {
-  if (placement2 !== DICE_PLACEMENT) return fillSequence(placement2, side).slice(0, count2);
-  if (side !== GRID_SIDE) throw new RangeError("Dice patterns need the 3\xD73 grid");
-  const places = DICE[count2];
-  if (places === void 0) throw new RangeError(`No dice pattern for a count of ${count2}`);
-  return places;
-}
-var SCATTERS = [
-  [4, 0, 7, 2, 5, 6, 1, 8, 3],
-  [1, 6, 5, 0, 8, 3, 4, 2, 7],
-  [3, 2, 8, 7, 0, 4, 6, 5, 1],
-  [5, 7, 0, 1, 6, 2, 8, 3, 4],
-  [6, 1, 3, 8, 2, 5, 0, 4, 7],
-  [8, 3, 1, 4, 7, 0, 2, 6, 5],
-  [2, 4, 6, 0, 3, 8, 7, 1, 5],
-  [7, 5, 2, 6, 1, 4, 3, 0, 8]
-];
-var SMALL_SCATTERS = [
-  [3, 0, 2, 1],
-  [1, 2, 0, 3],
-  [2, 1, 3, 0],
-  [0, 3, 1, 2],
-  [3, 1, 0, 2],
-  [1, 3, 2, 0],
-  [2, 0, 1, 3],
-  [0, 2, 3, 1]
-];
-function scatteredPlaces(scatter, count2, side = GRID_SIDE) {
-  const order = (side === GRID_SIDE ? SCATTERS : SMALL_SCATTERS)[scatter];
-  if (order === void 0) throw new RangeError(`No scattered order ${scatter}`);
-  return order.slice(0, count2);
 }
 
 // src/legibility.ts
@@ -1030,6 +1587,10 @@ function countAsDots(smallestRadius2) {
 }
 var COUNTED_LINE_STYLE = SOLID;
 var SPIRAL_STROKE_CAPS = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
+var SPIRAL_MIN_STROKES_BETWEEN_ENDS = 2;
+function tooFewStrokes(inner, outer) {
+  return inner - outer + 1 < SPIRAL_MIN_STROKES_BETWEEN_ENDS;
+}
 var SPIRAL_GAP = 6;
 var SPIRAL_WAVE_GAP = 8;
 var SPIRAL_GAPS = [SPIRAL_GAP, SPIRAL_WAVE_GAP];
@@ -1039,7 +1600,11 @@ var SPIRAL_INNER_CLEARANCE = 4;
 var SPIRAL_FORBIDDEN_STYLES = ["shortDash"];
 var SPIRAL_DOTTED_SHAPES = ["triangle", "square"];
 var SPIRAL_WAVY_STROKE_WIDTHS = ["thin", "medium"];
+var THICKEST_STROKE = "thick";
 var SPIRAL_HOLELESS_SHAPES = ["triangle"];
+function spiralRuleStyles(pool, widthVaries) {
+  return pool.filter((lineStyle) => Object.keys(SPIRAL_STROKE_CAPS).every((type) => spiralLineStyleAllowed(type, lineStyle)) && (!widthVaries || spiralStrokeWidthAllowed(lineStyle, THICKEST_STROKE)));
+}
 function spiralGap(lineStyles) {
   return [...lineStyles].some((style) => WAVY_STYLES.includes(style)) ? SPIRAL_WAVE_GAP : SPIRAL_GAP;
 }
@@ -1065,7 +1630,7 @@ function spiralMaxStrokes(type, radius, gap) {
   if (SPIRAL_HOLELESS_SHAPES.includes(type)) return radius >= SPIRAL_FULL_RADIUS ? cap : 0;
   const corners = CORNERS[type] ?? 0;
   const roomy = Math.floor((radius * Math.cos(Math.PI / corners) - gap) * corners / gap);
-  return Math.max(0, Math.min(cap, roomy));
+  return roomy < corners ? 0 : Math.min(cap, roomy);
 }
 var OUTER_SHAPES = ["circle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
 var NO_FILL = "none";
@@ -1098,13 +1663,21 @@ var TRIANGLE_DIRECTION_DIFFICULTY = 0.5;
 var TRIANGLE = "triangle";
 var LINE_STYLE_DIFFICULTY = 0.5;
 var SOLID2 = "solid";
+var LIGHTER_END_SHARE = 0.5;
 var NOISE_FEATURE_DIFFICULTY = 1;
 function layerParts(puzzle) {
   const rated = puzzle.features.filter((feature) => feature.role === "layer" && feature.rule !== null).map((feature) => ({ feature, rule: findRule(feature.kind, feature.rule ?? "", feature.attribute) }));
   return {
-    parts: rated.flatMap(({ feature, rule }) => rule === void 0 ? [] : [{ name: `layer:${feature.name}`, value: rule.difficulty }]),
+    parts: withLighterEndShared(puzzle, rated.flatMap(({ feature, rule }) => rule === void 0 ? [] : [{ name: `layer:${feature.name}`, value: rule.difficulty }])),
     unsupported: rated.filter(({ rule }) => rule === void 0).map(({ feature }) => feature.name)
   };
+}
+function withLighterEndShared(puzzle, parts) {
+  const ends = twoEndsOf(puzzle.features);
+  if (ends === void 0) return parts;
+  const names = [ends.inner, ends.outer].map((end) => `layer:${end.name}`);
+  const [lighter] = parts.filter((part) => names.includes(part.name)).sort((a, b) => a.value - b.value);
+  return parts.map((part) => part === lighter ? { ...part, value: part.value * LIGHTER_END_SHARE } : part);
 }
 function needsCompleteLine(puzzle) {
   return puzzle.features.some(
@@ -1147,7 +1720,7 @@ function puzzleDifficulty(puzzle) {
 // src/definition.ts
 var DEFINITION_FORMAT = 1;
 var MATRIX_SIDE = 3;
-var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var isObject2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var isIndex = (value) => Number.isInteger(value) && value >= 0 && value < MATRIX_SIDE;
 function formatProblem(format) {
   if (format === void 0) return `missing format: the definition must carry "format": ${DEFINITION_FORMAT}`;
@@ -1160,404 +1733,24 @@ function readDefinition(text) {
   } catch {
     return "The puzzle definition is not JSON";
   }
-  if (!isObject(parsed)) return "The puzzle definition is not a JSON object";
+  if (!isObject2(parsed)) return "The puzzle definition is not a JSON object";
   const { format, scene, question } = parsed;
   const unreadable = formatProblem(format);
   if (unreadable !== null) return unreadable;
   const sceneProblem = problemOfScene(scene);
   if (sceneProblem !== null) return sceneProblem;
-  if (!isObject(question) || !isIndex(question["row"]) || !isIndex(question["column"])) return "The question needs a row and a column from 0 to 2";
+  if (!isObject2(question) || !isIndex(question["row"]) || !isIndex(question["column"])) return "The question needs a row and a column from 0 to 2";
   return { scene, question: { row: question["row"], column: question["column"] } };
 }
 function problemOfScene(scene) {
-  if (!isObject(scene)) return "The definition has no scene";
+  if (!isObject2(scene)) return "The definition has no scene";
   const { fields, options: options2, separations } = scene;
-  const isPicture = (picture) => Array.isArray(picture) && picture.every(isObject);
+  const isPicture = (picture) => Array.isArray(picture) && picture.every(isObject2);
   const isRow = (row) => Array.isArray(row) && row.length === MATRIX_SIDE && row.every((field) => field === null || isPicture(field));
   if (!Array.isArray(fields) || fields.length !== MATRIX_SIDE || !fields.every(isRow)) return "The scene needs 3 rows of 3 fields, each a list of elements or null";
   if (!Array.isArray(options2) || options2.length === 0 || !options2.every(isPicture)) return "The scene needs a list of options, each a list of elements";
-  if (!Array.isArray(separations) || !separations.every(isObject)) return "The scene needs a list of separations";
+  if (!Array.isArray(separations) || !separations.every(isObject2)) return "The scene needs a list of separations";
   return null;
-}
-
-// src/generator/pools.ts
-var COUNT_PLACES_NOISE = "countPlaces";
-var LINE_STYLE_NOISE = "lineStyle";
-var SECTOR_POSITION_NOISE = "sectorPosition";
-var MIN_NOISE_LINE_STYLES = 2;
-var STROKE_WIDTHS = ["thin", "medium", "thick"];
-var BASE_STROKE_WIDTH = STROKE_WIDTHS[1];
-var FILLS = ["black", "white", "gray"];
-var CORNER_SHAPES = ["circle", "teardrop", "lens", "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon"];
-var ARROW_SHAPES = ["arrow", "dart"];
-var SHAPES = [...CORNER_SHAPES, ...ARROW_SHAPES];
-var BASE_SHAPES = ["circle", "teardrop", "lens", "triangle", ...ARROW_SHAPES];
-var LAYOUTS2 = PLACE_LAYOUT_NAMES;
-var SIZE_GRADES = 4;
-var DIRECTIONAL_SHAPES = ["teardrop", "triangle", ...ARROW_SHAPES];
-var NOISE_KINDS = [
-  { name: "rotationPerShape", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
-  { name: "rotationPerField", carrier: "rotation", rotation: true, needs: null, kind: { type: "cyclic", size: 8 }, attribute: "rotation" },
-  { name: "size", carrier: "size", rotation: false, needs: null, kind: { type: "ordinal", min: 1, max: SIZE_GRADES }, attribute: null },
-  { name: "type", carrier: "type", rotation: false, needs: null, kind: { type: "nominal", values: BASE_SHAPES }, attribute: null },
-  { name: SECTOR_POSITION_NOISE, carrier: "sectorStart", rotation: false, needs: "sectors", kind: { type: "cyclic", size: 8 }, attribute: null },
-  // Its values are the styles every element of the puzzle has room for (blueprint.fittingLineStyles), not this list.
-  { name: LINE_STYLE_NOISE, carrier: "lineStyle", rotation: false, needs: null, kind: { type: "nominal", values: [] }, attribute: null },
-  { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: "count", kind: { type: "nominal", values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null }
-];
-
-// src/scene.ts
-var REGION_DIRECTIONS = ["topToBottom", "leftToRight"];
-var PLACE_DISPLAYS = ["guideLines", "faintDots"];
-var SECTOR_DIRECTIONS = ["clockwise", "counterclockwise"];
-function isSectorDirection(value) {
-  return SECTOR_DIRECTIONS.some((direction) => direction === value);
-}
-
-// src/reader.ts
-var ProblemList = class {
-  problems = [];
-  add(path, message) {
-    this.problems.push(`${path}: ${message}`);
-  }
-  get all() {
-    return this.problems;
-  }
-};
-function isObject2(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function readObject(value, path, problems) {
-  if (isObject2(value)) return value;
-  problems.add(path, "expected an object");
-  return void 0;
-}
-function readArray(value, path, problems) {
-  if (Array.isArray(value)) return value;
-  problems.add(path, "expected a list");
-  return void 0;
-}
-function readString(value, path, problems) {
-  if (typeof value === "string" && value !== "") return value;
-  problems.add(path, "expected a non-empty text");
-  return void 0;
-}
-function readInteger(value, path, problems) {
-  if (typeof value === "number" && Number.isInteger(value)) return value;
-  problems.add(path, "expected a whole number");
-  return void 0;
-}
-function readStringList(value, path, problems) {
-  const list = readArray(value, path, problems);
-  if (list === void 0) return void 0;
-  const strings = list.map((item, index) => readString(item, `${path}[${index}]`, problems));
-  return strings.every((item) => item !== void 0) ? strings : void 0;
-}
-function readEach(value, path, problems, read) {
-  const list = readArray(value, path, problems);
-  if (list === void 0) return void 0;
-  const items = [];
-  let complete = true;
-  list.forEach((item, index) => {
-    const result = read(item, `${path}[${index}]`);
-    if (result === void 0) complete = false;
-    else items.push(result);
-  });
-  return complete ? items : void 0;
-}
-
-// src/optional.ts
-function definedOnly(fields) {
-  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== void 0));
-}
-function mapDefined(value, convert) {
-  return value === void 0 ? void 0 : convert(value);
-}
-
-// src/model.ts
-var CLOCKWISE = "clockwise";
-var PuzzleFormatError = class extends Error {
-  problems;
-  constructor(problems) {
-    super(`Invalid puzzle file:
-${problems.map((problem) => `- ${problem}`).join("\n")}`);
-    this.name = "PuzzleFormatError";
-    this.problems = problems;
-  }
-};
-var ROLES = ["layer", "constant", "noise"];
-function loadPuzzle(raw) {
-  const problems = new ProblemList();
-  const puzzle = readPuzzle(raw, problems);
-  if (puzzle === void 0 || problems.all.length > 0) throw new PuzzleFormatError(problems.all);
-  return puzzle;
-}
-function optionValue(option, featureName) {
-  const value = option?.get(featureName);
-  if (value === void 0) throw new RangeError(`Option has no value for ${featureName}`);
-  return value;
-}
-function readPuzzle(raw, problems) {
-  const object = readObject(raw, "puzzle", problems);
-  if (object === void 0) return void 0;
-  const level2 = readLevel(object["level"], problems);
-  const features = readEach(object["features"], "features", problems, (item, path) => readFeature(item, path, problems));
-  const question = readPosition(object["question"], "question", problems);
-  const hidden = readHidden(object["hidden"], question, problems);
-  const options2 = features === void 0 ? void 0 : readOptions(object["options"], features, problems);
-  const answer = readAnswer(object["answer"], options2, problems);
-  const history2 = readHistory(object["history"], problems);
-  const lineStyle = object["lineStyle"] === void 0 ? void 0 : readString(object["lineStyle"], "lineStyle", problems);
-  if (level2 === void 0 || features === void 0 || question === void 0) return void 0;
-  if (hidden === void 0 || options2 === void 0 || answer === void 0 || history2 === void 0) return void 0;
-  return { level: level2, features, hidden, question, options: options2, answer, history: history2, ...definedOnly({ lineStyle }) };
-}
-function readLevel(value, problems) {
-  if (isLevel(value)) return value;
-  problems.add("level", "expected a level from 1 to 10");
-  return void 0;
-}
-function readIndex(value, path, problems) {
-  if (value === 0 || value === 1 || value === 2) return value;
-  problems.add(path, "expected 0, 1 or 2");
-  return void 0;
-}
-function readPosition(value, path, problems) {
-  const object = readObject(value, path, problems);
-  if (object === void 0) return void 0;
-  const row = readIndex(object["row"], `${path}.row`, problems);
-  const column = readIndex(object["column"], `${path}.column`, problems);
-  return row === void 0 || column === void 0 ? void 0 : { row, column };
-}
-function readHidden(value, question, problems) {
-  const hidden = readEach(value, "hidden", problems, (item, path) => readPosition(item, path, problems));
-  if (hidden === void 0) return void 0;
-  if (question !== void 0 && hidden.some((position) => samePosition(position, question))) {
-    problems.add("hidden", 'the "?" field cannot be hidden');
-  }
-  hidden.forEach((position, index) => {
-    if (hidden.findIndex((other) => samePosition(other, position)) < index) {
-      problems.add("hidden", `field ${position.row},${position.column} is listed twice`);
-    }
-  });
-  return hidden;
-}
-function readFeature(value, path, problems) {
-  const object = readObject(value, path, problems);
-  if (object === void 0) return void 0;
-  const name = readString(object["name"], `${path}.name`, problems);
-  const kind = readKind(object["kind"], `${path}.kind`, problems);
-  const role = readRole(object["role"], `${path}.role`, problems);
-  const rule = role === void 0 ? void 0 : readRule(object["rule"], role, `${path}.rule`, problems);
-  const attribute = object["attribute"] === void 0 ? null : readString(object["attribute"], `${path}.attribute`, problems);
-  const values = kind === void 0 ? void 0 : readMatrix(object["values"], kind, `${path}.values`, problems);
-  if (name === void 0 || kind === void 0 || role === void 0 || rule === void 0) return void 0;
-  const variants = object["variants"] === void 0 ? null : readInteger(object["variants"], `${path}.variants`, problems);
-  if (attribute === void 0 || values === void 0 || variants === void 0) return void 0;
-  if (variants !== null && variants < 1) problems.add(`${path}.variants`, "expected at least 1 plausible value");
-  const placement2 = object["placement"];
-  if (placement2 !== void 0 && !isCountPlacement(placement2)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(", ")}`);
-  const sectorFill = readSectorSetup(object["sectorFill"], `${path}.sectorFill`, problems);
-  const shapes = readShapes(object["shapes"], `${path}.shapes`, problems);
-  return {
-    name,
-    kind: markEmptyUse(kind, values),
-    role,
-    rule,
-    attribute,
-    variants,
-    values,
-    ...isCountPlacement(placement2) ? { placement: placement2 } : {},
-    ...definedOnly({ sectorFill, shapes })
-  };
-}
-function readShapes(value, path, problems) {
-  if (value === void 0) return void 0;
-  const shapes = readStringList(value, path, problems);
-  const unknown = shapes?.filter((shape) => !SHAPES.includes(shape)) ?? [];
-  if (unknown.length > 0) problems.add(path, `unknown shape ${unknown.map((shape) => `"${shape}"`).join(", ")}`);
-  return unknown.length > 0 ? void 0 : shapes;
-}
-function readSectorSetup(value, path, problems) {
-  if (value === void 0) return void 0;
-  const object = readObject(value, path, problems);
-  if (object === void 0) return void 0;
-  const pieces = readInteger(object["pieces"], `${path}.pieces`, problems);
-  const throughCorners = object["throughCorners"];
-  if (typeof throughCorners !== "boolean") problems.add(`${path}.throughCorners`, "expected true or false");
-  const filled = object["filled"] === void 0 ? void 0 : readInteger(object["filled"], `${path}.filled`, problems);
-  const direction = object["direction"] ?? CLOCKWISE;
-  if (!isSectorDirection(direction)) problems.add(`${path}.direction`, `expected one of ${SECTOR_DIRECTIONS.join(", ")}`);
-  if (pieces === void 0 || typeof throughCorners !== "boolean" || !isSectorDirection(direction)) return void 0;
-  return { pieces, throughCorners, direction, ...definedOnly({ filled }) };
-}
-function markEmptyUse(kind, values) {
-  if (kind.type !== "nominal") return kind;
-  const index = kind.values.indexOf(EMPTY_VALUE);
-  if (index < 0) return kind;
-  return { ...kind, usesEmpty: values.flat().includes(index) };
-}
-function readRole(value, path, problems) {
-  const role = ROLES.find((candidate) => candidate === value);
-  if (role === void 0) problems.add(path, 'expected "layer", "constant" or "noise"');
-  return role;
-}
-function readRule(value, role, path, problems) {
-  if (role === "noise") {
-    if (value !== void 0) problems.add(path, "noise follows no rule");
-    return null;
-  }
-  if (value === void 0) {
-    problems.add(path, `a ${role} needs a rule`);
-    return void 0;
-  }
-  const text = readString(value, path, problems);
-  if (text === void 0) return void 0;
-  try {
-    return parseRuleId(text);
-  } catch (error) {
-    problems.add(path, error instanceof Error ? error.message : String(error));
-    return void 0;
-  }
-}
-function readKind(value, path, problems) {
-  const object = readObject(value, path, problems);
-  if (object === void 0) return void 0;
-  switch (object["type"]) {
-    case "nominal":
-      return readNominalKind(object, path, problems);
-    case "ordinal":
-      return readOrdinalKind(object, path, problems);
-    case "cyclic":
-      return readCyclicKind(object, path, problems);
-    case "placeset":
-    case "symbols":
-      return readLayoutKind(object["type"], object, path, problems);
-    case "sides":
-      return readSidesKind(object, path, problems);
-    default:
-      problems.add(`${path}.type`, 'expected "nominal", "ordinal", "cyclic", "placeset", "symbols" or "sides"');
-      return void 0;
-  }
-}
-function readNominalKind(object, path, problems) {
-  const values = readStringList(object["values"], `${path}.values`, problems);
-  return values === void 0 ? void 0 : { type: "nominal", values };
-}
-function readOrdinalKind(object, path, problems) {
-  const min = readInteger(object["min"], `${path}.min`, problems);
-  const max = readInteger(object["max"], `${path}.max`, problems);
-  if (min === void 0 || max === void 0) return void 0;
-  if (min > max) problems.add(path, "min is larger than max");
-  return { type: "ordinal", min, max };
-}
-function readCyclicKind(object, path, problems) {
-  const size = readInteger(object["size"], `${path}.size`, problems);
-  return size === void 0 ? void 0 : { type: "cyclic", size };
-}
-function readSidesKind(object, path, problems) {
-  const capacity = readInteger(object["capacity"], `${path}.capacity`, problems);
-  if (capacity === void 0) return void 0;
-  if (capacity < 1) {
-    problems.add(`${path}.capacity`, "expected a capacity of at least 1 element per side");
-    return void 0;
-  }
-  return { type: "sides", capacity };
-}
-function readLayoutKind(type, object, path, problems) {
-  const layout = object["layout"];
-  if (isLayoutName(layout)) return { type, layout };
-  problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
-  return void 0;
-}
-function readValue(value, kind, path, problems) {
-  switch (kind.type) {
-    case "nominal":
-      return readNominalValue(value, kind.values, path, problems);
-    case "placeset":
-      return readPlaces(value, path, problems);
-    case "symbols":
-      return readSymbols(value, layoutOf(kind.layout).size, path, problems);
-    case "ordinal":
-    case "cyclic":
-    case "sides":
-      return readInteger(value, path, problems);
-  }
-}
-function readSymbols(value, places, path, problems) {
-  const digits = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
-  if (digits === void 0) return void 0;
-  if (digits.length !== places) {
-    problems.add(path, `expected a symbol for each of ${places} places, found ${digits.length}`);
-    return void 0;
-  }
-  if (digits.some((digit) => digit < 0 || digit >= SYMBOL_BASE)) {
-    problems.add(path, "expected 0, 1 or 2 on each place");
-    return void 0;
-  }
-  return fromDigits(digits);
-}
-function readNominalValue(value, names, path, problems) {
-  const index = names.findIndex((name) => name === value);
-  if (index >= 0) return index;
-  problems.add(path, `unknown value ${JSON.stringify(value)}`);
-  return void 0;
-}
-function readPlaces(value, path, problems) {
-  const places = readEach(value, path, problems, (item, itemPath) => readInteger(item, itemPath, problems));
-  return places === void 0 ? void 0 : fromPlaces(places);
-}
-function readMatrix(value, kind, path, problems) {
-  const rows = readArray(value, path, problems);
-  if (rows === void 0) return void 0;
-  if (rows.length !== 3) {
-    problems.add(path, "expected 3 rows");
-    return void 0;
-  }
-  const [first, second, third] = rows.map((row, index) => readRow(row, kind, `${path}[${index}]`, problems));
-  return first === void 0 || second === void 0 || third === void 0 ? void 0 : [first, second, third];
-}
-function readRow(value, kind, path, problems) {
-  const fields = readArray(value, path, problems);
-  if (fields === void 0) return void 0;
-  if (fields.length !== 3) {
-    problems.add(path, "expected 3 fields");
-    return void 0;
-  }
-  const [a, b, c] = fields.map((field, index) => readValue(field, kind, `${path}[${index}]`, problems));
-  return a === void 0 || b === void 0 || c === void 0 ? void 0 : [a, b, c];
-}
-function readOptions(value, features, problems) {
-  return readEach(value, "options", problems, (item, path) => readOption(item, features, path, problems));
-}
-function readOption(value, features, path, problems) {
-  const object = readObject(value, path, problems);
-  if (object === void 0) return void 0;
-  const entries = features.map((feature) => {
-    const featurePath = `${path}.${feature.name}`;
-    const raw = object[feature.name];
-    if (raw === void 0) problems.add(featurePath, "missing");
-    return [feature.name, raw === void 0 ? void 0 : readValue(raw, feature.kind, featurePath, problems)];
-  });
-  const complete = entries.filter((entry) => entry[1] !== void 0);
-  return complete.length === entries.length ? new Map(complete) : void 0;
-}
-function readAnswer(value, options2, problems) {
-  const isIndex2 = typeof value === "number" && Number.isInteger(value) && value >= 0;
-  if (isIndex2 && (options2 === void 0 || value < options2.length)) return value;
-  problems.add("answer", "expected an option index");
-  return void 0;
-}
-function readHistory(value, problems) {
-  if (value === void 0 || value === null) return null;
-  if (!isObject2(value)) {
-    problems.add("history", "expected an object");
-    return void 0;
-  }
-  const question = readPosition(value["question"], "history.question", problems);
-  const rules = readStringList(value["rules"], "history.rules", problems);
-  if (question === void 0 || rules === void 0) return void 0;
-  return { question, rules };
 }
 
 // src/readPuzzle.ts
@@ -1692,6 +1885,8 @@ function explainCommand(argv, io) {
 // src/generator/levels.ts
 var FIELD_CLASSES = ["A", "B", "C", "D", "E"];
 var FILL_ORDER_FROM_LEVEL = 4;
+var TWO_END_FROM_LEVEL = 4;
+var HARDER_TWO_END_FROM_LEVEL = 5;
 var SOLID_ONLY = ["solid"];
 var BASIC_LINE_STYLES = [...SOLID_ONLY, "longDash", "dotted"];
 var MORE_LINE_STYLES = [...BASIC_LINE_STYLES, "shortDash", "dashDot"];
@@ -1836,121 +2031,6 @@ function matrixCommand(_argv, io) {
 
 // src/exportCommand.ts
 import { join } from "node:path";
-
-// src/derived.ts
-var TOTAL_ELEMENTS_VIEW = "elements";
-function viewsOf(puzzle) {
-  const placesets = puzzle.features.filter((feature) => feature.kind.type === "placeset");
-  return [
-    ...puzzle.features.map(featureView),
-    ...placesets.flatMap(countViews),
-    ...puzzle.features.flatMap(symbolViews),
-    ...puzzle.features.flatMap(sideViews),
-    ...combinedSideViews(puzzle.features.filter((feature) => feature.kind.type === "sides")),
-    ...placesets.length >= 2 ? [totalView(placesets)] : []
-  ];
-}
-function featureView(feature) {
-  return {
-    name: feature.name,
-    sources: [feature.name],
-    kind: feature.kind,
-    attribute: feature.attribute,
-    extraDescriptionLength: 0,
-    values: feature.values,
-    valueOfOption: (option) => optionValue(option, feature.name)
-  };
-}
-function placeCount(feature) {
-  return feature.kind.type === "placeset" ? layoutOf(feature.kind.layout).size : 0;
-}
-function derivedView(feature, suffix, max, map) {
-  return viewWithKind(feature, suffix, { type: "ordinal", min: 0, max }, map);
-}
-function viewWithKind(feature, suffix, kind, map) {
-  return {
-    name: `${feature.name}.${suffix}`,
-    sources: [feature.name],
-    kind,
-    attribute: null,
-    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
-    values: mapMatrix(feature.values, map),
-    valueOfOption: (option) => map(optionValue(option, feature.name))
-  };
-}
-function countViews(feature) {
-  if (feature.kind.type !== "placeset") return [];
-  const regions = Object.entries(layoutOf(feature.kind.layout).regions);
-  return [
-    derivedView(feature, "count", placeCount(feature), popcount),
-    ...regions.map(([region, places]) => {
-      const regionMask = places.reduce((mask, place) => mask | 1 << place, 0);
-      return derivedView(feature, region, places.length, (mask) => popcount(mask & regionMask));
-    })
-  ];
-}
-function totalView(features) {
-  const total = (valueOf) => features.reduce((sum, feature) => sum + popcount(valueOf(feature)), 0);
-  const values = matrixFrom((position) => total((feature) => valueAt(feature.values, position)));
-  return {
-    name: TOTAL_ELEMENTS_VIEW,
-    sources: features.map((feature) => feature.name),
-    kind: { type: "ordinal", min: 0, max: features.reduce((sum, feature) => sum + placeCount(feature), 0) },
-    attribute: null,
-    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
-    values,
-    valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
-  };
-}
-function symbolViews(feature) {
-  if (feature.kind.type !== "symbols") return [];
-  const layout = feature.kind.layout;
-  const size = layoutOf(layout).size;
-  const places = (accept) => (value) => placesWith(value, size, accept);
-  const placeset = { type: "placeset", layout };
-  return [
-    viewWithKind(feature, "ones", placeset, places((digit) => digit === 1)),
-    viewWithKind(feature, "twos", placeset, places((digit) => digit === 2)),
-    viewWithKind(feature, "occupied", placeset, places((digit) => digit > 0)),
-    derivedView(feature, "count", size, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
-    derivedView(feature, "sum", size * (SYMBOL_BASE - 1), (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0))
-  ];
-}
-var plusSide = (net) => Math.max(net, 0);
-var minusSide = (net) => Math.max(-net, 0);
-function sideViews(feature) {
-  if (feature.kind.type !== "sides") return [];
-  const capacity = feature.kind.capacity;
-  return [
-    derivedView(feature, "plus", capacity, plusSide),
-    derivedView(feature, "minus", capacity, minusSide),
-    derivedView(feature, "count", capacity, Math.abs)
-  ];
-}
-var SIDES_VIEW = "sides";
-function combinedSideViews(features) {
-  if (features.length < 2) return [];
-  const capacity = features.reduce((sum, feature) => sum + (feature.kind.type === "sides" ? feature.kind.capacity : 0), 0);
-  const ordinal2 = { type: "ordinal", min: 0, max: capacity };
-  return [
-    combinedView(features, "plus", ordinal2, plusSide),
-    combinedView(features, "minus", ordinal2, minusSide),
-    combinedView(features, "count", ordinal2, Math.abs),
-    combinedView(features, "net", { type: "sides", capacity }, (net) => net)
-  ];
-}
-function combinedView(features, suffix, kind, map) {
-  const total = (valueOf) => features.reduce((sum, feature) => sum + map(valueOf(feature)), 0);
-  return {
-    name: `${SIDES_VIEW}.${suffix}`,
-    sources: features.map((feature) => feature.name),
-    kind,
-    attribute: null,
-    extraDescriptionLength: DERIVED_VIEW_DESCRIPTION_LENGTH,
-    values: matrixFrom((position) => total((feature) => valueAt(feature.values, position))),
-    valueOfOption: (option) => total((feature) => optionValue(option, feature.name))
-  };
-}
 
 // src/features.ts
 function domainOf(kind) {
@@ -2378,6 +2458,7 @@ function contextOver(puzzle, draft, scene) {
     scene,
     meter,
     viewsOfFeature: (feature) => views.filter((view2) => view2.sources.length === 1 && view2.sources[0] === feature.name),
+    endViews: () => views.filter((view2) => view2.attribute === "spiral" && view2.sources.length > 1),
     baseView: featureView,
     candidatesOf(view2) {
       const cached = candidateCache.get(view2.name);
@@ -2532,16 +2613,16 @@ function plausibleWrongValues(context, layer, intended) {
   return [.../* @__PURE__ */ new Set([...explained, ...others])].filter((value) => value !== solution && domain.includes(value));
 }
 function explain(context, layer, value, found) {
-  const shown = formatValue(layer.kind, value);
+  const shown2 = formatValue(layer.kind, value);
   const rule = found.get(value);
-  if (rule !== void 0) return finding("distractors", "info", layer.name, `${shown} comes from ${rule.key}`);
+  if (rule !== void 0) return finding("distractors", "info", layer.name, `${shown2} comes from ${rule.key}`);
   if (layer.kind.type === "nominal" && layer.values.flat().includes(value)) {
-    return finding("distractors", "info", layer.name, `${shown} is another value of the matrix`);
+    return finding("distractors", "info", layer.name, `${shown2} is another value of the matrix`);
   }
   if (layer.kind.type !== "nominal" && distance(layer.kind, value, context.solutionValue(layer)) === 1) {
-    return finding("distractors", "info", layer.name, `${shown} is one step off the solution`);
+    return finding("distractors", "info", layer.name, `${shown2} is one step off the solution`);
   }
-  return finding("distractors", "warning", layer.name, `${shown} is no typical mistake`);
+  return finding("distractors", "warning", layer.name, `${shown2} is no typical mistake`);
 }
 function checkLayer(context, layer) {
   const intended = context.intendedRule(layer);
@@ -2996,7 +3077,7 @@ function spiralGapOf(elements) {
   return spiralGap([...elements].filter((element2) => element2.strokes !== void 0).map((element2) => element2.lineStyle));
 }
 function checkSpiral(spiral) {
-  const { corners, radius, strokes, gap, lineStyle = "solid", strokeWidth = "thin" } = spiral;
+  const { corners, radius, strokes, outerStroke = 1, gap, lineStyle = "solid", strokeWidth = "thin" } = spiral;
   const type = CORNER_SHAPES[corners];
   if (type === void 0 || SPIRAL_STROKE_CAPS[type] === void 0) throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
   if (!SPIRAL_GAPS.includes(gap)) throw new Error(`The gap between the turns of a spiral is ${SPIRAL_GAPS.join(" or ")} px, not ${String(gap)}`);
@@ -3004,8 +3085,10 @@ function checkSpiral(spiral) {
   if (gap < spiralGap([lineStyle])) throw new Error(`A ${lineStyle} spiral needs a gap of ${spiralGap([lineStyle])} px between the turns`);
   if (!spiralStrokeWidthAllowed(lineStyle, strokeWidth)) throw new Error(`A ${lineStyle} spiral cannot be ${String(strokeWidth)}`);
   const maxStrokes = spiralMaxStrokes(type, radius, gap);
-  if (!(Number.isInteger(strokes) && strokes >= 1 && strokes <= maxStrokes)) {
-    throw new Error(`${String(strokes)} strokes: a ${type} spiral of radius ${radius} has 1 to ${maxStrokes}`);
+  if (!(Number.isInteger(outerStroke) && outerStroke >= 1)) throw new Error(`The outer stroke of a spiral is 1 or more, not ${String(outerStroke)}`);
+  const innermost = outerStroke - 1 + strokes;
+  if (!(Number.isInteger(strokes) && strokes >= 1 && innermost <= maxStrokes)) {
+    throw new Error(`${String(strokes)} strokes from stroke ${outerStroke}: a ${type} spiral of radius ${radius} has 1 to ${maxStrokes} strokes`);
   }
   return type;
 }
@@ -3032,7 +3115,7 @@ function spiralPointsAlong(corners, strokes, gap) {
   return Array.from({ length: strokes + 1 }, (_unused, index) => crossingOf(lineOf(index - 1), lineOf(index)));
 }
 function spiralPoints(spiral) {
-  const { corners, radius, strokes, gap } = spiral;
+  const { corners, radius, strokes, outerStroke = 1, gap } = spiral;
   const type = checkSpiral(spiral);
   const outer = polygonVertices(corners, radius);
   const xs = outer.map(([x]) => x);
@@ -3040,7 +3123,7 @@ function spiralPoints(spiral) {
   if (Math.max(...xs) - Math.min(...xs) > SPIRAL_MAX_EXTENT || Math.max(...ys) - Math.min(...ys) > SPIRAL_MAX_EXTENT) {
     throw new Error(`A ${type} spiral of radius ${radius} is wider than ${SPIRAL_MAX_EXTENT} px`);
   }
-  return spiralPointsAlong(outer, strokes, gap);
+  return spiralPointsAlong(outer, outerStroke - 1 + strokes, gap).slice(outerStroke - 1);
 }
 function strokeDashArray(style, px2, strokeLength) {
   const { pattern, scalesWithStroke } = DASH_SETTINGS[style];
@@ -3099,8 +3182,8 @@ function spiralProblem(element2, gap) {
   if (!spiralLineStyleAllowed(element2.type, element2.lineStyle)) return `${element2.lineStyle} hides the strokes of a ${element2.type} spiral`;
   if (!spiralStrokeWidthAllowed(element2.lineStyle, element2.strokeWidth)) return `${element2.strokeWidth} ${element2.lineStyle} turns of a spiral touch`;
   const most = spiralMaxStrokes(element2.type, element2.radius, gap);
-  const strokes = element2.strokes ?? 0;
-  if (strokes > most) return `${strokes} strokes on a ${element2.type} spiral of radius ${element2.radius} leave no hole: at most ${most}`;
+  const innermost = (element2.outerStroke ?? 1) - 1 + (element2.strokes ?? 0);
+  if (innermost > most) return `${innermost} strokes on a ${element2.type} spiral of radius ${element2.radius} leave no hole: at most ${most}`;
   return null;
 }
 function elementProblem(element2, gap) {
@@ -3165,13 +3248,23 @@ function confusions(context) {
     return pair === void 0 ? [] : [finding("legibility", "error", `option ${optionLetter(index)}`, `its ${pair[1].type} is hard to tell from the solution's ${pair[0].type}`)];
   });
 }
+function shortEnds(context) {
+  const ends = twoEndsOf(context.puzzle.features);
+  if (ends === void 0) return [];
+  const { inner, outer } = ends;
+  const short = (where, valueOf) => tooFewStrokes(valueOf(inner), valueOf(outer)) ? [finding("legibility", "error", where, `its spiral has fewer than ${SPIRAL_MIN_STROKES_BETWEEN_ENDS} strokes`)] : [];
+  return [
+    ...ALL_POSITIONS.flatMap((position) => short(`field ${position.row},${position.column}`, (feature) => valueAt(feature.values, position))),
+    ...context.puzzle.options.flatMap((option, index) => short(`option ${optionLetter(index)}`, (feature) => optionValue(option, feature.name)))
+  ];
+}
 var legibility = {
   name: "legibility",
   dependsOn: "scene",
   run: (context) => {
     const located = pictures(context);
     const gap = spiralGapOf(located.flatMap(({ picture }) => picture));
-    return [...located.flatMap((entry) => problemsIn(entry, gap)), ...confusions(context)];
+    return [...shortEnds(context), ...located.flatMap((entry) => problemsIn(entry, gap)), ...confusions(context)];
   }
 };
 
@@ -3648,8 +3741,11 @@ var tableCounterRule = {
 
 // src/checks/uniqueSolution.ts
 function alternativesFor(context, feature, intendedKey, budget) {
+  return alternativesOn(context, context.viewsOfFeature(feature), { intendedKey, budget });
+}
+function alternativesOn(context, views, { intendedKey, budget }) {
   const found = /* @__PURE__ */ new Map();
-  for (const view2 of context.viewsOfFeature(feature)) {
+  for (const view2 of views) {
     const truth = context.truthOf(view2);
     for (const candidate of context.candidatesOf(view2)) {
       const isIntended = view2.extraDescriptionLength === 0 && candidate.rule.key === intendedKey;
@@ -3684,10 +3780,17 @@ function checkFeature4(context, feature) {
   const budget = intended.descriptionLength + context.margin;
   return alternativesFor(context, feature, intended.key, budget).map((alternative) => report2(context, alternative, budget));
 }
+function checkEnds(context) {
+  return context.endViews().flatMap((view2) => {
+    const lengths = context.layers.filter((layer) => view2.sources.includes(layer.name)).map((layer) => context.intendedRule(layer)?.descriptionLength ?? 0);
+    const budget = Math.max(...lengths) + context.margin;
+    return alternativesOn(context, [view2], { intendedKey: null, budget }).map((alternative) => report2(context, alternative, budget)).filter((found) => found.severity === "error");
+  });
+}
 var uniqueSolution = {
   name: "uniqueSolution",
   dependsOn: "options",
-  run: (context) => context.ruled.flatMap((feature) => checkFeature4(context, feature))
+  run: (context) => [...context.ruled.flatMap((feature) => checkFeature4(context, feature)), ...checkEnds(context)]
 };
 
 // src/checks/index.ts
@@ -3828,7 +3931,7 @@ var INNER_COUNT_LAYOUT = "grid2x2";
 var COUNT_LAYOUTS = [COUNT_LAYOUT, INNER_COUNT_LAYOUT];
 var SIDE_CAPACITY = 4;
 function carrier(fields) {
-  return { minLineStyles: NO_STYLE_LIMIT, counted: false, shapeFeature: true, canBeEmpty: false, writes: fields.name, ...fields };
+  return { minLineStyles: NO_STYLE_LIMIT, counted: false, countsThroughLineStyles: false, shapeFeature: true, canBeEmpty: false, writes: fields.name, ...fields };
 }
 var ordinal = (min, max) => () => ({ type: "ordinal", min, max });
 var nominal = (values) => ({ withEmpty }) => ({
@@ -3855,7 +3958,7 @@ var CARRIERS = [
   carrier({ name: "corners", writes: SHAPE, kindOf: ordinal(0, 8), attribute: "corners", families: ["constant", ...PROGRESSION2], maxStep: 3, counted: true }),
   carrier({ name: ROTATION, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: "rotation", families: ["constant", "progression"], maxStep: 3 }),
   carrier({ name: "position", writes: PLACEMENT, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: null, families: [...UNORDERED, ...PROGRESSION2], maxStep: 3 }),
-  carrier({ name: "spiral", writes: SHAPE, kindOf: ordinal(1, 12), attribute: "spiral", families: ["progression"], maxStep: 2, counted: true }),
+  carrier({ name: "spiral", writes: SHAPE, kindOf: ordinal(1, 12), attribute: "spiral", families: ["progression"], maxStep: 2, counted: true, countsThroughLineStyles: true }),
   carrier({
     name: "places",
     kindOf: ({ layout }) => ({ type: "placeset", layout: layout ?? LAYOUT_NAMES[0] }),
@@ -3947,6 +4050,11 @@ var HIDDEN_FILLINGS = {
   sectors: ["fill"],
   sectorStart: ["fill"]
 };
+function lineStyleSpoilsCount(figure) {
+  if (!figure.some((carrier2) => carrier2.name === "lineStyle")) return false;
+  if (figure.some((carrier2) => carrier2.counted && !carrier2.countsThroughLineStyles)) return true;
+  return figure.some((carrier2) => carrier2.countsThroughLineStyles) && figure.some((carrier2) => carrier2.writes === PLACEMENT);
+}
 function hidesFilling(a, b) {
   const hides = (over, filling) => HIDDEN_FILLINGS[over.name]?.includes(filling.name) ?? false;
   return hides(a, b) || hides(b, a);
@@ -3956,573 +4064,23 @@ function hidesFilling(a, b) {
 var DrawError = class extends Error {
 };
 
-// src/generator/pins.ts
-var MAX_LAYERS = 3;
-var ALL_LINE_STYLES2 = lineStylesAt(MAX_LEVEL);
-function fail(message) {
-  throw new DrawError(message);
-}
-function parsePosition(text, pin) {
-  const [row, column] = text.split(",").map(Number);
-  const found = ALL_POSITIONS.find((position) => position.row === row && position.column === column);
-  return found ?? fail(`${pin}: expected "row,column" with both from 0 to 2, got "${text}"`);
-}
-function resolveLayer(text) {
-  const pin = `--layer "${text}"`;
-  const at2 = text.lastIndexOf("@");
-  if (at2 < 0) fail(`${pin}: expected "<rule id>@<carrier>"`);
-  const id = text.slice(0, at2);
-  const [carrierName = "", option] = text.slice(at2 + 1).split(":");
-  const carrier2 = carrierNamed(carrierName) ?? fail(`${pin}: unknown carrier "${carrierName}"; carriers: ${CARRIERS.map((entry) => entry.name).join(", ")}`);
-  const withEmpty = option === EMPTY_VALUE;
-  if (withEmpty && !carrier2.canBeEmpty) fail(`${pin}: carrier ${carrier2.name} has no empty value`);
-  const allowed = layoutsOf(carrier2);
-  if (option !== void 0 && !withEmpty && !(isLayoutName(option) && allowed.includes(option))) fail(`${pin}: unknown option "${option}" for carrier ${carrier2.name}`);
-  const layouts = isLayoutName(option) ? [option] : allowed;
-  for (const layout of layouts) {
-    const kind = carrier2.kindOf({ lineStyles: ALL_LINE_STYLES2, layout, withEmpty });
-    let rule;
-    try {
-      rule = findRule(kind, id, carrier2.attribute);
-    } catch (error) {
-      fail(`${pin}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    if (rule === void 0) continue;
-    if (!carrier2.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier2.name} cannot carry ${rule.id.family}`);
-    return { carrier: carrier2, layout, withEmpty, rule };
-  }
-  return fail(`${pin}: no rule ${id} on carrier ${carrier2.name}`);
-}
-function parsePins(raw) {
-  if (raw.layers.length > MAX_LAYERS) fail(`At most ${MAX_LAYERS} --layer pins, got ${raw.layers.length}`);
-  const question = raw.question === void 0 ? void 0 : parsePosition(raw.question, `--question "${raw.question}"`);
-  const hidden = raw.hidden === void 0 ? void 0 : raw.hidden === "none" ? null : parsePosition(raw.hidden, `--hidden "${raw.hidden}"`);
-  const fillOrder = raw.fillOrder === void 0 ? void 0 : parseFillOrder(raw.fillOrder);
-  if (raw.lineStyle !== void 0 && !ALL_LINE_STYLES2.includes(raw.lineStyle)) fail(`--line-style "${raw.lineStyle}": unknown; use ${ALL_LINE_STYLES2.join(", ")}`);
-  return {
-    layers: raw.layers.map((text) => ({ candidate: resolveLayer(text) })),
-    ...definedOnly({
-      question,
-      hidden,
-      fillOrder,
-      lineStyle: raw.lineStyle,
-      regions: mapDefined(raw.regions, parseRegions),
-      separation: mapDefined(raw.separation, parseSeparation),
-      division: mapDefined(raw.division, parseDivision),
-      sectorPieces: mapDefined(raw.sectorPieces, parseSectorPieces),
-      sectorDirection: mapDefined(raw.sectorDirection, parseSectorDirection)
-    })
-  };
-}
-function parseSectorDirection(text) {
-  return isSectorDirection(text) ? text : fail(`--sector-direction "${text}": use ${SECTOR_DIRECTIONS.join(" or ")}`);
-}
-function parseSectorPieces(text) {
-  const pieces = Number(text);
-  const fits2 = Number.isInteger(pieces) && pieces >= SECTOR_PIECES.min && pieces <= SECTOR_PIECES.max;
-  return fits2 ? pieces : fail(`--sector-pieces "${text}": use ${SECTOR_PIECES.min} to ${SECTOR_PIECES.max}`);
-}
-function parseDivision(text) {
-  return DIVISIONS.find((division) => division === text) ?? fail(`--division "${text}": unknown; use ${DIVISIONS.join(", ")}`);
-}
-function parseSeparation(text) {
-  return PLACE_DISPLAYS.find((display) => display === text) ?? fail(`--separation "${text}": unknown; use ${PLACE_DISPLAYS.join(", ")}`);
-}
-function parseRegions(text) {
-  return REGION_DIRECTIONS.find((direction) => direction === text) ?? fail(`--regions "${text}": unknown; use ${REGION_DIRECTIONS.join(", ")}`);
-}
-function parseFillOrder(text) {
-  return isCountPlacement(text) ? text : fail(`--fill-order "${text}": unknown; use ${COUNT_PLACEMENTS.join(", ")}`);
-}
-function levelOfPins(pins) {
-  const levels = pins.layers.map((layer) => layer.candidate.rule.level);
-  const highest = Math.max(...levels);
-  return isLevel(highest) ? highest : void 0;
-}
-function checkPins(pins, level2) {
-  const rules = pins.layers.map((layer) => layer.candidate.rule);
-  const carriers = pins.layers.filter((layer) => layer.candidate.carrier.shapeFeature).map((layer) => layer.candidate.carrier.name);
-  const repeated = carriers.find((name, index) => carriers.indexOf(name) !== index);
-  if (repeated !== void 0) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
-  const { question, hidden } = pins;
-  if (question !== void 0) {
-    const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level2));
-    if (blocking !== void 0) fail(`--question ${question.row},${question.column}: ${blocking.key} cannot be solved for that field on level ${level2}`);
-  }
-  if (question !== void 0 && hidden !== void 0 && hidden !== null && samePosition(question, hidden)) fail("--hidden is the same field as --question");
-}
-
-// src/generator/fieldGeometry.ts
-var MARGIN = 5;
-var USABLE = 90;
-var SMALLEST_GRADE_SHARE = 0.4;
-var LARGEST_GRADE_SHARE = 0.9;
-var DEFAULT_DIRECTION = "topToBottom";
-var WHOLE = { x: MARGIN, y: MARGIN, width: USABLE, height: USABLE };
-function boxOf(region, regions, direction) {
-  if (!isBand(region)) return WHOLE;
-  const index = { start: 0, middle: 1, end: regions - 1 }[region];
-  const depth = USABLE / regions;
-  const offset = MARGIN + index * depth;
-  return direction === "topToBottom" ? { x: MARGIN, y: offset, width: USABLE, height: depth } : { x: offset, y: MARGIN, width: depth, height: USABLE };
-}
-function px(value) {
-  return Math.round(value * 10) / 10;
-}
-function radiusOf(grade, place) {
-  const share = SMALLEST_GRADE_SHARE * (LARGEST_GRADE_SHARE / SMALLEST_GRADE_SHARE) ** ((grade - 1) / (SIZE_GRADES - 1));
-  return px(share * place / 2);
-}
-var MIDDLE = { points: [[0, 0]], spread: "cells", divider: null };
-function boxPoint(box, [x, y]) {
-  return [box.x + (1 + x) * box.width / 2, box.y + (1 + y) * box.height / 2];
-}
-function pointIn(box, set, [x, y]) {
-  if (set.spread === "box") return boxPoint(box, [x, y]);
-  const cells = (axis2) => new Set(set.points.map((point) => point[axis2])).size;
-  const share = (axis2) => 1 - 1 / cells(axis2);
-  return boxPoint(box, [x * share(0), y * share(1)]);
-}
-function distanceToLine([x, y], [[x1, y1], [x2, y2]]) {
-  return Math.abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / Math.hypot(x2 - x1, y2 - y1);
-}
-function placesIn(box, set) {
-  const exact = set.points.map((point) => pointIn(box, set, point));
-  const divider = set.divider === null ? null : [boxPoint(box, set.divider[0]), boxPoint(box, set.divider[1])];
-  const rooms = exact.map((center, index) => {
-    const toNeighbor = exact.filter((_other, other) => other !== index).map((other) => Math.hypot(other[0] - center[0], other[1] - center[1]) / 2);
-    const toEdge = [center[0] - box.x, box.x + box.width - center[0], center[1] - box.y, box.y + box.height - center[1]];
-    const toLine = divider === null ? [] : [distanceToLine(center, divider)];
-    return Math.min(...toNeighbor, ...toEdge, ...toLine);
-  });
-  return { centers: exact.map(([x, y]) => [px(x), px(y)]), size: px(2 * Math.min(...rooms)) };
-}
-var BASE_GRADE = 3;
-var SMALLEST_GRADE = 1;
-function regionsOf(arrangement, count2) {
-  if (arrangement === "nesting") return ["outer", "inner"];
-  if (arrangement !== "separate") return Array.from({ length: count2 }, () => "whole");
-  return count2 === 2 ? ["start", "end"] : ["start", "middle", "end"];
-}
-function figureIndex(arrangement, layer) {
-  return arrangement === "bundle" || arrangement === "single" ? 0 : layer;
-}
-function innerBox(outer, mostStrokes2, gap) {
-  const shape = outer[0];
-  if (shape === void 0) return WHOLE;
-  const hole = shape.strokes === void 0 ? null : spiralHoleRadius(shape.type, shape.radius, mostStrokes2, gap);
-  return boxAround(shape.center, hole === null ? 2 * shape.radius * INNER_SHARE : 2 * spiralInnerRoom(hole));
-}
-function boxAround(center, side) {
-  return { x: center[0] - side / 2, y: center[1] - side / 2, width: side, height: side };
-}
-function gradesFrom(grade) {
-  return Array.from({ length: SIZE_GRADES - grade + 1 }, (_unused, index) => grade + index);
-}
-function isBand(region) {
-  return region === "start" || region === "middle" || region === "end";
-}
-
-// src/generator/room.ts
-var SPIRAL_TYPES = Object.keys(SPIRAL_STROKE_CAPS);
-var SPIRAL_CARRIER = "spiral";
-var NO_DIVISION = "horizontal";
-var RING_PLACES = "ring8";
-var SIZE_GRADES_FROM_BASE = gradesFrom(BASE_GRADE);
-function figureMates(room, layer) {
-  return room.layers.filter((_other, other) => figureIndex(room.arrangement, other) === figureIndex(room.arrangement, layer));
-}
-function regionOfLayer(room, layer) {
-  return regionsOf(room.arrangement, room.layers.length)[figureIndex(room.arrangement, layer)] ?? "whole";
-}
-function smallestGrade(room, layer) {
-  if (regionOfLayer(room, layer) === "outer") return OUTER_GRADE;
-  return sizeVaries(room, layer) ? SMALLEST_GRADE : room.layers[layer]?.baseGrade ?? BASE_GRADE;
-}
-function sizeVaries(room, layer) {
-  return figureMates(room, layer).some(({ carrier: carrier2 }) => carrier2 === "size") || room.noise === "size";
-}
-function legibleBaseGrade(room, layer, minimum = MIN_RADIUS) {
-  const place = placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size;
-  const fits2 = (grade) => radiusOf(grade, place) >= minimum;
-  if (regionOfLayer(room, layer) === "outer") return BASE_GRADE;
-  if (sizeVaries(room, layer)) return fits2(SMALLEST_GRADE) ? BASE_GRADE : null;
-  return SIZE_GRADES_FROM_BASE.find(fits2) ?? null;
-}
-function placesOfFigure(room, layer) {
-  for (const { carrier: carrier2, layout } of figureMates(room, layer)) {
-    if (carrier2 === "count") return layoutOf(layout ?? COUNT_LAYOUT);
-    if (carrier2 === "position") return layoutOf(RING_PLACES);
-    if (carrier2 === "sides") return layoutOf(SIDE_LAYOUTS[room.division ?? NO_DIVISION]);
-    if (layout !== null) return layoutOf(layout);
-  }
-  return MIDDLE;
-}
-function smallestBoxOf(room, layer) {
-  const region = regionOfLayer(room, layer);
-  if (region !== "inner") return boxOf(region, regionsOf(room.arrangement, room.layers.length).filter(isBand).length, room.regions ?? DEFAULT_DIRECTION);
-  const center = [MARGIN + USABLE / 2, MARGIN + USABLE / 2];
-  if (room.layers[0]?.carrier === SPIRAL_CARRIER) return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2, room.spiralGap)));
-  return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: "" }], 0, room.spiralGap);
-}
-function smallestSpiralHole(outerRadius, gap) {
-  const holes = SPIRAL_TYPES.filter(spiralHoldsInnerFigure).map((type) => spiralHoleRadius(type, outerRadius, spiralMaxStrokes(type, outerRadius, gap), gap));
-  return Math.min(...holes);
-}
-function spiralRadius(room, layer) {
-  return px(placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size / 2);
-}
-function spiralStrokesAt(room, layer) {
-  const radius = spiralRadius(room, layer);
-  return Math.max(...SPIRAL_TYPES.map((type) => spiralMaxStrokes(type, radius, room.spiralGap)));
-}
-function smallestRadius(room, layer) {
-  return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size);
-}
-function roomKey(room) {
-  const layers = room.layers.map(({ carrier: carrier2, layout, dots, baseGrade }) => [carrier2, layout, dots ?? false, baseGrade ?? null]);
-  return JSON.stringify([room.arrangement, room.regions, room.division, room.noise, room.spiralGap, layers]);
-}
-var GeometryMemo = class {
-  baseGrades = /* @__PURE__ */ new Map();
-  smallestRadii = /* @__PURE__ */ new Map();
-  baseGrade(room, layer, compute) {
-    return remembered(this.baseGrades, `${roomKey(room)}:${layer}`, compute);
-  }
-  smallestRadius(room, layer, compute) {
-    return remembered(this.smallestRadii, `${roomKey(room)}:${layer}`, compute);
-  }
+// src/generator/structures.ts
+var STRUCTURES = [
+  { name: "secondLayer", level: 3 },
+  { name: "differentDirections", level: 4 },
+  { name: "featureBundle", level: 4 },
+  { name: "nesting", level: 6 },
+  { name: "overlay", level: 7 }
+];
+var ARRANGEMENT_LEVELS = { separate: 3, bundle: 4, nesting: 6, overlay: 7 };
+var FORCED_ARRANGEMENT = {
+  secondLayer: "separate",
+  featureBundle: "bundle",
+  nesting: "nesting",
+  overlay: "overlay"
 };
-function remembered(values, key, compute) {
-  if (values.has(key)) return values.get(key);
-  const value = compute();
-  values.set(key, value);
-  return value;
-}
-
-// src/generator/scene.ts
-var DEGREES_PER_STEP = 45;
-var SYMBOL_FILLS = ["black", "white"];
-var PLACE_CARRIERS = ["places", "symbols"];
-function figureIn(region, base, grade) {
-  if (region === "outer") return { ...base, region, type: base.outerType, fill: OUTER_FILL, size: OUTER_GRADE, rotation: 0 };
-  return { ...base, region, size: grade };
-}
-function applyValue(figure, layer, kind, value) {
-  switch (layer.carrier) {
-    case "type":
-      figure.type = formatValue(kind, value);
-      break;
-    case "fill":
-      figure.fill = formatValue(kind, value);
-      break;
-    case "lineStyle":
-      figure.lineStyle = formatValue(kind, value);
-      break;
-    case "strokeWidth":
-      figure.strokeWidth = STROKE_WIDTHS[value - 1] ?? STROKE_WIDTHS[0];
-      break;
-    case "size":
-      figure.size = value;
-      break;
-    case "count": {
-      const layout = layer.layout ?? COUNT_LAYOUT;
-      figure.places = { layout, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value, gridSide(layout)) };
-      figure.counted = true;
-      break;
-    }
-    case "sectors":
-      figure.divided = true;
-      figure.sectors = value;
-      figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
-      figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
-      break;
-    case "sectorStart":
-      figure.divided = true;
-      figure.sectors = layer.sectorFill?.filled ?? figure.sectors;
-      figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
-      figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
-      figure.sectorStart = value;
-      break;
-    case "corners":
-      figure.type = CORNER_SHAPES[value] ?? CORNER_SHAPES[0];
-      break;
-    case "rotation":
-      figure.rotation = value * DEGREES_PER_STEP;
-      break;
-    case "position":
-      figure.places = { layout: RING_PLACES, indexes: [value] };
-      break;
-    case "spiral":
-      figure.strokes = value;
-      figure.type = figure.spiralType;
-      break;
-    case "places":
-      figure.places = kind.type === "placeset" ? { layout: kind.layout, indexes: toPlaces(value) } : null;
-      break;
-    case "symbols":
-      if (kind.type === "symbols") {
-        const digits = toDigits(value, layoutOf(kind.layout).size);
-        figure.places = { layout: kind.layout, indexes: digits.flatMap((digit, place) => digit === 0 ? [] : [place]) };
-        figure.symbols = digits;
-      }
-      break;
-    case "sides":
-      figure.places = { layout: figure.sidesLayout, indexes: Array.from({ length: Math.abs(value) }, (_unused, index) => value > 0 ? index : placesPerSide(figure.sidesLayout) + index) };
-      break;
-  }
-  if (kind.type === "nominal" && formatValue(kind, value) === EMPTY_VALUE) figure.empty = true;
-}
-function applyNoise(figures, noise2, kind, value) {
-  if (noise2 === null || kind === void 0) return;
-  for (const figure of figures) {
-    if (noise2 === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
-    if (figure.dots) continue;
-    if (noise2 === "rotationPerShape" || noise2 === "rotationPerField") {
-      if (figure.region !== "outer") figure.rotation = value * DEGREES_PER_STEP;
-    } else if (noise2 === "size" && figure.region !== "outer") figure.size = value;
-    else if (noise2 === "type" && figure.region !== "outer") figure.type = formatValue(kind, value);
-    else if (noise2 === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
-    else if (noise2 === SECTOR_POSITION_NOISE) figure.sectorStart = value;
-  }
-}
-function symbolFill(figure, index) {
-  const digit = figure.symbols?.[index];
-  return digit === void 0 ? {} : { fill: SYMBOL_FILLS[digit - 1] ?? figure.fill };
-}
-function asDot(figure) {
-  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: "solid", strokeWidth: STROKE_WIDTHS[0], rotation: 0, divided: false, sectors: 0 };
-}
-function elementsOf(drawn, box) {
-  if (drawn.empty) return [];
-  const figure = drawn.dots ? asDot(drawn) : drawn;
-  const base = {
-    region: figure.region,
-    type: figure.type,
-    size: figure.size,
-    fill: figure.fill,
-    lineStyle: figure.lineStyle,
-    strokeWidth: figure.strokeWidth,
-    rotation: figure.rotation,
-    ...figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart, sectorPieces: figure.sectorPieces, sectorDirection: figure.sectorDirection } : {},
-    ...figure.strokes > 0 ? { strokes: figure.strokes } : {},
-    ...figure.halo ? { halo: true } : {}
-  };
-  if (figure.places !== null) {
-    const { layout, indexes } = figure.places;
-    const { centers: centers2, size: size2 } = placesIn(box, layoutOf(layout));
-    return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers2[index] ?? [0, 0], radius: radiusIn(figure, size2) }));
-  }
-  const { centers, size } = placesIn(box, MIDDLE);
-  return centers.map((center) => ({ ...base, place: null, center, radius: radiusIn(figure, size) }));
-}
-function radiusIn(figure, place) {
-  return figure.strokes > 0 ? px(place / 2) : radiusOf(figure.size, place);
-}
-function overlayLooks(random, blueprint) {
-  if (blueprint.arrangement !== "overlay") return [];
-  const types = rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
-  const looks = [];
-  for (const layer of blueprint.layers) {
-    const free = types.flatMap((type) => gradesFrom(layer.baseGrade).map((size) => ({ type, size }))).filter((look2) => !looks.some((taken) => taken.type === look2.type && taken.size === look2.size));
-    looks.push(random.pick(free));
-  }
-  return looks;
-}
-function pictureOf(puzzle, blueprint, base, looks, black, valueOf) {
-  const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== void 0);
-  const regions = regionsOf(blueprint.arrangement, layers.length);
-  const figures = [];
-  for (const [index, feature] of layers.entries()) {
-    const slot = figureIndex(blueprint.arrangement, index);
-    const layer = blueprint.layers[index];
-    const region = regions[slot] ?? "whole";
-    figures[slot] ??= { ...figureIn(region, base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot], ...black.has(region) ? { fill: SMALL_SHAPE_FILL } : {} };
-    const figure = figures[slot];
-    if (figure === void 0 || layer === void 0) continue;
-    applyValue(figure, layer, feature.kind, valueOf(feature.name));
-    if (layer.dots) figure.dots = true;
-  }
-  const noise2 = puzzle.features.find((feature) => feature.role === "noise");
-  applyNoise(figures, blueprint.noise, noise2?.kind, noise2 === void 0 ? 0 : valueOf(noise2.name));
-  haloed(figures, blueprint);
-  const count2 = regions.filter(isBand).length;
-  const drawn = [];
-  for (const figure of figures) {
-    const box = figure.region === "inner" ? innerBox(drawn.filter((element2) => element2.region === "outer"), figure.mostStrokes, blueprint.spiralGap) : boxOf(figure.region, count2, blueprint.regions ?? DEFAULT_DIRECTION);
-    drawn.push(...elementsOf(figure, box));
-  }
-  return drawn;
-}
-var UNFILLED = ["white", NO_FILL];
-function liesOn(upper, lower) {
-  return upper === "whole" || upper === lower || upper === "inner" && lower === "outer";
-}
-function hasFilledArea(figure, carriers) {
-  if (figure.strokes > 0) return false;
-  return figure.divided || figure.dots || !UNFILLED.includes(figure.fill) || carriers.includes("fill");
-}
-function haloed(figures, blueprint) {
-  const carriersOf = (slot) => blueprint.layers.flatMap((layer, index) => figureIndex(blueprint.arrangement, index) === slot ? [layer.carrier] : []);
-  for (const [slot, figure] of figures.entries()) {
-    if (figure === void 0) continue;
-    figure.halo = figures.slice(0, slot).some((lower, index) => lower !== void 0 && liesOn(figure.region, lower.region) && hasFilledArea(lower, carriersOf(index)));
-  }
-}
-function placesPerSide(layout) {
-  return layoutOf(layout).size / 2;
-}
-function gridSide(layout) {
-  return Math.sqrt(layoutOf(layout).size);
-}
-function rotates(blueprint) {
-  return blueprint.layers.some((layer) => layer.carrier === ROTATION) || NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise);
-}
-function baseShapesOf(blueprint) {
-  return rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
-}
-function drawBaseFigure(random, blueprint) {
-  return {
-    region: "whole",
-    type: blueprint.shape ?? random.pick(baseShapesOf(blueprint)),
-    size: BASE_GRADE,
-    fill: blueprint.arrangement === "overlay" ? NO_FILL : random.pick(FILLS),
-    lineStyle: blueprint.lineStyle,
-    strokeWidth: BASE_STROKE_WIDTH,
-    rotation: 0,
-    divided: false,
-    halo: false,
-    sectors: 0,
-    sectorStart: 0,
-    // Only a sectors layer divides the figure, and it sets its own division.
-    sectorPieces: SECTOR_PIECES.max,
-    sectorDirection: "clockwise",
-    strokes: 0,
-    spiralType: "",
-    mostStrokes: 0,
-    sidesLayout: SIDE_LAYOUTS[blueprint.division ?? NO_DIVISION],
-    outerType: "",
-    empty: false,
-    counted: false,
-    dots: false,
-    places: null,
-    symbols: null
-  };
-}
-function spiralTypeFor(type, mostStrokes2, radius, gap) {
-  const fitting = SPIRAL_TYPES.filter((spiral) => spiralMaxStrokes(spiral, radius, gap) >= mostStrokes2);
-  return [type, "square"].find((spiral) => fitting.includes(spiral)) ?? fitting[0] ?? type;
-}
-function mostStrokes(blueprint, puzzle) {
-  const spirals = puzzle.features.filter((_feature, index) => blueprint.layers[index]?.carrier === SPIRAL_CARRIER);
-  return Math.max(0, ...spirals.flatMap((feature) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]));
-}
-function figuresOf(blueprint, base, looks) {
-  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
-  return blueprint.layers.map((_layer, index) => {
-    const slot = figureIndex(blueprint.arrangement, index);
-    const region = regions[slot] ?? "whole";
-    const sharing = blueprint.layers.filter((_other, other) => figureIndex(blueprint.arrangement, other) === slot);
-    if (sharing.some((layer) => layer.dots)) return { region, shape: DOT, size: DOT_GRADE, dots: true };
-    const start = { ...figureIn(region, base, sharing[0]?.baseGrade ?? BASE_GRADE), ...looks[slot] };
-    const isNoisy = (feature) => region !== "outer" && blueprint.noise === feature;
-    const shapeVaries = isNoisy("type") || sharing.some((layer) => carrierNamed(layer.carrier)?.writes === SHAPE);
-    const sizeVaries2 = isNoisy("size") || sharing.some((layer) => layer.carrier === "size");
-    return { region, shape: shapeVaries ? null : start.type, size: sizeVaries2 ? null : start.size, dots: false };
-  });
-}
-function drawSolvedScene(random, blueprint, puzzle) {
-  const drawn = drawBaseFigure(random, blueprint);
-  const outerType = blueprint.arrangement === "nesting" ? blueprint.outerShape ?? random.pick(OUTER_SHAPES) : "";
-  const most = mostStrokes(blueprint, puzzle);
-  const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
-  const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);
-  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, most, radius, blueprint.spiralGap), mostStrokes: most };
-  const looks = overlayLooks(random, blueprint);
-  const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
-  const solvedIn = (black2) => matrixFrom((position) => pictureOf(puzzle, blueprint, base, looks, black2, (name) => {
-    const feature = featureByName.get(name);
-    return feature === void 0 ? 0 : valueAt(feature.values, position);
-  }));
-  const sceneIn = (black2) => {
-    const solved = solvedIn(black2);
-    const isShown = (position) => !samePosition(position, puzzle.question) && !puzzle.hidden.some((hidden) => samePosition(hidden, position));
-    const fieldPicture = (position) => isShown(position) ? valueAt(solved, position) : null;
-    const optionPicture = (option) => pictureOf(puzzle, blueprint, base, looks, black2, (name) => option.get(name) ?? 0);
-    const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
-    return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
-  };
-  const drawnScene = sceneIn(/* @__PURE__ */ new Set());
-  const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
-  return { scene: black.size === 0 ? drawnScene : sceneIn(black), solvedFields: solvedIn(black), figures: figuresOf(blueprint, base, looks) };
-}
-var FILL_CARRIERS = ["fill", "symbols"];
-function regionsInBlack(blueprint, pictures2) {
-  if (blueprint.arrangement === "overlay") return /* @__PURE__ */ new Set();
-  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
-  const fillTold = new Set(blueprint.layers.flatMap((layer, index) => FILL_CARRIERS.includes(layer.carrier) ? [regions[figureIndex(blueprint.arrangement, index)]] : []));
-  const rescued = pictures2.flatMap((picture) => picture ?? []).filter((element2) => !isLegibleSize(element2) && isLegibleSize({ ...element2, fill: SMALL_SHAPE_FILL }));
-  return new Set(rescued.map((element2) => element2.region).filter((region) => !fillTold.has(region)));
-}
-function dividingLine(box, division) {
-  const { divider, name } = layoutOf(SIDE_LAYOUTS[division]);
-  if (divider === null) throw new RangeError(`Side layout ${name} has no dividing line`);
-  const [from, to] = [boxPoint(box, divider[0]), boxPoint(box, divider[1])];
-  return [[px(from[0]), px(from[1])], [px(to[0]), px(to[1])]];
-}
-function guideLinesThrough(centers) {
-  const along = (axis2) => [...new Set(centers.map((center) => center[axis2]))].flatMap((value) => {
-    const on = centers.filter((center) => center[axis2] === value).map((center) => center[1 - axis2] ?? 0);
-    if (on.length < 2) return [];
-    const [low, high] = [Math.min(...on), Math.max(...on)];
-    return [axis2 === 0 ? [[value, low], [value, high]] : [[low, value], [high, value]]];
-  });
-  return [...along(1), ...along(0)];
-}
-function layerBox(blueprint, layer) {
-  const regions = regionsOf(blueprint.arrangement, blueprint.layers.length);
-  const region = regions[figureIndex(blueprint.arrangement, layer)] ?? "whole";
-  return { region, box: boxOf(region, regions.filter(isBand).length, blueprint.regions ?? DEFAULT_DIRECTION) };
-}
-function separationsOf(blueprint) {
-  const separations = [];
-  for (const [index, layer] of blueprint.layers.entries()) {
-    const { region, box } = layerBox(blueprint, index);
-    if (layer.carrier === "sides") {
-      const [from, to] = dividingLine(box, blueprint.division ?? NO_DIVISION);
-      separations.push({ kind: "line", region, from, to });
-    } else if (layer.layout !== null && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
-      const { layout } = layer;
-      const shown = separations.some((other) => other.kind !== "line" && other.region === region && other.layout === layout);
-      const { centers } = placesIn(box, layoutOf(layout));
-      if (shown) continue;
-      separations.push(blueprint.placesShownBy === "faintDots" ? { kind: "faintDots", region, layout, centers } : { kind: "guideLines", region, layout, lines: guideLinesThrough(centers) });
-    }
-  }
-  return separations;
-}
-
-// src/generator/sectorDivision.ts
-var ANY_DIVISION_FROM_LEVEL = 4;
-var EITHER_DIRECTION_FROM_LEVEL = 4;
-var COUNTERCLOCKWISE_CHANCE = 0.5;
-var FIRST_POLYGON = 3;
-var ALL_SECTOR_PIECES = Array.from({ length: SECTOR_PIECES.max - SECTOR_PIECES.min + 1 }, (_unused, index) => SECTOR_PIECES.min + index);
-function polygonCorners(shape) {
-  const corners = CORNER_SHAPES.findIndex((type) => type === shape);
-  return corners >= FIRST_POLYGON ? corners : null;
-}
-function divisionsFor(level2, shape) {
-  if (level2 >= ANY_DIVISION_FROM_LEVEL) return ALL_SECTOR_PIECES;
-  const corners = shape === null ? null : polygonCorners(shape);
-  return corners === null ? EVEN_SECTOR_PIECES : [corners];
-}
-function runsThroughCorners(pieces, shape) {
-  return shape !== null && polygonCorners(shape) === pieces;
-}
-function divisionPossible(level2, pieces, shapes) {
-  return shapes.some((shape) => divisionsFor(level2, shape).includes(pieces)) || divisionsFor(level2, null).includes(pieces);
-}
+var MAX_LAYERS = 3;
+var THREE_FEATURE_BUNDLE_FROM_LEVEL = 6;
 
 // src/generator/values.ts
 var MAX_TRIES = 60;
@@ -4653,6 +4211,689 @@ function drawLayerValues(random, kind, rule) {
   return rule.form === "line" ? drawLineRule(random, kind, rule) : drawMatrixRule(random, kind, rule);
 }
 
+// src/generator/spiralEnds.ts
+var MAX_END_DRAWS = 100;
+var MAX_PAIR_DRAWS = 100;
+var TWO_END_SCOPES = ["row", "column", "matrix"];
+var SHARING_ARRANGEMENTS = ["single", "bundle"];
+function isSecondEnd(layers, index) {
+  return layers[index]?.end === "outer" && layers[index - 1]?.end === "inner";
+}
+function figureSlots(arrangement, layers) {
+  if (SHARING_ARRANGEMENTS.includes(arrangement)) return layers.map(() => 0);
+  let slot = -1;
+  return layers.map((_layer, index) => isSecondEnd(layers, index) ? slot : ++slot);
+}
+function figureCount(arrangement, layers) {
+  return Math.max(...figureSlots(arrangement, layers)) + 1;
+}
+var endsTooClose = (inner, outer) => ALL_POSITIONS.some((position) => tooFewStrokes(valueAt(inner, position), valueAt(outer, position)));
+function drawEndValues(random, inner, outer) {
+  for (let draw = 0; draw < MAX_END_DRAWS; draw++) {
+    const innerValues = drawLayerValues(random, inner.kind, inner.rule);
+    const outerValues = drawLayerValues(random, outer.kind, outer.rule);
+    if (innerValues === void 0 || outerValues === void 0) return void 0;
+    if (!endsTooClose(innerValues, outerValues)) return [innerValues, outerValues];
+  }
+  return void 0;
+}
+function endKindsAt(level2) {
+  return level2 >= TWO_END_FROM_LEVEL ? ["inner", "outer", "both"] : ["inner", "outer"];
+}
+function isHarderPair(first, second) {
+  const scopes = [first, second].map((candidate) => candidate.rule.id.scope);
+  return [first, second].some((candidate) => stepSize(candidate.rule) > 1) || scopes.includes("row") && scopes.includes("column");
+}
+function drawPair(random, { level: level2, pool, noveltyPool }) {
+  const usable = (candidates2) => candidates2.filter((candidate) => TWO_END_SCOPES.includes(candidate.rule.id.scope));
+  const every = usable(pool);
+  const novel = noveltyPool === null ? null : usable(noveltyPool);
+  if (every.length === 0 || novel?.length === 0) return void 0;
+  for (let draw = 0; draw < MAX_PAIR_DRAWS; draw++) {
+    const novelEnd = novel === null ? null : random.int(2);
+    const pick = (end) => random.pick(novel !== null && end === novelEnd ? novel : every);
+    const pair = [pick(0), pick(1)];
+    if (level2 >= HARDER_TWO_END_FROM_LEVEL || !isHarderPair(...pair)) return pair;
+  }
+  return void 0;
+}
+function makeRoom(random, { drawn }, spiral) {
+  if (drawn.length < MAX_LAYERS) return drawn;
+  const spare = drawn.flatMap((_candidate, index) => index !== spiral && index !== 0 ? [index] : []);
+  const dropped = random.pick(spare);
+  return drawn.filter((_candidate, index) => index !== dropped);
+}
+function drawEnds(random, request, kind) {
+  const spiralOf2 = (candidates3) => candidates3.findIndex((candidate) => candidate.carrier.name === request.pool[0]?.carrier.name);
+  let rules;
+  if (kind === "both") rules = drawPair(random, request) ?? [];
+  else {
+    const pool = request.noveltyPool ?? request.pool;
+    rules = pool.length === 0 ? [] : [random.pick(pool)];
+  }
+  if (rules.length === 0) return void 0;
+  const kept = kind === "both" ? makeRoom(random, request, spiralOf2(request.drawn)) : request.drawn;
+  const spiral = spiralOf2(kept);
+  const candidates2 = kept.flatMap((candidate, index) => index === spiral ? rules : [candidate]);
+  const ends = kind === "both" ? ["inner", "outer"] : [kind];
+  return { candidates: candidates2, ends: kept.flatMap((_candidate, index) => index === spiral ? ends : [void 0]) };
+}
+
+// src/generator/fieldGeometry.ts
+var MARGIN = 5;
+var USABLE = 90;
+var SMALLEST_GRADE_SHARE = 0.4;
+var LARGEST_GRADE_SHARE = 0.9;
+var DEFAULT_DIRECTION = "topToBottom";
+var WHOLE = { x: MARGIN, y: MARGIN, width: USABLE, height: USABLE };
+function boxOf(region, regions, direction) {
+  if (!isBand(region)) return WHOLE;
+  const index = { start: 0, middle: 1, end: regions - 1 }[region];
+  const depth = USABLE / regions;
+  const offset = MARGIN + index * depth;
+  return direction === "topToBottom" ? { x: MARGIN, y: offset, width: USABLE, height: depth } : { x: offset, y: MARGIN, width: depth, height: USABLE };
+}
+function px(value) {
+  return Math.round(value * 10) / 10;
+}
+function radiusOf(grade, place) {
+  const share = SMALLEST_GRADE_SHARE * (LARGEST_GRADE_SHARE / SMALLEST_GRADE_SHARE) ** ((grade - 1) / (SIZE_GRADES - 1));
+  return px(share * place / 2);
+}
+var MIDDLE = { points: [[0, 0]], spread: "cells", divider: null };
+function boxPoint(box, [x, y]) {
+  return [box.x + (1 + x) * box.width / 2, box.y + (1 + y) * box.height / 2];
+}
+function pointIn(box, set, [x, y]) {
+  if (set.spread === "box") return boxPoint(box, [x, y]);
+  const cells = (axis2) => new Set(set.points.map((point) => point[axis2])).size;
+  const share = (axis2) => 1 - 1 / cells(axis2);
+  return boxPoint(box, [x * share(0), y * share(1)]);
+}
+function distanceToLine([x, y], [[x1, y1], [x2, y2]]) {
+  return Math.abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / Math.hypot(x2 - x1, y2 - y1);
+}
+function placesIn(box, set) {
+  const exact = set.points.map((point) => pointIn(box, set, point));
+  const divider = set.divider === null ? null : [boxPoint(box, set.divider[0]), boxPoint(box, set.divider[1])];
+  const rooms = exact.map((center, index) => {
+    const toNeighbor = exact.filter((_other, other) => other !== index).map((other) => Math.hypot(other[0] - center[0], other[1] - center[1]) / 2);
+    const toEdge = [center[0] - box.x, box.x + box.width - center[0], center[1] - box.y, box.y + box.height - center[1]];
+    const toLine = divider === null ? [] : [distanceToLine(center, divider)];
+    return Math.min(...toNeighbor, ...toEdge, ...toLine);
+  });
+  return { centers: exact.map(([x, y]) => [px(x), px(y)]), size: px(2 * Math.min(...rooms)) };
+}
+var BASE_GRADE = 3;
+var SMALLEST_GRADE = 1;
+function regionsOf(arrangement, count2) {
+  if (arrangement === "nesting") return ["outer", "inner"];
+  if (arrangement !== "separate") return Array.from({ length: count2 }, () => "whole");
+  return count2 === 2 ? ["start", "end"] : ["start", "middle", "end"];
+}
+function innerBox(outer, innermostStroke, gap) {
+  const shape = outer[0];
+  if (shape === void 0) return WHOLE;
+  const hole = shape.strokes === void 0 ? null : spiralHoleRadius(shape.type, shape.radius, innermostStroke, gap);
+  return boxAround(shape.center, hole === null ? 2 * shape.radius * INNER_SHARE : 2 * spiralInnerRoom(hole));
+}
+function boxAround(center, side) {
+  return { x: center[0] - side / 2, y: center[1] - side / 2, width: side, height: side };
+}
+function gradesFrom(grade) {
+  return Array.from({ length: SIZE_GRADES - grade + 1 }, (_unused, index) => grade + index);
+}
+function isBand(region) {
+  return region === "start" || region === "middle" || region === "end";
+}
+
+// src/generator/room.ts
+var SPIRAL_TYPES = Object.keys(SPIRAL_STROKE_CAPS);
+var SPIRAL_CARRIER = "spiral";
+var NO_DIVISION = "horizontal";
+var RING_PLACES = "ring8";
+var SIZE_GRADES_FROM_BASE = gradesFrom(BASE_GRADE);
+function figureMates(room, layer) {
+  const slots = figureSlots(room.arrangement, room.layers);
+  return room.layers.filter((_other, other) => slots[other] === slots[layer]);
+}
+function spiralStylesOfRule(pool, room) {
+  const spiral = room.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
+  const carriers = spiral < 0 ? [] : figureMates(room, spiral).map((mate) => mate.carrier);
+  return carriers.includes("lineStyle") ? spiralRuleStyles(pool, carriers.includes("strokeWidth")) : null;
+}
+function regionOfLayer(room, layer) {
+  return figureRegions(room)[figureSlots(room.arrangement, room.layers)[layer] ?? 0] ?? "whole";
+}
+function figureRegions(room) {
+  return regionsOf(room.arrangement, figureCount(room.arrangement, room.layers));
+}
+function smallestGrade(room, layer) {
+  if (regionOfLayer(room, layer) === "outer") return OUTER_GRADE;
+  return sizeVaries(room, layer) ? SMALLEST_GRADE : room.layers[layer]?.baseGrade ?? BASE_GRADE;
+}
+function sizeVaries(room, layer) {
+  return figureMates(room, layer).some(({ carrier: carrier2 }) => carrier2 === "size") || room.noise === "size";
+}
+function legibleBaseGrade(room, layer, minimum = MIN_RADIUS) {
+  const place = placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size;
+  const fits2 = (grade) => radiusOf(grade, place) >= minimum;
+  if (regionOfLayer(room, layer) === "outer") return BASE_GRADE;
+  if (sizeVaries(room, layer)) return fits2(SMALLEST_GRADE) ? BASE_GRADE : null;
+  return SIZE_GRADES_FROM_BASE.find(fits2) ?? null;
+}
+function placesOfFigure(room, layer) {
+  for (const { carrier: carrier2, layout } of figureMates(room, layer)) {
+    if (carrier2 === "count") return layoutOf(layout ?? COUNT_LAYOUT);
+    if (carrier2 === "position") return layoutOf(RING_PLACES);
+    if (carrier2 === "sides") return layoutOf(SIDE_LAYOUTS[room.division ?? NO_DIVISION]);
+    if (layout !== null) return layoutOf(layout);
+  }
+  return MIDDLE;
+}
+function smallestBoxOf(room, layer) {
+  const region = regionOfLayer(room, layer);
+  if (region !== "inner") return boxOf(region, figureRegions(room).filter(isBand).length, room.regions ?? DEFAULT_DIRECTION);
+  const center = [MARGIN + USABLE / 2, MARGIN + USABLE / 2];
+  if (room.layers[0]?.carrier === SPIRAL_CARRIER) return boxAround(center, 2 * spiralInnerRoom(smallestSpiralHole(USABLE / 2, room.spiralGap)));
+  return innerBox([{ center, radius: radiusOf(OUTER_GRADE, USABLE), type: "" }], 0, room.spiralGap);
+}
+function smallestSpiralHole(outerRadius, gap) {
+  const holes = SPIRAL_TYPES.filter(spiralHoldsInnerFigure).map((type) => spiralHoleRadius(type, outerRadius, spiralMaxStrokes(type, outerRadius, gap), gap));
+  return Math.min(...holes);
+}
+function spiralRadius(room, layer) {
+  return px(placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size / 2);
+}
+function spiralStrokesAt(room, layer) {
+  const radius = spiralRadius(room, layer);
+  return Math.max(...SPIRAL_TYPES.map((type) => spiralMaxStrokes(type, radius, room.spiralGap)));
+}
+function smallestRadius(room, layer) {
+  return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size);
+}
+function roomKey(room) {
+  const layers = room.layers.map(({ carrier: carrier2, layout, dots, baseGrade, end }) => [carrier2, layout, dots ?? false, baseGrade ?? null, end ?? null]);
+  return JSON.stringify([room.arrangement, room.regions, room.division, room.noise, room.spiralGap, layers]);
+}
+var GeometryMemo = class {
+  baseGrades = /* @__PURE__ */ new Map();
+  smallestRadii = /* @__PURE__ */ new Map();
+  baseGrade(room, layer, compute) {
+    return remembered(this.baseGrades, `${roomKey(room)}:${layer}`, compute);
+  }
+  smallestRadius(room, layer, compute) {
+    return remembered(this.smallestRadii, `${roomKey(room)}:${layer}`, compute);
+  }
+};
+function remembered(values, key, compute) {
+  if (values.has(key)) return values.get(key);
+  const value = compute();
+  values.set(key, value);
+  return value;
+}
+
+// src/generator/pins.ts
+var ALL_LINE_STYLES2 = lineStylesAt(MAX_LEVEL);
+function fail(message) {
+  throw new DrawError(message);
+}
+function parsePosition(text, pin) {
+  const [row, column] = text.split(",").map(Number);
+  const found = ALL_POSITIONS.find((position) => position.row === row && position.column === column);
+  return found ?? fail(`${pin}: expected "row,column" with both from 0 to 2, got "${text}"`);
+}
+function resolveLayer(text) {
+  const pin = `--layer "${text}"`;
+  const at2 = text.lastIndexOf("@");
+  if (at2 < 0) fail(`${pin}: expected "<rule id>@<carrier>"`);
+  const id = text.slice(0, at2);
+  const [carrierName = "", suffix] = text.slice(at2 + 1).split(":");
+  const carrier2 = carrierNamed(carrierName) ?? fail(`${pin}: unknown carrier "${carrierName}"; carriers: ${CARRIERS.map((entry) => entry.name).join(", ")}`);
+  const end = carrierName === SPIRAL_CARRIER && isSpiralEnd(suffix) ? suffix : void 0;
+  const option = end === void 0 ? suffix : void 0;
+  const withEmpty = option === EMPTY_VALUE;
+  if (withEmpty && !carrier2.canBeEmpty) fail(`${pin}: carrier ${carrier2.name} has no empty value`);
+  const allowed = layoutsOf(carrier2);
+  if (option !== void 0 && !withEmpty && !(isLayoutName(option) && allowed.includes(option))) fail(`${pin}: unknown option "${option}" for carrier ${carrier2.name}`);
+  const layouts = isLayoutName(option) ? [option] : allowed;
+  for (const layout of layouts) {
+    const kind = carrier2.kindOf({ lineStyles: ALL_LINE_STYLES2, layout, withEmpty });
+    let rule;
+    try {
+      rule = findRule(kind, id, carrier2.attribute);
+    } catch (error) {
+      fail(`${pin}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (rule === void 0) continue;
+    if (!carrier2.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier2.name} cannot carry ${rule.id.family}`);
+    return { candidate: { carrier: carrier2, layout, withEmpty, rule }, ...definedOnly({ end }) };
+  }
+  return fail(`${pin}: no rule ${id} on carrier ${carrier2.name}`);
+}
+function parsePins(raw) {
+  if (raw.layers.length > MAX_LAYERS) fail(`At most ${MAX_LAYERS} --layer pins, got ${raw.layers.length}`);
+  const question = raw.question === void 0 ? void 0 : parsePosition(raw.question, `--question "${raw.question}"`);
+  const hidden = raw.hidden === void 0 ? void 0 : raw.hidden === "none" ? null : parsePosition(raw.hidden, `--hidden "${raw.hidden}"`);
+  const fillOrder = raw.fillOrder === void 0 ? void 0 : parseFillOrder(raw.fillOrder);
+  if (raw.lineStyle !== void 0 && !ALL_LINE_STYLES2.includes(raw.lineStyle)) fail(`--line-style "${raw.lineStyle}": unknown; use ${ALL_LINE_STYLES2.join(", ")}`);
+  return {
+    layers: innerEndFirst(raw.layers.map(resolveLayer)),
+    ...definedOnly({
+      question,
+      hidden,
+      fillOrder,
+      lineStyle: raw.lineStyle,
+      regions: mapDefined(raw.regions, parseRegions),
+      separation: mapDefined(raw.separation, parseSeparation),
+      division: mapDefined(raw.division, parseDivision),
+      sectorPieces: mapDefined(raw.sectorPieces, parseSectorPieces),
+      sectorDirection: mapDefined(raw.sectorDirection, parseSectorDirection)
+    })
+  };
+}
+function parseSectorDirection(text) {
+  return isSectorDirection(text) ? text : fail(`--sector-direction "${text}": use ${SECTOR_DIRECTIONS.join(" or ")}`);
+}
+function parseSectorPieces(text) {
+  const pieces = Number(text);
+  const fits2 = Number.isInteger(pieces) && pieces >= SECTOR_PIECES.min && pieces <= SECTOR_PIECES.max;
+  return fits2 ? pieces : fail(`--sector-pieces "${text}": use ${SECTOR_PIECES.min} to ${SECTOR_PIECES.max}`);
+}
+function parseDivision(text) {
+  return DIVISIONS.find((division) => division === text) ?? fail(`--division "${text}": unknown; use ${DIVISIONS.join(", ")}`);
+}
+function parseSeparation(text) {
+  return PLACE_DISPLAYS.find((display) => display === text) ?? fail(`--separation "${text}": unknown; use ${PLACE_DISPLAYS.join(", ")}`);
+}
+function parseRegions(text) {
+  return REGION_DIRECTIONS.find((direction) => direction === text) ?? fail(`--regions "${text}": unknown; use ${REGION_DIRECTIONS.join(", ")}`);
+}
+function parseFillOrder(text) {
+  return isCountPlacement(text) ? text : fail(`--fill-order "${text}": unknown; use ${COUNT_PLACEMENTS.join(", ")}`);
+}
+var isSpiralPin = (layer) => layer.candidate.carrier.name === SPIRAL_CARRIER;
+var endOf = (layer) => layer.end ?? "inner";
+function innerEndFirst(layers) {
+  const outer = layers.find((layer) => isSpiralPin(layer) && endOf(layer) === "outer");
+  if (outer === void 0 || !layers.some((layer) => isSpiralPin(layer) && endOf(layer) === "inner")) return layers;
+  return layers.filter((layer) => layer !== outer).flatMap((layer) => isSpiralPin(layer) && endOf(layer) === "inner" ? [layer, outer] : [layer]);
+}
+function levelOfPins(pins) {
+  const levels = pins.layers.map((layer) => layer.candidate.rule.level);
+  const highest = Math.max(...levels);
+  return isLevel(highest) ? highest : void 0;
+}
+function checkPins(pins, level2) {
+  const rules = pins.layers.map((layer) => layer.candidate.rule);
+  const features = pins.layers.filter((layer) => layer.candidate.carrier.shapeFeature);
+  const keys = features.map((layer) => isSpiralPin(layer) ? `${SPIRAL_CARRIER}:${endOf(layer)}` : layer.candidate.carrier.name);
+  const repeated = features[keys.findIndex((key, index) => keys.indexOf(key) !== index)]?.candidate.carrier.name;
+  if (repeated !== void 0) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
+  const { question, hidden } = pins;
+  if (question !== void 0) {
+    const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level2));
+    if (blocking !== void 0) fail(`--question ${question.row},${question.column}: ${blocking.key} cannot be solved for that field on level ${level2}`);
+  }
+  if (question !== void 0 && hidden !== void 0 && hidden !== null && samePosition(question, hidden)) fail("--hidden is the same field as --question");
+}
+
+// src/generator/scene.ts
+var DEGREES_PER_STEP = 45;
+var SYMBOL_FILLS = ["black", "white"];
+var PLACE_CARRIERS = ["places", "symbols"];
+function figureIn(region, base, grade) {
+  if (region === "outer") return { ...base, region, type: base.outerType, fill: OUTER_FILL, size: OUTER_GRADE, rotation: 0 };
+  return { ...base, region, size: grade };
+}
+function applyValue(figure, layer, kind, value) {
+  switch (layer.carrier) {
+    case "type":
+      figure.type = formatValue(kind, value);
+      break;
+    case "fill":
+      figure.fill = formatValue(kind, value);
+      break;
+    case "lineStyle":
+      figure.lineStyle = formatValue(kind, value);
+      break;
+    case "strokeWidth":
+      figure.strokeWidth = STROKE_WIDTHS[value - 1] ?? STROKE_WIDTHS[0];
+      break;
+    case "size":
+      figure.size = value;
+      break;
+    case "count": {
+      const layout = layer.layout ?? COUNT_LAYOUT;
+      figure.places = { layout, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value, gridSide(layout)) };
+      figure.counted = true;
+      break;
+    }
+    case "sectors":
+      figure.divided = true;
+      figure.sectors = value;
+      figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
+      figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
+      break;
+    case "sectorStart":
+      figure.divided = true;
+      figure.sectors = layer.sectorFill?.filled ?? figure.sectors;
+      figure.sectorPieces = layer.sectorFill?.pieces ?? figure.sectorPieces;
+      figure.sectorDirection = layer.sectorFill?.direction ?? figure.sectorDirection;
+      figure.sectorStart = value;
+      break;
+    case "corners":
+      figure.type = CORNER_SHAPES[value] ?? CORNER_SHAPES[0];
+      break;
+    case "rotation":
+      figure.rotation = value * DEGREES_PER_STEP;
+      break;
+    case "position":
+      figure.places = { layout: RING_PLACES, indexes: [value] };
+      break;
+    case "spiral":
+      applyEnd(figure, layer, kind, value);
+      figure.type = figure.spiralType;
+      break;
+    case "places":
+      figure.places = kind.type === "placeset" ? { layout: kind.layout, indexes: toPlaces(value) } : null;
+      break;
+    case "symbols":
+      if (kind.type === "symbols") {
+        const digits = toDigits(value, layoutOf(kind.layout).size);
+        figure.places = { layout: kind.layout, indexes: digits.flatMap((digit, place) => digit === 0 ? [] : [place]) };
+        figure.symbols = digits;
+      }
+      break;
+    case "sides":
+      figure.places = { layout: figure.sidesLayout, indexes: Array.from({ length: Math.abs(value) }, (_unused, index) => value > 0 ? index : placesPerSide(figure.sidesLayout) + index) };
+      break;
+  }
+  if (kind.type === "nominal" && formatValue(kind, value) === EMPTY_VALUE) figure.empty = true;
+}
+var isSpiral2 = (figure) => figure.innerIndex > 0;
+function applyEnd(figure, layer, kind, value) {
+  if (layer.end !== "outer") figure.innerIndex = value;
+  else {
+    figure.outerIndex = value;
+    figure.innerIndex ||= fullStrokes(kind);
+  }
+}
+var fullStrokes = (kind) => kind.type === "ordinal" ? kind.max : 0;
+function strokesShown(figure) {
+  if (!isSpiral2(figure)) return {};
+  const outerStroke = figure.outerIndex - figure.shift;
+  return { strokes: figure.innerIndex - figure.outerIndex + 1, ...outerStroke > 1 ? { outerStroke } : {} };
+}
+function applyNoise(figures, noise2, kind, value) {
+  if (noise2 === null || kind === void 0) return;
+  for (const figure of figures) {
+    if (noise2 === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
+    if (figure.dots) continue;
+    if (noise2 === "rotationPerShape" || noise2 === "rotationPerField") {
+      if (figure.region !== "outer") figure.rotation = value * DEGREES_PER_STEP;
+    } else if (noise2 === "size" && figure.region !== "outer") figure.size = value;
+    else if (noise2 === "type" && figure.region !== "outer") figure.type = formatValue(kind, value);
+    else if (noise2 === LINE_STYLE_NOISE) figure.lineStyle = formatValue(kind, value);
+    else if (noise2 === SECTOR_POSITION_NOISE) figure.sectorStart = value;
+  }
+}
+function symbolFill(figure, index) {
+  const digit = figure.symbols?.[index];
+  return digit === void 0 ? {} : { fill: SYMBOL_FILLS[digit - 1] ?? figure.fill };
+}
+function asDot(figure) {
+  return { ...figure, type: DOT, size: DOT_GRADE, fill: DOT_FILL, lineStyle: "solid", strokeWidth: STROKE_WIDTHS[0], rotation: 0, divided: false, sectors: 0 };
+}
+function elementsOf(drawn, box) {
+  if (drawn.empty) return [];
+  const figure = drawn.dots ? asDot(drawn) : drawn;
+  const base = {
+    region: figure.region,
+    type: figure.type,
+    size: figure.size,
+    fill: figure.fill,
+    lineStyle: figure.lineStyle,
+    strokeWidth: figure.strokeWidth,
+    rotation: figure.rotation,
+    ...figure.divided ? { sectors: figure.sectors, sectorStart: figure.sectorStart, sectorPieces: figure.sectorPieces, sectorDirection: figure.sectorDirection } : {},
+    ...strokesShown(figure),
+    ...figure.halo ? { halo: true } : {}
+  };
+  if (figure.places !== null) {
+    const { layout, indexes } = figure.places;
+    const { centers: centers2, size: size2 } = placesIn(box, layoutOf(layout));
+    return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers2[index] ?? [0, 0], radius: radiusIn(figure, size2) }));
+  }
+  const { centers, size } = placesIn(box, MIDDLE);
+  return centers.map((center) => ({ ...base, place: null, center, radius: radiusIn(figure, size) }));
+}
+function radiusIn(figure, place) {
+  return isSpiral2(figure) ? px(place / 2) : radiusOf(figure.size, place);
+}
+function overlayLooks(random, blueprint) {
+  if (blueprint.arrangement !== "overlay") return [];
+  const types = rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
+  const looks = [];
+  for (const layer of blueprint.layers) {
+    const free = types.flatMap((type) => gradesFrom(layer.baseGrade).map((size) => ({ type, size }))).filter((look2) => !looks.some((taken) => taken.type === look2.type && taken.size === look2.size));
+    looks.push(random.pick(free));
+  }
+  return looks;
+}
+function pictureOf(puzzle, blueprint, base, looks, black, valueOf) {
+  const layers = blueprint.layers.map((_layer, index) => puzzle.features[index]).filter((feature) => feature !== void 0);
+  const regions = figureRegions2(blueprint);
+  const slots = figureSlots(blueprint.arrangement, blueprint.layers);
+  const figures = [];
+  for (const [index, feature] of layers.entries()) {
+    const slot = slots[index] ?? 0;
+    const layer = blueprint.layers[index];
+    const region = regions[slot] ?? "whole";
+    figures[slot] ??= { ...figureIn(region, base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot], ...black.has(region) ? { fill: SMALL_SHAPE_FILL } : {} };
+    const figure = figures[slot];
+    if (figure === void 0 || layer === void 0) continue;
+    applyValue(figure, layer, feature.kind, valueOf(feature.name));
+    if (layer.dots) figure.dots = true;
+  }
+  const noise2 = puzzle.features.find((feature) => feature.role === "noise");
+  applyNoise(figures, blueprint.noise, noise2?.kind, noise2 === void 0 ? 0 : valueOf(noise2.name));
+  haloed(figures, blueprint);
+  const count2 = regions.filter(isBand).length;
+  const drawn = [];
+  for (const figure of figures) {
+    const box = figure.region === "inner" ? innerBox(drawn.filter((element2) => element2.region === "outer"), figure.innermostStroke, blueprint.spiralGap) : boxOf(figure.region, count2, blueprint.regions ?? DEFAULT_DIRECTION);
+    drawn.push(...elementsOf(figure, box));
+  }
+  return drawn;
+}
+function figureRegions2({ arrangement, layers }) {
+  return regionsOf(arrangement, figureCount(arrangement, layers));
+}
+var UNFILLED = ["white", NO_FILL];
+function liesOn(upper, lower) {
+  return upper === "whole" || upper === lower || upper === "inner" && lower === "outer";
+}
+function hasFilledArea(figure, carriers) {
+  if (isSpiral2(figure)) return false;
+  return figure.divided || figure.dots || !UNFILLED.includes(figure.fill) || carriers.includes("fill");
+}
+function haloed(figures, blueprint) {
+  const slots = figureSlots(blueprint.arrangement, blueprint.layers);
+  const carriersOf = (slot) => blueprint.layers.flatMap((layer, index) => slots[index] === slot ? [layer.carrier] : []);
+  for (const [slot, figure] of figures.entries()) {
+    if (figure === void 0) continue;
+    figure.halo = figures.slice(0, slot).some((lower, index) => lower !== void 0 && liesOn(figure.region, lower.region) && hasFilledArea(lower, carriersOf(index)));
+  }
+}
+function placesPerSide(layout) {
+  return layoutOf(layout).size / 2;
+}
+function gridSide(layout) {
+  return Math.sqrt(layoutOf(layout).size);
+}
+function rotates(blueprint) {
+  return blueprint.layers.some((layer) => layer.carrier === ROTATION) || NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise);
+}
+function baseShapesOf(blueprint) {
+  return rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
+}
+function drawBaseFigure(random, blueprint) {
+  return {
+    region: "whole",
+    type: blueprint.shape ?? random.pick(baseShapesOf(blueprint)),
+    size: BASE_GRADE,
+    fill: blueprint.arrangement === "overlay" ? NO_FILL : random.pick(FILLS),
+    lineStyle: blueprint.lineStyle,
+    strokeWidth: BASE_STROKE_WIDTH,
+    rotation: 0,
+    divided: false,
+    halo: false,
+    sectors: 0,
+    sectorStart: 0,
+    // Only a sectors layer divides the figure, and it sets its own division.
+    sectorPieces: SECTOR_PIECES.max,
+    sectorDirection: "clockwise",
+    outerIndex: 1,
+    innerIndex: 0,
+    shift: 0,
+    spiralType: "",
+    innermostStroke: 0,
+    sidesLayout: SIDE_LAYOUTS[blueprint.division ?? NO_DIVISION],
+    outerType: "",
+    empty: false,
+    counted: false,
+    dots: false,
+    places: null,
+    symbols: null
+  };
+}
+function spiralTypeFor(type, innermostStroke, radius, gap) {
+  const fitting = SPIRAL_TYPES.filter((spiral) => spiralMaxStrokes(spiral, radius, gap) >= innermostStroke);
+  return [type, "square"].find((spiral) => fitting.includes(spiral)) ?? fitting[0] ?? type;
+}
+function spiralSpan(blueprint, puzzle) {
+  const spirals = puzzle.features.flatMap((feature, index) => {
+    const layer = blueprint.layers[index];
+    return layer?.carrier === SPIRAL_CARRIER ? [{ layer, feature }] : [];
+  });
+  if (spirals.length === 0) return { shift: 0, innermostStroke: 0 };
+  const valuesAt = (end) => spirals.filter(({ layer }) => layer.end === end).flatMap(({ feature }) => [...feature.values.flat(), ...puzzle.options.map((option) => option.get(feature.name) ?? 0)]);
+  const outers = valuesAt("outer");
+  const inners = valuesAt("inner");
+  const shift = outers.length > 0 ? Math.min(...outers) - 1 : 0;
+  const innermost = inners.length > 0 ? Math.max(...inners) : Math.max(...spirals.map(({ feature }) => fullStrokes(feature.kind)));
+  return { shift, innermostStroke: innermost - shift };
+}
+function figuresOf(blueprint, base, looks) {
+  const regions = figureRegions2(blueprint);
+  const slots = figureSlots(blueprint.arrangement, blueprint.layers);
+  return blueprint.layers.map((_layer, index) => {
+    const slot = slots[index] ?? 0;
+    const region = regions[slot] ?? "whole";
+    const sharing = blueprint.layers.filter((_other, other) => slots[other] === slot);
+    if (sharing.some((layer) => layer.dots)) return { region, shape: DOT, size: DOT_GRADE, dots: true };
+    const start = { ...figureIn(region, base, sharing[0]?.baseGrade ?? BASE_GRADE), ...looks[slot] };
+    const isNoisy = (feature) => region !== "outer" && blueprint.noise === feature;
+    const shapeVaries = isNoisy("type") || sharing.some((layer) => carrierNamed(layer.carrier)?.writes === SHAPE);
+    const sizeVaries2 = isNoisy("size") || sharing.some((layer) => layer.carrier === "size");
+    return { region, shape: shapeVaries ? null : start.type, size: sizeVaries2 ? null : start.size, dots: false };
+  });
+}
+function drawSolvedScene(random, blueprint, puzzle) {
+  const drawn = drawBaseFigure(random, blueprint);
+  const outerType = blueprint.arrangement === "nesting" ? blueprint.outerShape ?? random.pick(OUTER_SHAPES) : "";
+  const span = spiralSpan(blueprint, puzzle);
+  const spiralLayer = blueprint.layers.findIndex((layer) => layer.carrier === SPIRAL_CARRIER);
+  const radius = spiralLayer < 0 ? SPIRAL_FULL_RADIUS : spiralRadius(blueprint, spiralLayer);
+  const base = { ...drawn, outerType, spiralType: spiralTypeFor(drawn.type, span.innermostStroke, radius, blueprint.spiralGap), ...span };
+  const looks = overlayLooks(random, blueprint);
+  const featureByName = new Map(puzzle.features.map((feature) => [feature.name, feature]));
+  const solvedIn = (black2) => matrixFrom((position) => pictureOf(puzzle, blueprint, base, looks, black2, (name) => {
+    const feature = featureByName.get(name);
+    return feature === void 0 ? 0 : valueAt(feature.values, position);
+  }));
+  const sceneIn = (black2) => {
+    const solved = solvedIn(black2);
+    const isShown = (position) => !samePosition(position, puzzle.question) && !puzzle.hidden.some((hidden) => samePosition(hidden, position));
+    const fieldPicture = (position) => isShown(position) ? valueAt(solved, position) : null;
+    const optionPicture = (option) => pictureOf(puzzle, blueprint, base, looks, black2, (name) => option.get(name) ?? 0);
+    const rows = [0, 1, 2].map((row) => ALL_POSITIONS.filter((position) => position.row === row).map(fieldPicture));
+    return { fields: rows, options: puzzle.options.map(optionPicture), separations: separationsOf(blueprint) };
+  };
+  const drawnScene = sceneIn(/* @__PURE__ */ new Set());
+  const black = regionsInBlack(blueprint, [...drawnScene.fields.flat(), ...drawnScene.options]);
+  return { scene: black.size === 0 ? drawnScene : sceneIn(black), solvedFields: solvedIn(black), figures: figuresOf(blueprint, base, looks) };
+}
+var FILL_CARRIERS = ["fill", "symbols"];
+function regionsInBlack(blueprint, pictures2) {
+  if (blueprint.arrangement === "overlay") return /* @__PURE__ */ new Set();
+  const regions = figureRegions2(blueprint);
+  const slots = figureSlots(blueprint.arrangement, blueprint.layers);
+  const fillTold = new Set(blueprint.layers.flatMap((layer, index) => FILL_CARRIERS.includes(layer.carrier) ? [regions[slots[index] ?? 0]] : []));
+  const rescued = pictures2.flatMap((picture) => picture ?? []).filter((element2) => !isLegibleSize(element2) && isLegibleSize({ ...element2, fill: SMALL_SHAPE_FILL }));
+  return new Set(rescued.map((element2) => element2.region).filter((region) => !fillTold.has(region)));
+}
+function dividingLine(box, division) {
+  const { divider, name } = layoutOf(SIDE_LAYOUTS[division]);
+  if (divider === null) throw new RangeError(`Side layout ${name} has no dividing line`);
+  const [from, to] = [boxPoint(box, divider[0]), boxPoint(box, divider[1])];
+  return [[px(from[0]), px(from[1])], [px(to[0]), px(to[1])]];
+}
+function guideLinesThrough(centers) {
+  const along = (axis2) => [...new Set(centers.map((center) => center[axis2]))].flatMap((value) => {
+    const on = centers.filter((center) => center[axis2] === value).map((center) => center[1 - axis2] ?? 0);
+    if (on.length < 2) return [];
+    const [low, high] = [Math.min(...on), Math.max(...on)];
+    return [axis2 === 0 ? [[value, low], [value, high]] : [[low, value], [high, value]]];
+  });
+  return [...along(1), ...along(0)];
+}
+function layerBox(blueprint, layer) {
+  const regions = figureRegions2(blueprint);
+  const region = regions[figureSlots(blueprint.arrangement, blueprint.layers)[layer] ?? 0] ?? "whole";
+  return { region, box: boxOf(region, regions.filter(isBand).length, blueprint.regions ?? DEFAULT_DIRECTION) };
+}
+function separationsOf(blueprint) {
+  const separations = [];
+  for (const [index, layer] of blueprint.layers.entries()) {
+    const { region, box } = layerBox(blueprint, index);
+    if (layer.carrier === "sides") {
+      const [from, to] = dividingLine(box, blueprint.division ?? NO_DIVISION);
+      separations.push({ kind: "line", region, from, to });
+    } else if (layer.layout !== null && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
+      const { layout } = layer;
+      const shown2 = separations.some((other) => other.kind !== "line" && other.region === region && other.layout === layout);
+      const { centers } = placesIn(box, layoutOf(layout));
+      if (shown2) continue;
+      separations.push(blueprint.placesShownBy === "faintDots" ? { kind: "faintDots", region, layout, centers } : { kind: "guideLines", region, layout, lines: guideLinesThrough(centers) });
+    }
+  }
+  return separations;
+}
+
+// src/generator/sectorDivision.ts
+var ANY_DIVISION_FROM_LEVEL = 4;
+var EITHER_DIRECTION_FROM_LEVEL = 4;
+var COUNTERCLOCKWISE_CHANCE = 0.5;
+var FIRST_POLYGON = 3;
+var ALL_SECTOR_PIECES = Array.from({ length: SECTOR_PIECES.max - SECTOR_PIECES.min + 1 }, (_unused, index) => SECTOR_PIECES.min + index);
+function polygonCorners(shape) {
+  const corners = CORNER_SHAPES.findIndex((type) => type === shape);
+  return corners >= FIRST_POLYGON ? corners : null;
+}
+function divisionsFor(level2, shape) {
+  if (level2 >= ANY_DIVISION_FROM_LEVEL) return ALL_SECTOR_PIECES;
+  const corners = shape === null ? null : polygonCorners(shape);
+  return corners === null ? EVEN_SECTOR_PIECES : [corners];
+}
+function runsThroughCorners(pieces, shape) {
+  return shape !== null && polygonCorners(shape) === pieces;
+}
+function divisionPossible(level2, pieces, shapes) {
+  return shapes.some((shape) => divisionsFor(level2, shape).includes(pieces)) || divisionsFor(level2, null).includes(pieces);
+}
+
 // src/generator/draft.ts
 var NOISE_FEATURE = "noise";
 var NOISE_TRIES = 100;
@@ -4684,21 +4925,51 @@ function withTurnedShapes(puzzle, scene) {
 }
 function drawFeatures(random, blueprint) {
   const names = featureNames(blueprint.layers);
-  const layers = [];
-  for (const [index, layer] of blueprint.layers.entries()) {
-    const drawnKind = kindOfLayer(blueprint.lineStyles, layer);
-    const kind = carrierOf(layer).writes === SHAPE && figureMates(blueprint, index).some(dividesFigure) ? divisible(drawnKind) : drawnKind;
-    const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
-    if (rule === void 0) return void 0;
-    const values = drawLayerValues(random, kind, rule);
-    if (values === void 0) return void 0;
+  const ruled = blueprint.layers.map((_layer, index) => ruleOfLayer(blueprint, index));
+  const drawn = drawValues(random, blueprint, ruled);
+  if (drawn === void 0) return void 0;
+  const layers = blueprint.layers.map((layer, index) => {
+    const { kind } = ruled[index];
+    const values = drawn[index];
     const variants = domainOf(kind).length < MAX_VARIANTS_BEFORE_NULL ? domainOf(kind).length : null;
     const placement2 = layer.placement === null ? {} : { placement: layer.placement };
     const sectorFill = layer.sectorFill === null ? {} : { sectorFill: layer.sectorFill };
-    layers.push({ name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: "layer", rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement2, ...sectorFill });
-  }
+    const end = layer.end === "outer" ? { end: layer.end } : {};
+    return { name: names[index] ?? layer.carrier, kind: markEmptyUse(kind, values), role: "layer", rule: parseRuleId(layer.rule), attribute: carrierOf(layer).attribute, variants, values, ...placement2, ...sectorFill, ...end };
+  });
   const noise2 = drawNoiseFeature(random, blueprint);
   return noise2 === void 0 ? layers : [...layers, noise2];
+}
+function drawValues(random, blueprint, ruled) {
+  const drawn = [];
+  for (let index = 0; index < ruled.length; index++) {
+    const first = ruled[index];
+    const second = isSecondEnd(blueprint.layers, index + 1) ? ruled[index + 1] : void 0;
+    if (first === void 0) return void 0;
+    if (second === void 0) {
+      const values = drawLayerValues(random, first.kind, first.rule);
+      if (values === void 0) return void 0;
+      drawn.push(values);
+    } else {
+      const both = drawEndValues(random, first, second);
+      if (both === void 0) return void 0;
+      drawn.push(...both);
+      index++;
+    }
+  }
+  return drawn;
+}
+function ruleOfLayer(blueprint, index) {
+  const layer = blueprint.layers[index];
+  const drawnKind = kindOfLayer(blueprint.lineStyles, layer);
+  const fitting = layer.carrier === "lineStyle" ? onSpiral(blueprint, drawnKind) : drawnKind;
+  const kind = carrierOf(layer).writes === SHAPE && figureMates(blueprint, index).some(dividesFigure) ? divisible(fitting) : fitting;
+  const rule = findRule(kind, layer.rule, carrierOf(layer).attribute);
+  return rule === void 0 ? void 0 : { kind, rule };
+}
+function onSpiral(blueprint, kind) {
+  const styles = spiralStylesOfRule(blueprint.lineStyles, blueprint);
+  return styles === null || kind.type !== "nominal" ? kind : { ...kind, values: styles };
 }
 function divisible(kind) {
   return kind.type === "nominal" ? { ...kind, values: kind.values.filter((value) => maxSectorPieces(value) > 0) } : kind;
@@ -4747,10 +5018,19 @@ function judge(context, layer, intended) {
     }
   };
 }
-function pickWrong(random, context, layer, intended, count2) {
+function allowedBeside(context, layer, picked) {
+  const ends = twoEndsOf(context.puzzle.features);
+  if (ends === void 0) return () => true;
+  const truthOf = (feature) => valueAt(feature.values, context.puzzle.question);
+  if (layer.name === ends.inner.name) return (value) => !tooFewStrokes(value, truthOf(ends.outer));
+  if (layer.name !== ends.outer.name) return () => true;
+  const earliestEnd = Math.min(...picked.get(ends.inner.name) ?? [truthOf(ends.inner)]);
+  return (value) => !tooFewStrokes(earliestEnd, value);
+}
+function pickWrong(random, context, layer, intended, { count: count2, allowed }) {
   const judging = judge(context, layer, intended);
-  const typical = plausibleWrongValues(context, layer, intended);
-  const domain = domainOf(layer.kind);
+  const typical = plausibleWrongValues(context, layer, intended).filter(allowed);
+  const domain = domainOf(layer.kind).filter(allowed);
   const truth = valueAt(layer.values, context.puzzle.question);
   const others = judging.easier > 0 ? domain.filter((value) => value !== truth && !typical.includes(value)) : [];
   const extra = Array.from({ length: Math.min(EXTRA_BLOCKERS_TRIED, others.length) }, () => others.splice(random.int(others.length), 1)[0] ?? truth);
@@ -4793,16 +5073,20 @@ function drawOptions(random, context) {
   const { puzzle } = context;
   const pools = context.layers.map((layer) => {
     const intended = context.intendedRule(layer);
-    return intended === void 0 ? [] : plausibleWrongValues(context, layer, intended);
+    return intended === void 0 ? [] : plausibleWrongValues(context, layer, intended).filter(allowedBeside(context, layer, /* @__PURE__ */ new Map()));
   });
   const counts = wrongCounts(random, context, pools);
   if (counts === void 0) return void 0;
   const sets = [];
+  const picked = /* @__PURE__ */ new Map();
   for (const [index, layer] of context.layers.entries()) {
     const intended = context.intendedRule(layer);
-    const wrong = intended === void 0 ? void 0 : pickWrong(random, context, layer, intended, counts[index] ?? 1);
+    const wanted = { count: counts[index] ?? 1, allowed: allowedBeside(context, layer, picked) };
+    const wrong = intended === void 0 ? void 0 : pickWrong(random, context, layer, intended, wanted);
     if (wrong === void 0) return void 0;
-    sets.push([valueAt(layer.values, puzzle.question), ...wrong]);
+    const set = [valueAt(layer.values, puzzle.question), ...wrong];
+    picked.set(layer.name, set);
+    sets.push(set);
   }
   const combinations = sets.reduce((all, set) => all.flatMap((prefix) => set.map((value) => [...prefix, value])), [[]]);
   const shuffled2 = shuffledIndices(random, combinations.length);
@@ -4871,29 +5155,12 @@ function randomFrom(seed) {
   };
 }
 
-// src/generator/structures.ts
-var STRUCTURES = [
-  { name: "secondLayer", level: 3 },
-  { name: "differentDirections", level: 4 },
-  { name: "featureBundle", level: 4 },
-  { name: "nesting", level: 6 },
-  { name: "overlay", level: 7 }
-];
-var ARRANGEMENT_LEVELS = { separate: 3, bundle: 4, nesting: 6, overlay: 7 };
-var FORCED_ARRANGEMENT = {
-  secondLayer: "separate",
-  featureBundle: "bundle",
-  nesting: "nesting",
-  overlay: "overlay"
-};
-var THREE_FEATURE_BUNDLE_FROM_LEVEL = 6;
-
 // src/generator/blueprint.ts
 var MAX_ATTEMPTS = 400;
 var MAX_VALUES_ON_SHARED_LINE = 64;
-var MAX_LAYERS2 = 3;
+var END_ATTEMPTS = 10;
 var DICE_CHANCE = 0.5;
-var SPIRAL = "spiral";
+var SPIRAL2 = "spiral";
 var SECTOR_START = "sectorStart";
 var SOLID3 = "solid";
 var THICKEST = STROKE_WIDTHS[STROKE_WIDTHS.length - 1] ?? BASE_STROKE_WIDTH;
@@ -4918,12 +5185,16 @@ function layerOf(candidate) {
     placement: null,
     dots: false,
     baseGrade: BASE_GRADE,
+    end: candidate.carrier.name === SPIRAL2 ? "inner" : null,
     maxStrokes: null,
     sectorFill: null
   };
 }
 function withCountDots(attempt, room) {
   return room.layers.map((layer, index) => layer.carrier === "count" && countAsDots(smallestRadiusOf(attempt, room, index)) ? { ...layer, dots: true } : layer);
+}
+function withEnd(layer, end) {
+  return end === void 0 ? layer : { ...layer, end };
 }
 function withPlacement(attempt, layer, pinned) {
   if (layer.carrier !== "count") return layer;
@@ -4954,7 +5225,7 @@ function figureMinimum(attempt, room, layer) {
 }
 function baseGradeOf(attempt, room, layer) {
   const { dots, carrier: carrier2 } = room.layers[layer] ?? { dots: false, carrier: "" };
-  if (dots || carrier2 === SPIRAL) return BASE_GRADE;
+  if (dots || carrier2 === SPIRAL2) return BASE_GRADE;
   return attempt.geometry.baseGrade(room, layer, () => legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer)));
 }
 function smallestRadiusOf(attempt, room, layer) {
@@ -4967,12 +5238,20 @@ function withBaseGrades(attempt, room) {
 }
 var TRIAL_SEED = 0;
 function withSpiralStrokes(attempt, room) {
-  const layers = room.layers.map((layer, index) => layer.carrier === SPIRAL ? { ...layer, maxStrokes: spiralStrokesAt(room, index) } : layer);
-  const fits2 = layers.every((layer) => {
-    if (layer.maxStrokes === null) return true;
+  const layers = room.layers.map((layer, index) => layer.carrier === SPIRAL2 ? { ...layer, maxStrokes: spiralStrokesAt(room, index) } : layer);
+  const ruleOf = (layer) => {
     const kind = kindOfLayer(attempt.draw.lineStyles, layer);
     const rule = findRule(kind, layer.rule, carrierNamed(layer.carrier)?.attribute ?? null);
-    return rule !== void 0 && drawLayerValues(randomFrom(TRIAL_SEED), kind, rule) !== void 0;
+    return rule === void 0 ? void 0 : { kind, rule };
+  };
+  const fits2 = layers.every((layer, index) => {
+    if (layer.maxStrokes === null || isSecondEnd(layers, index)) return true;
+    const first = ruleOf(layer);
+    const next = layers[index + 1];
+    if (first === void 0) return false;
+    if (next === void 0 || !isSecondEnd(layers, index + 1)) return drawLayerValues(randomFrom(TRIAL_SEED), first.kind, first.rule) !== void 0;
+    const second = ruleOf(next);
+    return second !== void 0 && drawEndValues(randomFrom(TRIAL_SEED), first, second) !== void 0;
   });
   return fits2 ? layers : void 0;
 }
@@ -5061,8 +5340,10 @@ function dotsCarryOnlyCount(arrangement, layers, noise2) {
 }
 function spiralKeepsFullSize(arrangement, layers) {
   const carriers = layers.map((layer) => layer.carrier);
-  if (arrangement === "nesting") return !(carriers[0] === SPIRAL && carriers[1] === "count");
-  return arrangement !== "bundle" || !(carriers.includes(SPIRAL) && carriers.includes("size"));
+  const slots = figureSlots(arrangement, layers);
+  const inside = carriers.filter((_carrier, index) => slots[index] !== 0);
+  if (arrangement === "nesting") return !(carriers[0] === SPIRAL2 && inside.includes("count"));
+  return arrangement !== "bundle" || !(carriers.includes(SPIRAL2) && carriers.includes("size"));
 }
 function noveltiesAt(level2, drawable) {
   return [
@@ -5081,8 +5362,8 @@ function fitsArrangement(arrangement, chosen, candidate) {
   if (arrangement === "bundle" || arrangement === "nesting") {
     if (!carrier2.shapeFeature || chosen.some((other) => other.carrier.writes === carrier2.writes)) return false;
     if (arrangement === "bundle" && chosen.some((other) => clashesWithRotation(other.carrier, carrier2) || hidesFilling(other.carrier, carrier2))) return false;
-    const mixesCountAndStyle = chosen.some((other) => other.carrier.counted && carrier2.name === "lineStyle" || carrier2.counted && other.carrier.name === "lineStyle");
-    return arrangement === "nesting" || !mixesCountAndStyle;
+    const sharing = arrangement === "bundle" ? chosen : chosen.slice(1);
+    return !lineStyleSpoilsCount([...sharing.map((other) => other.carrier), carrier2]);
   }
   if (arrangement === "overlay") return OVERLAID_CARRIERS.includes(carrier2.name) && chosen.every((other) => other.layout === candidate.layout);
   return carrier2.shapeFeature ? chosen.every((other) => other.carrier.name !== carrier2.name) : true;
@@ -5114,7 +5395,7 @@ function pickArrangement(attempt, novelty) {
 }
 function layerCount(attempt, arrangement) {
   const { random, level: level2, draw } = attempt;
-  if (arrangement === "bundle" && level2 >= THREE_FEATURE_BUNDLE_FROM_LEVEL && draw.layers < MAX_LAYERS2) return random.pick([draw.layers, MAX_LAYERS2]);
+  if (arrangement === "bundle" && level2 >= THREE_FEATURE_BUNDLE_FROM_LEVEL && draw.layers < MAX_LAYERS) return random.pick([draw.layers, MAX_LAYERS]);
   return draw.layers;
 }
 function hasCandidate(attempt, group) {
@@ -5157,7 +5438,7 @@ function drawNoise(attempt, arrangement, candidates2, lineStyles) {
   const shapeChanges = candidates2.some(({ carrier: carrier2 }) => carrier2.writes === SHAPE);
   const divided = candidates2.some(({ carrier: carrier2 }) => carrier2.writes === SECTOR_FILL);
   const innerCount = candidates2.some(({ carrier: carrier2, layout }) => carrier2.name === "count" && layout === INNER_COUNT_LAYOUT);
-  const spiral = used.has(SPIRAL);
+  const spiral = used.has(SPIRAL2);
   const overlaid = arrangement === "overlay";
   const kinds = NOISE_KINDS.filter(
     (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges || divided)) && !(kind.name === "type" && (used.has(ROTATION) || shapeChanges || overlaid)) && !(kind.name === "size" && (innerCount || spiral || overlaid)) && !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES)
@@ -5174,20 +5455,45 @@ function build(attempt, seed, pins) {
   const novelties = noveltiesAt(level2, (group) => hasCandidate(attempt, group));
   const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
   const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
-  const arrangement = pinned ? pinnedCount > 1 ? "separate" : "single" : pickArrangement(attempt, novelty);
+  const arrangement = pinned ? pinnedArrangement(pins, pinnedCount) : pickArrangement(attempt, novelty);
   const count2 = pinned ? pinnedCount : layerCount(attempt, arrangement);
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count2) : drawLayers(attempt, novelty, arrangement, count2);
   if (drawn === void 0) return void 0;
+  const plain = { novelty, arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
+  const spiral = pinned ? void 0 : drawn.find((candidate) => candidate.carrier.name === SPIRAL2);
+  const accepted = complete(attempt, { seed, pins }, plain);
+  if (accepted === void 0 || spiral === void 0) return accepted;
+  const kind = random.pick(endKindsAt(level2));
+  for (let tries = 0; tries < END_ATTEMPTS; tries++) {
+    const ended = drawSpiralEnds(attempt, plain, kind);
+    const blueprint = ended === void 0 ? void 0 : complete(attempt, { seed, pins }, { ...plain, ...ended });
+    if (blueprint !== void 0) return blueprint;
+  }
+  return void 0;
+}
+function drawSpiralEnds(attempt, { novelty, candidates: candidates2 }, kind) {
+  const { random, level: level2, draw, avoid, poolOf } = attempt;
+  const others = candidates2.filter((candidate) => candidate.carrier.name !== SPIRAL2);
+  const open = (pool) => pool.filter((candidate) => candidate.carrier.name === SPIRAL2 && !avoid.types?.has(candidate.rule.type) && fitsDirection(draw, novelty, others, candidate));
+  const isNovelty = novelty?.kind === "rule" && candidates2[0]?.carrier.name === SPIRAL2;
+  const request = { level: level2, drawn: candidates2, pool: open(candidatesAt(level2, draw.lineStyles)), noveltyPool: isNovelty ? open(poolOf(novelty.name)) : null };
+  return drawEnds(random, request, kind);
+}
+function complete(attempt, { seed, pins }, { novelty, arrangement, candidates: drawn, ends }) {
+  const { random, level: level2, draw } = attempt;
+  const pinned = pins !== void 0 && pins.layers.length > 0;
   const rules = drawn.map((candidate) => candidate.rule);
   const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
   if (question === void 0) return void 0;
   const hidden = pins?.hidden !== void 0 ? pins.hidden : drawHidden(attempt, rules, question);
   if (pins?.hidden === void 0 && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return void 0;
-  const placed = drawn.map(layerOf).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  const placed = drawn.map(layerOf).map((layer, index) => withEnd(layer, ends[index])).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
   const division = placed.some((layer) => layer.carrier === "sides") ? drawDivision(attempt, arrangement, pins) : null;
   if (division === void 0) return void 0;
-  const spiralGapOfPuzzle = spiralGap([pins?.lineStyle ?? COUNTED_LINE_STYLE]);
+  const ruledStyles = spiralStylesOfRule(attempt.draw.lineStyles, { arrangement, layers: placed });
+  if (ruledStyles !== null && ruledStyles.length < (carrierNamed("lineStyle")?.minLineStyles ?? 0)) return void 0;
+  const spiralGapOfPuzzle = spiralGap(ruledStyles ?? [pins?.lineStyle ?? COUNTED_LINE_STYLE]);
   const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null, spiralGap: spiralGapOfPuzzle }, pins?.regions);
   if (regions === void 0) return void 0;
   const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
@@ -5236,6 +5542,10 @@ function drawRemaining(attempt, fixed, arrangement, count2) {
     chosen.push(next);
   }
   return chosen;
+}
+function pinnedArrangement(pins, count2) {
+  const layers = pins.layers.map(({ candidate, end }) => ({ carrier: candidate.carrier.name, end: candidate.carrier.name === SPIRAL2 ? end ?? "inner" : null }));
+  return figureCount("separate", layers) + count2 - layers.length > 1 ? "separate" : "single";
 }
 function sharesLine(a, b) {
   return a.row === b.row || a.column === b.column;
@@ -5424,7 +5734,7 @@ function layerFacts(context, { blueprint, figures }, layer, index) {
   const figure = figures[index];
   if (figure === void 0) throw new RangeError(`Layer ${layer.name} has no figure`);
   const line2 = lineOfQuestion(context, layer);
-  const values = line2.map((position) => formatValue(layer.kind, samePosition(position, context.puzzle.question) ? context.solutionValue(layer) : valueOfAt(layer, position)));
+  const values = line2.map((position) => shown(layer, samePosition(position, context.puzzle.question) ? context.solutionValue(layer) : valueOfAt(layer, position)));
   return {
     feature: layer.name,
     rule: spec?.rule ?? "",
@@ -5433,10 +5743,12 @@ function layerFacts(context, { blueprint, figures }, layer, index) {
     carrier: spec?.carrier ?? "",
     figure,
     layout: spec?.layout ?? null,
+    ...definedOnly({ end: spec?.end ?? void 0 }),
     sectors: sectorsOf(spec),
     solutionLine: values
   };
 }
+var shown = (layer, value) => formatValue(layer.kind, playerValueOf(layer, value));
 function valueOfAt(layer, position) {
   return layer.values[position.row]?.[position.column] ?? Number.NaN;
 }
@@ -5444,7 +5756,7 @@ function hiddenFacts(context, position) {
   const content = {};
   const visibleLines = {};
   for (const layer of context.layers) {
-    content[layer.name] = formatValue(layer.kind, valueOfAt(layer, position));
+    content[layer.name] = shown(layer, valueOfAt(layer, position));
     const rule = context.intendedRule(layer);
     const scope = lineScopeOf(rule);
     visibleLines[layer.name] = rule === void 0 || scope === void 0 ? [] : linesOf(scope).flatMap(
@@ -5460,7 +5772,7 @@ function optionFacts(context, puzzle) {
     for (const layer of context.layers) {
       const value = optionValue(option, layer.name);
       if (value === context.solutionValue(layer)) correct.push(layer.name);
-      else missed.push({ layer: layer.name, value: formatValue(layer.kind, value) });
+      else missed.push({ layer: layer.name, value: shown(layer, value) });
     }
     return { letter: optionLetter(index), correct, missed };
   });
@@ -5621,7 +5933,7 @@ function elementOf(drawn, id, context) {
   };
   if (drawn.strokes !== void 0) {
     const { type, fill: _unfilled, ...spiral } = shape;
-    return spiralOf({ ...spiral, corners: cornersOf(type), strokes: drawn.strokes, gap: context.spiralGap });
+    return spiralOf({ ...spiral, corners: cornersOf(type), strokes: drawn.strokes, outerStroke: drawn.outerStroke ?? 1, gap: context.spiralGap });
   }
   if (drawn.sectors !== void 0) {
     const fill2 = { sectors: drawn.sectors, sectorStart: drawn.sectorStart ?? 0, pieces: drawn.sectorPieces ?? EIGHTHS, direction: drawn.sectorDirection ?? CLOCKWISE2 };
@@ -5958,7 +6270,7 @@ function deserialize(text) {
 var USAGE2 = [
   "Usage: node gauntlet.mjs generate --level N [--after wrong]",
   "  pins (for tests and replays; the skill passes none of them):",
-  '    --layer "<rule id>@<carrier>" (repeatable)  --question row,column  --hidden row,column|none',
+  '    --layer "<rule id>@<carrier>" (repeatable; spiral:outer changes the outer end)  --question row,column  --hidden row,column|none',
   "    --fill-order dice|topLeftByRow|topLeftByColumn|\u2026 (placement of every count layer)  --line-style <style> (constant)",
   "    --regions topToBottom|leftToRight (separate layers)  --separation guideLines|faintDots (places shown)",
   "    --division horizontal|vertical|diagonal|antiDiagonal (side as sign)  --sector-pieces 2\u20268 (division of every sectors layer)",

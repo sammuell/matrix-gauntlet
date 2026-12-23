@@ -63,6 +63,29 @@ describe('rule level and rule type', () => {
   });
 });
 
+describe('a spiral end', () => {
+  const RULES: readonly (readonly [string, number, number, string])[] = [
+    ['progression(across=1,down=1)/matrix', 2, 2, 'spiral'],
+    ['progression(across=-2,down=1)/matrix', 3, 5, 'stepTwo'],
+    ['progression(across=2,down=2)/matrix', 3, 5, 'stepTwo'],
+    ['progression(start=free,step=-1)/row', 3, 4, 'freeStart'],
+    ['progression(start=free,step=2)/column', 4, 5, 'stepTwo'],
+  ];
+
+  it('weighs less for a free start and for step ±2 than other progressions, at the same level and type', () => {
+    for (const [id, difficulty, level, type] of RULES) {
+      const found = rule(ORDINAL, id, 'spiral');
+      assert.deepEqual([found.difficulty, found.level, found.type], [difficulty, level, type], id);
+      assert.equal(found.difficulty, found.contributions.reduce((sum, entry) => sum + entry.difficulty, 0), id);
+    }
+  });
+
+  it('leaves progressions on other features as they are', () => {
+    assert.equal(rule(ORDINAL, 'progression(start=free,step=2)/row').difficulty, 7);
+    assert.equal(rule(ORDINAL, 'progression(start=free,step=2)/row', 'size').difficulty, 7);
+  });
+});
+
 describe('carrier and scope together', () => {
   it('keeps a spiral along a diagonal at level IX: the scope is never overwritten by the carrier', () => {
     // Before the rule specs, the spiral level replaced the scope level and put this rule on level IV.

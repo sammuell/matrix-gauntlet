@@ -1,11 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawBlueprint, noveltiesAt, type Blueprint } from '../src/generator/blueprint.ts';
-import { GeometryMemo, roomKey, type MemoRoom } from '../src/generator/room.ts';
+import { figureMates, GeometryMemo, roomKey, type MemoRoom } from '../src/generator/room.ts';
 import { candidatesAt, inGroup } from '../src/generator/candidates.ts';
 import { fieldWeight, levelDraw, lineStylesAt } from '../src/generator/levels.ts';
 import { ARROW_SHAPES, BASE_SHAPES, NOISE_KINDS } from '../src/generator/pools.ts';
-import { isConfusable, minimumRadius } from '../src/legibility.ts';
+import { isConfusable, minimumRadius, spiralGap } from '../src/legibility.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { DrawError } from '../src/generator/drawError.ts';
 import { levelOfPins, parsePins } from '../src/generator/pins.ts';
@@ -13,8 +13,10 @@ import { levelFrom, type Level } from '../src/level.ts';
 import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.ts';
 import { findRule } from '../src/rules/index.ts';
 import { carrierNamed } from '../src/generator/carriers.ts';
+import { lineStyleSpoilsCount } from '../src/generator/clashes.ts';
 import { drawFeatures } from '../src/generator/draft.ts';
 import { FILL_ORDERS } from '../src/countPlaces.ts';
+import { isSecondEnd } from '../src/generator/spiralEnds.ts';
 import { earlierGroups } from '../src/generator/groups.ts';
 import type { Rule } from '../src/rules/types.ts';
 
@@ -39,6 +41,9 @@ function rulesOf(blueprint: Blueprint): readonly Rule[] {
     return rule;
   });
 }
+
+/** The layers as the level counts them: the two ends of a spiral are one layer. */
+const countedLayers = (blueprint: Blueprint): Blueprint['layers'] => blueprint.layers.filter((_layer, index) => !isSecondEnd(blueprint.layers, index));
 
 const same = (a: Position, b: Position): boolean => a.row === b.row && a.column === b.column;
 
@@ -72,8 +77,11 @@ describe('draw per level', () => {
 
       it('draws the layer count of the level; a feature bundle from VI may carry three features', () => {
         for (const blueprint of drawn) {
+          const layers = countedLayers(blueprint).length;
           const bundleOfThree = blueprint.arrangement === 'bundle' && level >= 6 && level < 10 && blueprint.layers.length === 3;
-          assert.ok(blueprint.layers.length === parameters.layers || bundleOfThree, `${blueprint.layers.length} layers`);
+          // Where two ends would be a fourth feature, one other layer makes room.
+          const madeRoom = layers < blueprint.layers.length && layers === parameters.layers - 1;
+          assert.ok(layers === parameters.layers || bundleOfThree || madeRoom, `${layers} layers`);
         }
       });
 
@@ -165,7 +173,7 @@ describe('novelty', () => {
     const chosen = blueprints(4, 400).filter((blueprint) => blueprint.novelty?.name === 'differentDirections');
     assert.ok(chosen.length > 0);
     for (const blueprint of chosen) {
-      const [first, second] = blueprint.layers;
+      const [first, second] = countedLayers(blueprint);
       assert.notEqual(first?.direction, second?.direction);
     }
   });
@@ -198,7 +206,7 @@ describe('arrangement', () => {
   it('keeps the features of a bundle apart and gives a bundle of three from level VI', () => {
     for (const blueprint of blueprints(6, 300)) {
       if (blueprint.arrangement !== 'bundle') continue;
-      assert.equal(new Set(blueprint.layers.map((layer) => layer.carrier)).size, blueprint.layers.length);
+      assert.equal(new Set(countedLayers(blueprint).map((layer) => layer.carrier)).size, countedLayers(blueprint).length);
     }
     assert.ok(blueprints(6, 300).some((blueprint) => blueprint.arrangement === 'bundle' && blueprint.layers.length === 3));
   });
@@ -218,7 +226,7 @@ describe('arrangement', () => {
     for (const level of [4, 6, 9] as const) {
       for (const blueprint of blueprints(level, 500)) {
         if (blueprint.arrangement !== 'bundle') continue;
-        const written = blueprint.layers.map((layer) => writes(layer.carrier));
+        const written = countedLayers(blueprint).map((layer) => writes(layer.carrier));
         assert.equal(new Set(written).size, written.length, blueprint.layers.map((layer) => layer.carrier).join(' + '));
       }
     }
@@ -349,6 +357,26 @@ describe('divisions', () => {
 });
 
 describe('spiral', () => {
+  const RULE = 'progression(across=1,down=1)/matrix';
+  const endsOf = (pin: string): readonly (string | null)[] => draw(2, 1, { pins: parsePins({ layers: [pin] }) }).layers.map((layer) => layer.end);
+
+  it('pins the changing end of a spiral, the inner one unless told otherwise', () => {
+    assert.deepEqual(endsOf(`${RULE}@spiral`), ['inner']);
+    assert.deepEqual(endsOf(`${RULE}@spiral:inner`), ['inner']);
+    assert.deepEqual(endsOf(`${RULE}@spiral:outer`), ['outer']);
+    assert.deepEqual(endsOf(`${RULE}@count`), [null]);
+  });
+
+  it('has no end to pin on another carrier', () => {
+    assert.throws(() => parsePins({ layers: [`${RULE}@size:outer`] }), /unknown option "outer" for carrier size/);
+  });
+
+  it('gives an outer end the same strokes to choose from as an inner end', () => {
+    const strokes = (end: string): number | null | undefined => draw(2, 1, { pins: parsePins({ layers: [`${RULE}@spiral:${end}`] }) }).layers[0]?.maxStrokes;
+    assert.ok((strokes('outer') ?? 0) > 0);
+    assert.equal(strokes('outer'), strokes('inner'));
+  });
+
   it('leaves the size of a spiral alone: it is always as large as its region', () => {
     for (const level of [6, 9, 10] as const) {
       for (const blueprint of blueprints(level, 300)) {
@@ -587,4 +615,116 @@ describe('the geometry memo of a blueprint attempt', () => {
     for (const memo of [first, first, second]) memo.baseGrade(room, 0, () => ++computed);
     assert.equal(computed, 2);
   });
+});
+
+describe('line style rules on a spiral', () => {
+  const SPIRAL_BUNDLE_SEEDS = 6000;
+  const BUNDLE_LEVELS: readonly Level[] = [6, 7, 8].map(levelFrom);
+  const drawn = BUNDLE_LEVELS.flatMap((level) => blueprints(level, SPIRAL_BUNDLE_SEEDS).map((blueprint, seed) => ({ blueprint, seed })));
+  const carriersOfFigure = (blueprint: Blueprint, layer: number): readonly string[] => figureMates(blueprint, layer).map((mate) => mate.carrier);
+  const styled = drawn.filter(({ blueprint }) =>
+    blueprint.layers.some((layer, index) => layer.carrier === 'spiral' && carriersOfFigure(blueprint, index).includes('lineStyle')));
+  const figureOf = (blueprint: Blueprint): readonly string[] =>
+    carriersOfFigure(blueprint, blueprint.layers.findIndex((layer) => layer.carrier === 'spiral'));
+
+  it('shares the figure of a spiral, also beside a stroke width rule', () => {
+    // Rare enough that the sample above may hold none; this seed does.
+    const figure = figureOf(draw(levelFrom(6), 11860));
+    assert.ok(['spiral', 'lineStyle', 'strokeWidth'].every((carrier) => figure.includes(carrier)), figure.join());
+  });
+
+  it('never shares one with a rule that fixes the shape or shrinks the spiral', () => {
+    for (const { blueprint } of styled) {
+      for (const carrier of ['corners', 'type', 'position', 'count']) assert.ok(!figureOf(blueprint).includes(carrier), figureOf(blueprint).join());
+    }
+  });
+
+  it('draws only styles that every spiral shape and every drawn stroke width keep countable', () => {
+    for (const { blueprint, seed } of styled) {
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      const style = features?.find((feature) => feature.name === 'lineStyle');
+      if (style?.kind.type !== 'nominal') continue;
+      const forbidden = ['shortDash', 'dotted', ...(figureOf(blueprint).includes('strokeWidth') ? ['wavy', 'zigzag'] : [])];
+      for (const value of style.kind.values) assert.ok(!forbidden.includes(value), value);
+      assert.ok(blueprint.spiralGap >= spiralGap(style.kind.values), 'the gap fits the widest style the rule may draw');
+    }
+  });
+
+  it('keeps a line style rule off a figure whose corners are counted', () => {
+    for (const { blueprint } of drawn) {
+      blueprint.layers.forEach((layer, index) => {
+        if (layer.carrier === 'corners') assert.ok(!carriersOfFigure(blueprint, index).includes('lineStyle'), blueprint.arrangement);
+      });
+    }
+  });
+});
+
+describe('drawn spiral ends', () => {
+  const endsOf = (blueprint: Blueprint): string => blueprint.layers.flatMap((layer) => (layer.end === null ? [] : [layer.end])).join('+');
+
+  it('draws inner, outer and both ends from level IV, never more than 3 layers', () => {
+    for (const level of [5, 6, 10] as const) {
+      const drawnBlueprints = blueprints(level, 400);
+      assert.ok(drawnBlueprints.every((blueprint) => blueprint.layers.length <= 3));
+      const kinds = new Set(drawnBlueprints.map(endsOf));
+      for (const kind of ['inner', 'outer', 'inner+outer']) assert.ok(kinds.has(kind), `level ${level}: ${kind}`);
+    }
+  });
+
+  it('draws a single end below level IV', () => {
+    assert.ok(blueprints(3, 400).every((blueprint) => endsOf(blueprint) !== 'inner+outer'));
+  });
+});
+
+describe('two pinned spiral ends', () => {
+  const INNER = 'progression(across=1,down=1)/matrix@spiral:inner';
+  const OUTER = 'progression(start=free,step=-1)/row@spiral:outer';
+  const pinnedAt = (layers: readonly string[], seed: number): Blueprint => draw(levelFrom(4), seed, { pins: parsePins({ layers }) });
+
+  it('accepts different ends in any order, the inner end first', () => {
+    for (const layers of [[INNER, OUTER], [OUTER, INNER]]) {
+      assert.deepEqual(parsePins({ layers }).layers.map((layer) => layer.end ?? 'inner'), ['inner', 'outer']);
+    }
+  });
+
+  it('rejects the same end twice', () => {
+    assert.throws(() => pinnedAt([INNER, 'progression(start=free,step=1)/row@spiral'], 1), /carrier spiral is pinned twice/);
+  });
+
+  it('makes two ends alone a single figure, both over every stroke', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const blueprint = pinnedAt([INNER, OUTER], seed);
+      assert.equal(blueprint.arrangement, 'single');
+      const [first, second] = blueprint.layers;
+      assert.equal(first?.maxStrokes, second?.maxStrokes);
+      const features = drawFeatures(randomFrom(seed), blueprint);
+      assert.ok(features, `seed ${seed}`);
+      const [ends, starts] = features.map((feature) => feature.values.flat());
+      ends?.forEach((end, field) => assert.ok(end - (starts?.[field] ?? 0) + 1 >= 2, `seed ${seed}: a single stroke or none`));
+    }
+  });
+
+  it('puts a second layer in a figure of its own', () => {
+    const blueprint = pinnedAt([INNER, OUTER, 'distributeThree/row@fill'], 1);
+    assert.equal(blueprint.arrangement, 'separate');
+    assert.equal(blueprint.layers.length, 3);
+  });
+});
+
+describe('a line style rule beside both ends of a spiral', () => {
+  // Level 6 seed 11860: a line style and a stroke width rule share the spiral's figure; the width makes way for the end.
+  const bundle = draw(levelFrom(6), 11860);
+  const spiral = bundle.layers.find((layer) => layer.carrier === 'spiral')!;
+  const beside = bundle.layers.filter((layer) => layer !== spiral);
+
+  for (const other of beside) {
+    it(`keeps ${other.carrier} on the shared figure, with 3 features`, () => {
+      const layers = [spiral, { ...spiral, end: 'outer' as const }, other];
+      const blueprint: Blueprint = { ...bundle, arrangement: 'bundle', layers };
+      assert.equal(lineStyleSpoilsCount(layers.map((layer) => carrierNamed(layer.carrier)!)), false);
+      assert.deepEqual(figureMates(blueprint, 2), layers);
+      const features = drawFeatures(randomFrom(1), blueprint);
+      assert.equal(features?.length, 3);
+    });
+  }
 });

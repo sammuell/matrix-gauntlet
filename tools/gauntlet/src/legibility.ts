@@ -133,6 +133,14 @@ export const COUNTED_LINE_STYLE = SOLID;
 
 /** Most strokes per spiral shape: 2.5 turns; more turns crowd the hole shut and cannot be counted. */
 export const SPIRAL_STROKE_CAPS: Readonly<Record<string, number>> = { triangle: 7, square: 10, pentagon: 12, hexagon: 15 };
+/** A two-ended spiral of a single stroke is one line: neither end of it can be told. */
+export const SPIRAL_MIN_STROKES_BETWEEN_ENDS = 2;
+
+/** Whether the strokes from the outer end to the inner end, both counted, are too few to read. */
+export function tooFewStrokes(inner: number, outer: number): boolean {
+  return inner - outer + 1 < SPIRAL_MIN_STROKES_BETWEEN_ENDS;
+}
+
 /** The gap between neighboring turns: 6 px leaves white between them even at thick width. */
 const SPIRAL_GAP = 6;
 /** Waves of neighboring turns come within gap − 2 × amplitude; at 6 px they touch, 8 px leaves white between them. */
@@ -151,8 +159,19 @@ const SPIRAL_FORBIDDEN_STYLES: readonly string[] = ['shortDash'];
 const SPIRAL_DOTTED_SHAPES: readonly string[] = ['triangle', 'square'];
 /** Thick waves leave no white between neighboring turns even at the 8 px gap. */
 const SPIRAL_WAVY_STROKE_WIDTHS: readonly string[] = ['thin', 'medium'];
+const THICKEST_STROKE = 'thick';
 /** The triangle's hole is too small for an inner figure: at most 14 px, less the clearance, leaves no readable shape. */
 const SPIRAL_HOLELESS_SHAPES: readonly string[] = ['triangle'];
+
+/**
+ * The styles of a pool a line style rule may draw on a spiral: those every spiral shape shows, at every stroke width
+ * the figure takes.
+ */
+export function spiralRuleStyles(pool: readonly string[], widthVaries: boolean): readonly string[] {
+  return pool.filter((lineStyle) =>
+    Object.keys(SPIRAL_STROKE_CAPS).every((type) => spiralLineStyleAllowed(type, lineStyle)) &&
+    (!widthVaries || spiralStrokeWidthAllowed(lineStyle, THICKEST_STROKE)));
+}
 
 /** One gap for every spiral of a puzzle, so the spiral keeps its shape when the line style changes. */
 export function spiralGap(lineStyles: Iterable<string>): number {
@@ -193,14 +212,15 @@ export function spiralHoleRadius(type: string, outerRadius: number, strokes: num
 /**
  * The most strokes a spiral of `radius` can show: a hole of at least one gap keeps the innermost turn apart from
  * the turn across it, so the strokes stay countable; never more than the cap of its shape. The triangle's hole is too
- * small to rely on, so a triangle spiral is wound only at full size, where its cap holds.
+ * small to rely on, so a triangle spiral is wound only at full size, where its cap holds. Fewer strokes than one
+ * turn, one per corner, do not read as a spiral, so a shape with room for less holds none.
  */
 export function spiralMaxStrokes(type: string, radius: number, gap: number): number {
   const cap = SPIRAL_STROKE_CAPS[type] ?? 0;
   if (SPIRAL_HOLELESS_SHAPES.includes(type)) return radius >= SPIRAL_FULL_RADIUS ? cap : 0;
   const corners = CORNERS[type] ?? 0;
   const roomy = Math.floor(((radius * Math.cos(Math.PI / corners) - gap) * corners) / gap);
-  return Math.max(0, Math.min(cap, roomy));
+  return roomy < corners ? 0 : Math.min(cap, roomy);
 }
 
 // Nesting (docs/drawing.md, "Dimensions")

@@ -4,6 +4,7 @@
  * not derived from the levels and are meant to be tuned by play.
  */
 
+import { twoEndsOf } from './derived.ts';
 import { fieldClass, type FieldClass } from './matrix.ts';
 import type { Puzzle } from './model.ts';
 import { findRule } from './rules/index.ts';
@@ -45,6 +46,9 @@ const TRIANGLE = 'triangle';
 export const LINE_STYLE_DIFFICULTY = 0.5;
 const SOLID = 'solid';
 
+/** The second end of a spiral is read the same way as the first, so it adds only this share of its weight. */
+export const LIGHTER_END_SHARE = 0.5;
+
 /** Every noise feature is one more thing that changes without a rule. */
 export const NOISE_FEATURE_DIFFICULTY = 1;
 
@@ -66,9 +70,17 @@ function layerParts(puzzle: Puzzle): { readonly parts: readonly DifficultyPart[]
     .filter((feature) => feature.role === 'layer' && feature.rule !== null)
     .map((feature) => ({ feature, rule: findRule(feature.kind, feature.rule ?? '', feature.attribute) }));
   return {
-    parts: rated.flatMap(({ feature, rule }) => (rule === undefined ? [] : [{ name: `layer:${feature.name}`, value: rule.difficulty }])),
+    parts: withLighterEndShared(puzzle, rated.flatMap(({ feature, rule }) => (rule === undefined ? [] : [{ name: `layer:${feature.name}`, value: rule.difficulty }]))),
     unsupported: rated.filter(({ rule }) => rule === undefined).map(({ feature }) => feature.name),
   };
+}
+
+function withLighterEndShared(puzzle: Puzzle, parts: readonly DifficultyPart[]): readonly DifficultyPart[] {
+  const ends = twoEndsOf(puzzle.features);
+  if (ends === undefined) return parts;
+  const names = [ends.inner, ends.outer].map((end) => `layer:${end.name}`);
+  const [lighter] = parts.filter((part) => names.includes(part.name)).sort((a, b) => a.value - b.value);
+  return parts.map((part) => (part === lighter ? { ...part, value: part.value * LIGHTER_END_SHARE } : part));
 }
 
 function needsCompleteLine(puzzle: Puzzle): boolean {

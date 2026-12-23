@@ -435,7 +435,8 @@ export function outlineOf(shape: Shape): SvgElement {
 // Polygon spiral for build-up and break-down (docs/drawing.md "Spiral", docs/rules.md "Build-up and
 // break-down"). Strokes are counted from the outer end: stroke 1 is a side of the polygon of the
 // spiral's radius, so the spiral has its full size with any number of strokes, and each further stroke
-// winds one step inward. Built around (0, 0) like an outline; center and rotation go into the transform.
+// winds one step inward. A spiral may show its strokes from a later one on, at the places they have in
+// the full one. Built around (0, 0) like an outline; center and rotation go into the transform.
 
 export type SpiralCorners = 3 | 4 | 5 | 6;
 
@@ -445,8 +446,10 @@ export interface Spiral {
   center: Point;
   /** Radius of the outer turn: the circumradius of its polygon. */
   radius: number;
-  /** Strokes shown, from the outer end. */
+  /** Strokes shown. */
   strokes: number;
+  /** The outermost stroke shown, counted from the outer end; 1 when absent. */
+  outerStroke?: number;
   /**
    * Distance between neighboring turns in px, the same in every field and option of a puzzle (spiralGapOf):
    * wider where any spiral is wavy or zigzag, because the waves eat into the white between turns.
@@ -465,7 +468,7 @@ export function spiralGapOf(elements: Iterable<{ readonly strokes?: number; read
 
 /** Checks the settings of a spiral; throws, since definitions are read from JSON. */
 function checkSpiral(spiral: Spiral): ShapeType {
-  const { corners, radius, strokes, gap, lineStyle = 'solid', strokeWidth = 'thin' } = spiral;
+  const { corners, radius, strokes, outerStroke = 1, gap, lineStyle = 'solid', strokeWidth = 'thin' } = spiral;
   const type = CORNER_SHAPES[corners];
   if (type === undefined || SPIRAL_STROKE_CAPS[type] === undefined) throw new Error(`Unknown spiral: ${String(corners)} corners (use 3, 4, 5 or 6)`);
   if (!SPIRAL_GAPS.includes(gap)) throw new Error(`The gap between the turns of a spiral is ${SPIRAL_GAPS.join(' or ')} px, not ${String(gap)}`);
@@ -473,8 +476,10 @@ function checkSpiral(spiral: Spiral): ShapeType {
   if (gap < spiralGap([lineStyle])) throw new Error(`A ${lineStyle} spiral needs a gap of ${spiralGap([lineStyle])} px between the turns`);
   if (!spiralStrokeWidthAllowed(lineStyle, strokeWidth)) throw new Error(`A ${lineStyle} spiral cannot be ${String(strokeWidth)}`);
   const maxStrokes = spiralMaxStrokes(type, radius, gap);
-  if (!(Number.isInteger(strokes) && strokes >= 1 && strokes <= maxStrokes)) {
-    throw new Error(`${String(strokes)} strokes: a ${type} spiral of radius ${radius} has 1 to ${maxStrokes}`);
+  if (!(Number.isInteger(outerStroke) && outerStroke >= 1)) throw new Error(`The outer stroke of a spiral is 1 or more, not ${String(outerStroke)}`);
+  const innermost = outerStroke - 1 + strokes;
+  if (!(Number.isInteger(strokes) && strokes >= 1 && innermost <= maxStrokes)) {
+    throw new Error(`${String(strokes)} strokes from stroke ${outerStroke}: a ${type} spiral of radius ${radius} has 1 to ${maxStrokes} strokes`);
   }
   return type;
 }
@@ -517,9 +522,9 @@ export function spiralPointsAlong(corners: readonly Point[], strokes: number, ga
   return Array.from({ length: strokes + 1 }, (_unused, index) => crossingOf(lineOf(index - 1), lineOf(index)));
 }
 
-/** Corner points of strokes 1 to `strokes` of the spiral, from the outer end. */
+/** Corner points of the strokes shown, outermost first. */
 function spiralPoints(spiral: Spiral): Point[] {
-  const { corners, radius, strokes, gap } = spiral;
+  const { corners, radius, strokes, outerStroke = 1, gap } = spiral;
   const type = checkSpiral(spiral);
   const outer = polygonVertices(corners, radius);
   const xs = outer.map(([x]) => x);
@@ -527,7 +532,7 @@ function spiralPoints(spiral: Spiral): Point[] {
   if (Math.max(...xs) - Math.min(...xs) > SPIRAL_MAX_EXTENT || Math.max(...ys) - Math.min(...ys) > SPIRAL_MAX_EXTENT) {
     throw new Error(`A ${type} spiral of radius ${radius} is wider than ${SPIRAL_MAX_EXTENT} px`);
   }
-  return spiralPointsAlong(outer, strokes, gap);
+  return spiralPointsAlong(outer, outerStroke - 1 + strokes, gap).slice(outerStroke - 1);
 }
 
 /**
@@ -549,7 +554,7 @@ function strokeDashArray(style: DashedStyle, px: number, strokeLength: number): 
 }
 
 /**
- * Strokes 1 to `strokes` of the spiral as a group. A solid, wavy or zigzag spiral is one polyline with
+ * The strokes shown of the spiral as a group. A solid, wavy or zigzag spiral is one polyline with
  * mitered corners (each stroke carries a whole number of waves, so the corners stay on the line); the
  * dashed styles are one line per stroke.
  */
