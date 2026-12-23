@@ -60,6 +60,13 @@ describe('outline of arrow and dart', () => {
   });
 });
 
+describe('outline of the dart', () => {
+  it('has its notch 0.3 radii below the center, between back corners 0.77 below and 0.63 aside', () => {
+    const points = pathPoints(String(outlineOf({ type: 'dart', center: [0, 0], radius: 100 }).attributes['d']));
+    assert.deepEqual(points.slice(0, 4), [[0, -100], [63, 77], [0, 30], [-63, 77]]);
+  });
+});
+
 describe('outline of the triangle', () => {
   it('is isosceles with a tip of 50°: its corners lie 0°, 130° and 230° clockwise from the top', () => {
     const degrees = pathPoints(String(outlineOf({ type: 'triangle', center: [0, 0], radius: 40 }).attributes['d']))

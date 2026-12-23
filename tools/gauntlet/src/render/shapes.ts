@@ -112,7 +112,7 @@ const ARROW_SHAFT_HALF_WIDTH = 0.3;
 const ARROW_TAIL = 0.95;
 const DART_BACK_HALF_WIDTH = 0.63;
 const DART_BACK = 0.77;
-const DART_NOTCH = 0.35;
+const DART_NOTCH = 0.3;
 
 
 // ---------- Shape geometry ----------
