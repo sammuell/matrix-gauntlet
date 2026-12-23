@@ -50,14 +50,19 @@ const PANEL_STYLE = [
   '.option{text-align:center}',
 ].join('');
 
+function optionsRow(options: RenderedPuzzle['options']): string {
+  if (options.length === 0) return '';
+  const items = options.map(({ letter, svg }) => `<div class="option">${svg}<div>${letter}</div></div>`).join('');
+  return `<div class="options">${items}</div>`;
+}
+
 /**
  * One theme panel as a document of its own: a puzzle shown in both themes repeats its ids, and `url(#…)` in the
  * dark panel would otherwise take the filter of the light one, whose colors come from the light theme.
  */
 function panel(theme: (typeof THEMES)[number], rendered: RenderedPuzzle): string {
   const variables = Object.entries(theme.variables).map(([name, value]) => `${name}:${value}`).join(';');
-  const options = rendered.options.map(({ letter, svg }) => `<div class="option">${svg}<div>${letter}</div></div>`).join('');
-  const document = `<!DOCTYPE html><html><head><style>${PANEL_STYLE}</style></head><body style="${variables}">${rendered.matrix}<div class="options">${options}</div></body></html>`;
+  const document = `<!DOCTYPE html><html><head><style>${PANEL_STYLE}</style></head><body style="${variables}">${rendered.matrix}${optionsRow(rendered.options)}</body></html>`;
   const rows = Math.ceil(rendered.options.length / OPTIONS_ACROSS);
   const width = 2 * PANEL_PADDING + OPTIONS_ACROSS * OPTION_SIZE + (OPTIONS_ACROSS - 1) * OPTIONS_GAP;
   const optionsHeight = rows === 0 ? 0 : OPTIONS_TOP + rows * (OPTION_SIZE + LETTER_HEIGHT) + (rows - 1) * OPTIONS_GAP;

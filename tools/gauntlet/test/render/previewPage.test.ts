@@ -25,6 +25,11 @@ describe('preview page', () => {
     assert.equal(count(page, framed('>B<')), THEMES.length);
   });
 
+  it('leaves no room for options a case does not have, so its frame needs no scrollbar', () => {
+    const matrixOnly = previewPage('Cases', [{ title: 'Solved', cases: [{ title: 'seed 1', rendered: { ...RENDERED, options: [] } }] }]);
+    assert.ok(!matrixOnly.includes(framed('class="options"')));
+  });
+
   it('shows the message of a case that could not be drawn', () => {
     const failed = previewPage('Cases', [{ title: 'Spirals', cases: [{ title: 'two ends', rendered: 'No puzzle for level 9' }] }]);
     assert.ok(failed.includes('No puzzle for level 9'));
