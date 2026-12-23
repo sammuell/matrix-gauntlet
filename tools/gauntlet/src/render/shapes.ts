@@ -283,20 +283,6 @@ function isKnownStyle(style: string): style is LineStyle {
   return style === 'solid' || style in DASH_SETTINGS || style in WAVE_SETTINGS;
 }
 
-/**
- * Shift that puts the middle of the shape's extent on the center (0, 0). The shapes are built
- * around their circumscribed circle, so a triangle, for example, would sit a quarter radius too high:
- * its top corner touches the circle, its bottom edge does not.
- * Trade-off: after centering, the corners of a triangle reach up to 1.15 × radius from the center
- * (pentagon about 1.07, heptagon about 1.03), so a rotated shape can reach slightly past the radius.
- */
-function centeringShift(segments: SampledSegment[]): Point {
-  const points = segments.flatMap((segment) => segment.points);
-  const xs = points.map(([x]) => x);
-  const ys = points.map(([, y]) => y);
-  return [-(Math.min(...xs) + Math.max(...xs)) / 2, -(Math.min(...ys) + Math.max(...ys)) / 2];
-}
-
 function toPathData(points: Point[]): string {
   return 'M' + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') + 'Z';
 }
@@ -305,8 +291,8 @@ function toPathData(points: Point[]): string {
  * Path data of the plain outline: a line to each corner and every arc as two SVG arcs of half its span (an
  * arc command cannot draw a full circle), so a circle takes a few bytes instead of hundreds of points.
  */
-function plainPathData(segments: SampledSegment[], [shiftX, shiftY]: Point): string {
-  const point = ([x, y]: Point): string => `${formatNumber(x + shiftX)},${formatNumber(y + shiftY)}`;
+function plainPathData(segments: SampledSegment[]): string {
+  const point = ([x, y]: Point): string => `${formatNumber(x)},${formatNumber(y)}`;
   const quarter = SAMPLES_PER_SEGMENT / 4;
   const commands = segments.map(({ points, arcRadius }, index) => {
     const end = at(points, SAMPLES_PER_SEGMENT);
@@ -324,43 +310,42 @@ function plainPathData(segments: SampledSegment[], [shiftX, shiftY]: Point): str
 }
 
 // ---------- Cache ----------
-// Outlines are built around (0, 0); center and rotation go into the transform. So the geometry
+// Outlines are built around (0, 0), the center of their circumcircle; center and rotation go into the transform. So the geometry
 // depends only on type and radius, the path only on type, radius and whether the line is wavy.
 // A puzzle draws a few dozen distinct shapes at most and the command draws one puzzle, so the maps
 // need no limit.
 
 interface Geometry {
   segments: SampledSegment[];
-  shift: Point;
   length: number;
 }
 
 const geometryCache = new Map<string, Geometry>();
 const outlineCache = new Map<string, { d: string; length: number }>();
 
-/** Sampled segments, centering shift and length of a shape, computed once per type and radius. */
+/** Sampled segments and length of a shape, computed once per type and radius. */
 function geometry(type: ShapeType, radius: number): Geometry {
   const key = `${type}|${radius}`;
   let entry = geometryCache.get(key);
   if (!entry) {
     const segments = segmentsFor(type, radius).map(sample);
     const length = segments.reduce((sum, segment) => sum + segment.length, 0);
-    entry = { segments, shift: centeringShift(segments), length };
+    entry = { segments, length };
     geometryCache.set(key, entry);
   }
   return entry;
 }
 
-/** Path data of the whole outline, centered on (0, 0) by its extent, and its length. Dashed styles share the solid path. */
+/** Path data of the whole outline, around (0, 0), and its length. Dashed styles share the solid path. */
 function outline(type: ShapeType, radius: number, style: LineStyle): { d: string; length: number } {
   const wave = isWavy(style) ? style : 'plain';
   const key = `${type}|${radius}|${wave}`;
   let entry = outlineCache.get(key);
   if (!entry) {
-    const { segments, shift: [shiftX, shiftY], length } = geometry(type, radius);
+    const { segments, length } = geometry(type, radius);
     const d = wave === 'plain'
-      ? plainPathData(segments, [shiftX, shiftY])
-      : toPathData(segments.flatMap((segment) => wavyPoints(segment, WAVE_SETTINGS[wave])).map(([x, y]): Point => [x + shiftX, y + shiftY]));
+      ? plainPathData(segments)
+      : toPathData(segments.flatMap((segment) => wavyPoints(segment, WAVE_SETTINGS[wave])));
     entry = { d, length };
     outlineCache.set(key, entry);
   }
@@ -407,7 +392,7 @@ function placement([x, y]: Point, rotation: number): string {
 }
 
 /**
- * The shape as an SVG path. `center` is the middle of the shape's extent. A copy of the path can serve
+ * The shape as an SVG path. `center` is the center of the circumcircle, about which the shape turns. A copy of the path can serve
  * as a clipPath for sector fills.
  */
 export function outlineOf(shape: Shape): SvgElement {
@@ -438,20 +423,6 @@ export function outlineOf(shape: Shape): SvgElement {
   return element('path', attributes);
 }
 
-/**
- * Center of the circumscribed circle of the same shape that outlineOf draws. Sector fills start here,
- * and the inside of a nested shape sits here: for a triangle it lies a quarter radius below `center`.
- */
-export function circumcenter(shape: Shape): Point {
-  const { type, center, radius, rotation = 0 } = shape;
-  const [shiftX, shiftY] = geometry(type, radius).shift;
-  const angle = (rotation * Math.PI) / 180;
-  return [
-    center[0] + shiftX * Math.cos(angle) - shiftY * Math.sin(angle),
-    center[1] + shiftX * Math.sin(angle) + shiftY * Math.cos(angle),
-  ];
-}
-
 // ---------- Spiral ----------
 // Polygon spiral for build-up and break-down (docs/drawing.md "Spiral", docs/rules.md "Build-up and
 // break-down"). Strokes are counted from the outer end: stroke 1 is a side of the polygon of the
@@ -462,7 +433,7 @@ export type SpiralCorners = 3 | 4 | 5 | 6;
 
 export interface Spiral {
   corners: SpiralCorners;
-  /** Middle of the extent of the outer turn, as for an outline of the same polygon. */
+  /** Center of the circumcircle of the outer turn, as for an outline of the same polygon. */
   center: Point;
   /** Radius of the outer turn: the circumradius of its polygon. */
   radius: number;
@@ -504,8 +475,7 @@ function checkSpiral(spiral: Spiral): ShapeType {
 function spiralPoints(spiral: Spiral): Point[] {
   const { corners, radius, strokes, gap } = spiral;
   const type = checkSpiral(spiral);
-  const [shiftX, shiftY] = geometry(type, radius).shift;
-  const outer = polygonVertices(corners, radius).map(([x, y]): Point => [x + shiftX, y + shiftY]);
+  const outer = polygonVertices(corners, radius);
   const xs = outer.map(([x]) => x);
   const ys = outer.map(([, y]) => y);
   if (Math.max(...xs) - Math.min(...xs) > SPIRAL_MAX_EXTENT || Math.max(...ys) - Math.min(...ys) > SPIRAL_MAX_EXTENT) {

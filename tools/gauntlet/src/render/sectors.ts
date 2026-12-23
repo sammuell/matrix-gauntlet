@@ -1,10 +1,10 @@
-// Sector fill: the shape divided from its circumcenter into pieces of equal angle, some filled black,
+// Sector fill: the shape divided from the center of its circumcircle into pieces of equal angle, some filled black,
 // clipped by the outline, with thin dividing lines that show on filled pieces too, and the outline drawn on top
 // (docs/drawing.md).
 import { LINE_COLOR, WHITE } from './colors.ts';
 import { SECTOR_PIECES } from '../legibility.ts';
 import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from '../scene.ts';
-import { STROKE_WIDTH, circumcenter, cornersOf, firstCornerTurn, outlineOf, type Point, type Shape } from './shapes.ts';
+import { STROKE_WIDTH, cornersOf, firstCornerTurn, outlineOf, type Point, type Shape } from './shapes.ts';
 import { element, formatNumber, type SvgElement } from './svg.ts';
 
 export type { SectorDirection };
@@ -26,7 +26,7 @@ const DEGREES = 180;
 const POLYGON_CORNERS = { min: 3, max: 8 } as const;
 /**
  * How far the outer points of a piece lie, in radii. Its outer edge then stays past the outline, so the clip and not
- * the piece gives the edge: even halves stay 1.41 radii out, and no outline reaches farther than a rotated triangle's 1.15.
+ * the piece gives the edge: even halves stay 1.41 radii out, and no outline reaches farther than 1.
  */
 const PIECE_REACH = 2;
 
@@ -68,7 +68,7 @@ function firstBoundary(shape: Shape, pieces: number): number {
 export function sectorFillOf(shape: Shape, fill: SectorFill, clipId: string): SvgElement {
   checkFill(fill);
   const { pieces: count } = fill;
-  const center = circumcenter(shape);
+  const { center } = shape;
   const reach = shape.radius * PIECE_REACH;
   const start = firstBoundary(shape, count);
   const angle = (2 * Math.PI) / count;

@@ -2,7 +2,7 @@
 // test/golden/outlines.json holds those hashes (scripts/writeGolden.ts); shapes.test.ts checks against it.
 import { createHash } from 'node:crypto';
 import { ARROW_SHAPES, CORNER_SHAPES } from '../../src/generator/pools.ts';
-import { circumcenter, outlineOf, type Shape } from '../../src/render/shapes.ts';
+import { outlineOf, type Shape } from '../../src/render/shapes.ts';
 
 export const SHAPE_TYPES = [...CORNER_SHAPES, ...ARROW_SHAPES] as const;
 export const LINE_STYLES = ['solid', 'longDash', 'shortDash', 'dashDot', 'dotted', 'wavy', 'zigzag'] as const;
@@ -37,18 +37,7 @@ export function hashOf(nodes: Node[]): string {
   return createHash('sha256').update(JSON.stringify(canonical)).digest('hex').slice(0, 16);
 }
 
-/** Points rounded to 1e-6 px, so a hash does not depend on the last bit of a float. */
-export function hashOfPoints(points: Array<readonly number[]>): string {
-  return createHash('sha256')
-    .update(JSON.stringify(points.map((point) => point.map((value) => value.toFixed(6)))))
-    .digest('hex')
-    .slice(0, 16);
-}
-
-/** The hash of every case's outline and circumcenter, by key. */
+/** The hash of every case's outline, by key. */
 export function outlineHashes(): Record<string, string> {
-  return Object.fromEntries(shapeCases().flatMap(([key, shape]) => [
-    [key, hashOf([outlineOf(shape as unknown as Shape)])],
-    [`${key} circumcenter`, hashOfPoints([circumcenter(shape as unknown as Shape)])],
-  ]));
+  return Object.fromEntries(shapeCases().map(([key, shape]) => [key, hashOf([outlineOf(shape as unknown as Shape)])]));
 }

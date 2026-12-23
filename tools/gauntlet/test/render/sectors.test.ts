@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { sectorFillOf, type SectorDirection } from '../../src/render/sectors.ts';
 import { LINE_COLOR, WHITE } from '../../src/render/colors.ts';
-import { circumcenter, outlineOf, type Point, type Shape } from '../../src/render/shapes.ts';
+import { outlineOf, type Point, type Shape } from '../../src/render/shapes.ts';
 import type { SvgElement } from '../../src/render/svg.ts';
 
 const SQUARE: Shape = { type: 'square', center: [50, 50], radius: 30 };
@@ -21,8 +21,8 @@ const filledPieces = (sectors: number, sectorStart: number): number[] =>
 const cornersOf = (piece: SvgElement | undefined): Point[] =>
   String(piece?.attributes['d']).slice(1, -1).split('L').map((point) => point.split(',').map(Number) as Point);
 
-/** How far an outline reaches from the circumcenter, in radii: a rotated triangle reaches farthest. */
-const OUTLINE_REACH = 1.15;
+/** How far an outline reaches from its center, in radii. */
+const OUTLINE_REACH = 1;
 /** Whether a point lies inside a polygon: a ray to the right crosses its edges an odd number of times. */
 function contains(polygon: readonly Point[], [x, y]: Point): boolean {
   let inside = false;
@@ -67,10 +67,9 @@ describe('sector fill', () => {
     assert.ok(next[0] > center[0] && next[1] < center[1], 'piece 0 ends up and to the right');
   });
 
-  it('starts every piece at the circumcenter, which lies below the center of a triangle', () => {
+  it('starts every piece at the center of the shape, the center of its circumcircle', () => {
     const triangle: Shape = { type: 'triangle', center: [50, 50], radius: 30 };
-    const [x, y] = circumcenter(triangle);
-    assert.ok(y > 50);
+    const [x, y] = triangle.center;
     for (const piece of partsOf(triangle, 2, 0).pieces) {
       const [corner] = cornersOf(piece) as [Point];
       assert.ok(Math.hypot(corner[0] - x, corner[1] - y) < 0.1);
@@ -79,7 +78,7 @@ describe('sector fill', () => {
 
   it('reaches past the outline, so the clip and not the piece gives the edge', () => {
     const wavy: Shape = { ...SQUARE, lineStyle: 'wavy' };
-    const [x, y] = circumcenter(wavy);
+    const [x, y] = wavy.center;
     for (const piece of partsOf(wavy, 8, 0).pieces) {
       for (const [px, py] of cornersOf(piece).slice(1)) assert.ok(Math.hypot(px - x, py - y) > wavy.radius * 1.5);
     }
@@ -87,7 +86,7 @@ describe('sector fill', () => {
 
   it('covers its whole share of the shape with every piece, halves and thirds included', () => {
     const shape: Shape = { type: 'triangle', center: [50, 50], radius: 30, rotation: 45, lineStyle: 'wavy' };
-    const [x, y] = circumcenter(shape);
+    const [x, y] = shape.center;
     for (let division = 2; division <= EIGHTHS; division += 1) {
       for (const piece of partsOf(shape, 1, 0, division).pieces) {
         const corners = cornersOf(piece);
@@ -120,7 +119,7 @@ const linesIn = (color: string, sectors: number, sectorStart: number): number[] 
   }).sort((a, b) => a - b);
 };
 
-  it('draws thin dividing lines from the circumcenter in all 8 directions', () => {
+  it('draws thin dividing lines from the center in all 8 directions', () => {
     const { dividingLines } = partsOf(SQUARE, 3, 0);
     assert.equal(dividingLines?.attributes['stroke-width'], 1);
     assert.deepEqual([...linesIn(LINE_COLOR, 3, 0), ...linesIn(WHITE, 3, 0)].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7]);

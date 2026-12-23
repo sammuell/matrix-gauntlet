@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ARROW_SHAPES } from '../../src/generator/pools.ts';
-import { circumcenter, cornersOf, outlineOf, type Point, type Shape } from '../../src/render/shapes.ts';
+import { cornersOf, outlineOf, type Point, type Shape } from '../../src/render/shapes.ts';
 import type { SvgElement } from '../../src/render/svg.ts';
 import { pathPoints } from './pathPoints.ts';
 import {
@@ -13,18 +13,13 @@ const INVALID_NUMBER = /NaN|undefined|Infinity/;
 
 const valuesOf = (nodes: SvgElement[]): string => nodes.flatMap((node) => Object.values(node.attributes)).join(' ');
 const attribute = (node: SvgElement | undefined, name: string): string => String(node?.attributes[name]);
-const middleOf = (points: Point[]): Point => {
-  const xs = points.map(([x]) => x);
-  const ys = points.map(([, y]) => y);
-  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-};
 
 /**
  * Golden outlines. They were proved equal to the skill's former shapes.js; then plain outlines were written as arcs
  * (within 0.12 px of the points shapes.js drew), the default miter attributes dropped and color fallbacks added.
  */
 describe('outlines match the golden hashes', () => {
-  it('draws the same outline and circumcenter for every shape, line style and stroke width', () => {
+  it('draws the same outline for every shape, line style and stroke width', () => {
     const golden = JSON.parse(readFileSync(new URL('../golden/outlines.json', import.meta.url), 'utf8')) as Record<string, string>;
     assert.deepEqual(outlineHashes(), golden);
   });
@@ -53,13 +48,6 @@ describe('outline of arrow and dart', () => {
     }
   });
 
-  it('keeps every point within its radius of the circumcenter, as every shape does', () => {
-    for (const type of ARROW_SHAPES) {
-      const [cx, cy] = circumcenter({ type, center: [0, 0], radius: RADIUS });
-      for (const [x, y] of pointsOf(type)) assert.ok(Math.hypot(x - cx, y - cy) <= RADIUS + 0.01, `${type} ${x},${y}`);
-    }
-  });
-
   it('looks different in each of the 8 rotations of 45°', () => {
     for (const type of ARROW_SHAPES) {
       const points = pointsOf(type);
@@ -82,9 +70,9 @@ describe('outline', () => {
   });
 
   it('puts every corner of a plain polygon on its circumcircle', () => {
-    const shape: Shape = { type: 'pentagon', center: [0, 0], radius: 30 };
-    const [cx, cy] = circumcenter(shape);
-    for (const [x, y] of pathPoints(attribute(outlineOf(shape), 'd'))) assert.ok(Math.abs(Math.hypot(x - cx, y - cy) - 30) < 0.1);
+    for (const type of ['triangle', 'pentagon', 'heptagon'] as const) {
+      for (const [x, y] of pathPoints(attribute(outlineOf({ type, center: [0, 0], radius: 30 }), 'd'))) assert.ok(Math.abs(Math.hypot(x, y) - 30) < 0.1, `${type} ${x},${y}`);
+    }
   });
 
   it('has a valid value in every attribute for every shape, line style and stroke width', () => {
@@ -105,16 +93,12 @@ describe('outline', () => {
     }
   });
 
-  it('is centered by its extent; the circumcenter lies below the center only with an odd number of corners', () => {
-    const tolerance = 0.2;
+  // Outlines are written around (0, 0) and turned there by the transform, so this covers every rotation.
+  it('is built around the center of its circumcircle: no point lies farther than the radius', () => {
     for (const type of SHAPE_TYPES) {
-      const shape: Shape = { type, center: [0, 0], radius: 40 };
-      const d = attribute(outlineOf(shape), 'd');
-      assert.ok(Math.hypot(...middleOf(pathPoints(d))) <= tolerance, `shape ${type} off center`);
-      const [, circumY] = circumcenter(shape);
-      if (cornersOf(type) < 0) continue;
-      if (cornersOf(type) % 2 === 1) assert.ok(circumY > tolerance, `shape ${type} circumcenter ${circumY}`);
-      else assert.ok(Math.abs(circumY) <= tolerance, `shape ${type} circumcenter ${circumY}`);
+      for (const [x, y] of pathPoints(attribute(outlineOf({ type, center: [0, 0], radius: 40 }), 'd'))) {
+        assert.ok(Math.hypot(x, y) <= 40 + 0.1, `${type} ${x},${y}`);
+      }
     }
   });
 });
