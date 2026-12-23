@@ -190,7 +190,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
   },
   {
     title: 'Sector division (D-02)',
-    note: 'Below level IV a triangle is divided through its corners, any other shape into halves, quarters or eighths; from level IV into any 2–8 pieces. The pieces turn with the shape; piece 0 starts at its top, or at its first corner clockwise from the top.',
+    note: 'Below level IV a polygon is divided through its corners, any other shape into halves, quarters or eighths; from level IV into any 2–8 pieces. The pieces turn with the shape; piece 0 starts at its top, or at its first corner clockwise from the top. The triangle runs 3 pieces through its corners and 6 also through the middles of its sides.',
     cases: [
       sectorCase('triangle, level II', 2, 3, pieces(3, 'triangle')),
       // Halves leave 3 values, too few for the wrong values of a single layer: a count layer gives the options theirs.

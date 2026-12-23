@@ -2,7 +2,7 @@
 // all 8 rotations at its minimum radius, per line style, with its fills and stroke widths in the options. A check by
 // eye that the direction reads at the smallest size the generator may draw (testing scope: legibility by eye).
 import { FILLS, STROKE_WIDTHS } from '../src/generator/pools.ts';
-import { isLegibleSize, minimumRadius, SMALL_SHAPE_FILL } from '../src/legibility.ts';
+import { isLegibleSize, minimumRadius, SMALL_SHAPE_FILL, SPIRAL_FULL_RADIUS, SPIRAL_STROKE_CAPS } from '../src/legibility.ts';
 import { placesInField, radiusOf } from '../src/generator/fieldGeometry.ts';
 import { SIZE_GRADES } from '../src/generator/pools.ts';
 import type { LayoutName } from '../src/layouts.ts';
@@ -109,5 +109,47 @@ export function directionalShapesSection(): PreviewSection {
       BLACK_SHAPES.map((type) => previewCase(`${type}, black when small`, blackScene(type))),
       SHAPES.map((type) => previewCase(`${type}, size grades 1–4: whole field, 2×2 and 3×3 grid`, sizeScene(type))),
     ),
+  };
+}
+
+/** Darts and triangles by turns, each at its own minimum radius, so only the notch and the form tell them apart. */
+const MIXED: readonly (readonly [string, number])[] = [['dart', 2], ['triangle', 5], ['triangle', 0], ['dart', 7], ['triangle', 4], ['dart', 1], ['dart', 6], ['triangle', 3]];
+
+function mixedScene(fill: string): Scene {
+  return sceneOf((rotation) => {
+    const [type, step] = MIXED[rotation / DEGREES_PER_STEP] ?? MIXED[0]!;
+    const look = { type, ...SOLID_MEDIUM, fill };
+    return element(look, step * DEGREES_PER_STEP, minimumRadius(look));
+  }, []);
+}
+
+/** Sectors need 20 px (src/legibility.ts). */
+const SECTOR_RADIUS = minimumRadius({ type: 'triangle', ...SOLID_MEDIUM, sectors: 1 });
+const DIVISIONS = [2, 3, 4, 5, 6, 7, 8];
+
+/** The triangle in k pieces, half of them filled, in all 8 rotations. */
+function sectorScene(pieces: number): Scene {
+  const look = { type: 'triangle', ...SOLID_MEDIUM, fill: WHITE };
+  return sceneOf((rotation) => ({ ...element(look, rotation, SECTOR_RADIUS), sectors: Math.floor(pieces / 2), sectorStart: 0, sectorPieces: pieces }), []);
+}
+
+const SPIRAL_LINE_STYLES = ['solid', 'longDash', 'dashDot', 'dotted', 'wavy', 'zigzag'] as const;
+const TRIANGLE_STROKES = SPIRAL_STROKE_CAPS['triangle'] ?? 0;
+
+/** The triangle spiral with 1 stroke in the first field up to all strokes, then all strokes once more. */
+function spiralScene(lineStyle: string): Scene {
+  const look = { type: 'triangle', lineStyle, strokeWidth: 'medium', fill: WHITE };
+  return sceneOf((rotation) => ({ ...element(look, 0, SPIRAL_FULL_RADIUS), strokes: Math.min(rotation / DEGREES_PER_STEP + 1, TRIANGLE_STROKES) }), []);
+}
+
+export function triangleSection(): PreviewSection {
+  return {
+    title: 'Triangle and dart',
+    note: 'Darts and triangles mixed at their minimum radius: each must be named at once. The triangle divided into 2–8 pieces at the least radius for sectors: every piece countable. The triangle spiral in every line style: every stroke countable.',
+    cases: [
+      ...[WHITE, 'gray', SMALL_SHAPE_FILL].map((fill) => previewCase(`darts and triangles mixed, ${fill}`, mixedScene(fill))),
+      ...DIVISIONS.map((pieces) => previewCase(`triangle in ${pieces} pieces`, sectorScene(pieces))),
+      ...SPIRAL_LINE_STYLES.map((lineStyle) => previewCase(`triangle spiral, ${lineStyle}`, spiralScene(lineStyle))),
+    ],
   };
 }

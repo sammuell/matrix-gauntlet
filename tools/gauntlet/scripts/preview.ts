@@ -7,7 +7,7 @@ import { readDefinition } from '../src/definition.ts';
 import { renderPuzzle } from '../src/render/renderPuzzle.ts';
 import { GOLDEN_PUZZLES } from '../test/render/goldenPuzzles.ts';
 import { CASE_SECTIONS, previewSectionOf } from './previewCases.ts';
-import { directionalShapesSection } from './previewShapes.ts';
+import { directionalShapesSection, triangleSection } from './previewShapes.ts';
 import { previewPage, type PreviewSection } from './previewPage.ts';
 
 const OUTPUT = new URL('../preview.html', import.meta.url);
@@ -22,5 +22,5 @@ function goldenSection(): PreviewSection {
   };
 }
 
-writeFileSync(OUTPUT, previewPage('Matrix Gauntlet renderer preview', [goldenSection(), directionalShapesSection(), ...CASE_SECTIONS.map(previewSectionOf)]));
+writeFileSync(OUTPUT, previewPage('Matrix Gauntlet renderer preview', [goldenSection(), directionalShapesSection(), triangleSection(), ...CASE_SECTIONS.map(previewSectionOf)]));
 console.log(`Wrote ${fileURLToPath(OUTPUT)}`);
