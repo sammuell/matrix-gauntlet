@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { outlineOf, spiralGapOf, spiralOf, type Point, type Spiral, type SpiralCorners } from '../../src/render/shapes.ts';
+import { outlineOf, spiralGapOf, spiralOf, spiralPointsAlong, type Point, type Spiral, type SpiralCorners } from '../../src/render/shapes.ts';
 import type { SvgElement } from '../../src/render/svg.ts';
 import { SPIRAL_STROKE_CAPS, spiralGap } from '../../src/legibility.ts';
 import { CORNER_SHAPES } from '../../src/generator/pools.ts';
@@ -127,6 +127,28 @@ describe('spiral from the outer end', () => {
     for (const [why, settings] of refused) {
       const spiral = { ...full(4), strokes: 3, ...settings } as unknown as Spiral;
       assert.throws(() => spiralOf(spiral), Error, why);
+    }
+  });
+});
+
+describe('spiral along the sides of any polygon', () => {
+  /** Clockwise from the top: a triangle with a tip of 50°. */
+  const corners: Point[] = [0, 130, 230].map((degrees) => [FULL_RADIUS * Math.sin((degrees * Math.PI) / 180), -FULL_RADIUS * Math.cos((degrees * Math.PI) / 180)]);
+  const side = (index: number): [Point, Point] => [corners[index % 3] as Point, corners[(index + 1) % 3] as Point];
+  const points = spiralPointsAlong(corners, 7, NARROW_GAP);
+
+  it('lays strokes 1 and 2 on the outline', () => {
+    for (const stroke of [0, 1]) {
+      assert.ok(distanceToLine(points[stroke] as Point, side(stroke)) < TOLERANCE, `start of stroke ${stroke + 1}`);
+    }
+    assert.ok(distanceToLine(points[1] as Point, side(0)) < TOLERANCE);
+  });
+
+  it('keeps the gap between neighboring turns on all sides, although they differ in length', () => {
+    assert.equal(points.length, 8);
+    for (let stroke = 0; stroke + 4 < points.length; stroke++) {
+      const distance = distanceToLine(points[stroke + 4] as Point, [points[stroke] as Point, points[stroke + 1] as Point]);
+      assert.ok(Math.abs(distance - NARROW_GAP) <= TOLERANCE, `${distance.toFixed(2)} after stroke ${stroke + 1}`);
     }
   });
 });

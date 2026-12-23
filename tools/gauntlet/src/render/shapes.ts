@@ -471,7 +471,45 @@ function checkSpiral(spiral: Spiral): ShapeType {
   return type;
 }
 
-/** Corner points of strokes 1 to `strokes`, from the outer end; points[k] is the start of stroke k + 1. */
+/** A line as the points p with normal · p = offset; the normal points into the polygon. */
+interface Line {
+  normal: Point;
+  offset: number;
+}
+
+/** The line of the side from `from` to `to` of a polygon whose corners run clockwise, moved inward by `inward`. */
+function sideLine([x1, y1]: Point, [x2, y2]: Point, inward: number): Line {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const normal: Point = [(y1 - y2) / length, (x2 - x1) / length];
+  return { normal, offset: normal[0] * x1 + normal[1] * y1 + inward };
+}
+
+function crossingOf(a: Line, b: Line): Point {
+  const determinant = a.normal[0] * b.normal[1] - a.normal[1] * b.normal[0];
+  return [
+    (a.offset * b.normal[1] - a.normal[1] * b.offset) / determinant,
+    (a.normal[0] * b.offset - a.offset * b.normal[0]) / determinant,
+  ];
+}
+
+/**
+ * Points of a spiral wound along the sides of a convex polygon, corners clockwise: points[k] is the start of stroke
+ * k + 1. Stroke k runs parallel to side k, one gap inside the stroke a turn earlier, so the turns keep their gap on
+ * any polygon. Within a turn the strokes move inward so that strokes 1 and 2 lie on the outline and every stroke of
+ * a regular polygon is the same length shorter than the one before.
+ */
+export function spiralPointsAlong(corners: readonly Point[], strokes: number, gap: number): Point[] {
+  const count = corners.length;
+  const turn = (2 * Math.PI) / count;
+  const inwardOf = (stroke: number): number => (gap / count) * (stroke - Math.sin(stroke * turn) / Math.sin(turn));
+  const lineOf = (stroke: number): Line => {
+    const side = (stroke + count) % count;
+    return sideLine(at(corners, side), at(corners, (side + 1) % count), inwardOf(stroke));
+  };
+  return Array.from({ length: strokes + 1 }, (_unused, index) => crossingOf(lineOf(index - 1), lineOf(index)));
+}
+
+/** Corner points of strokes 1 to `strokes` of the spiral, from the outer end. */
 function spiralPoints(spiral: Spiral): Point[] {
   const { corners, radius, strokes, gap } = spiral;
   const type = checkSpiral(spiral);
@@ -481,21 +519,7 @@ function spiralPoints(spiral: Spiral): Point[] {
   if (Math.max(...xs) - Math.min(...xs) > SPIRAL_MAX_EXTENT || Math.max(...ys) - Math.min(...ys) > SPIRAL_MAX_EXTENT) {
     throw new Error(`A ${type} spiral of radius ${radius} is wider than ${SPIRAL_MAX_EXTENT} px`);
   }
-  const directions = strokesOf([...outer, at(outer, 0)]).map(([[x1, y1], [x2, y2]]): Point => {
-    const length = Math.hypot(x2 - x1, y2 - y1);
-    return [(x2 - x1) / length, (y2 - y1) / length];
-  });
-  const side = Math.hypot(at(outer, 1)[0] - at(outer, 0)[0], at(outer, 1)[1] - at(outer, 0)[1]);
-  // Every stroke is `shrink` shorter than the one before: that keeps the gap between turns constant.
-  const shrink = (2 * gap * Math.tan(Math.PI / corners)) / corners;
-  const points: Point[] = [at(outer, 0)];
-  for (let stroke = 0; stroke < strokes; stroke++) {
-    const [x, y] = at(points, stroke);
-    const [dx, dy] = at(directions, stroke % corners);
-    const length = side - stroke * shrink;
-    points.push([x + dx * length, y + dy * length]);
-  }
-  return points;
+  return spiralPointsAlong(outer, strokes, gap);
 }
 
 /**
