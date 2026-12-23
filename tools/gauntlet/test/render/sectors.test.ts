@@ -17,9 +17,21 @@ const partsOf = (shape: Shape, sectors: number, sectorStart: number, division = 
 };
 const filledPieces = (sectors: number, sectorStart: number): number[] =>
   partsOf(SQUARE, sectors, sectorStart).pieces.flatMap((piece, index) => (piece.attributes['fill'] === LINE_COLOR ? [index] : []));
-/** Corner points of a piece, from its path "Mx,yLx,yLx,yZ". */
+/** Corner points of a piece, from its path "Mx,yLx,yLx,yLx,yZ". */
 const cornersOf = (piece: SvgElement | undefined): Point[] =>
   String(piece?.attributes['d']).slice(1, -1).split('L').map((point) => point.split(',').map(Number) as Point);
+
+/** How far an outline reaches from the circumcenter, in radii: a rotated triangle reaches farthest. */
+const OUTLINE_REACH = 1.15;
+/** Whether a point lies inside a polygon: a ray to the right crosses its edges an odd number of times. */
+function contains(polygon: readonly Point[], [x, y]: Point): boolean {
+  let inside = false;
+  polygon.forEach(([ax, ay], index) => {
+    const [bx, by] = polygon[(index + 1) % polygon.length] as Point;
+    if ((ay > y) !== (by > y) && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) inside = !inside;
+  });
+  return inside;
+}
 
 describe('sector fill', () => {
   it('divides the shape into 8 pieces', () => {
@@ -50,7 +62,7 @@ describe('sector fill', () => {
   });
 
   it('counts pieces clockwise from the top', () => {
-    const [center, top, next] = cornersOf(partsOf(SQUARE, 1, 0).pieces[0]) as [Point, Point, Point];
+    const [center, top, , next] = cornersOf(partsOf(SQUARE, 1, 0).pieces[0]) as [Point, Point, Point, Point];
     assert.ok(Math.abs(top[0] - center[0]) < 0.1 && top[1] < center[1], 'piece 0 starts straight up');
     assert.ok(next[0] > center[0] && next[1] < center[1], 'piece 0 ends up and to the right');
   });
@@ -70,6 +82,21 @@ describe('sector fill', () => {
     const [x, y] = circumcenter(wavy);
     for (const piece of partsOf(wavy, 8, 0).pieces) {
       for (const [px, py] of cornersOf(piece).slice(1)) assert.ok(Math.hypot(px - x, py - y) > wavy.radius * 1.5);
+    }
+  });
+
+  it('covers its whole share of the shape with every piece, halves and thirds included', () => {
+    const shape: Shape = { type: 'triangle', center: [50, 50], radius: 30, rotation: 45, lineStyle: 'wavy' };
+    const [x, y] = circumcenter(shape);
+    for (let division = 2; division <= EIGHTHS; division += 1) {
+      for (const piece of partsOf(shape, 1, 0, division).pieces) {
+        const corners = cornersOf(piece);
+        const start = corners[1] as Point;
+        const middle = Math.atan2(start[1] - y, start[0] - x) + Math.PI / division;
+        const reach = shape.radius * OUTLINE_REACH;
+        const point: Point = [x + reach * Math.cos(middle), y + reach * Math.sin(middle)];
+        assert.ok(contains(corners, point), `${division} pieces`);
+      }
     }
   });
 

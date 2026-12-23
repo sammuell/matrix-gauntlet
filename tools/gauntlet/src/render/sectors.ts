@@ -25,8 +25,8 @@ const DEGREES = 180;
 /** Polygons whose corners can carry the dividing lines: triangle to octagon. */
 const POLYGON_CORNERS = { min: 3, max: 8 } as const;
 /**
- * How far a piece reaches, in radii: past the outline even when it is wavy or a rotated triangle
- * reaches 1.15 radii, so the clip and not the piece gives the edge.
+ * How far the outer points of a piece lie, in radii. Its outer edge then stays past the outline, so the clip and not
+ * the piece gives the edge: even halves stay 1.41 radii out, and no outline reaches farther than a rotated triangle's 1.15.
  */
 const PIECE_REACH = 2;
 
@@ -79,7 +79,8 @@ export function sectorFillOf(shape: Shape, fill: SectorFill, clipId: string): Sv
   const indexes = Array.from({ length: count }, (_, index) => index);
 
   const pieces = indexes.map((index) => element('path', {
-    d: `M${pointData(center)}L${pointData(boundary(index))}L${pointData(boundary(index + 1))}Z`,
+    // Through the middle of its angle too: the two ends of a half lie on one line with the center.
+    d: `M${[center, boundary(index), boundary(index + 0.5), boundary(index + 1)].map(pointData).join('L')}Z`,
     fill: isFilled(index, fill) ? LINE_COLOR : WHITE,
   }));
   // A line between two filled pieces would vanish in the text color, so it takes the surface color there.
