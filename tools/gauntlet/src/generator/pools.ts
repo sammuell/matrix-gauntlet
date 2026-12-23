@@ -32,7 +32,7 @@ export const SIZE_GRADES = 4;
 /**
  * The shapes a rotation (rule or noise) may turn: those whose 8 steps of 45° look different and whose direction can
  * be read. A list, not derived from the corners: the pentagon and the heptagon show 8 different rotations too, but
- * their direction cannot be read. The triangle can, with effort.
+ * their direction cannot be read. The isosceles triangle can, with some effort.
  */
 export const DIRECTIONAL_SHAPES: readonly string[] = ['teardrop', 'triangle', ...ARROW_SHAPES];
 

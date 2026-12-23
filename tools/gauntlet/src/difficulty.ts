@@ -37,7 +37,7 @@ export const UNEVEN_DIVISION_DIFFICULTY = 0.5;
  */
 export const COUNTERCLOCKWISE_FILL_DIFFICULTY = 0.5;
 
-/** A triangle does not point one way: its direction is read from the one corner opposite an edge, with effort. */
+/** A triangle's tip differs only a little from its other corners: its direction is read with some effort. */
 export const TRIANGLE_DIRECTION_DIFFICULTY = 0.5;
 const TRIANGLE = 'triangle';
 

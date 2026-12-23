@@ -27,7 +27,7 @@ Piece i runs from boundary i to boundary i + 1.
 
 ## Spiral
 
-Stroke k = 0 … strokes − 1: line of side k mod n, moved inward by gap · max(0, k − 1) / n.
+Stroke k = 0 … strokes − 1: line of side k mod n, moved inward by gap / n · (k − sin(2πk/n) / sin(2π/n)).
 
 ## Puzzle definition and pool
 

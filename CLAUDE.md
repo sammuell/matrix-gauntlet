@@ -98,7 +98,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | turn | one winding of a spiral |
 | end | the inner end or the outer end of a spiral, each with its own progression |
 | teardrop | the closed shape with one tip, 1 on the corner scale; never "drop" |
-| directional shape | a shape whose 8 rotation steps of 45° all look different: teardrop, arrow, dart, triangle; the only shapes a rotation (rule or noise) may use. The triangle does not point one way, so its direction is harder to read; polygons with more corners are never directional, even when their rotations differ |
+| directional shape | a shape whose 8 rotation steps of 45° all look different: teardrop, arrow, dart, triangle; the only shapes a rotation (rule or noise) may use. The triangle is isosceles with a tip of 50°, less plain than that of the others, so its direction is harder to read; polygons with more corners are never directional, even when their rotations differ |
 | noise | random features that carry no rule |
 | hidden features | counted, not drawn: intersections, total corners, enclosed areas, free line ends |
 

@@ -57,7 +57,7 @@ Variants:
 
 Rotation or mirroring from field to field (e.g. 90° clockwise, top-bottom); mirroring is easily confused with rotation.
 
-Rotation of a single shape is a progression of its angle and takes the same forms as progression: in both directions (the start angle also turns from row to row or column to column), or later with a free start angle. Only directional shapes turn: teardrop, arrow, dart and triangle, each picked with equal chance; the triangle does not point one way, so a turning triangle adds 0.5 difficulty. The outer figure of a nesting never turns. In the verifier JSON, mark the angle with the attribute `rotation` and list the turned shapes in `shapes`.
+Rotation of a single shape is a progression of its angle and takes the same forms as progression: in both directions (the start angle also turns from row to row or column to column), or later with a free start angle. Only directional shapes turn: teardrop, arrow, dart and triangle, each picked with equal chance; the triangle's tip is less plain than that of an arrow or dart, so a turning triangle adds 0.5 difficulty. The outer figure of a nesting never turns. In the verifier JSON, mark the angle with the attribute `rotation` and list the turned shapes in `shapes`.
 
 A sector fill that turns is a rotation too: a progression of its start piece on the cycle of its k pieces, with the count of filled pieces the same in every field. Its step is at most half the pieces, since at k/2 both ways round give the same picture. In the verifier JSON, mark the start piece with the attribute `sectorStart`.
 

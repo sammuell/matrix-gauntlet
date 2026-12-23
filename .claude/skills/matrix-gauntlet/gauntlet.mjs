@@ -2765,9 +2765,11 @@ var ARROW_SHAFT_HALF_WIDTH = 0.3;
 var ARROW_TAIL = 0.95;
 var DART_BACK_HALF_WIDTH = 0.63;
 var DART_BACK = 0.77;
-var DART_NOTCH = 0.35;
+var DART_NOTCH = 0.3;
 var TOP = -Math.PI / 2;
 var SQUARE_CORNERS = 4;
+var TRIANGLE_CORNERS = 3;
+var TRIANGLE_TIP = 50 * Math.PI / 180;
 function at(items, index) {
   const item = items[index];
   if (item === void 0) throw new Error(`No item at index ${index}`);
@@ -2817,10 +2819,12 @@ function polygonSegments(corners, radius) {
   return closedLines(polygonVertices(corners, radius));
 }
 function polygonVertices(corners, radius) {
-  return Array.from({ length: corners }, (_, k) => pointOnCircle([0, 0], radius, TOP + firstCornerTurn(corners) + 2 * Math.PI * k / corners));
+  return cornerTurns(corners).map((turn) => pointOnCircle([0, 0], radius, TOP + turn));
 }
-function firstCornerTurn(corners) {
-  return corners === SQUARE_CORNERS ? Math.PI / 4 : 0;
+function cornerTurns(corners) {
+  if (corners === TRIANGLE_CORNERS) return [0, Math.PI - TRIANGLE_TIP, Math.PI + TRIANGLE_TIP];
+  const first = corners === SQUARE_CORNERS ? Math.PI / 4 : 0;
+  return Array.from({ length: corners }, (_, k) => first + 2 * Math.PI * k / corners);
 }
 function arrowSegments(radius) {
   const [head, headWidth, shaftWidth, tail] = [ARROW_HEAD_BASE, ARROW_HEAD_HALF_WIDTH, ARROW_SHAFT_HALF_WIDTH, ARROW_TAIL].map((share) => share * radius);
@@ -2893,17 +2897,11 @@ function isDashed(style) {
 function isKnownStyle(style) {
   return style === "solid" || style in DASH_SETTINGS || style in WAVE_SETTINGS;
 }
-function centeringShift(segments) {
-  const points = segments.flatMap((segment) => segment.points);
-  const xs = points.map(([x]) => x);
-  const ys = points.map(([, y]) => y);
-  return [-(Math.min(...xs) + Math.max(...xs)) / 2, -(Math.min(...ys) + Math.max(...ys)) / 2];
-}
 function toPathData(points) {
   return "M" + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join("L") + "Z";
 }
-function plainPathData(segments, [shiftX, shiftY]) {
-  const point = ([x, y]) => `${formatNumber(x + shiftX)},${formatNumber(y + shiftY)}`;
+function plainPathData(segments) {
+  const point = ([x, y]) => `${formatNumber(x)},${formatNumber(y)}`;
   const quarter = SAMPLES_PER_SEGMENT / 4;
   const commands = segments.map(({ points, arcRadius }, index) => {
     const end = at(points, SAMPLES_PER_SEGMENT);
@@ -2926,7 +2924,7 @@ function geometry(type, radius) {
   if (!entry) {
     const segments = segmentsFor(type, radius).map(sample);
     const length = segments.reduce((sum, segment) => sum + segment.length, 0);
-    entry = { segments, shift: centeringShift(segments), length };
+    entry = { segments, length };
     geometryCache.set(key, entry);
   }
   return entry;
@@ -2936,8 +2934,8 @@ function outline(type, radius, style) {
   const key = `${type}|${radius}|${wave}`;
   let entry = outlineCache.get(key);
   if (!entry) {
-    const { segments, shift: [shiftX, shiftY], length } = geometry(type, radius);
-    const d = wave === "plain" ? plainPathData(segments, [shiftX, shiftY]) : toPathData(segments.flatMap((segment) => wavyPoints(segment, WAVE_SETTINGS[wave])).map(([x, y]) => [x + shiftX, y + shiftY]));
+    const { segments, length } = geometry(type, radius);
+    const d = wave === "plain" ? plainPathData(segments) : toPathData(segments.flatMap((segment) => wavyPoints(segment, WAVE_SETTINGS[wave])));
     entry = { d, length };
     outlineCache.set(key, entry);
   }
@@ -2994,15 +2992,6 @@ function outlineOf(shape) {
   }
   return element("path", attributes);
 }
-function circumcenter(shape) {
-  const { type, center, radius, rotation = 0 } = shape;
-  const [shiftX, shiftY] = geometry(type, radius).shift;
-  const angle = rotation * Math.PI / 180;
-  return [
-    center[0] + shiftX * Math.cos(angle) - shiftY * Math.sin(angle),
-    center[1] + shiftX * Math.sin(angle) + shiftY * Math.cos(angle)
-  ];
-}
 function spiralGapOf(elements) {
   return spiralGap([...elements].filter((element2) => element2.strokes !== void 0).map((element2) => element2.lineStyle));
 }
@@ -3020,30 +3009,38 @@ function checkSpiral(spiral) {
   }
   return type;
 }
+function sideLine([x1, y1], [x2, y2], inward) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const normal = [(y1 - y2) / length, (x2 - x1) / length];
+  return { normal, offset: normal[0] * x1 + normal[1] * y1 + inward };
+}
+function crossingOf(a, b) {
+  const determinant = a.normal[0] * b.normal[1] - a.normal[1] * b.normal[0];
+  return [
+    (a.offset * b.normal[1] - a.normal[1] * b.offset) / determinant,
+    (a.normal[0] * b.offset - a.offset * b.normal[0]) / determinant
+  ];
+}
+function spiralPointsAlong(corners, strokes, gap) {
+  const count2 = corners.length;
+  const turn = 2 * Math.PI / count2;
+  const inwardOf = (stroke) => gap / count2 * (stroke - Math.sin(stroke * turn) / Math.sin(turn));
+  const lineOf = (stroke) => {
+    const side = (stroke + count2) % count2;
+    return sideLine(at(corners, side), at(corners, (side + 1) % count2), inwardOf(stroke));
+  };
+  return Array.from({ length: strokes + 1 }, (_unused, index) => crossingOf(lineOf(index - 1), lineOf(index)));
+}
 function spiralPoints(spiral) {
   const { corners, radius, strokes, gap } = spiral;
   const type = checkSpiral(spiral);
-  const [shiftX, shiftY] = geometry(type, radius).shift;
-  const outer = polygonVertices(corners, radius).map(([x, y]) => [x + shiftX, y + shiftY]);
+  const outer = polygonVertices(corners, radius);
   const xs = outer.map(([x]) => x);
   const ys = outer.map(([, y]) => y);
   if (Math.max(...xs) - Math.min(...xs) > SPIRAL_MAX_EXTENT || Math.max(...ys) - Math.min(...ys) > SPIRAL_MAX_EXTENT) {
     throw new Error(`A ${type} spiral of radius ${radius} is wider than ${SPIRAL_MAX_EXTENT} px`);
   }
-  const directions = strokesOf([...outer, at(outer, 0)]).map(([[x1, y1], [x2, y2]]) => {
-    const length = Math.hypot(x2 - x1, y2 - y1);
-    return [(x2 - x1) / length, (y2 - y1) / length];
-  });
-  const side = Math.hypot(at(outer, 1)[0] - at(outer, 0)[0], at(outer, 1)[1] - at(outer, 0)[1]);
-  const shrink = 2 * gap * Math.tan(Math.PI / corners) / corners;
-  const points = [at(outer, 0)];
-  for (let stroke = 0; stroke < strokes; stroke++) {
-    const [x, y] = at(points, stroke);
-    const [dx, dy] = at(directions, stroke % corners);
-    const length = side - stroke * shrink;
-    points.push([x + dx * length, y + dy * length]);
-  }
-  return points;
+  return spiralPointsAlong(outer, strokes, gap);
 }
 function strokeDashArray(style, px2, strokeLength) {
   const { pattern, scalesWithStroke } = DASH_SETTINGS[style];
@@ -5528,25 +5525,33 @@ function isFilled(piece, { sectors, sectorStart, pieces, direction }) {
   const ahead = direction === "clockwise" ? piece - sectorStart : sectorStart - piece;
   return (ahead + pieces) % pieces < sectors;
 }
-function firstBoundary(shape, pieces) {
-  const throughCorners = cornersOf(shape.type) === pieces && pieces >= POLYGON_CORNERS.min && pieces <= POLYGON_CORNERS.max;
-  return TOP2 + (shape.rotation ?? 0) * Math.PI / DEGREES + (throughCorners ? firstCornerTurn(pieces) : 0);
+function boundaryTurns(type, pieces) {
+  const corners = cornersOf(type);
+  if (corners === TRIANGLE_CORNERS && pieces === 2 * corners) return closed(cornerTurns(corners)).flatMap(withMiddle).slice(0, pieces + 1);
+  if (corners >= POLYGON_CORNERS.min && corners <= POLYGON_CORNERS.max && corners === pieces) return closed(cornerTurns(corners));
+  return Array.from({ length: pieces + 1 }, (_, index) => 2 * Math.PI * index / pieces);
+}
+function closed(turns) {
+  return [...turns, (turns[0] ?? 0) + 2 * Math.PI];
+}
+function withMiddle(turn, index, turns) {
+  const next = turns[index + 1];
+  return next === void 0 ? [turn] : [turn, (turn + next) / 2];
 }
 function sectorFillOf(shape, fill, clipId) {
   checkFill(fill);
   const { pieces: count2 } = fill;
-  const center = circumcenter(shape);
+  const { center } = shape;
   const reach = shape.radius * PIECE_REACH;
-  const start = firstBoundary(shape, count2);
-  const angle = 2 * Math.PI / count2;
-  const boundary = (index) => [
-    center[0] + reach * Math.cos(start + index * angle),
-    center[1] + reach * Math.sin(start + index * angle)
-  ];
+  const turns = boundaryTurns(shape.type, count2);
+  const top = TOP2 + (shape.rotation ?? 0) * Math.PI / DEGREES;
+  const pointAt = (turn) => [center[0] + reach * Math.cos(top + turn), center[1] + reach * Math.sin(top + turn)];
+  const turnAt = (index) => turns[index] ?? 0;
+  const boundary = (index) => pointAt(turnAt(index));
   const indexes = Array.from({ length: count2 }, (_, index) => index);
   const pieces = indexes.map((index) => element("path", {
     // Through the middle of its angle too: the two ends of a half lie on one line with the center.
-    d: `M${[center, boundary(index), boundary(index + 0.5), boundary(index + 1)].map(pointData).join("L")}Z`,
+    d: `M${[center, boundary(index), pointAt((turnAt(index) + turnAt(index + 1)) / 2), boundary(index + 1)].map(pointData).join("L")}Z`,
     fill: isFilled(index, fill) ? LINE_COLOR : WHITE
   }));
   const betweenFilled = (index) => isFilled(index, fill) && isFilled((index + count2 - 1) % count2, fill);

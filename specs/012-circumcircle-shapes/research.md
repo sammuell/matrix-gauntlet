@@ -33,11 +33,11 @@
 ## 5. Spiral
 
 - **Decision**: one construction for all polygons: stroke k (from 0) lies on the line of side k mod n, moved
-  inward by gap · max(0, k − 1) / n; it ends where it meets the line of stroke k + 1. The corners come from the
+  inward by gap / n · (k − sin(2πk/n) / sin(2π/n)); it ends where it meets the line of stroke k + 1. The corners come from the
   same function as the outline.
 - **Rationale**: the current construction (each stroke shorter by a fixed length) only works for regular
   polygons. Parallel lines keep the gap between turns for any convex polygon; strokes 1 and 2 stay on the outline.
-- **Consequence**: square, pentagon and hexagon spirals change by less than half a gap in stroke lengths.
+- **Consequence**: regular spirals are drawn exactly as before (goldens unchanged); a turn later, stroke k lies one gap further in.
 - **Alternatives**: keep the old code and add a second one for the triangle (two ways for one job).
 - `spiralHoleRadius` keeps the regular formula: it is used only for spirals that hold an inner figure, and the
   triangle does not. Stroke caps stay; the triangle's inradius goes from 0.50 r to 0.49 r.

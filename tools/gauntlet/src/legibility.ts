@@ -21,7 +21,7 @@ export interface SizedShape extends Shape {
 }
 
 /**
- * Below 7 px a shape is a speck: a triangle at 7 px is about 12 px wide, the least whose shape still shows. 7, not 8
+ * Below 7 px a shape is a speck: a triangle at 7 px is about 11 px wide, the least whose shape still shows. 7, not 8
  * (lowered 2026-12-17), so that side as sign still fits the band of a separate layer.
  */
 export const MIN_RADIUS = 7;
