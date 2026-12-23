@@ -14,7 +14,8 @@ import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { hiddenPositions, needsVisiblePlaces, questionPositions } from './constraints.ts';
 import { candidatesInGroup, type Candidate } from './candidates.ts';
-import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SECTOR_FILL, SHAPE, type Carrier } from './carriers.ts';
+import { clashesWithRotation, hidesFilling } from './clashes.ts';
+import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SECTOR_FILL, SHAPE } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
 import { DrawError } from './drawError.ts';
@@ -432,15 +433,6 @@ interface Attempt {
 }
 
 /**
- * Rotation shows only on a shape that keeps its type, and never turns a sectors figure: the start piece carries every
- * change of the fill's position.
- */
-function clashesWithRotation(a: Carrier, b: Carrier): boolean {
-  const clashes = (carrier: Carrier): boolean => carrier.writes === SHAPE || carrier.writes === SECTOR_FILL;
-  return (a.name === ROTATION && clashes(b)) || (b.name === ROTATION && clashes(a));
-}
-
-/**
  * The outer figure of a nesting is single, in the middle, white and at the largest grade, so the inner figure has room
  * and shows on it: no rule may place, fill or resize it. Type and corners would draw teardrop, lens or triangle, which
  * leave no room inside (src/legibility.ts, outerShapeAllowed). Rotation would need a directional shape, and none
@@ -462,7 +454,7 @@ function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[],
   if (inner && carrier.name === 'position') return false;
   if (arrangement === 'bundle' || arrangement === 'nesting') {
     if (!carrier.shapeFeature || chosen.some((other) => other.carrier.writes === carrier.writes)) return false;
-    if (arrangement === 'bundle' && chosen.some((other) => clashesWithRotation(other.carrier, carrier))) return false;
+    if (arrangement === 'bundle' && chosen.some((other) => clashesWithRotation(other.carrier, carrier) || hidesFilling(other.carrier, carrier))) return false;
     // A counted feature stays solid, so it cannot share a figure with a line style rule.
     const mixesCountAndStyle = chosen.some((other) => (other.carrier.counted && carrier.name === 'lineStyle') || (carrier.counted && other.carrier.name === 'lineStyle'));
     return arrangement === 'nesting' || !mixesCountAndStyle;
