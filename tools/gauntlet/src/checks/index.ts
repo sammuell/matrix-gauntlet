@@ -15,6 +15,7 @@ import { options } from './options.ts';
 import { questionPosition } from './questionPosition.ts';
 import { realWork } from './realWork.ts';
 import { shortcut } from './shortcut.ts';
+import { strokeReadings } from './strokeReadings.ts';
 import { everyCase } from './everyCase.ts';
 import { tableCounterRule } from './tableCounterRule.ts';
 import type { Puzzle } from '../model.ts';
@@ -44,6 +45,7 @@ export const CHECKS: readonly Check[] = [
   shortcut,
   everyCase,
   tableCounterRule,
+  strokeReadings,
 ];
 
 /**
@@ -59,6 +61,7 @@ export const GENERATOR_ORDER: readonly CheckName[] = [
   'everyCase',
   'intendedRule',
   'realWork',
+  'strokeReadings',
   'shortcut',
   'bounds',
   'options',

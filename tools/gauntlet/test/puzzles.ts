@@ -1,6 +1,6 @@
 /** Example puzzles shared by several tests. */
 
-import { BOTTOM_RIGHT, nominal, ordinal, placeset, type RawPuzzle } from './helpers.ts';
+import { BOTTOM_RIGHT, nominal, ordinal, placeset, type RawMatrix, type RawPuzzle } from './helpers.ts';
 
 const COLORS = ['outline', 'gray', 'white'];
 
@@ -91,5 +91,27 @@ export function countPuzzle(): RawPuzzle {
     question: BOTTOM_RIGHT,
     options: [{ count: 3 }, { count: 5 }, { count: 4 }, { count: 6 }],
     answer: 2,
+  };
+}
+
+type Figures = readonly (readonly number[])[];
+
+/**
+ * A stroke overlay of constant rows and constant columns at level IX, the "?" at the bottom right: `rows` holds the
+ * first layer's figure of each row, `columns` the second's of each column. Its one option is the solution.
+ */
+export function overlayPuzzle(layout: string, rows: Figures, columns: Figures): RawPuzzle {
+  const matrix = (at: (row: number, column: number) => readonly number[]): RawMatrix =>
+    [0, 1, 2].map((row) => [0, 1, 2].map((column) => at(row, column))) as unknown as RawMatrix;
+  return {
+    level: 9,
+    features: [
+      placeset('lines', layout, 'constant/row', matrix((row) => rows[row] ?? [])),
+      placeset('lines2', layout, 'constant/column', matrix((_row, column) => columns[column] ?? [])),
+    ],
+    hidden: [],
+    question: BOTTOM_RIGHT,
+    options: [{ lines: rows[2] ?? [], lines2: columns[2] ?? [] }],
+    answer: 0,
   };
 }

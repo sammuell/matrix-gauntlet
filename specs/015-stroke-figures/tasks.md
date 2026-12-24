@@ -93,15 +93,15 @@
 
 ### Verifier first
 
-- [ ] T032 [P] [US3] Test in `test/strokeFigures.test.ts`: the `data-model.md` `Figure catalog.sizes` per layout: empty, single strokes, pairs that touch, cross or mirror each other, three connected strokes; on rays only mirror-symmetric figures (FR-008, research §5)
-- [ ] T033 [P] [US3] Test in `test/strokeFigures.test.ts`: the overlay predicate holds for the three combinations of `data-model.md` `Stroke overlay.rules` and for nothing else (two Latin squares of one orientation and two constant layers of one direction included)
-- [ ] T034 [P] [US3] Test in `test/strokeReadings.test.ts`: a matrix with one reading passes; a matrix with two readings that give different `data-model.md` `Reading.solutionUnion` fails; two readings with the same union pass (FR-011)
-- [ ] T035 [P] [US3] Test in `test/checks-b.test.ts`: for a stroke overlay the alternative rules run on the `data-model.md` `Views.union` view and fail a fixture where a rule on the union leads to another option; `shortcut` also fails a fixture where any toolkit rule on the union alone leads to the solution, also one harder than the layers' own rules (two constant layers), and reports nothing on single layers, nor do per-layer alternatives; another value of the matrix is a typical distractor (FR-009, research §4, §6)
+- [X] T032 [P] [US3] Test in `test/strokeFigures.test.ts`: the `data-model.md` `Figure catalog.sizes` per layout: empty, single strokes, pairs that touch, cross or mirror each other, three connected strokes; on rays only mirror-symmetric figures (FR-008, research §5)
+- [X] T033 [P] [US3] Test in `test/strokeFigures.test.ts`: the overlay predicate holds for the three combinations of `data-model.md` `Stroke overlay.rules` and for nothing else (two Latin squares of one orientation and two constant layers of one direction included)
+- [X] T034 [P] [US3] Test in `test/strokeReadings.test.ts`: a matrix with one reading passes; a matrix with two readings that give different `data-model.md` `Reading.solutionUnion` fails; two readings with the same union pass (FR-011)
+- [X] T035 [P] [US3] Test in `test/checks-b.test.ts`: for a stroke overlay the alternative rules run on the `data-model.md` `Views.union` view and fail a fixture where a rule on the union leads to another option; `shortcut` also fails a fixture where any toolkit rule on the union alone leads to the solution, also one harder than the layers' own rules (two constant layers), and reports nothing on single layers, nor do per-layer alternatives; another value of the matrix is a typical distractor (FR-009, research §4, §6)
 
-- [ ] T036 [US3] Add the figure catalog (`data-model.md` `Figure catalog.sizes`), the overlay predicate (`data-model.md` `Stroke overlay.rules`) and the draw of a layer's figures (size uniform from 0 to 3, then a figure, three different) to `src/strokeFigures.ts`
-- [ ] T037 [US3] Add the union view (`data-model.md` `Views.union`) and its count views to `src/derived.ts`
-- [ ] T038 [US3] Create `src/checks/strokeReadings.ts` (`data-model.md` `Reading.solutionUnion`), charging its assignments to the work meter, and register it in `src/checks/index.ts` and `src/checks/types.ts`
-- [ ] T039 [US3] Apply the overlay rules of research §4 and §6 in `src/checks/uniqueSolution.ts`, `src/checks/shortcut.ts` and `src/checks/distractors.ts`
+- [X] T036 [US3] Add the figure catalog (`data-model.md` `Figure catalog.sizes`), the overlay predicate (`data-model.md` `Stroke overlay.rules`) and the draw of a layer's figures (size uniform from 0 to 3, then a figure, three different) to `src/strokeFigures.ts`
+- [X] T037 [US3] Add the union view (`data-model.md` `Views.union`) and its count views to `src/derived.ts`
+- [X] T038 [US3] Create `src/checks/strokeReadings.ts` (`data-model.md` `Reading.solutionUnion`), charging its assignments to the work meter, and register it in `src/checks/index.ts` and `src/checks/types.ts`
+- [X] T039 [US3] Apply the overlay rules of research §4 and §6 in `src/checks/uniqueSolution.ts`, `src/checks/shortcut.ts` and `src/checks/distractors.ts`
 - [ ] T040 [US3] Measure with `scripts/strokeRejections.ts` (throwaway, not committed) how many random draws (T036) pass the readings check and the shortcut check on the union, per combination and layout; if fewer than 1 in 10 pass anywhere, report to the author and get a decision before going on
 
 ### Generator

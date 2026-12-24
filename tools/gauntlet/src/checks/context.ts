@@ -1,6 +1,6 @@
 /** Everything checks share, computed once per puzzle and on demand. */
 
-import { featureView, viewsOf, type View } from '../derived.ts';
+import { featureView, UNION_VIEW, viewsOf, type View } from '../derived.ts';
 import { valueAt } from '../matrix.ts';
 import { optionValue, type Feature, type Option, type Puzzle } from '../model.ts';
 import { findRule } from '../rules/index.ts';
@@ -26,6 +26,8 @@ export interface CheckContext {
   viewsOfFeature(feature: Feature): readonly View[];
   /** The views of the strokes between the two ends of a spiral, which read both. */
   endViews(): readonly View[];
+  /** The views of what a stroke overlay shows, which read both layers; none for any other puzzle. */
+  unionViews(): readonly View[];
   baseView(feature: Feature): View;
   candidatesOf(view: View): readonly Candidate[];
   /** The intended rule, or undefined when the verifier does not know it. */
@@ -69,6 +71,7 @@ function contextOver(puzzle: Puzzle, draft: Draft, scene: Scene | null): CheckCo
     meter,
     viewsOfFeature: (feature) => views.filter((view) => view.sources.length === 1 && view.sources[0] === feature.name),
     endViews: () => views.filter((view) => view.attribute === 'spiral' && view.sources.length > 1),
+    unionViews: () => views.filter((view) => view.name === UNION_VIEW || view.name.startsWith(`${UNION_VIEW}.`)),
     baseView: featureView,
     candidatesOf(view) {
       const cached = candidateCache.get(view.name);

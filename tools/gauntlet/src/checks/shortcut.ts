@@ -3,6 +3,9 @@
  * with the other layers, to pick the solution. Easier means a lower difficulty; rules outside the toolkit
  * (NAND, implications, first, second, empty, full) never count. Otherwise the puzzle is solvable by easier
  * rules, even though the solution is correct.
+ *
+ * A stroke overlay asks for both layers to be taken apart, so there any rule on their sum that alone leads to the
+ * solution is a shortcut, however hard.
  */
 
 import type { View } from '../derived.ts';
@@ -62,6 +65,19 @@ function hardestLayers(context: CheckContext): readonly Feature[] {
   return difficulties.filter(({ difficulty }) => difficulty === hardest).map(({ layer }) => layer);
 }
 
+/** The toolkit rules on the sum of a stroke overlay that fit the visible fields, one per view and set of options. */
+function unionShortcuts(context: CheckContext): readonly Shortcut[] {
+  const found = new Map<string, Shortcut>();
+  for (const view of context.unionViews()) {
+    for (const candidate of context.candidatesOf(view).filter(({ rule }) => rule.toolkit)) {
+      const kept = eliminate(context.puzzle, [{ view, allowed: candidate.solutions }]);
+      const key = `${view.name}:${kept.join()}`;
+      if (kept.includes(context.puzzle.answer) && isBetter(candidate, found.get(key))) found.set(key, { view, candidate, kept });
+    }
+  }
+  return [...found.values()];
+}
+
 function report(context: CheckContext, shortcut: Shortcut, stillNeeded: readonly Feature[]): Finding {
   const { view, candidate, kept } = shortcut;
   const rule = `${candidate.rule.key} (difficulty ${candidate.rule.difficulty})`;
@@ -81,6 +97,7 @@ function report(context: CheckContext, shortcut: Shortcut, stillNeeded: readonly
  * one easy layer is allowed as long as a hardest layer still needs its own rule.
  */
 function run(context: CheckContext): readonly Finding[] {
+  if (context.unionViews().length > 0) return unionShortcuts(context).map((shortcut) => report(context, shortcut, []));
   const found = context.layers.map((layer) => ({ layer, shortcuts: shortcutsFor(context, layer) }));
   const solvedBelow = new Set(found.filter(({ shortcuts }) => shortcuts.some(({ kept }) => kept.length === 1)).map(({ layer }) => layer));
   const stillNeeded = hardestLayers(context).filter((layer) => !solvedBelow.has(layer));

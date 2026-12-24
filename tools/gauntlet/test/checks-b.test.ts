@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { cyclic, nominal, ordinal, placeset, singleLayer, type RawFeature, type RawMatrix, type RawPuzzle } from './helpers.ts';
 import { errors, messages, runCheck, severities } from './check-helpers.ts';
-import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle, validLevel4 } from './puzzles.ts';
+import { OR_FLIP_OPTIONS_WITHOUT_BLOCKER, orFlipPuzzle, overlayPuzzle, validLevel4 } from './puzzles.ts';
 
 const NOISE_OPTION_VALUES = [3, 1, 5, 2, 4, 6, 2, 5];
 
@@ -291,5 +291,35 @@ describe('shortcut with equivalent notations', () => {
     };
     assert.deepEqual(errors(runCheck('intendedRule', withXnor)), []);
     assert.doesNotMatch(messages(runCheck('shortcut', withXnor)), /op=xor,post=complement/);
+  });
+});
+
+describe('a stroke overlay is judged on what a player sees', () => {
+  /** OR by row also fits both complete rows, and in the "?" row it gives the strokes 0, 3 and 4. */
+  const misleading = (): RawPuzzle => ({
+    ...overlayPuzzle('rays', [[4], [4, 5], [0]], [[3, 4], [4], [3]]),
+    options: [{ lines: [0], lines2: [3] }, { lines: [0], lines2: [3, 4] }, { lines: [4], lines2: [3] }, { lines: [4], lines2: [3, 4] }],
+  });
+  /** The column figures are built so that each field 3 is the OR of fields 1 and 2 of its row. */
+  const readableAsOr = (): RawPuzzle => ({
+    ...overlayPuzzle('rays', [[0], [1], [7]], [[3], [4], [3, 4]]),
+    options: [{ lines: [7], lines2: [3, 4] }, { lines: [0], lines2: [3, 4] }, { lines: [7], lines2: [4] }, { lines: [0], lines2: [4] }],
+  });
+
+  it('fails when a rule on the union leads to another option', () => {
+    const findings = errors(runCheck('uniqueSolution', misleading(), 10));
+    assert.match(messages(findings), /union: setOperation\(op=or\)\/row gives .* leads to option B/);
+    assert.ok(findings.every((found) => found.subject?.startsWith('union')), messages(findings));
+  });
+
+  it('fails when a toolkit rule on the union alone leads to the solution, harder than the layers as it is', () => {
+    const findings = errors(runCheck('shortcut', readableAsOr()));
+    assert.match(messages(findings), /union: setOperation\(op=or\)\/row .* alone leads to option A/);
+    assert.ok(findings.every((found) => found.subject?.startsWith('union')), messages(findings));
+  });
+
+  it('counts another figure of the matrix as a typical mistake', () => {
+    const findings = runCheck('distractors', readableAsOr());
+    assert.deepEqual(findings.filter((found) => found.severity !== 'info'), []);
   });
 });

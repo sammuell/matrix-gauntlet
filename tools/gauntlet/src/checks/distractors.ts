@@ -5,7 +5,7 @@
 
 import { distance, domainOf, formatValue } from '../features.ts';
 import { popcount } from '../bits.ts';
-import { isStrokeFeature, TOGGLED_STROKES } from '../strokeFigures.ts';
+import { isStrokeFeature, isStrokeOverlay, TOGGLED_STROKES } from '../strokeFigures.ts';
 import { isOnLine, lineValues, linesOf, valueAt } from '../matrix.ts';
 import { optionValue, type Feature } from '../model.ts';
 import { rulesFor } from '../rules/index.ts';
@@ -52,12 +52,18 @@ function mistakeBudget(context: CheckContext, intended: Rule): number {
   return intended.descriptionLength + context.margin + MISTAKE_DESCRIPTION_LENGTH_SLACK;
 }
 
+/** Whether a value of the layer is one thing a player can pick by mistake: a name, or a figure of a stroke overlay. */
+function showsValuesAsWholes(context: CheckContext, layer: Feature): boolean {
+  return layer.kind.type === 'nominal' || isStrokeOverlay(context.puzzle.features);
+}
+
 /** Every wrong value that passes for a typical mistake: explained by a rule, another value of the matrix, or one step off. */
 export function plausibleWrongValues(context: CheckContext, layer: Feature, intended: Rule): readonly number[] {
   const solution = context.solutionValue(layer);
   const explained = [...explanations(context, layer, mistakeBudget(context, intended)).keys()];
   const domain = domainOf(layer.kind);
-  const others = layer.kind.type === 'nominal' ? layer.values.flat() : domain.filter((value) => distance(layer.kind, value, solution) === 1);
+  const step = domain.filter((value) => distance(layer.kind, value, solution) === 1);
+  const others = [...(showsValuesAsWholes(context, layer) ? layer.values.flat() : []), ...(layer.kind.type === 'nominal' ? [] : step)];
   return [...new Set([...explained, ...others])].filter((value) => value !== solution && domain.includes(value));
 }
 
@@ -71,7 +77,7 @@ function explain(context: CheckContext, layer: Feature, value: number, found: Re
   const shown = formatValue(layer.kind, value);
   const rule = found.get(value);
   if (rule !== undefined) return finding('distractors', 'info', layer.name, `${shown} comes from ${rule.key}`);
-  if (layer.kind.type === 'nominal' && layer.values.flat().includes(value)) {
+  if (showsValuesAsWholes(context, layer) && layer.values.flat().includes(value)) {
     return finding('distractors', 'info', layer.name, `${shown} is another value of the matrix`);
   }
   if (layer.kind.type !== 'nominal' && distance(layer.kind, value, context.solutionValue(layer)) === 1) {

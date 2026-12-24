@@ -69,17 +69,27 @@ function checkFeature(context: CheckContext, feature: Feature): readonly Finding
   return alternativesFor(context, feature, intended.key, budget).map((alternative) => report(context, alternative, budget));
 }
 
-/** The strokes between two ends are no feature with a rule of its own: only a rule that leads to an option counts. */
-function checkEnds(context: CheckContext): readonly Finding[] {
-  return context.endViews().flatMap((view) => {
+/**
+ * A view that reads two layers is no feature with a rule of its own: only a rule that leads to an option counts.
+ * That holds for the strokes between two ends and for the sum of a stroke overlay.
+ */
+function checkShared(context: CheckContext, views: readonly View[]): readonly Finding[] {
+  return views.flatMap((view) => {
     const lengths = context.layers.filter((layer) => view.sources.includes(layer.name)).map((layer) => context.intendedRule(layer)?.descriptionLength ?? 0);
     const budget = Math.max(...lengths) + context.margin;
     return alternativesOn(context, [view], { intendedKey: null, budget }).map((alternative) => report(context, alternative, budget)).filter((found) => found.severity === 'error');
   });
 }
 
+/** The layers of a stroke overlay cannot be seen apart, so alternatives run on their sum alone. */
+function run(context: CheckContext): readonly Finding[] {
+  const union = context.unionViews();
+  if (union.length > 0) return checkShared(context, union);
+  return [...context.ruled.flatMap((feature) => checkFeature(context, feature)), ...checkShared(context, context.endViews())];
+}
+
 export const uniqueSolution: Check = {
   name: 'uniqueSolution',
   dependsOn: 'options',
-  run: (context) => [...context.ruled.flatMap((feature) => checkFeature(context, feature)), ...checkEnds(context)],
+  run,
 };

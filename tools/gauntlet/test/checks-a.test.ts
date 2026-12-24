@@ -278,7 +278,7 @@ describe('what each check depends on', () => {
     CHECKS.filter((check) => check.dependsOn === dependency).map((check) => check.name).sort();
 
   it('names the checks whose outcome only a new matrix can change', () => {
-    assert.deepEqual(namesDependingOn('matrix'), ['everyCase', 'hiddenFields', 'history', 'intendedRule', 'questionPosition', 'realWork']);
+    assert.deepEqual(namesDependingOn('matrix'), ['everyCase', 'hiddenFields', 'history', 'intendedRule', 'questionPosition', 'realWork', 'strokeReadings']);
   });
 
   it('names the checks that read the drawn scene', () => {

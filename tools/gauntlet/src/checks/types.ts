@@ -21,6 +21,7 @@ export const CHECK_NAMES = [
   'shortcut',
   'everyCase',
   'tableCounterRule',
+  'strokeReadings',
 ] as const;
 
 export type CheckName = (typeof CHECK_NAMES)[number];
