@@ -106,7 +106,7 @@ A player gets a matrix in one of the three layouts. Each field is the sum of two
 ### Edge Cases
 
 - The empty values of two layers meet, so a whole field is empty (rays: only the center dot): allowed, also as the solution.
-- A set operation leaves a field empty: allowed only where the same rule on places allows an empty field today.
+- A set operation leaves a field empty: allowed, at most 2 fields of a matrix. Author decision (2026-12-24): a field or option of a single set operation shows at most 6 strokes (square block: 7), 0 and 1 included.
 - Two different options or fields must never look the same, whatever their strokes (e.g. collinear strokes that merge into one longer line).
 - Two figures of an overlaid puzzle can add up to the same picture as two others, or one figure can lie fully within the other: the puzzle is only valid if the matrix as a whole has one solution.
 - A layer has only three figures in the matrix, and two layers with three variants each cannot fill 8 options: each layer needs at least one plausible fourth figure that is not part of its layer.
@@ -142,7 +142,7 @@ A player gets a matrix in one of the three layouts. Each field is the sum of two
 
 - **FR-012**: Stroke puzzles MUST come from the generator like all others, reproducible by seed, with layout and rule selectable on the command line for tests and replays.
 - **FR-013**: In normal runs, a set operation on strokes MUST appear on the levels of that operator, as the novelty of the puzzle, and puzzles with two overlaid layers of stroke figures MUST appear only on the one high level set for them in the level catalog, as the novelty of the puzzle. Where a layout is drawn for these rules, each stroke layout MUST have the same chance as any other layout.
-- **FR-016**: The difficulty of overlaid stroke figures MUST rank them among the very hard puzzles.
+- **FR-016**: The difficulty of overlaid stroke figures MUST grow with the number of Latin layers and with the strokes the fields show. Author decision (2026-12-24): a Latin layer weighs 10, a constant one 5, each stroke a field shows on average 3; a single set operation adds 1 per stroke.
 - **FR-014**: The explanation of an answered puzzle MUST describe a set operation in words, naming the strokes "lines". For two overlaid layers it MUST show one small matrix per layer, holding only that layer's figures and its figure of the solution; figures are not named in words. These matrices reach the player no earlier than the explanation.
 - **FR-015**: The chat skill and the website MUST show stroke puzzles, their solved matrix and their explanation like any other puzzle.
 

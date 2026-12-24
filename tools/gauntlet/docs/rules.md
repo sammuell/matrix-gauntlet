@@ -123,7 +123,7 @@ Variants:
 - NOR: OR, then invert: only the places occupied in neither of the two fields
 - XNOR: XOR, then invert: only the places where both fields agree, i.e. both occupied or both empty
 
-On a stroke layout (see "Stroke figures" in [drawing.md](drawing.md)) the places are lines. It takes OR, AND, XOR and erasure, by row or by column, without post-processing: an operation that fills empty places would need the absent lines shown. Such a puzzle has this one layer, and it is drawn only as the novelty, on the level of its operator.
+On a stroke layout (see "Stroke figures" in [drawing.md](drawing.md)) the places are lines. It takes OR, AND, XOR and erasure, by row or by column, without post-processing: an operation that fills empty places would need the absent lines shown. Such a puzzle has this one layer, and it is drawn only as the novelty, on the level of its operator. A field or option shows at most 6 strokes (square block: 7), so that it never looks full; every number of strokes from 0 on is equally likely in a drawn field, and at most 2 fields of the matrix are empty. Each stroke a field shows on average adds 1 to the difficulty.
 
 NOR and XNOR need a fixed, visible set of places (shown by guide lines or faint dots), because the result lies on the empty places. Do not use NAND or implication.
 
@@ -252,6 +252,7 @@ Each layer runs over three different figures, and a field shows both as one, a s
 
 - A figure has 0 to 3 strokes, every size equally likely, then any figure of that size that reads as one unit: two strokes that touch, cross or mirror each other, three that are connected; on rays only mirror-symmetric ones.
 - No hidden field, no noise. It is never unlocked for other puzzles: it is drawn only as the novelty of its level.
+- Difficulty: 10 for each Latin layer, 5 for each constant one, and 3 for each stroke a field shows on average.
 
 ## Noise (distracting features)
 

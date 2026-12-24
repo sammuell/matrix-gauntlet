@@ -29,6 +29,10 @@ export function layoutTakes(layout: LayoutName | null, rule: Rule): boolean {
 
 /** The most strokes of a layer's figure: with more, two layers cannot be taken apart by eye. */
 const MOST_STROKES = 3;
+/** The most strokes a field or an option of a single set operation shows: with more, the box or block looks full. */
+export const MOST_STROKES_OF_A_FIELD: Readonly<Record<StrokeLayoutName, number>> = { rays: 6, squareBlock: 7, diagonalBox: 6 };
+/** Small sets leave many results empty; more empty fields than this make a matrix that shows too little. */
+export const MOST_EMPTY_FIELDS = 2;
 /** A layer shows this many figures: one per field of a line. */
 const FIGURES_PER_LAYER = 3;
 /** Segments of a stroke layout meet exactly; anything closer than this to zero is rounding. */

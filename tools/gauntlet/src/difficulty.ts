@@ -4,10 +4,11 @@
  * not derived from the levels and are meant to be tuned by play.
  */
 
+import { popcount } from './bits.ts';
 import { twoEndsOf } from './derived.ts';
-import { fieldClass, type FieldClass } from './matrix.ts';
+import { ALL_POSITIONS, fieldClass, valueAt, type FieldClass } from './matrix.ts';
 import type { Puzzle } from './model.ts';
-import { isStrokeOverlay } from './strokeFigures.ts';
+import { isStrokeFeature, isStrokeOverlay } from './strokeFigures.ts';
 import { findRule } from './rules/index.ts';
 import { startsAtBottom } from './countPlaces.ts';
 import { EVEN_SECTOR_PIECES } from './legibility.ts';
@@ -54,10 +55,14 @@ export const LIGHTER_END_SHARE = 0.5;
 export const NOISE_FEATURE_DIFFICULTY = 1;
 
 /**
- * Two stroke figures shown as their sum: the layers' own rules are easy, taking them apart is not. Large enough that
- * such a puzzle ranks above the hardest of any other kind.
+ * Two stroke figures shown as their sum: the layers' own rules are easy, taking them apart is not. A Latin layer
+ * changes along both directions, so it is harder to take out than a constant one.
  */
-export const STROKE_OVERLAY_DIFFICULTY = 40;
+export const OVERLAY_LAYER_DIFFICULTY: Readonly<Record<string, number>> = { latin: 10, constant: 5 };
+/** Each stroke a field of an overlay shows on average: any of them may belong to either layer. */
+export const OVERLAY_STROKE_DIFFICULTY = 3;
+/** Each stroke a field of a single set operation shows on average: one more to compare. */
+export const SINGLE_FIGURE_STROKE_DIFFICULTY = 1;
 
 export interface DifficultyPart {
   readonly name: string;
@@ -88,6 +93,21 @@ function withLighterEndShared(puzzle: Puzzle, parts: readonly DifficultyPart[]):
   const names = [ends.inner, ends.outer].map((end) => `layer:${end.name}`);
   const [lighter] = parts.filter((part) => names.includes(part.name)).sort((a, b) => a.value - b.value);
   return parts.map((part) => (part === lighter ? { ...part, value: part.value * LIGHTER_END_SHARE } : part));
+}
+
+function overlayDifficulty(puzzle: Puzzle): number {
+  if (!isStrokeOverlay(puzzle.features)) return 0;
+  return puzzle.features.reduce((sum, { role, rule }) => sum + (role === 'layer' ? (OVERLAY_LAYER_DIFFICULTY[rule?.family ?? ''] ?? 0) : 0), 0);
+}
+
+/** The strokes a field shows on average, the layers of a field as their sum, weighed and rounded to halves. */
+function strokeDifficulty(puzzle: Puzzle): number {
+  const figures = puzzle.features.filter((feature) => feature.role === 'layer' && isStrokeFeature(feature.kind));
+  if (figures.length === 0) return 0;
+  const shown = ALL_POSITIONS.map((position) => popcount(figures.reduce((strokes, layer) => strokes | valueAt(layer.values, position), 0)));
+  const average = shown.reduce((sum, count) => sum + count, 0) / shown.length;
+  const weight = isStrokeOverlay(puzzle.features) ? OVERLAY_STROKE_DIFFICULTY : SINGLE_FIGURE_STROKE_DIFFICULTY;
+  return Math.round(2 * average * weight) / 2;
 }
 
 function needsCompleteLine(puzzle: Puzzle): boolean {
@@ -125,7 +145,8 @@ export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
     { name: 'fieldClass', value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
     { name: 'hiddenField', value: hiddenFieldDifficulty(puzzle) },
     { name: 'noise', value: noise * NOISE_FEATURE_DIFFICULTY },
-    { name: 'strokeOverlay', value: isStrokeOverlay(puzzle.features) ? STROKE_OVERLAY_DIFFICULTY : 0 },
+    { name: 'strokeOverlay', value: overlayDifficulty(puzzle) },
+    { name: 'strokes', value: strokeDifficulty(puzzle) },
     { name: 'fillOrder', value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
     { name: 'sectorDivision', value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
     { name: 'sectorDirection', value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },

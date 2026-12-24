@@ -2,23 +2,34 @@
 
 import { popcount } from '../bits.ts';
 import { domainOf, type FeatureKind } from '../features.ts';
-import { layoutOf } from '../layouts.ts';
+import { isStrokeLayout, layoutOf } from '../layouts.ts';
 import { ALL_POSITIONS, INDICES, linesOf, matrixFrom, type Matrix, type Position } from '../matrix.ts';
 import { orderOf } from '../rules/progression.ts';
 import { wrapFor } from '../rules/scale.ts';
 import { ruleHolds, type MatrixRule, type Rule } from '../rules/types.ts';
+import { isStrokeFeature, MOST_EMPTY_FIELDS, MOST_STROKES_OF_A_FIELD } from '../strokeFigures.ts';
 import type { Random } from './random.ts';
 
 const MAX_TRIES = 60;
 
-/** A value of the kind; places are neither empty nor full, because those fields show nothing to see. */
+/**
+ * A value of the kind; places are neither empty nor full, because those fields show nothing to see. A stroke figure
+ * may be empty, up to its limit, and every number of strokes is equally likely.
+ */
 export function drawValue(random: Random, kind: FeatureKind): number {
-  return random.pick(domainOf(kind).filter((value) => isDrawable(kind, value)));
+  return pickValue(random, kind, domainOf(kind).filter((value) => isDrawable(kind, value)));
+}
+
+function pickValue(random: Random, kind: FeatureKind, values: readonly number[]): number {
+  if (!isStrokeFeature(kind)) return random.pick(values);
+  const size = random.pick([...new Set(values.map(popcount))]);
+  return random.pick(values.filter((value) => popcount(value) === size));
 }
 
 function isDrawable(kind: FeatureKind, value: number): boolean {
   if (kind.type !== 'placeset') return true;
   const count = popcount(value);
+  if (isStrokeLayout(kind.layout)) return count <= MOST_STROKES_OF_A_FIELD[kind.layout];
   return count > 0 && count < layoutOf(kind.layout).size;
 }
 
@@ -56,7 +67,7 @@ function drawLineRule(random: Random, kind: FeatureKind, rule: Extract<Rule, { f
         return isDrawable(kind, second) && third !== undefined && domain.has(third) && isDrawable(kind, third) && rule.holds(first, second, third);
       });
       if (fits.length === 0) continue;
-      const second = random.pick(fits);
+      const second = pickValue(random, kind, fits);
       const third = rule.third?.(first, second) ?? Number.NaN;
       [first, second, third].forEach((value, index) => values.set(key(line[index] ?? line[0]), value));
       done = true;
@@ -149,8 +160,18 @@ function drawMatrixRule(random: Random, kind: FeatureKind, rule: MatrixRule): Ma
   }
 }
 
+/** A set operation on strokes, drawn again while it shows too many empty fields. */
+function drawStrokeRule(random: Random, kind: FeatureKind, rule: Extract<Rule, { form: 'line' }>): Matrix<number> | undefined {
+  for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
+    const matrix = drawLineRule(random, kind, rule);
+    if (matrix !== undefined && matrix.flat().filter((value) => value === 0).length <= MOST_EMPTY_FIELDS) return matrix;
+  }
+  return undefined;
+}
+
 /** Draws values for a rule, or undefined when this kind has no matrix that fits (e.g. nine distinct values of four). */
 export function drawLayerValues(random: Random, kind: FeatureKind, rule: Rule): Matrix<number> | undefined {
-  return rule.form === 'line' ? drawLineRule(random, kind, rule) : drawMatrixRule(random, kind, rule);
+  if (rule.form !== 'line') return drawMatrixRule(random, kind, rule);
+  return isStrokeFeature(kind) ? drawStrokeRule(random, kind, rule) : drawLineRule(random, kind, rule);
 }
 

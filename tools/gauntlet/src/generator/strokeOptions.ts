@@ -1,12 +1,12 @@
 /** The wrong values of a single stroke figure: three strokes, each correct or wrong (research §6). */
 
-import { fromPlaces } from '../bits.ts';
+import { fromPlaces, popcount } from '../bits.ts';
 import type { CheckContext } from '../checks/context.ts';
 import { otherOperationValues } from '../checks/distractors.ts';
-import { layoutOf } from '../layouts.ts';
+import { isStrokeLayout, layoutOf } from '../layouts.ts';
 import type { Feature } from '../model.ts';
 import type { Rule } from '../rules/types.ts';
-import { TOGGLED_STROKES } from '../strokeFigures.ts';
+import { MOST_STROKES_OF_A_FIELD, TOGGLED_STROKES } from '../strokeFigures.ts';
 import type { Judging } from './draft.ts';
 import type { Random } from './random.ts';
 
@@ -25,16 +25,17 @@ function preferredStrokes(random: Random, size: number, mistaken: number): reado
   return shuffled.sort((a, b) => isMistaken(b) - isMistaken(a));
 }
 
-/** The solution first, then the seven other values; undefined when every three strokes give a forbidden one. */
+/** The solution first, then the seven other values; undefined when every three strokes give a forbidden one or too full a one. */
 export function strokeValues(random: Random, context: CheckContext, layer: Feature, judging: Judging, intended: Rule): readonly number[] | undefined {
-  if (layer.kind.type !== 'placeset') return undefined;
+  if (layer.kind.type !== 'placeset' || !isStrokeLayout(layer.kind.layout)) return undefined;
+  const most = MOST_STROKES_OF_A_FIELD[layer.kind.layout];
   const solution = context.solutionValue(layer);
   const mistaken = otherOperationValues(context, layer, intended).reduce((strokes, value) => strokes | (value ^ solution), 0);
   const strokes = preferredStrokes(random, layoutOf(layer.kind.layout).size, mistaken);
   for (const picked of subsets(strokes, TOGGLED_STROKES)) {
     const toggles = picked.reduce<readonly number[]>((all, stroke) => all.flatMap((mask) => [mask, mask | fromPlaces([stroke])]), [0]);
     const values = toggles.map((mask) => solution ^ mask);
-    if (values.every((value) => value === solution || !judging.of(value).forbidden)) return values;
+    if (values.every((value) => popcount(value) <= most && (value === solution || !judging.of(value).forbidden))) return values;
   }
   return undefined;
 }

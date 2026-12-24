@@ -73,7 +73,7 @@ Read on the branch `015-stroke-figures` (from `0c50872`). Nothing here was proto
 
 **Alternatives**: reuse `overlay` (unlocks earlier, draws shapes and sizes to separate layers, allows noise).
 
-**Difficulty**: the layer rules are low (Latin, constant), so the arrangement adds its own difficulty part, large enough that the total ranks among the hardest puzzles (FR-016). The number is set at implementation against the existing totals.
+**Difficulty**: the layer rules are low (Latin, constant), so the arrangement adds its own difficulty parts: by layer family and by the strokes shown (FR-016, `src/difficulty.ts`).
 
 ## 8. Drawing
 

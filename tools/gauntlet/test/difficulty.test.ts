@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { puzzleDifficulty } from '../src/difficulty.ts';
+import { generate } from '../src/generator/generate.ts';
+import { parsePins } from '../src/generator/pins.ts';
 import type { FeatureKind } from '../src/features.ts';
 import { findRule } from '../src/rules/index.ts';
 import type { Rule } from '../src/rules/types.ts';
@@ -158,18 +160,33 @@ describe('the weight of a two-ended spiral', () => {
   });
 });
 
-describe('the weight of a stroke overlay', () => {
-  /** The highest total of 150 seeds each on levels VIII to X, measured on 2026-12-24. */
-  const HARDEST_OTHER_PUZZLE = 40;
-  const overlayPart = (raw: RawPuzzle): number => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'strokeOverlay')?.value ?? Number.NaN;
+describe('the weight of stroke figures', () => {
+  const part = (raw: RawPuzzle, name: string): number => puzzleDifficulty(build(raw)).parts.find((other) => other.name === name)?.value ?? Number.NaN;
+  const generated = (level: 5 | 9, layers: readonly string[]) => {
+    const { puzzle } = generate({ level, seed: 1, pins: parsePins({ layers }) });
+    return Object.fromEntries(puzzleDifficulty(puzzle).parts.map((other) => [other.name, other.value]));
+  };
 
-  it('ranks it above the hardest puzzle of any other kind, even with the easiest layers and field', () => {
-    const easiest = overlayPuzzle('rays', [[0], [], [4]], [[2, 6], [4], []]);
-    assert.ok(overlayPart(easiest) > 0);
-    assert.ok(puzzleDifficulty(build(easiest)).total > HARDEST_OTHER_PUZZLE);
+  it('weighs a stroke overlay by its layers and by the strokes its fields show', () => {
+    // Two constant layers of 5 each; the nine fields show 14 strokes, 3 each on average, rounded to halves.
+    const constants = overlayPuzzle('rays', [[0], [], [4]], [[2, 6], [4], []]);
+    assert.equal(part(constants, 'strokeOverlay'), 10);
+    assert.equal(part(constants, 'strokes'), 4.5);
+  });
+
+  it('weighs a Latin layer double a constant one', () => {
+    assert.equal(generated(9, ['latin(orientation=rising)/matrix@places:rays', 'constant/row@places:rays'])['strokeOverlay'], 15);
+    assert.equal(generated(9, ['latin(orientation=rising)/matrix@places:rays', 'latin(orientation=falling)/matrix@places:rays'])['strokeOverlay'], 20);
+  });
+
+  it('adds a point per stroke a field of a single set operation shows on average', () => {
+    const parts = generated(5, ['setOperation(op=or)/row@places:squareBlock']);
+    assert.ok(parts['strokes']! > 0 && parts['strokes']! <= 7);
+    assert.equal(parts['strokeOverlay'], 0);
   });
 
   it('adds nothing to any other puzzle', () => {
-    assert.equal(overlayPart(validLevel4()), 0);
+    assert.equal(part(validLevel4(), 'strokeOverlay'), 0);
+    assert.equal(part(validLevel4(), 'strokes'), 0);
   });
 });

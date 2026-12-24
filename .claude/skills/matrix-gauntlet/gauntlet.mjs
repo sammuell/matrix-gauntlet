@@ -852,6 +852,8 @@ function layoutTakes(layout, rule) {
   return (scope === "row" || scope === "column") && family === "setOperation" && STROKE_OPERATIONS.includes(String(params["op"])) && params["post"] === void 0;
 }
 var MOST_STROKES = 3;
+var MOST_STROKES_OF_A_FIELD = { rays: 6, squareBlock: 7, diagonalBox: 6 };
+var MOST_EMPTY_FIELDS = 2;
 var FIGURES_PER_LAYER = 3;
 var EPSILON = 1e-9;
 function side([ox, oy], [ax, ay], [bx, by]) {
@@ -1815,7 +1817,9 @@ var LINE_STYLE_DIFFICULTY = 0.5;
 var SOLID2 = "solid";
 var LIGHTER_END_SHARE = 0.5;
 var NOISE_FEATURE_DIFFICULTY = 1;
-var STROKE_OVERLAY_DIFFICULTY = 40;
+var OVERLAY_LAYER_DIFFICULTY = { latin: 10, constant: 5 };
+var OVERLAY_STROKE_DIFFICULTY = 3;
+var SINGLE_FIGURE_STROKE_DIFFICULTY = 1;
 function layerParts(puzzle) {
   const rated = puzzle.features.filter((feature) => feature.role === "layer" && feature.rule !== null).map((feature) => ({ feature, rule: findRule(feature.kind, feature.rule ?? "", feature.attribute) }));
   return {
@@ -1829,6 +1833,18 @@ function withLighterEndShared(puzzle, parts) {
   const names = [ends.inner, ends.outer].map((end) => `layer:${end.name}`);
   const [lighter] = parts.filter((part) => names.includes(part.name)).sort((a, b) => a.value - b.value);
   return parts.map((part) => part === lighter ? { ...part, value: part.value * LIGHTER_END_SHARE } : part);
+}
+function overlayDifficulty(puzzle) {
+  if (!isStrokeOverlay(puzzle.features)) return 0;
+  return puzzle.features.reduce((sum, { role, rule }) => sum + (role === "layer" ? OVERLAY_LAYER_DIFFICULTY[rule?.family ?? ""] ?? 0 : 0), 0);
+}
+function strokeDifficulty(puzzle) {
+  const figures = puzzle.features.filter((feature) => feature.role === "layer" && isStrokeFeature(feature.kind));
+  if (figures.length === 0) return 0;
+  const shown2 = ALL_POSITIONS.map((position) => popcount(figures.reduce((strokes, layer) => strokes | valueAt(layer.values, position), 0)));
+  const average = shown2.reduce((sum, count2) => sum + count2, 0) / shown2.length;
+  const weight = isStrokeOverlay(puzzle.features) ? OVERLAY_STROKE_DIFFICULTY : SINGLE_FIGURE_STROKE_DIFFICULTY;
+  return Math.round(2 * average * weight) / 2;
 }
 function needsCompleteLine(puzzle) {
   return puzzle.features.some(
@@ -1859,7 +1875,8 @@ function puzzleDifficulty(puzzle) {
     { name: "fieldClass", value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
     { name: "hiddenField", value: hiddenFieldDifficulty(puzzle) },
     { name: "noise", value: noise2 * NOISE_FEATURE_DIFFICULTY },
-    { name: "strokeOverlay", value: isStrokeOverlay(puzzle.features) ? STROKE_OVERLAY_DIFFICULTY : 0 },
+    { name: "strokeOverlay", value: overlayDifficulty(puzzle) },
+    { name: "strokes", value: strokeDifficulty(puzzle) },
     { name: "fillOrder", value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
     { name: "sectorDivision", value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
     { name: "sectorDirection", value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },
@@ -4373,11 +4390,17 @@ var THREE_FEATURE_BUNDLE_FROM_LEVEL = 6;
 // src/generator/values.ts
 var MAX_TRIES = 60;
 function drawValue(random, kind) {
-  return random.pick(domainOf(kind).filter((value) => isDrawable(kind, value)));
+  return pickValue(random, kind, domainOf(kind).filter((value) => isDrawable(kind, value)));
+}
+function pickValue(random, kind, values) {
+  if (!isStrokeFeature(kind)) return random.pick(values);
+  const size = random.pick([...new Set(values.map(popcount))]);
+  return random.pick(values.filter((value) => popcount(value) === size));
 }
 function isDrawable(kind, value) {
   if (kind.type !== "placeset") return true;
   const count2 = popcount(value);
+  if (isStrokeLayout(kind.layout)) return count2 <= MOST_STROKES_OF_A_FIELD[kind.layout];
   return count2 > 0 && count2 < layoutOf(kind.layout).size;
 }
 function distinct(random, kind, count2) {
@@ -4410,7 +4433,7 @@ function drawLineRule(random, kind, rule) {
         return isDrawable(kind, second2) && third2 !== void 0 && domain.has(third2) && isDrawable(kind, third2) && rule.holds(first, second2, third2);
       });
       if (fits2.length === 0) continue;
-      const second = random.pick(fits2);
+      const second = pickValue(random, kind, fits2);
       const third = rule.third?.(first, second) ?? Number.NaN;
       [first, second, third].forEach((value, index) => values.set(key(line2[index] ?? line2[0]), value));
       done = true;
@@ -4495,8 +4518,16 @@ function drawMatrixRule(random, kind, rule) {
       return void 0;
   }
 }
+function drawStrokeRule(random, kind, rule) {
+  for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
+    const matrix = drawLineRule(random, kind, rule);
+    if (matrix !== void 0 && matrix.flat().filter((value) => value === 0).length <= MOST_EMPTY_FIELDS) return matrix;
+  }
+  return void 0;
+}
 function drawLayerValues(random, kind, rule) {
-  return rule.form === "line" ? drawLineRule(random, kind, rule) : drawMatrixRule(random, kind, rule);
+  if (rule.form !== "line") return drawMatrixRule(random, kind, rule);
+  return isStrokeFeature(kind) ? drawStrokeRule(random, kind, rule) : drawLineRule(random, kind, rule);
 }
 
 // src/generator/spiralEnds.ts
@@ -5317,14 +5348,15 @@ function preferredStrokes(random, size, mistaken) {
   return shuffled2.sort((a, b) => isMistaken(b) - isMistaken(a));
 }
 function strokeValues(random, context, layer, judging, intended) {
-  if (layer.kind.type !== "placeset") return void 0;
+  if (layer.kind.type !== "placeset" || !isStrokeLayout(layer.kind.layout)) return void 0;
+  const most = MOST_STROKES_OF_A_FIELD[layer.kind.layout];
   const solution = context.solutionValue(layer);
   const mistaken = otherOperationValues(context, layer, intended).reduce((strokes2, value) => strokes2 | value ^ solution, 0);
   const strokes = preferredStrokes(random, layoutOf(layer.kind.layout).size, mistaken);
   for (const picked of subsets(strokes, TOGGLED_STROKES)) {
     const toggles = picked.reduce((all, stroke) => all.flatMap((mask) => [mask, mask | fromPlaces([stroke])]), [0]);
     const values = toggles.map((mask) => solution ^ mask);
-    if (values.every((value) => value === solution || !judging.of(value).forbidden)) return values;
+    if (values.every((value) => popcount(value) <= most && (value === solution || !judging.of(value).forbidden))) return values;
   }
   return void 0;
 }
