@@ -1,7 +1,7 @@
 /** The features that can carry a rule, with the families and step sizes each allows (docs/rules.md). */
 
 import type { FeatureKind } from '../features.ts';
-import { LAYOUT_NAMES, layoutOf, type LayoutName } from '../layouts.ts';
+import { LAYOUT_NAMES, layoutOf, STROKE_LAYOUT_NAMES, type LayoutName } from '../layouts.ts';
 
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { BASE_SHAPES, FILLS, LAYOUTS, SIZE_GRADES, STROKE_WIDTHS } from './pools.ts';
@@ -108,8 +108,12 @@ export const CARRIERS: readonly Carrier[] = [
 /** Carriers that use a layout of places. */
 const LAYOUT_CARRIERS: readonly string[] = ['places', 'symbols'];
 
-/** The layouts a carrier may use, one candidate each: places and symbols on every layout, count on its two grids. */
+/**
+ * The layouts a carrier may use, one candidate each: places and symbols on every layout of points, places on every
+ * stroke layout too, count on its two grids.
+ */
 export function layoutsOf(carrier: Carrier): readonly (LayoutName | null)[] {
+  if (carrier.name === 'places') return [...LAYOUTS, ...STROKE_LAYOUT_NAMES];
   if (LAYOUT_CARRIERS.includes(carrier.name)) return LAYOUTS;
   return carrier.name === 'count' ? COUNT_LAYOUTS : [null];
 }

@@ -3,7 +3,7 @@
  * radius and the strokes of a spiral, so the blueprint avoids layouts its figures cannot fill legibly.
  */
 
-import { layoutOf, SIDE_LAYOUTS, type Division } from '../layouts.ts';
+import { isStrokeLayout, layoutOf, SIDE_LAYOUTS, type Division } from '../layouts.ts';
 import { MIN_RADIUS, OUTER_GRADE, SPIRAL_STROKE_CAPS, spiralHoldsInnerFigure, spiralHoleRadius, spiralInnerRoom, spiralMaxStrokes, spiralRuleStyles } from '../legibility.ts';
 import type { Region, RegionDirection } from '../scene.ts';
 import type { LayerBlueprint } from './blueprint.ts';
@@ -84,7 +84,8 @@ function placesOfFigure(room: Room, layer: number): PlaceSet {
     if (carrier === 'count') return layoutOf(layout ?? COUNT_LAYOUT);
     if (carrier === 'position') return layoutOf(RING_PLACES);
     if (carrier === 'sides') return layoutOf(SIDE_LAYOUTS[room.division ?? NO_DIVISION]);
-    if (layout !== null) return layoutOf(layout);
+    // A stroke figure takes the whole field, whatever room its places would leave a shape.
+    if (layout !== null && !isStrokeLayout(layout)) return layoutOf(layout);
   }
   return MIDDLE;
 }

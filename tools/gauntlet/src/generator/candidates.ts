@@ -2,6 +2,7 @@
 
 import type { LayoutName } from '../layouts.ts';
 import type { Level } from '../level.ts';
+import { layoutTakes } from '../strokeFigures.ts';
 import { PROGRESSION_STEP, numericValues } from '../rules/axes.ts';
 import { rulesFor } from '../rules/index.ts';
 import type { Rule } from '../rules/types.ts';
@@ -95,6 +96,7 @@ export function candidatesAt(level: Level, lineStyles: readonly string[]): reado
         .filter(isDrawnForm)
         .filter((rule) => carrier.families.includes(rule.id.family) && stepSize(rule) <= carrier.maxStep && fitsScale(rule, kind))
         .filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family))
+        .filter((rule) => layoutTakes(layout, rule))
         .map((rule): Candidate => ({ carrier, layout, withEmpty, rule }));
     }),
   );

@@ -17,6 +17,8 @@ import { spiralGapOf } from '../src/render/shapes.ts';
 import { solutionBlock } from '../src/generator/solution.ts';
 import { formatValue } from '../src/features.ts';
 import { optionValue } from '../src/model.ts';
+import { isStrokeLayout, STROKE_LAYOUT_NAMES } from '../src/layouts.ts';
+import { parseRuleId } from '../src/rules/id.ts';
 import { run } from '../src/gauntlet.ts';
 import type { Level } from '../src/level.ts';
 import { fakeIo } from './io.ts';
@@ -476,5 +478,61 @@ describe('drawn puzzles with spiral ends', () => {
       if (ends !== '') seen.add(ends);
     }
     assert.deepEqual([...seen].sort(), ['inner', 'inner+outer', 'outer']);
+  });
+});
+
+const operationOnRays = (op: string, direction = 'row'): string => `setOperation(op=${op})/${direction}@places:rays`;
+/** The operators with the level each appears on. */
+const OPERATORS: readonly (readonly [string, Level])[] = [['or', 5], ['and', 5], ['xor', 6], ['firstErasedBySecond', 6], ['secondErasedByFirst', 6]];
+
+describe('a drawn set operation on strokes', () => {
+  const drawn = ([5, 6, 7, 8, 9, 10] as const).flatMap((level) =>
+    Array.from({ length: 300 }, (_unused, seed) => drawBlueprint({ level, seed }, randomFrom(seed))),
+  );
+  const onStrokes = drawn.filter((blueprint) => blueprint.layers.some((layer) => isStrokeLayout(layer.layout)));
+
+  it('is the single layer of its puzzle, with solid lines and no noise, and only as the novelty', () => {
+    for (const { level, novelty, arrangement, layers, noise, lineStyle } of onStrokes) {
+      const [layer] = layers;
+      assert.equal(layers.length, 1, `level ${level}`);
+      assert.deepEqual([arrangement, noise, lineStyle], ['single', null, 'solid']);
+      assert.equal(novelty?.kind, 'rule');
+      assert.equal(parseRuleId(layer?.rule ?? '').family, 'setOperation');
+    }
+  });
+
+  it('is drawn on the levels of its operators alone, on each layout', () => {
+    assert.deepEqual([...new Set(onStrokes.map((blueprint) => blueprint.level))], [5, 6]);
+    assert.deepEqual(new Set(onStrokes.map((blueprint) => blueprint.layers[0]?.layout)), new Set(STROKE_LAYOUT_NAMES));
+  });
+});
+
+describe('a pinned set operation on rays', () => {
+  for (const [op, level] of OPERATORS) {
+    it(`gives a puzzle of ${op} on each of 20 seeds, with 8 options and one layer`, () => {
+      for (let seed = 0; seed < 20; seed++) {
+        const { puzzle } = generate({ level, seed, pins: parsePins({ layers: [operationOnRays(op, seed % 2 === 0 ? 'row' : 'column')] }) });
+        assert.equal(puzzle.features.length, 1, `seed ${seed}`);
+        assert.equal(puzzle.options.length, 8, `seed ${seed}`);
+        assert.deepEqual(runChecks(puzzle, 1).filter((finding) => finding.severity === 'error'), []);
+      }
+    });
+  }
+
+  it('leaves every other puzzle of one layer at 4 options', () => {
+    assert.equal(generate({ level: 4, seed: 2, pins: parsePins({ layers: ['progression(start=free,step=1)/row@count'] }) }).puzzle.options.length >= 4, true);
+    assert.equal(generate({ level: 1, seed: 7 }).puzzle.options.length, 4);
+  });
+
+  it('rejects any other rule on a stroke layout, naming the pin', () => {
+    for (const layer of ['setOperation(op=nor)/row@places:rays', 'setOperation(op=or,post=mirrorTopBottom)/row@places:squareBlock', 'latin(orientation=rising)/matrix@places:diagonalBox']) {
+      assert.throws(() => parsePins({ layers: [layer] }), (error: Error) => error.message.includes(`--layer "${layer}"`), layer);
+    }
+    assert.throws(() => parsePins({ layers: ['setOperation(op=or)/row@symbols:rays'] }), /--layer/);
+  });
+
+  it('rejects a layer beside a stroke figure, naming the pin', () => {
+    const layers = [operationOnRays('xor'), 'progression(start=free,step=1)/row@count'];
+    assert.throws(() => generate({ level: 6, seed: 1, pins: parsePins({ layers }) }), (error: Error) => error.message.includes(`--layer "${operationOnRays('xor')}"`));
   });
 });

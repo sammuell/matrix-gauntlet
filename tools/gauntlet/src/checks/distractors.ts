@@ -4,6 +4,8 @@
  */
 
 import { distance, domainOf, formatValue } from '../features.ts';
+import { popcount } from '../bits.ts';
+import { isStrokeFeature, TOGGLED_STROKES } from '../strokeFigures.ts';
 import { isOnLine, lineValues, linesOf, valueAt } from '../matrix.ts';
 import { optionValue, type Feature } from '../model.ts';
 import { rulesFor } from '../rules/index.ts';
@@ -59,6 +61,12 @@ export function plausibleWrongValues(context: CheckContext, layer: Feature, inte
   return [...new Set([...explained, ...others])].filter((value) => value !== solution && domain.includes(value));
 }
 
+/** The values another set operation gives on the line of the "?": the strokes such a mistake gets wrong. */
+export function otherOperationValues(context: CheckContext, layer: Feature, intended: Rule): readonly number[] {
+  const found = [...explanations(context, layer, mistakeBudget(context, intended))];
+  return found.flatMap(([value, rule]) => (rule.id.family === 'setOperation' && value !== context.solutionValue(layer) ? [value] : []));
+}
+
 function explain(context: CheckContext, layer: Feature, value: number, found: ReadonlyMap<number, LineRule>): Finding {
   const shown = formatValue(layer.kind, value);
   const rule = found.get(value);
@@ -78,6 +86,11 @@ function checkLayer(context: CheckContext, layer: Feature): readonly Finding[] {
   const found = explanations(context, layer, mistakeBudget(context, intended));
   const solution = valueAt(layer.values, context.puzzle.question);
   const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== solution);
+  // Options of a stroke figure are all ways of getting the same few strokes wrong, typical as a set (research §6).
+  const toggled = wrong.reduce((strokes, value) => strokes | (value ^ solution), 0);
+  if (isStrokeFeature(layer.kind) && popcount(toggled) <= TOGGLED_STROKES) {
+    return wrong.map((value) => finding('distractors', 'info', layer.name, `${formatValue(layer.kind, value)} gets some of ${TOGGLED_STROKES} strokes wrong`));
+  }
   return wrong.map((value) => explain(context, layer, value, found));
 }
 

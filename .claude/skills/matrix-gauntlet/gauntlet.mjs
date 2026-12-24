@@ -2620,6 +2620,19 @@ var decomposition = {
   }
 };
 
+// src/strokeFigures.ts
+var STROKE_OPERATIONS = ["or", "and", "xor", "firstErasedBySecond", "secondErasedByFirst"];
+var TOGGLED_STROKES = 3;
+var STROKE_FIGURE_OPTIONS = 2 ** TOGGLED_STROKES;
+function isStrokeFeature(kind) {
+  return kind.type === "placeset" && isStrokeLayout(kind.layout);
+}
+function layoutTakes(layout, rule) {
+  if (!isStrokeLayout(layout)) return true;
+  const { family, params, scope } = rule.id;
+  return (scope === "row" || scope === "column") && family === "setOperation" && STROKE_OPERATIONS.includes(String(params["op"])) && params["post"] === void 0;
+}
+
 // src/checks/distractors.ts
 var MISTAKE_DESCRIPTION_LENGTH_SLACK = 2;
 var FITTED_FAMILIES = ["constantSum"];
@@ -2654,6 +2667,10 @@ function plausibleWrongValues(context, layer, intended) {
   const others = layer.kind.type === "nominal" ? layer.values.flat() : domain.filter((value) => distance(layer.kind, value, solution) === 1);
   return [.../* @__PURE__ */ new Set([...explained, ...others])].filter((value) => value !== solution && domain.includes(value));
 }
+function otherOperationValues(context, layer, intended) {
+  const found = [...explanations(context, layer, mistakeBudget(context, intended))];
+  return found.flatMap(([value, rule]) => rule.id.family === "setOperation" && value !== context.solutionValue(layer) ? [value] : []);
+}
 function explain(context, layer, value, found) {
   const shown2 = formatValue(layer.kind, value);
   const rule = found.get(value);
@@ -2672,6 +2689,10 @@ function checkLayer(context, layer) {
   const found = explanations(context, layer, mistakeBudget(context, intended));
   const solution = valueAt(layer.values, context.puzzle.question);
   const wrong = [...new Set(context.puzzle.options.map((option) => optionValue(option, layer.name)))].filter((value) => value !== solution);
+  const toggled = wrong.reduce((strokes, value) => strokes | value ^ solution, 0);
+  if (isStrokeFeature(layer.kind) && popcount(toggled) <= TOGGLED_STROKES) {
+    return wrong.map((value) => finding("distractors", "info", layer.name, `${formatValue(layer.kind, value)} gets some of ${TOGGLED_STROKES} strokes wrong`));
+  }
   return wrong.map((value) => explain(context, layer, value, found));
 }
 var distractors = {
@@ -3428,7 +3449,8 @@ function signature(option, features) {
 }
 function countProblems2(context) {
   const layers = context.layers.length;
-  const expected = layers <= 1 ? OPTIONS_FOR_ONE_LAYER : OPTIONS_FOR_MORE_LAYERS;
+  const forOne = context.layers.some((layer) => isStrokeFeature(layer.kind)) ? STROKE_FIGURE_OPTIONS : OPTIONS_FOR_ONE_LAYER;
+  const expected = layers <= 1 ? forOne : OPTIONS_FOR_MORE_LAYERS;
   const found = context.puzzle.options.length;
   if (found === expected) return [];
   const needs = layers === 1 ? "1 layer needs" : `${layers} layers need`;
@@ -4021,6 +4043,7 @@ var CARRIERS = [
 ];
 var LAYOUT_CARRIERS = ["places", "symbols"];
 function layoutsOf(carrier2) {
+  if (carrier2.name === "places") return [...LAYOUTS2, ...STROKE_LAYOUT_NAMES];
   if (LAYOUT_CARRIERS.includes(carrier2.name)) return LAYOUTS2;
   return carrier2.name === "count" ? COUNT_LAYOUTS : [null];
 }
@@ -4080,7 +4103,7 @@ function candidatesAt(level2, lineStyles) {
   const found = CARRIERS.filter((carrier2) => lineStyles.length >= carrier2.minLineStyles).flatMap(
     (carrier2) => variantsOf(carrier2).flatMap(({ layout, withEmpty }) => {
       const kind = carrier2.kindOf({ lineStyles, layout, withEmpty });
-      return rulesFor(kind, carrier2.attribute).filter((rule) => rule.toolkit && rule.level <= Math.min(level2, MAX_DRAWN_RULE_LEVEL)).filter(isDrawnForm).filter((rule) => carrier2.families.includes(rule.id.family) && stepSize(rule) <= carrier2.maxStep && fitsScale(rule, kind)).filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family)).map((rule) => ({ carrier: carrier2, layout, withEmpty, rule }));
+      return rulesFor(kind, carrier2.attribute).filter((rule) => rule.toolkit && rule.level <= Math.min(level2, MAX_DRAWN_RULE_LEVEL)).filter(isDrawnForm).filter((rule) => carrier2.families.includes(rule.id.family) && stepSize(rule) <= carrier2.maxStep && fitsScale(rule, kind)).filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family)).filter((rule) => layoutTakes(layout, rule)).map((rule) => ({ carrier: carrier2, layout, withEmpty, rule }));
     })
   );
   cache.set(key, found);
@@ -4450,7 +4473,7 @@ function placesOfFigure(room, layer) {
     if (carrier2 === "count") return layoutOf(layout ?? COUNT_LAYOUT);
     if (carrier2 === "position") return layoutOf(RING_PLACES);
     if (carrier2 === "sides") return layoutOf(SIDE_LAYOUTS[room.division ?? NO_DIVISION]);
-    if (layout !== null) return layoutOf(layout);
+    if (layout !== null && !isStrokeLayout(layout)) return layoutOf(layout);
   }
   return MIDDLE;
 }
@@ -4530,6 +4553,7 @@ function resolveLayer(text) {
     }
     if (rule === void 0) continue;
     if (!carrier2.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier2.name} cannot carry ${rule.id.family}`);
+    if (!layoutTakes(layout, rule)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing`);
     return { candidate: { carrier: carrier2, layout, withEmpty, rule }, ...definedOnly({ end }) };
   }
   return fail(`${pin}: no rule ${id} on carrier ${carrier2.name}`);
@@ -4593,6 +4617,8 @@ function checkPins(pins, level2) {
   const keys = features.map((layer) => isSpiralPin(layer) ? `${SPIRAL_CARRIER}:${endOf(layer)}` : layer.candidate.carrier.name);
   const repeated = features[keys.findIndex((key, index) => keys.indexOf(key) !== index)]?.candidate.carrier.name;
   if (repeated !== void 0) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
+  const figure = pins.layers.find((layer) => isStrokeLayout(layer.candidate.layout));
+  if (figure !== void 0 && pins.layers.length > 1) fail(`--layer "${figure.candidate.rule.key}@places:${figure.candidate.layout}": a stroke figure takes the whole field, so it is pinned alone`);
   const { question, hidden } = pins;
   if (question !== void 0) {
     const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level2));
@@ -4996,6 +5022,31 @@ function divisionPossible(level2, pieces, shapes) {
   return shapes.some((shape) => divisionsFor(level2, shape).includes(pieces)) || divisionsFor(level2, null).includes(pieces);
 }
 
+// src/generator/strokeOptions.ts
+function subsets(items, size) {
+  if (size === 0) return [[]];
+  return items.flatMap((item, index) => subsets(items.slice(index + 1), size - 1).map((rest2) => [item, ...rest2]));
+}
+function preferredStrokes(random, size, mistaken) {
+  const rest2 = Array.from({ length: size }, (_unused, index) => index);
+  const shuffled2 = [];
+  while (rest2.length > 0) shuffled2.push(...rest2.splice(random.int(rest2.length), 1));
+  const isMistaken = (stroke) => mistaken >> stroke & 1;
+  return shuffled2.sort((a, b) => isMistaken(b) - isMistaken(a));
+}
+function strokeValues(random, context, layer, judging, intended) {
+  if (layer.kind.type !== "placeset") return void 0;
+  const solution = context.solutionValue(layer);
+  const mistaken = otherOperationValues(context, layer, intended).reduce((strokes2, value) => strokes2 | value ^ solution, 0);
+  const strokes = preferredStrokes(random, layoutOf(layer.kind.layout).size, mistaken);
+  for (const picked of subsets(strokes, TOGGLED_STROKES)) {
+    const toggles = picked.reduce((all, stroke) => all.flatMap((mask) => [mask, mask | fromPlaces([stroke])]), [0]);
+    const values = toggles.map((mask) => solution ^ mask);
+    if (values.every((value) => value === solution || !judging.of(value).forbidden)) return values;
+  }
+  return void 0;
+}
+
 // src/generator/draft.ts
 var NOISE_FEATURE = "noise";
 var NOISE_TRIES = 100;
@@ -5171,8 +5222,13 @@ function wrongCounts(random, context, pools) {
   }
   return layers.map(() => 1);
 }
-function drawOptions(random, context) {
-  const { puzzle } = context;
+function layerValueSets(random, context) {
+  const [figure] = context.layers;
+  if (figure !== void 0 && isStrokeFeature(figure.kind)) {
+    const intended = context.intendedRule(figure);
+    const values = intended === void 0 ? void 0 : strokeValues(random, context, figure, judge(context, figure, intended), intended);
+    return values === void 0 ? void 0 : [values];
+  }
   const pools = context.layers.map((layer) => {
     const intended = context.intendedRule(layer);
     return intended === void 0 ? [] : plausibleWrongValues(context, layer, intended).filter(allowedBeside(context, layer, /* @__PURE__ */ new Map()));
@@ -5186,10 +5242,16 @@ function drawOptions(random, context) {
     const wanted = { count: counts[index] ?? 1, allowed: allowedBeside(context, layer, picked) };
     const wrong = intended === void 0 ? void 0 : pickWrong(random, context, layer, intended, wanted);
     if (wrong === void 0) return void 0;
-    const set = [valueAt(layer.values, puzzle.question), ...wrong];
+    const set = [valueAt(layer.values, context.puzzle.question), ...wrong];
     picked.set(layer.name, set);
     sets.push(set);
   }
+  return sets;
+}
+function drawOptions(random, context) {
+  const { puzzle } = context;
+  const sets = layerValueSets(random, context);
+  if (sets === void 0) return void 0;
   const combinations = sets.reduce((all, set) => all.flatMap((prefix) => set.map((value) => [...prefix, value])), [[]]);
   const shuffled2 = shuffledIndices(random, combinations.length);
   const answer = shuffled2.findIndex((index) => (combinations[index] ?? []).every((value, layer) => value === sets[layer]?.[0]));
@@ -5480,7 +5542,8 @@ function fitsDirection(draw, novelty, chosen, candidate) {
 function drawLayer(attempt, group, arrangement, novelty, chosen) {
   const { random, avoid, draw } = attempt;
   const fits2 = attempt.poolOf(group).filter(
-    (candidate) => !avoid.types?.has(candidate.rule.type) && fitsArrangement(arrangement, chosen, candidate) && fitsDirection(draw, novelty, chosen, candidate)
+    (candidate) => !avoid.types?.has(candidate.rule.type) && fitsArrangement(arrangement, chosen, candidate) && // A stroke figure is drawn only to show the new set operation, on its own level (research §3).
+    (!isStrokeLayout(candidate.layout) || chosen.length === 0 && novelty?.name === group && candidate.rule.level === attempt.level) && fitsDirection(draw, novelty, chosen, candidate)
   );
   if (fits2.length === 0) return void 0;
   const family = random.pick([...new Set(fits2.map((candidate) => candidate.rule.id.family))]);
@@ -5512,6 +5575,7 @@ function drawLayers(attempt, novelty, arrangement, count2) {
   if (novelty?.kind === "rule") {
     const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
     if (first === void 0) return void 0;
+    if (isStrokeLayout(first.layout)) return [first];
     chosen.push(first);
   }
   const earlier = earlierGroupsOf(attempt);
@@ -5556,13 +5620,15 @@ function build(attempt, seed, pins) {
   const pinned = pins !== void 0 && pins.layers.length > 0;
   const novelties = noveltiesAt(level2, (group) => hasCandidate(attempt, group));
   const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
-  const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
+  const pinnedStrokes = pinned && pins.layers.some((layer) => isStrokeLayout(layer.candidate.layout));
+  const pinnedCount = pinned ? Math.max(pins.layers.length, pinnedStrokes ? 0 : draw.layers) : 0;
   const arrangement = pinned ? pinnedArrangement(pins, pinnedCount) : pickArrangement(attempt, novelty);
   const count2 = pinned ? pinnedCount : layerCount(attempt, arrangement);
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count2) : drawLayers(attempt, novelty, arrangement, count2);
   if (drawn === void 0) return void 0;
-  const plain = { novelty, arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
+  const alone = drawn.some((candidate) => isStrokeLayout(candidate.layout));
+  const plain = { novelty, arrangement: alone ? "single" : arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
   const spiral = pinned ? void 0 : drawn.find((candidate) => candidate.carrier.name === SPIRAL2);
   const accepted = complete(attempt, { seed, pins }, plain);
   if (accepted === void 0 || spiral === void 0) return accepted;
@@ -5600,7 +5666,8 @@ function complete(attempt, { seed, pins }, { novelty, arrangement, candidates: d
   if (regions === void 0) return void 0;
   const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
   const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(attempt, quiet) });
-  const noise2 = drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
+  const strokes = drawn.some((candidate) => isStrokeLayout(candidate.layout));
+  const noise2 = strokes ? null : drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
   const dotted = withCountDots(attempt, { ...quiet, noise: noise2 });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise2) || !spiralKeepsFullSize(arrangement, dotted)) return void 0;
   const graded = withBaseGrades(attempt, { ...quiet, layers: dotted, noise: noise2 });
@@ -5622,7 +5689,7 @@ function complete(attempt, { seed, pins }, { novelty, arrangement, candidates: d
     hidden,
     noise: noise2,
     lineStyles: draw.lineStyles,
-    lineStyle: pins?.lineStyle ?? (noise2 === LINE_STYLE_NOISE ? SOLID3 : random.pick(fitting)),
+    lineStyle: strokes ? SOLID3 : pins?.lineStyle ?? (noise2 === LINE_STYLE_NOISE ? SOLID3 : random.pick(fitting)),
     fittingLineStyles: fitting,
     spiralGap: spiralGapOfPuzzle,
     shape,

@@ -3,6 +3,7 @@
 import { domainOf } from '../features.ts';
 import { valueAt } from '../matrix.ts';
 import { optionValue, type Feature, type Option } from '../model.ts';
+import { isStrokeFeature, STROKE_FIGURE_OPTIONS } from '../strokeFigures.ts';
 import type { CheckContext } from './context.ts';
 import { finding, optionLetter, type Check, type Finding } from './types.ts';
 
@@ -16,7 +17,8 @@ function signature(option: Option, features: readonly Feature[]): string {
 
 function countProblems(context: CheckContext): readonly Finding[] {
   const layers = context.layers.length;
-  const expected = layers <= 1 ? OPTIONS_FOR_ONE_LAYER : OPTIONS_FOR_MORE_LAYERS;
+  const forOne = context.layers.some((layer) => isStrokeFeature(layer.kind)) ? STROKE_FIGURE_OPTIONS : OPTIONS_FOR_ONE_LAYER;
+  const expected = layers <= 1 ? forOne : OPTIONS_FOR_MORE_LAYERS;
   const found = context.puzzle.options.length;
   if (found === expected) return [];
   const needs = layers === 1 ? '1 layer needs' : `${layers} layers need`;

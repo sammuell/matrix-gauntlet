@@ -1,6 +1,8 @@
 /** From blueprint to puzzle: field values, options and the model the checks read. */
 
 import { domainOf, type FeatureKind } from '../features.ts';
+import { isStrokeFeature } from '../strokeFigures.ts';
+import { strokeValues } from './strokeOptions.ts';
 import type { CheckContext } from '../checks/context.ts';
 import { twoEndsOf } from '../derived.ts';
 import { easierCandidates } from '../checks/shortcut.ts';
@@ -162,14 +164,14 @@ function shuffledIndices(random: Random, count: number): readonly number[] {
 const EXTRA_BLOCKERS_TRIED = 40;
 
 /** What the checks hold against a wrong value of one layer, and what it can do for the shortcut check. */
-interface Judgement {
+export interface Judgement {
   /** An alternative rule of the unique-solution budget would lead to this value's option. */
   readonly forbidden: boolean;
   /** Which easier rules this value's option keeps open, so that they cannot lead to the solution alone. */
   readonly blocks: readonly number[];
 }
 
-function judge(context: CheckContext, layer: Feature, intended: Rule): { readonly easier: number; readonly of: (value: number) => Judgement } {
+function judge(context: CheckContext, layer: Feature, intended: Rule): Judging {
   const alternatives = alternativesFor(context, layer, intended.key, intended.descriptionLength + context.margin);
   const easier = easierCandidates(context, layer);
   return {
@@ -182,6 +184,11 @@ function judge(context: CheckContext, layer: Feature, intended: Rule): { readonl
       };
     },
   };
+}
+
+export interface Judging {
+  readonly easier: number;
+  readonly of: (value: number) => Judgement;
 }
 
 interface Wanted {
@@ -253,9 +260,14 @@ function wrongCounts(random: Random, context: CheckContext, pools: readonly (rea
   return layers.map(() => 1);
 }
 
-/** Options as the full combinations of each layer's correct and wrong values; the solution sits at a random place. */
-export function drawOptions(random: Random, context: CheckContext): { readonly options: readonly Option[]; readonly answer: number } | undefined {
-  const { puzzle } = context;
+/** The values of each layer in the options, its correct one first; undefined when a layer has too few wrong ones. */
+function layerValueSets(random: Random, context: CheckContext): readonly (readonly number[])[] | undefined {
+  const [figure] = context.layers;
+  if (figure !== undefined && isStrokeFeature(figure.kind)) {
+    const intended = context.intendedRule(figure);
+    const values = intended === undefined ? undefined : strokeValues(random, context, figure, judge(context, figure, intended), intended);
+    return values === undefined ? undefined : [values];
+  }
   const pools = context.layers.map((layer) => {
     const intended = context.intendedRule(layer);
     return intended === undefined ? [] : plausibleWrongValues(context, layer, intended).filter(allowedBeside(context, layer, new Map()));
@@ -269,10 +281,18 @@ export function drawOptions(random: Random, context: CheckContext): { readonly o
     const wanted = { count: counts[index] ?? 1, allowed: allowedBeside(context, layer, picked) };
     const wrong = intended === undefined ? undefined : pickWrong(random, context, layer, intended, wanted);
     if (wrong === undefined) return undefined;
-    const set = [valueAt(layer.values, puzzle.question), ...wrong];
+    const set = [valueAt(layer.values, context.puzzle.question), ...wrong];
     picked.set(layer.name, set);
     sets.push(set);
   }
+  return sets;
+}
+
+/** Options as the full combinations of each layer's correct and wrong values; the solution sits at a random place. */
+export function drawOptions(random: Random, context: CheckContext): { readonly options: readonly Option[]; readonly answer: number } | undefined {
+  const { puzzle } = context;
+  const sets = layerValueSets(random, context);
+  if (sets === undefined) return undefined;
   const combinations = sets.reduce<readonly (readonly number[])[]>((all, set) => all.flatMap((prefix) => set.map((value) => [...prefix, value])), [[]]);
   const shuffled = shuffledIndices(random, combinations.length);
   const answer = shuffled.findIndex((index) => (combinations[index] ?? []).every((value, layer) => value === sets[layer]?.[0]));

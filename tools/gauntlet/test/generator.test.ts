@@ -12,6 +12,7 @@ import { levelOfPins, parsePins } from '../src/generator/pins.ts';
 import { levelFrom, type Level } from '../src/level.ts';
 import { isOnLine, lineAt, positionInLine, type Position } from '../src/matrix.ts';
 import { findRule } from '../src/rules/index.ts';
+import { isStrokeLayout, STROKE_LAYOUT_NAMES } from '../src/layouts.ts';
 import { carrierNamed } from '../src/generator/carriers.ts';
 import { lineStyleSpoilsCount } from '../src/generator/clashes.ts';
 import { drawFeatures } from '../src/generator/draft.ts';
@@ -81,7 +82,8 @@ describe('draw per level', () => {
           const bundleOfThree = blueprint.arrangement === 'bundle' && level >= 6 && level < 10 && blueprint.layers.length === 3;
           // Where two ends would be a fourth feature, one other layer makes room.
           const madeRoom = layers < blueprint.layers.length && layers === parameters.layers - 1;
-          assert.ok(layers === parameters.layers || bundleOfThree || madeRoom, `${layers} layers`);
+          const strokeFigure = layers === 1 && isStrokeLayout(blueprint.layers[0]?.layout ?? null);
+          assert.ok(layers === parameters.layers || bundleOfThree || madeRoom || strokeFigure, `${layers} layers`);
         }
       });
 
@@ -727,4 +729,18 @@ describe('a line style rule beside both ends of a spiral', () => {
       assert.equal(features?.length, 3);
     });
   }
+});
+
+describe('set operations on strokes', () => {
+  const OPERATIONS = ['and', 'firstErasedBySecond', 'or', 'secondErasedByFirst', 'xor'];
+
+  it('offers exactly OR, AND, XOR and both erasures on a stroke layout, by row and column, without post-processing', () => {
+    const onStrokes = candidatesAt(10, lineStylesAt(10)).filter((candidate) => isStrokeLayout(candidate.layout));
+    for (const layout of STROKE_LAYOUT_NAMES) {
+      const here = onStrokes.filter((candidate) => candidate.layout === layout);
+      const found = here.map(({ rule }) => `${String(rule.id.params['op'])}/${rule.id.scope}`).sort();
+      assert.deepEqual(found, OPERATIONS.flatMap((op) => [`${op}/column`, `${op}/row`]).sort(), layout);
+      for (const { carrier, rule } of here) assert.deepEqual([carrier.name, rule.id.family, rule.id.params['post']], ['places', 'setOperation', undefined]);
+    }
+  });
 });

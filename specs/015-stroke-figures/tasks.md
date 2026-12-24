@@ -47,17 +47,17 @@
 
 ### Tests
 
-- [ ] T014 [P] [US1] Test in `test/generator.test.ts`: on a stroke layout the candidates are exactly OR, AND, XOR and both erasures, by row and column, without post-processing; no other carrier or family uses a stroke layout (FR-006, research §2)
-- [ ] T015 [P] [US1] Test in `test/generate.test.ts`: a set operation drawn on a stroke layout gives one layer, solid lines and no noise, also on a level that otherwise draws two layers; and it is never a second layer beside another one; a set operation that is not the level's novelty never gets a stroke layout (research §3); it offers the options of `data-model.md` "Options of a set operation on strokes", which pass `options`, `distractors`, `noCenter` and `noMajority`, while every other one-layer puzzle still has 4 (FR-010)
-- [ ] T016 [US1] Test in `test/generate.test.ts`: the `--layer "setOperation(op=xor)/row@places:rays"` pin works; each rejection of the contract's "Pins" section that concerns one layer names the pin
-- [ ] T017 [P] [US1] Test in `test/explanation/ruleSentences.test.ts`: the sentence of each operation on rays says "line"/"lines", never "place" or a place number; the label is "Lines" (FR-014)
-- [ ] T018 [US1] Test in `test/generate.test.ts`: 20 seeds per operator on rays all give a puzzle, none ended by work budget or cutoff (SC-002, SC-004)
+- [X] T014 [P] [US1] Test in `test/generator.test.ts`: on a stroke layout the candidates are exactly OR, AND, XOR and both erasures, by row and column, without post-processing; no other carrier or family uses a stroke layout (FR-006, research §2)
+- [X] T015 [P] [US1] Test in `test/generate.test.ts`: a set operation drawn on a stroke layout gives one layer, solid lines and no noise, also on a level that otherwise draws two layers; and it is never a second layer beside another one; a set operation that is not the level's novelty never gets a stroke layout (research §3); it offers the options of `data-model.md` "Options of a set operation on strokes", which pass `options`, `distractors`, `noCenter` and `noMajority`, while every other one-layer puzzle still has 4 (FR-010)
+- [X] T016 [US1] Test in `test/generate.test.ts`: the `--layer "setOperation(op=xor)/row@places:rays"` pin works; each rejection of the contract's "Pins" section that concerns one layer names the pin
+- [X] T017 [P] [US1] Test in `test/explanation/ruleSentences.test.ts`: the sentence of each operation on rays says "line"/"lines", never "place" or a place number; the label is "Lines" (FR-014)
+- [X] T018 [US1] Test in `test/generate.test.ts`: 20 seeds per operator on rays all give a puzzle, none ended by work budget or cutoff (SC-002, SC-004)
 
 ### Implementation
 
-- [ ] T019 [US1] Create `src/strokeFigures.ts` with the predicate for a stroke layout and the allowed set operations; use it in `src/generator/carriers.ts` and `src/generator/candidates.ts` so `places` offers the `data-model.md` `Feature.rules` of a set operation on strokes
-- [ ] T020 [US1] In `src/generator/blueprint.ts` draw a stroke layout only for a set operation that is the level's novelty (or pinned), as the single layer (one small, named branch, since the layer logic is to be refactored), with solid lines, no noise, and no stroke layer in `separate`, `overlay`, `bundle` or `nesting`; draw its 8 options in `src/generator/draft.ts`, expect 8 in `src/checks/options.ts` and accept the combinations in `src/checks/distractors.ts` (research §6)
-- [ ] T021 [US1] Check the stroke pins in `src/generator/pins.ts`
+- [X] T019 [US1] Create `src/strokeFigures.ts` with the predicate for a stroke layout and the allowed set operations; use it in `src/generator/carriers.ts` and `src/generator/candidates.ts` so `places` offers the `data-model.md` `Feature.rules` of a set operation on strokes
+- [X] T020 [US1] In `src/generator/blueprint.ts` draw a stroke layout only for a set operation that is the level's novelty (or pinned), as the single layer (one small, named branch, since the layer logic is to be refactored), with solid lines, no noise, and no stroke layer in `separate`, `overlay`, `bundle` or `nesting`; draw its 8 options in `src/generator/draft.ts`, expect 8 in `src/checks/options.ts` and accept the combinations in `src/checks/distractors.ts` (research §6)
+- [X] T021 [US1] Check the stroke pins in `src/generator/pins.ts`
 - [ ] T022 [US1] Add the words for `stroke` to `src/explanation/words.ts` and make sure `src/explanation/layerName.ts` and `src/explanation/setSentences.ts` use them; tell the skill in `.claude/skills/matrix-gauntlet/SKILL.md` to say "lines" without place numbers (FR-014, FR-015), keeping `test/skill.test.ts` green
 - [ ] T023 [US1] Run T018 with a hidden field pinned; if a search is refused as too large (research §2), add a place-wise form for constant on place sets in `src/rules/sets.ts` or `src/rules/basic.ts`, with its test in `test/solve.test.ts`
 - [ ] T024 [US1] Add ray puzzles to `scripts/preview.ts` (each operator, rows and columns)

@@ -7,7 +7,7 @@
  */
 
 import { domainOf } from '../features.ts';
-import type { LayoutName } from '../layouts.ts';
+import { isStrokeLayout, type LayoutName } from '../layouts.ts';
 import type { Level } from '../level.ts';
 import { fieldClass, samePosition, type FieldClass, type Position } from '../matrix.ts';
 import { earlierGroups, newGroups } from './groups.ts';
@@ -500,6 +500,8 @@ function drawLayer(attempt: Attempt, group: string, arrangement: Arrangement, no
     (candidate) =>
       !avoid.types?.has(candidate.rule.type) &&
       fitsArrangement(arrangement, chosen, candidate) &&
+      // A stroke figure is drawn only to show the new set operation, on its own level (research §3).
+      (!isStrokeLayout(candidate.layout) || (chosen.length === 0 && novelty?.name === group && candidate.rule.level === attempt.level)) &&
       fitsDirection(draw, novelty, chosen, candidate),
   );
   if (fits.length === 0) return undefined;
@@ -539,6 +541,8 @@ function drawLayers(attempt: Attempt, novelty: Novelty | null, arrangement: Arra
   if (novelty?.kind === 'rule') {
     const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
     if (first === undefined) return undefined;
+    // A stroke figure takes the whole field, so no layer joins it.
+    if (isStrokeLayout(first.layout)) return [first];
     chosen.push(first);
   }
   const earlier = earlierGroupsOf(attempt);
@@ -596,13 +600,15 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const pinned = pins !== undefined && pins.layers.length > 0;
   const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
   const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
-  const pinnedCount = pinned ? Math.max(pins.layers.length, draw.layers) : 0;
+  const pinnedStrokes = pinned && pins.layers.some((layer) => isStrokeLayout(layer.candidate.layout));
+  const pinnedCount = pinned ? Math.max(pins.layers.length, pinnedStrokes ? 0 : draw.layers) : 0;
   const arrangement = pinned ? pinnedArrangement(pins, pinnedCount) : pickArrangement(attempt, novelty);
   const count = pinned ? pinnedCount : layerCount(attempt, arrangement);
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === undefined) return undefined;
-  const plain: LayerDraw = { novelty, arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
+  const alone = drawn.some((candidate) => isStrokeLayout(candidate.layout));
+  const plain: LayerDraw = { novelty, arrangement: alone ? 'single' : arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
   const spiral = pinned ? undefined : drawn.find((candidate) => candidate.carrier.name === SPIRAL);
   const accepted = complete(attempt, { seed, pins }, plain);
   if (accepted === undefined || spiral === undefined) return accepted;
@@ -661,7 +667,9 @@ function complete(attempt: Attempt, { seed, pins }: Origin, { novelty, arrangeme
   // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
   const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
   const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(attempt, quiet) });
-  const noise = drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
+  // Strokes are all of one look, so that nothing but the rule tells them apart.
+  const strokes = drawn.some((candidate) => isStrokeLayout(candidate.layout));
+  const noise = strokes ? null : drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
   const dotted = withCountDots(attempt, { ...quiet, noise });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
   const graded = withBaseGrades(attempt, { ...quiet, layers: dotted, noise });
@@ -683,7 +691,7 @@ function complete(attempt: Attempt, { seed, pins }: Origin, { novelty, arrangeme
     hidden,
     noise,
     lineStyles: draw.lineStyles,
-    lineStyle: pins?.lineStyle ?? (noise === LINE_STYLE_NOISE ? SOLID : random.pick(fitting)),
+    lineStyle: strokes ? SOLID : (pins?.lineStyle ?? (noise === LINE_STYLE_NOISE ? SOLID : random.pick(fitting))),
     fittingLineStyles: fitting,
     spiralGap: spiralGapOfPuzzle,
     shape,

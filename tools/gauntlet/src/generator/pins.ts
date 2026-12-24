@@ -14,7 +14,8 @@ import { SPIRAL_CARRIER } from './room.ts';
 import { DrawError } from './drawError.ts';
 import { carrierNamed, CARRIERS, layoutsOf } from './carriers.ts';
 import { allowsQuestionAt } from './constraints.ts';
-import { DIVISIONS, isLayoutName, type Division } from '../layouts.ts';
+import { DIVISIONS, isLayoutName, isStrokeLayout, type Division } from '../layouts.ts';
+import { layoutTakes } from '../strokeFigures.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { isSectorDirection, PLACE_DISPLAYS, REGION_DIRECTIONS, SECTOR_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
@@ -82,6 +83,7 @@ function resolveLayer(text: string): PinnedLayer {
     }
     if (rule === undefined) continue;
     if (!carrier.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier.name} cannot carry ${rule.id.family}`);
+    if (!layoutTakes(layout, rule)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing`);
     return { candidate: { carrier, layout, withEmpty, rule }, ...definedOnly({ end }) };
   }
   return fail(`${pin}: no rule ${id} on carrier ${carrier.name}`);
@@ -160,6 +162,8 @@ export function checkPins(pins: Pins, level: Level): void {
   const keys = features.map((layer) => (isSpiralPin(layer) ? `${SPIRAL_CARRIER}:${endOf(layer)}` : layer.candidate.carrier.name));
   const repeated = features[keys.findIndex((key, index) => keys.indexOf(key) !== index)]?.candidate.carrier.name;
   if (repeated !== undefined) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
+  const figure = pins.layers.find((layer) => isStrokeLayout(layer.candidate.layout));
+  if (figure !== undefined && pins.layers.length > 1) fail(`--layer "${figure.candidate.rule.key}@places:${figure.candidate.layout}": a stroke figure takes the whole field, so it is pinned alone`);
   const { question, hidden } = pins;
   if (question !== undefined) {
     const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level));
