@@ -112,7 +112,9 @@ Use these terms consistently in the skill, code, comments and tests.
 | rule type | the novelty group that wins a rule's level; after a wrong answer the next puzzle avoids it |
 | by row / by column | the direction of a layer's rule |
 | step | the change per field in a progression |
-| set operation | XOR, AND, OR, NOR, NAND, XNOR, difference, NOT, implication on places |
+| set operation | XOR, AND, OR, NOR, NAND, XNOR, erasure, NOT, implication on places |
+| erasure | the set operation that keeps the places of one field, minus those the other field also has; "difference" means a subtraction: of counts, filled sectors, symbol values or side as sign |
+| offset | a fixed number from −3 to 3 added to the result of a sum, difference or absolute difference |
 | post-processing | a step applied after an operation, e.g. mirroring |
 | place-wise form | a line rule that holds group by group, each group being one place of each field; the solver searches it group by group |
 | inversion | NOT: color inversion or place complement |
