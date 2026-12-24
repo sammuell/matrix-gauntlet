@@ -1002,7 +1002,7 @@ var PROGRESSION_STEP = axis("step", {
 var MAX_STEP = Math.max(...numericValues(PROGRESSION_STEP));
 var SET_GROUPS = {
   simple: { level: 5, group: "simpleSet", difficulty: 4 },
-  xorDifference: { level: 6, group: "xorDifference", difficulty: 6 },
+  xorErasure: { level: 6, group: "xorErasure", difficulty: 6 },
   nor: { level: 7, group: "nor", difficulty: 7 },
   xnor: { level: 8, group: "xnor", difficulty: 8 },
   /** NOT of one field: part of the toolkit, but only ever a counter-rule in practice. */
@@ -1013,11 +1013,11 @@ var SET_GROUPS = {
 var SET_OPERATION_ENTRIES = {
   empty: SET_GROUPS.exotic,
   nor: SET_GROUPS.nor,
-  secondMinusFirst: SET_GROUPS.xorDifference,
+  secondErasedByFirst: SET_GROUPS.xorErasure,
   notFirst: SET_GROUPS.notOperand,
-  firstMinusSecond: SET_GROUPS.xorDifference,
+  firstErasedBySecond: SET_GROUPS.xorErasure,
   notSecond: SET_GROUPS.notOperand,
-  xor: SET_GROUPS.xorDifference,
+  xor: SET_GROUPS.xorErasure,
   nand: SET_GROUPS.exotic,
   and: SET_GROUPS.simple,
   xnor: SET_GROUPS.xnor,
@@ -1323,9 +1323,9 @@ function sequence(order, step, wrap) {
 var SET_OPERATIONS = [
   { name: "empty", table: 0, descriptionLength: 6 },
   { name: "nor", table: 1, descriptionLength: 3 },
-  { name: "secondMinusFirst", table: 2, descriptionLength: 3 },
+  { name: "secondErasedByFirst", table: 2, descriptionLength: 3 },
   { name: "notFirst", table: 3, descriptionLength: 5 },
-  { name: "firstMinusSecond", table: 4, descriptionLength: 2 },
+  { name: "firstErasedBySecond", table: 4, descriptionLength: 2 },
   { name: "notSecond", table: 5, descriptionLength: 5 },
   { name: "xor", table: 6, descriptionLength: 2 },
   { name: "nand", table: 7, descriptionLength: 4 },

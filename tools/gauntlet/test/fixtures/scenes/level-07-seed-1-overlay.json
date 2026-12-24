@@ -236,13 +236,13 @@
     }
   },
   "warnings": [
-    "uniqueSolution: places: setOperation(op=firstMinusSecond)/row gives {2} instead of {0} (description length 2, budget 6); no option shows it",
+    "uniqueSolution: places: setOperation(op=firstErasedBySecond)/row gives {2} instead of {0} (description length 2, budget 6); no option shows it",
     "uniqueSolution: places: setOperation(op=first)/row gives {2,3} instead of {0} (description length 5, budget 6); no option shows it",
     "uniqueSolution: places: setOperation(op=xnor,post=rotate270)/row gives {0,2} instead of {0} (description length 5, budget 6); no option shows it",
     "uniqueSolution: places.count: absoluteDifference(offset=0)/row gives 0 instead of 1 (description length 4, budget 6); no option shows it",
     "uniqueSolution: places.count: linear(a=1,b=0,offset=0)/row gives 2 instead of 1 (description length 4, budget 6); no option shows it",
     "uniqueSolution: places.count: constantSum(sum=6)/antiDiagonal gives 4 instead of 1 (description length 6, budget 6); no option shows it",
-    "uniqueSolution: places2: setOperation(op=firstMinusSecond)/row gives {3} instead of {1,2,3} (description length 2, budget 3); no option shows it"
+    "uniqueSolution: places2: setOperation(op=firstErasedBySecond)/row gives {3} instead of {1,2,3} (description length 2, budget 3); no option shows it"
   ],
   "notes": [
 

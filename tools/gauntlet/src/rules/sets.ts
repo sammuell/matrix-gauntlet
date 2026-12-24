@@ -13,9 +13,9 @@ import { inEveryScope, type LineRule, type OperationKind } from './types.ts';
 export const SET_OPERATIONS = [
   { name: 'empty', table: 0b0000, descriptionLength: 6 },
   { name: 'nor', table: 0b0001, descriptionLength: 3 },
-  { name: 'secondMinusFirst', table: 0b0010, descriptionLength: 3 },
+  { name: 'secondErasedByFirst', table: 0b0010, descriptionLength: 3 },
   { name: 'notFirst', table: 0b0011, descriptionLength: 5 },
-  { name: 'firstMinusSecond', table: 0b0100, descriptionLength: 2 },
+  { name: 'firstErasedBySecond', table: 0b0100, descriptionLength: 2 },
   { name: 'notSecond', table: 0b0101, descriptionLength: 5 },
   { name: 'xor', table: 0b0110, descriptionLength: 2 },
   { name: 'nand', table: 0b0111, descriptionLength: 4 },

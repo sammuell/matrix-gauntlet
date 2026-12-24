@@ -26,7 +26,7 @@ describe('rule level and rule type', () => {
   it('names the type after the group of the winning contribution', () => {
     assert.equal(rule(ORDINAL, 'progression(start=free,step=2)/row').type, 'stepTwo');
     assert.equal(rule(ORDINAL, 'progression(start=free,step=1)/row').type, 'freeStart');
-    assert.equal(rule(PLACES, 'setOperation(op=xor)/row').type, 'xorDifference');
+    assert.equal(rule(PLACES, 'setOperation(op=xor)/row').type, 'xorErasure');
   });
 
   it('gives a tie to the first contribution in declared order', () => {

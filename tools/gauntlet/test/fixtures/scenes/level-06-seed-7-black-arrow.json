@@ -2,7 +2,7 @@
   "format": 1,
   "seed": 7,
   "level": 6,
-  "novelty": {"kind":"rule","name":"xorDifference"},
+  "novelty": {"kind":"rule","name":"xorErasure"},
   "question": {"row":0,"column":2},
   "answer": 1,
   "scene": {
@@ -102,7 +102,7 @@
   },
   "solution": {
     "layers": [
-      {"feature":"places","rule":"setOperation(op=secondMinusFirst)/row","type":"xorDifference","direction":"row","carrier":"places","description":"setOperation, op secondMinusFirst, by row","solutionLine":["{0}","{2,3}","{2,3}"]},
+      {"feature":"places","rule":"setOperation(op=secondErasedByFirst)/row","type":"xorErasure","direction":"row","carrier":"places","description":"setOperation, op secondMinusFirst, by row","solutionLine":["{0}","{2,3}","{2,3}"]},
       {"feature":"size","rule":"distributeThree/column","type":"distributeThree","direction":"column","carrier":"size","description":"distributeThree, by column","solutionLine":["3","2","1"]}
     ],
     "noise": null,

@@ -137,11 +137,11 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | axis | step = 3 | VI | stepThree | 5 | yes |
 | axis | op = empty | X | exoticSet | 13 | no |
 | axis | op = nor | VII | nor | 7 | yes |
-| axis | op = secondMinusFirst | VI | xorDifference | 6 | yes |
+| axis | op = secondErasedByFirst | VI | xorErasure | 6 | yes |
 | axis | op = notFirst | X | notOperand | 10 | yes |
-| axis | op = firstMinusSecond | VI | xorDifference | 6 | yes |
+| axis | op = firstErasedBySecond | VI | xorErasure | 6 | yes |
 | axis | op = notSecond | X | notOperand | 10 | yes |
-| axis | op = xor | VI | xorDifference | 6 | yes |
+| axis | op = xor | VI | xorErasure | 6 | yes |
 | axis | op = nand | X | exoticSet | 13 | no |
 | axis | op = and | V | simpleSet | 4 | yes |
 | axis | op = xnor | VIII | xnor | 8 | yes |
@@ -249,7 +249,7 @@ A rule id is `family(key=value,…)/scope` with scope `row`, `column`, `diagonal
 | `linear` | c = a·first + b·second + offset; `a`, `b` ∈ {−1, 0, 1}, `offset` ±3 | ordinal |
 | `absoluteDifference` | `offset` | ordinal |
 | `constantSum` | `sum` | ordinal |
-| `setOperation` | `op` one of the 16 boolean functions (`or`, `and`, `xor`, `firstMinusSecond`, `nor`, `xnor`, …); optional `post` a symmetry or `complement` | placeset |
+| `setOperation` | `op` one of the 16 boolean functions (`or`, `and`, `xor`, `firstErasedBySecond`, `nor`, `xnor`, …); optional `post` a symmetry or `complement` | placeset |
 | `symmetryStep` | `by` a symmetry of the layout | placeset |
 | `inversion` | – | placeset |
 | `symbolSum` | per place (field 1 + field 2) rest 3; optional `post` a symmetry or `swap` | symbols |

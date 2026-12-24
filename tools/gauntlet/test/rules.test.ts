@@ -152,8 +152,8 @@ describe('set operations', () => {
     assert.equal(applySetOperation('or', first, second, 4), p([0, 1, 2]));
     assert.equal(applySetOperation('and', first, second, 4), p([1]));
     assert.equal(applySetOperation('xor', first, second, 4), p([0, 2]));
-    assert.equal(applySetOperation('firstMinusSecond', first, second, 4), p([0]));
-    assert.equal(applySetOperation('secondMinusFirst', first, second, 4), p([2]));
+    assert.equal(applySetOperation('firstErasedBySecond', first, second, 4), p([0]));
+    assert.equal(applySetOperation('secondErasedByFirst', first, second, 4), p([2]));
     assert.equal(applySetOperation('nor', first, second, 4), p([3]));
     assert.equal(applySetOperation('xnor', first, second, 4), p([1, 3]));
   });

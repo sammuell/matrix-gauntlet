@@ -136,8 +136,8 @@ describe('set operations', () => {
     assert.equal(operation('nor'), named('the NOR', 'a triangle only where neither has one'));
     assert.equal(operation('nand'), named('the NAND', 'a triangle everywhere except where both have one'));
     assert.equal(operation('xnor'), named('the XNOR', 'a triangle wherever they agree: both have one, or neither has'));
-    assert.equal(operation('firstMinusSecond'), "In each row, field 3 is the difference of fields 1 and 2: it has field 1's triangles, minus those that field 2 also has.");
-    assert.equal(operation('secondMinusFirst'), "In each row, field 3 is the difference of fields 2 and 1: it has field 2's triangles, minus those that field 1 also has.");
+    assert.equal(operation('firstErasedBySecond'), "In each row, field 3 is the erasure of field 1 by field 2: it has field 1's triangles, minus those that field 2 also has.");
+    assert.equal(operation('secondErasedByFirst'), "In each row, field 3 is the erasure of field 2 by field 1: it has field 2's triangles, minus those that field 1 also has.");
   });
 
   it('are worded on their own where "of fields 1 and 2" does not fit', () => {

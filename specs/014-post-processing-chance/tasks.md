@@ -48,14 +48,14 @@ None: the three stories share no prerequisite.
 
 **Independent test**: `--layer` accepts the new names only, explanations say "erasure", golden pictures are unchanged.
 
-- [ ] T016 [US3] Change the two explanation sentences in the expectations of `tools/gauntlet/test/explanation/ruleSentences.test.ts` to those in `contracts/rule-names.md`, and see them fail
-- [ ] T017 [US3] Rename the two operations and the group `xorDifference` in `tools/gauntlet/src/rules/sets.ts`, `tools/gauntlet/src/rules/axes.ts` and `tools/gauntlet/src/explanation/setSentences.ts`, with the new sentences (`contracts/rule-names.md`)
-- [ ] T018 [US3] Rename the set operation strings in `tools/gauntlet/test/` (`difficulty.test.ts`, `rules.test.ts`, `ruleSpecs.test.ts`, `explanation/ruleSentences.test.ts`), in `test/fixtures/scenes/`, in `test/golden/puzzles/level-07.json` and `level-08.json`, and rename `test/fixtures/invalid/difference-count-shortcut.json` and `test/fixtures/valid/difference-without-count-shortcut.json` to `erasure-…`, updating references to them
-- [ ] T019 [US3] Run `node scripts/writeGolden.ts` in `tools/gauntlet`; check with `git diff --stat test/golden` that no SVG changed
-- [ ] T020 [US3] Check in `tools/gauntlet/src/generator/state.ts` and `src/checks/history.ts` that a state file holding an old name is read without failing (research.md 4); if it fails, add a failing test first, then fix
-- [ ] T021 [US3] Replace "difference" by "erasure" for the set operation in `tools/gauntlet/docs/rules.md`, `options.md`, `verification.md` and `question.md`
-- [ ] T022 [US3] Update the operation names and the weight table in `tools/gauntlet/README.md` (print it with `node scripts/printMatrix.ts`)
-- [ ] T023 [US3] Run `pnpm build` and commit
+- [X] T016 [US3] Change the two explanation sentences in the expectations of `tools/gauntlet/test/explanation/ruleSentences.test.ts` to those in `contracts/rule-names.md`, and see them fail
+- [X] T017 [US3] Rename the two operations and the group `xorDifference` in `tools/gauntlet/src/rules/sets.ts`, `tools/gauntlet/src/rules/axes.ts` and `tools/gauntlet/src/explanation/setSentences.ts`, with the new sentences (`contracts/rule-names.md`)
+- [X] T018 [US3] Rename the set operation strings in `tools/gauntlet/test/` (`difficulty.test.ts`, `rules.test.ts`, `ruleSpecs.test.ts`, `explanation/ruleSentences.test.ts`), in `test/fixtures/scenes/`, in `test/golden/puzzles/level-07.json` and `level-08.json`, and rename `test/fixtures/invalid/difference-count-shortcut.json` and `test/fixtures/valid/difference-without-count-shortcut.json` to `erasure-…`, updating references to them
+- [X] T019 [US3] Run `node scripts/writeGolden.ts` in `tools/gauntlet`; check with `git diff --stat test/golden` that no SVG changed
+- [X] T020 [US3] Check in `tools/gauntlet/src/generator/state.ts` and `src/checks/history.ts` that a state file holding an old name is read without failing (research.md 4); if it fails, add a failing test first, then fix
+- [X] T021 [US3] Replace "difference" by "erasure" for the set operation in `tools/gauntlet/docs/rules.md`, `options.md`, `verification.md` and `question.md`
+- [X] T022 [US3] Update the operation names and the weight table in `tools/gauntlet/README.md` (print it with `node scripts/printMatrix.ts`)
+- [X] T023 [US3] Run `pnpm build` and commit
 
 ## Phase 6: Polish
 

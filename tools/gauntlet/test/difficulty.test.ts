@@ -25,10 +25,10 @@ describe('rule difficulty', () => {
   });
 
   // The ordering the shortcut check relies on; each line names the fixture or test the pair comes from.
-  it('puts counting below the difference (test/fixtures/invalid/difference-count-shortcut.json)', () => {
+  it('puts counting below the erasure (test/fixtures/invalid/erasure-count-shortcut.json)', () => {
     const counting = rule(ORDINAL, 'linear(a=1,b=1,offset=0)/row');
-    const difference = rule(PLACES, 'setOperation(op=firstMinusSecond)/row');
-    assert.ok(counting.difficulty < difference.difficulty);
+    const erasure = rule(PLACES, 'setOperation(op=firstErasedBySecond)/row');
+    assert.ok(counting.difficulty < erasure.difficulty);
   });
 
   it('puts counting below OR plus flip (test/fixtures/invalid/or-flip-count-shortcut.json)', () => {

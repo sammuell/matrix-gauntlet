@@ -120,7 +120,7 @@ export const MAX_STEP = Math.max(...numericValues(PROGRESSION_STEP));
 
 const SET_GROUPS = {
   simple: { level: 5, group: 'simpleSet', difficulty: 4 },
-  xorDifference: { level: 6, group: 'xorDifference', difficulty: 6 },
+  xorErasure: { level: 6, group: 'xorErasure', difficulty: 6 },
   nor: { level: 7, group: 'nor', difficulty: 7 },
   xnor: { level: 8, group: 'xnor', difficulty: 8 },
   /** NOT of one field: part of the toolkit, but only ever a counter-rule in practice. */
@@ -132,11 +132,11 @@ const SET_GROUPS = {
 export const SET_OPERATION_ENTRIES: Readonly<Record<string, Entry>> = {
   empty: SET_GROUPS.exotic,
   nor: SET_GROUPS.nor,
-  secondMinusFirst: SET_GROUPS.xorDifference,
+  secondErasedByFirst: SET_GROUPS.xorErasure,
   notFirst: SET_GROUPS.notOperand,
-  firstMinusSecond: SET_GROUPS.xorDifference,
+  firstErasedBySecond: SET_GROUPS.xorErasure,
   notSecond: SET_GROUPS.notOperand,
-  xor: SET_GROUPS.xorDifference,
+  xor: SET_GROUPS.xorErasure,
   nand: SET_GROUPS.exotic,
   and: SET_GROUPS.simple,
   xnor: SET_GROUPS.xnor,

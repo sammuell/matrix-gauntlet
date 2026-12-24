@@ -11,7 +11,7 @@ Exit codes of `verify`: 0 valid (warnings concern alternatives no option points 
 The verifier implements the following points; for rule families with exit 2 they still apply as a checklist:
 
 - Every rule holds in all complete rows or columns (assert).
-- Obvious alternative rules do **not** hold: other set operations (with subset cases, watch that difference and XOR do not give the same result), other direction, without post-processing or without inversion, difference in the reverse direction, with swapped sign, sum instead of difference, for Latin and Distribute Three a value that occurs in no other row. If an alternative gives a different solution, change the data.
+- Obvious alternative rules do **not** hold: other set operations (with subset cases, watch that erasure and XOR do not give the same result), other direction, without post-processing or without inversion, erasure or difference in the reverse direction, with swapped sign, sum instead of difference, for Latin and Distribute Three a value that occurs in no other row. If an alternative gives a different solution, change the data.
 - **All cases visible:** for rules that combine values per place, every case of the operation table occurs at least once in the complete rows or columns: for symbol values 1 + 1, 1 + 2 and 2 + 2, for side as sign the mutual canceling.
 - Compute the solution from the rules. To do so, treat the field with the "?" like a hidden field: try all values from the value range of the place model; exactly one may satisfy all rules. The position of the "?" is admissible for every layer (see [question.md](question.md)).
 - Exactly one option matches the solution, all options are different.

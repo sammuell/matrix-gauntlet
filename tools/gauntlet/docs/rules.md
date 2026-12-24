@@ -117,7 +117,7 @@ Variants:
 - OR: everything together
 - AND: only what is shared remains
 - XOR: what is shared disappears
-- Difference: one field minus the other, in either order (field 1 minus field 2, or field 2 minus field 1)
+- Erasure: the places of one field, minus those the other field also has, in either order (field 2 erases from field 1, or field 1 from field 2)
 - NOR: OR, then invert: only the places occupied in neither of the two fields
 - XNOR: XOR, then invert: only the places where both fields agree, i.e. both occupied or both empty
 
