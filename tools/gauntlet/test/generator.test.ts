@@ -744,3 +744,21 @@ describe('set operations on strokes', () => {
     }
   });
 });
+
+describe('the chance of a stroke layout', () => {
+  it('offers each operation as the same number of candidates on every layout that offers it', () => {
+    const offered = new Map<string, Map<string, number>>();
+    for (const { carrier, layout, rule } of candidatesAt(6, lineStylesAt(6))) {
+      if (carrier.name !== 'places' || rule.id.family !== 'setOperation') continue;
+      const op = String(rule.id.params['op']);
+      const byLayout = offered.get(op) ?? new Map<string, number>();
+      byLayout.set(layout ?? '', (byLayout.get(layout ?? '') ?? 0) + 1);
+      offered.set(op, byLayout);
+    }
+    for (const op of ['and', 'or', 'xor', 'firstErasedBySecond', 'secondErasedByFirst']) {
+      const byLayout = offered.get(op);
+      assert.ok(byLayout && STROKE_LAYOUT_NAMES.every((layout) => byLayout.has(layout)), op);
+      assert.equal(new Set(byLayout.values()).size, 1, `${op}: ${JSON.stringify([...byLayout])}`);
+    }
+  });
+});

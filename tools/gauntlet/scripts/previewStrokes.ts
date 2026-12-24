@@ -41,16 +41,20 @@ const OPERATORS = [['or', 5], ['and', 5], ['xor', 6], ['firstErasedBySecond', 6]
 const DIRECTIONS = ['row', 'column'] as const;
 const OPTION_LETTERS = 'ABCDEFGH';
 
-/** Ten generated ray puzzles to solve by eye, and apart from them their solutions. */
-export function rayPuzzleSections(): readonly PreviewSection[] {
+/** Ten generated puzzles of one layout to solve by eye, and apart from them their solutions. */
+function puzzleSections(layout: StrokeLayoutName): readonly PreviewSection[] {
   const puzzles = DIRECTIONS.flatMap((direction) => OPERATORS.map(([op, level], index) => {
-    const layer = `setOperation(op=${op})/${direction}@places:rays`;
+    const layer = `setOperation(op=${op})/${direction}@places:${layout}`;
     const seed = index + DIRECTIONS.indexOf(direction) * OPERATORS.length;
     return { op, direction, ...generate({ level, seed, pins: parsePins({ layers: [layer] }) }) };
   }));
   const cases = puzzles.map(({ puzzle, scene }, index) => ({ title: `Puzzle ${index + 1}`, rendered: renderPuzzle({ scene, question: puzzle.question }) }));
   const answers = puzzles.map(({ puzzle, op, direction }, index) => `${index + 1}: ${OPTION_LETTERS[puzzle.answer]} (${op}, by ${direction})`).join(' · ');
-  return [{ title: 'Ray puzzles', cases }, { title: 'Ray puzzle solutions', cases: [], note: answers }];
+  return [{ title: `Puzzles on ${layout}`, cases }, { title: `Solutions on ${layout}`, cases: [], note: answers }];
+}
+
+export function strokePuzzleSections(): readonly PreviewSection[] {
+  return STROKE_LAYOUT_NAMES.flatMap(puzzleSections);
 }
 
 export function strokeSection(): PreviewSection {

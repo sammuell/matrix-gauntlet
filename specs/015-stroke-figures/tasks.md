@@ -35,7 +35,7 @@
 - [X] T010 Add `data-model.md` `Scene element.ends` to `Element` in `src/scene.ts` and draw `stroke` elements in `src/render/field.ts`
 - [X] T011 Produce the stroke elements and the rays center dot in `src/generator/scene.ts`, in fields, options and solved fields
 - [X] T012 Add a stroke page to `scripts/preview.ts` showing every stroke of each layout alone and all together, at field and option size
-- [ ] T013 (author) Check the stroke page of `scripts/preview.ts` by eye: every stroke readable as shown or absent (FR-005); adjust the limits from T009 until it passes
+- [X] T013 (author) Check the stroke page of `scripts/preview.ts` by eye: every stroke readable as shown or absent (FR-005); adjust the limits from T009 until it passes
 
 **Checkpoint**: the drawing is accepted. Nothing is generated yet.
 
@@ -73,14 +73,14 @@
 
 ### Tests
 
-- [ ] T026 [P] [US2] Test in `test/generate.test.ts`: 20 seeds per operator on `squareBlock` and `diagonalBox` all give a puzzle within the work budget, no two options or fields drawing the same strokes (SC-002, SC-004)
-- [ ] T027 [P] [US2] Test in `test/generator.test.ts`: every layout that offers an operation offers it as the same number of candidates, so the uniform pick gives each the same chance (FR-013)
-- [ ] T028 [P] [US2] Add the first two example puzzles as fixtures in `test/fixtures/valid/`, each with 8 options that keep the solutions at F and B (SC-001); matrices and solutions are in [examples.md](./examples.md); the other 7 options follow `data-model.md` "Options of a set operation on strokes"
+- [X] T026 [P] [US2] Test in `test/generate.test.ts`: 20 seeds per operator on `squareBlock` and `diagonalBox` all give a puzzle within the work budget, no two options or fields drawing the same strokes (SC-002, SC-004)
+- [X] T027 [P] [US2] Test in `test/generator.test.ts`: every layout that offers an operation offers it as the same number of candidates, so the uniform pick gives each the same chance (FR-013)
+- [X] T028 [P] [US2] Add the first two example puzzles as fixtures in `test/fixtures/valid/`, each with 8 options that keep the solutions at F and B (SC-001); matrices and solutions are in [examples.md](./examples.md); the other 7 options follow `data-model.md` "Options of a set operation on strokes"
 
 ### Implementation
 
-- [ ] T029 [US2] Fix whatever T026–T028 show, in `src/strokeFigures.ts`, `src/layouts.ts` or `src/legibility.ts`
-- [ ] T030 [US2] Add box puzzles to `scripts/preview.ts`
+- [X] T029 [US2] Fix whatever T026–T028 show, in `src/strokeFigures.ts`, `src/layouts.ts` or `src/legibility.ts`
+- [X] T030 [US2] Add box puzzles to `scripts/preview.ts`
 - [ ] T031 [US2] (author) Solve 10 puzzles per box layout by eye on the page from `scripts/preview.ts` (SC-003); decide whether fields of the square block are readable enough
 
 **Checkpoint**: all set operations work on all three layouts.

@@ -543,3 +543,23 @@ describe('a pinned set operation on rays', () => {
     assert.throws(() => generate({ level: 6, seed: 1, pins: parsePins({ layers }) }), (error: Error) => error.message.includes(`--layer "${operationOnRays('xor')}"`));
   });
 });
+
+/** The strokes each field and each option draws, to tell whether two look alike. */
+const drawnStrokes = (pictures: readonly (readonly { readonly place: string | null }[])[]): readonly string[] =>
+  pictures.map((picture) => picture.map((element) => element.place).filter((place) => place !== null).join());
+
+describe('a pinned set operation on the box layouts', () => {
+  for (const layout of ['squareBlock', 'diagonalBox'] as const) {
+    for (const [op, level] of OPERATORS) {
+      it(`gives a puzzle of ${op} on ${layout} on each of 20 seeds, with 8 options that all look different`, () => {
+        for (let seed = 0; seed < 20; seed++) {
+          const layer = `setOperation(op=${op})/${seed % 2 === 0 ? 'row' : 'column'}@places:${layout}`;
+          const { puzzle, scene } = generate({ level, seed, pins: parsePins({ layers: [layer] }) });
+          assert.equal(puzzle.options.length, 8, `seed ${seed}`);
+          assert.equal(new Set(drawnStrokes(scene.options)).size, 8, `seed ${seed}`);
+          assert.deepEqual(runChecks(puzzle, 1).filter((finding) => finding.severity === 'error'), []);
+        }
+      });
+    }
+  }
+});
