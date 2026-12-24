@@ -110,7 +110,7 @@ Shares of puzzles with a post-processed set operation, measured once over 20,000
 - **SC-004**: Levels V and VI stay at 0%, and the share of puzzles with any set operation stays within 1 percentage point of today's on every level.
 - **SC-005**: Every level still produces verified puzzles within the generator's time limit for all seeds of the generator gate.
 
-- **SC-006**: Among layers with a sum or difference rule, the share with offset 0 rises from 14–17% today to 50% (±3 percentage points) on levels V to IX.
+- **SC-006**: Among layers with a sum or difference rule, the share with offset 0 rises from 14–17% today to 50% (±3 percentage points) on levels V to IX. Measured after implementation: 49–53%, and 55% on level VII, which was accepted: there, rules with an offset more often find no values.
 
 ## Assumptions
 
