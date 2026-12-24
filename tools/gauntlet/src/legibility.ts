@@ -4,6 +4,8 @@
  * unreadable without it: these rules keep growing, and the reason is what keeps one from being removed as arbitrary.
  */
 
+import type { Segment, StrokeLayoutName } from './layouts.ts';
+
 /** The shape of a drawn element, as far as legibility depends on it. */
 export interface Shape {
   readonly type: string;
@@ -103,7 +105,9 @@ export function minimumRadius(shape: Shape): number {
   return Math.max(...limits);
 }
 
+/** A stroke of a stroke figure is all ink: its width, not its radius, decides whether it reads. */
 export function isLegibleSize(shape: SizedShape): boolean {
+  if (shape.type === STROKE) return shape.strokeWidth === STROKE_FIGURE_WIDTH;
   return shape.radius >= minimumRadius(shape);
 }
 
@@ -261,4 +265,35 @@ export function isConfusable(a: string, b: string, look: { readonly lineStyle: s
   const [fewer, more] = first < second ? [first, second] : [second, first];
   if (more < CONFUSION_CORNERS) return false;
   return fewer === 0 || (fewer >= CONFUSION_CORNERS && more - fewer === 1);
+}
+
+// Stroke figures (docs/drawing.md, "Dimensions")
+
+export const STROKE = 'stroke';
+/** Thin strokes are as faint as the frame; thick ones merge where eight of them meet in the center. */
+export const STROKE_FIGURE_WIDTH = 'medium';
+/** Parallel strokes or loose ends closer than this read as one thick stroke, or as meeting. */
+export const MIN_STROKE_SPACING = 12;
+/** The rays start at this dot, larger than the knot of their ends alone. */
+export const CENTER_DOT_RADIUS = 4;
+/**
+ * The side of the square each layout is drawn in: the rays stay clear of the frame with their round caps, the block of
+ * squares reads as squares rather than as frames of the field, and the box, half as high, takes the full width.
+ */
+export const STROKE_BOX_SIDE: Readonly<Record<StrokeLayoutName, number>> = { rays: 84, squareBlock: 70, diagonalBox: 90 };
+
+/** Ends and offsets are rounded to 0.1 px: closer than this is the same point or the same line. */
+const SAME_PX = 0.5;
+
+function tooClose(distance: number): boolean {
+  return distance > SAME_PX && distance < MIN_STROKE_SPACING;
+}
+
+/** Whether two strokes can be told apart: their ends meet or stand apart, and so do the lines of parallel ones. */
+export function strokesTellApart([a, b]: Segment, [c, d]: Segment): boolean {
+  if ([a, b].some((end) => [c, d].some((other) => tooClose(Math.hypot(end[0] - other[0], end[1] - other[1]))))) return false;
+  const [along, other] = [[b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]] as const;
+  const length = Math.hypot(along[0], along[1]);
+  const isParallel = Math.abs(along[0] * other[1] - along[1] * other[0]) < SAME_PX * length;
+  return !isParallel || !tooClose(Math.abs(along[0] * (c[1] - a[1]) - along[1] * (c[0] - a[0])) / length);
 }

@@ -4,7 +4,10 @@ import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly } from '../src/generator/draft.ts';
 import { parsePins, type RawPins } from '../src/generator/pins.ts';
 import { randomFrom } from '../src/generator/random.ts';
-import { asDot, drawScene } from '../src/generator/scene.ts';
+import { asDot, drawScene, drawSolvedScene } from '../src/generator/scene.ts';
+import { toPlaces } from '../src/bits.ts';
+import { strokeElements } from '../src/generator/strokeElements.ts';
+import { layoutOf, STROKE_LAYOUT_NAMES, type StrokeLayoutName } from '../src/layouts.ts';
 import { legibleBaseGrade } from '../src/generator/room.ts';
 import { radiusOf } from '../src/generator/fieldGeometry.ts';
 import { generate } from '../src/generator/generate.ts';
@@ -45,6 +48,65 @@ function placesOfFields(level: Level, layers: readonly string[], seeds = SEEDS, 
 }
 
 const COUNT_LAYER = 'progression(start=free,step=1)/row@count';
+
+/** A set operation pinned on places, moved to a stroke layout: the values and the scene of one seed. */
+function strokeScene(layout: StrokeLayoutName, seed: number): { readonly values: readonly (readonly number[])[]; readonly scene: Scene; readonly solved: Picture[][] } {
+  const layer = 'setOperation(op=xor)/row@places:halves6';
+  const drawn = drawBlueprint({ level: 6, seed, pins: parsePins({ layers: [layer] }) }, randomFrom(seed));
+  const [pinned] = drawn.layers;
+  assert.ok(pinned);
+  const blueprint = { ...drawn, arrangement: 'single' as const, noise: null, hidden: null, layers: [{ ...pinned, layout }] };
+  const features = drawFeatures(randomFrom(seed), blueprint);
+  assert.ok(features, `values for seed ${seed}`);
+  const puzzle = withSolutionOnly(blueprint, features, null);
+  const { scene, solvedFields } = drawSolvedScene(randomFrom(seed), blueprint, puzzle);
+  const [feature] = puzzle.features;
+  assert.ok(feature);
+  return { values: feature.values, scene, solved: solvedFields.map((row) => [...row]) };
+}
+
+describe('stroke figures in the scene', () => {
+  const strokesIn = (picture: Picture): readonly Element[] => picture.filter((element) => element.type === 'stroke');
+  const placesOfStrokes = (picture: Picture): readonly number[] => strokesIn(picture).map((element) => Number(element.place?.split(':')[1]));
+
+  for (const layout of STROKE_LAYOUT_NAMES) {
+    it(`draws one stroke per set place on ${layout}, at the same ends everywhere`, () => {
+      const endsByPlace = new Map<string, string>();
+      for (let seed = 0; seed < SEEDS; seed++) {
+        const { values, scene, solved } = strokeScene(layout, seed);
+        for (const [row, pictures] of solved.entries()) {
+          for (const [column, picture] of pictures.entries()) assert.deepEqual(placesOfStrokes(picture), toPlaces(values[row]?.[column] ?? 0));
+        }
+        for (const element of [...solved.flat(), ...scene.options].flatMap(strokesIn)) {
+          const ends = JSON.stringify(element.ends);
+          const key = element.place ?? '';
+          assert.equal(endsByPlace.get(key) ?? ends, ends, key);
+          endsByPlace.set(key, ends);
+        }
+        assert.deepEqual(scene.separations, []);
+      }
+      assert.equal(endsByPlace.size, layoutOf(layout).size);
+    });
+  }
+
+  it('shows the center dot of rays in every field, and no dot on the other layouts', () => {
+    for (const layout of STROKE_LAYOUT_NAMES) {
+      for (let seed = 0; seed < SEEDS; seed++) {
+        for (const picture of strokeScene(layout, seed).solved.flat()) {
+          const dots = picture.filter((element) => element.type === 'dot');
+          assert.equal(dots.length, layout === 'rays' ? 1 : 0);
+          for (const dot of dots) assert.deepEqual(dot.center, [50, 50]);
+        }
+      }
+    }
+  });
+
+  it('shows only the center dot of an empty ray figure', () => {
+    const box = { x: 5, y: 5, width: 90, height: 90 };
+    assert.deepEqual(strokeElements('whole', box, layoutOf('rays'), []).map((element) => element.type), ['dot']);
+    assert.deepEqual(strokeElements('whole', box, layoutOf('squareBlock'), []), []);
+  });
+});
 
 describe('count in the scene', () => {
   it('puts every count element on a place of the 3×3 grid', () => {

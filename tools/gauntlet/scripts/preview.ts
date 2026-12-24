@@ -11,6 +11,7 @@ import { CASE_SECTIONS, previewSectionOf, SPIRAL_CASE_SECTION } from './previewC
 import { directionalShapesSection, outerEndSection, triangleSection, triangleSpiralSection, twoEndSection } from './previewShapes.ts';
 import { outerEndPuzzlesSection, twoEndPuzzlesSection } from './previewSpirals.ts';
 import { previewPage, type PreviewSection } from './previewPage.ts';
+import { strokeSection } from './previewStrokes.ts';
 
 
 function goldenSection(): PreviewSection {
@@ -29,5 +30,5 @@ function writePage(file: string, title: string, sections: readonly PreviewSectio
   console.log(`Wrote ${fileURLToPath(output)}`);
 }
 
-writePage('preview-renderer.html', 'Matrix Gauntlet renderer preview', [goldenSection(), directionalShapesSection(), triangleSection(), ...CASE_SECTIONS.map(previewSectionOf)]);
+writePage('preview-renderer.html', 'Matrix Gauntlet renderer preview', [strokeSection(), goldenSection(), directionalShapesSection(), triangleSection(), ...CASE_SECTIONS.map(previewSectionOf)]);
 writePage('preview-spirals.html', 'Matrix Gauntlet spiral preview', [outerEndSection(), outerEndPuzzlesSection(), twoEndSection(), twoEndPuzzlesSection(), triangleSpiralSection(), previewSectionOf(SPIRAL_CASE_SECTION)]);

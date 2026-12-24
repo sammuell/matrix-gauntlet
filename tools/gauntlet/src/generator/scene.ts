@@ -6,7 +6,7 @@
 import { toPlaces } from '../bits.ts';
 import { formatValue, type FeatureKind } from '../features.ts';
 import { toDigits } from '../symbols.ts';
-import { layoutOf, SIDE_LAYOUTS, type Division, type LayoutName } from '../layouts.ts';
+import { isStrokeLayout, layoutOf, SIDE_LAYOUTS, type Division, type LayoutName } from '../layouts.ts';
 import { ALL_POSITIONS, matrixFrom, samePosition, valueAt, type Matrix, type Position } from '../matrix.ts';
 import type { Option, Puzzle, SpiralEnd } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
@@ -21,6 +21,7 @@ import { BASE_GRADE, boxOf, boxPoint, DEFAULT_DIRECTION, gradesFrom, innerBox, i
 import { NO_DIVISION, RING_PLACES, SPIRAL_CARRIER, SPIRAL_TYPES, spiralRadius } from './room.ts';
 import { parseRuleId } from '../rules/id.ts';
 import { figureCount, figureSlots } from './spiralEnds.ts';
+import { strokeElements } from './strokeElements.ts';
 import {
   DOT,
   DOT_FILL,
@@ -224,6 +225,7 @@ function elementsOf(drawn: Figure, box: Box): Picture {
   };
   if (figure.places !== null) {
     const { layout, indexes } = figure.places;
+    if (isStrokeLayout(layout)) return strokeElements(figure.region, box, layoutOf(layout), indexes);
     const { centers, size } = placesIn(box, layoutOf(layout));
     return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers[index] ?? [0, 0], radius: radiusIn(figure, size) }));
   }
@@ -511,7 +513,7 @@ function separationsOf(blueprint: Blueprint): readonly Separation[] {
     if (layer.carrier === 'sides') {
       const [from, to] = dividingLine(box, blueprint.division ?? NO_DIVISION);
       separations.push({ kind: 'line', region, from, to });
-    } else if (layer.layout !== null && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
+    } else if (layer.layout !== null && !isStrokeLayout(layer.layout) && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
       const { layout } = layer;
       const shown = separations.some((other) => other.kind !== 'line' && other.region === region && other.layout === layout);
       const { centers } = placesIn(box, layoutOf(layout));

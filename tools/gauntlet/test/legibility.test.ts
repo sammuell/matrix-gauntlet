@@ -22,7 +22,14 @@ import {
   spiralHoldsInnerFigure,
   spiralLineStyleAllowed,
   spiralStrokeWidthAllowed,
+  MIN_STROKE_SPACING,
+  STROKE_BOX_SIDE,
+  STROKE_FIGURE_WIDTH,
+  strokesTellApart,
 } from '../src/legibility.ts';
+import { layoutOf, STROKE_LAYOUT_NAMES } from '../src/layouts.ts';
+import { boxAround } from '../src/generator/fieldGeometry.ts';
+import { strokeEnds } from '../src/generator/strokeElements.ts';
 import { cornersOf, spiralOf, type ShapeType, type SpiralCorners } from '../src/render/shapes.ts';
 
 /** The finest step a scene draws: radii are rounded to a tenth of a pixel. */
@@ -233,5 +240,37 @@ describe('counted carriers and confusion', () => {
     assert.equal(isConfusable('hexagon', 'heptagon', { lineStyle: 'wavy', radius: 30 }), true);
     assert.equal(isConfusable('hexagon', 'octagon', { lineStyle: 'wavy', radius: 30 }), false);
     assert.equal(isConfusable('pentagon', 'hexagon', { lineStyle: 'wavy', radius: 30 }), false);
+  });
+});
+
+describe('stroke limits', () => {
+  const horizontal = (y: number): readonly [readonly [number, number], readonly [number, number]] => [[10, y], [60, y]];
+
+  it('draws a stroke of a figure at medium width and no other', () => {
+    const stroke = { type: 'stroke', lineStyle: 'solid', strokeWidth: STROKE_FIGURE_WIDTH, radius: 20 };
+    assert.equal(isLegibleSize(stroke), true);
+    assert.equal(isLegibleSize({ ...stroke, strokeWidth: 'thin' }), false);
+  });
+
+  it('keeps parallel strokes 12 px apart, so two never read as one thick stroke', () => {
+    assert.equal(strokesTellApart(horizontal(20), horizontal(20 + MIN_STROKE_SPACING)), true);
+    assert.equal(strokesTellApart(horizontal(20), horizontal(20 + MIN_STROKE_SPACING - PX)), false);
+  });
+
+  it('lets two stroke ends meet, or keeps them 12 px apart', () => {
+    const first = [[10, 10], [40, 10]] as const;
+    assert.equal(strokesTellApart(first, [[40, 10], [40, 40]]), true);
+    assert.equal(strokesTellApart(first, [[40 + MIN_STROKE_SPACING, 10], [80, 40]]), true);
+    assert.equal(strokesTellApart(first, [[40 + MIN_STROKE_SPACING - PX, 10], [80, 40]]), false);
+  });
+
+  it('draws each stroke layout in a box in which every pair of its strokes tells apart', () => {
+    assert.deepEqual(STROKE_BOX_SIDE, { rays: 84, squareBlock: 70, diagonalBox: 90 });
+    for (const name of STROKE_LAYOUT_NAMES) {
+      const ends = strokeEnds(boxAround([50, 50], STROKE_BOX_SIDE[name]), layoutOf(name));
+      for (const [index, a] of ends.entries()) {
+        for (const b of ends.slice(index + 1)) assert.equal(strokesTellApart(a, b), true, name);
+      }
+    }
   });
 });

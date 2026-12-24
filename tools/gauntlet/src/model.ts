@@ -7,7 +7,7 @@ import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from './sc
 import { fromPlaces } from './bits.ts';
 import type { FeatureKind } from './features.ts';
 import { samePosition, type Index, type Matrix, type Position } from './matrix.ts';
-import { isLayoutName, layoutOf } from './layouts.ts';
+import { isLayoutName, isStrokeLayout, layoutOf } from './layouts.ts';
 import { isLevel, type Level } from './level.ts';
 import { EMPTY_VALUE } from './rules/descriptionLength.ts';
 import { parseRuleId, type RuleId } from './rules/id.ts';
@@ -299,8 +299,9 @@ function readSidesKind(object: JsonObject, path: string, problems: ProblemList):
 
 function readLayoutKind(type: 'placeset' | 'symbols', object: JsonObject, path: string, problems: ProblemList): FeatureKind | undefined {
   const layout = object['layout'];
-  if (isLayoutName(layout)) return { type, layout };
-  problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
+  if (!isLayoutName(layout)) problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
+  else if (type === 'symbols' && isStrokeLayout(layout)) problems.add(`${path}.layout`, 'symbols sit on places, not on strokes');
+  else return { type, layout };
   return undefined;
 }
 

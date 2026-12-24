@@ -117,7 +117,8 @@ function isOnLine(line2, position) {
 }
 
 // src/layouts.ts
-var LAYOUT_NAMES = ["corners4", "edges4", "grid2x2", "grid3x3", "ring8", "halves6", "halves8", "leftRight8", "diagonal8", "antiDiagonal8"];
+var STROKE_LAYOUT_NAMES = ["rays", "squareBlock", "diagonalBox"];
+var LAYOUT_NAMES = ["corners4", "edges4", "grid2x2", "grid3x3", "ring8", "halves6", "halves8", "leftRight8", "diagonal8", "antiDiagonal8", ...STROKE_LAYOUT_NAMES];
 var PLACE_LAYOUT_NAMES = ["corners4", "edges4", "grid2x2", "grid3x3", "ring8", "halves6"];
 var DIVISIONS = ["horizontal", "vertical", "diagonal", "antiDiagonal"];
 var SIDE_LAYOUTS = {
@@ -138,7 +139,32 @@ var SYMMETRY_NAMES = [
 var THIRD = 1 / 3;
 var DIAGONAL_STEP = 0.37;
 var D = DIAGONAL_STEP;
+var HALF_SQUARE = Math.SQRT1_2;
+var RAY_ENDS = [[0, -1], [HALF_SQUARE, -HALF_SQUARE], [1, 0], [HALF_SQUARE, HALF_SQUARE], [0, 1], [-HALF_SQUARE, HALF_SQUARE], [-1, 0], [-HALF_SQUARE, -HALF_SQUARE]];
+var BLOCK_EDGES = [
+  ...[-1, 0, 1].flatMap((y) => [-1, 0].map((x) => [[x, y], [x + 1, y]])),
+  ...[-1, 0].flatMap((y) => [-1, 0, 1].map((x) => [[x, y], [x, y + 1]]))
+];
+var H = 0.5;
+var BOX_LINES = [
+  [[-1, -H], [1, -H]],
+  [[1, -H], [1, H]],
+  [[-1, H], [1, H]],
+  [[-1, -H], [-1, H]],
+  [[-1, -H], [0, H]],
+  [[0, H], [1, -H]],
+  [[-1, H], [0, -H]],
+  [[0, -H], [1, H]]
+];
+var range = (from, length) => Array.from({ length }, (_unused, index) => from + index);
+function strokeSpec(segments, regions) {
+  const points = segments.map(([[x1, y1], [x2, y2]]) => [(x1 + x2) / 2, (y1 + y2) / 2]);
+  return { points, regions, spread: "box", segments };
+}
 var SPECS = {
+  rays: strokeSpec(RAY_ENDS.map((end) => [[0, 0], end]), {}),
+  squareBlock: strokeSpec(BLOCK_EDGES, { horizontal: range(0, 6), vertical: range(6, 6) }),
+  diagonalBox: strokeSpec(BOX_LINES, { sides: range(0, 4), diagonals: range(4, 4) }),
   corners4: { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]], regions: {} },
   edges4: { points: [[0, -1], [1, 0], [0, 1], [-1, 0]], regions: {} },
   grid2x2: {
@@ -194,13 +220,19 @@ var TRANSFORMS = {
 function samePoint(a, b) {
   return a[0] === b[0] && a[1] === b[1];
 }
-function permutationOf(points, transform) {
-  const images = points.map((point) => points.findIndex((other) => samePoint(other, transform(point))));
+function samePlace(a, b) {
+  return a.length === b.length && a.every((point) => b.some((other) => samePoint(point, other)));
+}
+function permutationOf(places, transform) {
+  const images = places.map((place) => {
+    const image = place.map(transform);
+    return places.findIndex((other) => samePlace(image, other));
+  });
   return images.every((image) => image >= 0) ? images : null;
 }
-function symmetriesOf(points) {
+function symmetriesOf(places) {
   return SYMMETRY_NAMES.flatMap((name) => {
-    const permutation = permutationOf(points, TRANSFORMS[name]);
+    const permutation = permutationOf(places, TRANSFORMS[name]);
     return permutation === null ? [] : [{ name, permutation }];
   });
 }
@@ -211,14 +243,18 @@ function buildLayout(name) {
     size: spec.points.length,
     points: spec.points,
     regions: spec.regions,
-    symmetries: symmetriesOf(spec.points),
+    symmetries: symmetriesOf(spec.segments ?? spec.points.map((point) => [point])),
     spread: spec.spread ?? "cells",
-    divider: spec.divider ?? null
+    divider: spec.divider ?? null,
+    segments: spec.segments ?? null
   };
 }
 var LAYOUTS = new Map(LAYOUT_NAMES.map((name) => [name, buildLayout(name)]));
 function isLayoutName(value) {
   return typeof value === "string" && LAYOUT_NAMES.includes(value);
+}
+function isStrokeLayout(name) {
+  return name !== null && STROKE_LAYOUT_NAMES.includes(name);
 }
 function layoutOf(name) {
   return LAYOUTS.get(name) ?? buildLayout(name);
@@ -708,8 +744,9 @@ function readSidesKind(object, path, problems) {
 }
 function readLayoutKind(type, object, path, problems) {
   const layout = object["layout"];
-  if (isLayoutName(layout)) return { type, layout };
-  problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
+  if (!isLayoutName(layout)) problems.add(`${path}.layout`, `unknown layout ${JSON.stringify(layout)}`);
+  else if (type === "symbols" && isStrokeLayout(layout)) problems.add(`${path}.layout`, "symbols sit on places, not on strokes");
+  else return { type, layout };
   return void 0;
 }
 function readValue(value, kind, path, problems) {
@@ -1577,6 +1614,7 @@ function minimumRadius(shape) {
   return Math.max(...limits);
 }
 function isLegibleSize(shape) {
+  if (shape.type === STROKE) return shape.strokeWidth === STROKE_FIGURE_WIDTH;
   return shape.radius >= minimumRadius(shape);
 }
 function lineStylesThatFit(pool, smallestRadius2, widestStroke) {
@@ -1651,6 +1689,10 @@ function isConfusable(a, b, look2) {
   if (more < CONFUSION_CORNERS) return false;
   return fewer === 0 || fewer >= CONFUSION_CORNERS && more - fewer === 1;
 }
+var STROKE = "stroke";
+var STROKE_FIGURE_WIDTH = "medium";
+var CENTER_DOT_RADIUS = 4;
+var STROKE_BOX_SIDE = { rays: 84, squareBlock: 70, diagonalBox: 90 };
 
 // src/difficulty.ts
 var FIELD_CLASS_DIFFICULTY = { A: 0, B: 1, C: 2, D: 3, E: 4 };
@@ -2036,17 +2078,17 @@ import { join } from "node:path";
 function domainOf(kind) {
   switch (kind.type) {
     case "nominal":
-      return range(0, kind.values.length - 1);
+      return range2(0, kind.values.length - 1);
     case "ordinal":
-      return range(kind.min, kind.max);
+      return range2(kind.min, kind.max);
     case "cyclic":
-      return range(0, kind.size - 1);
+      return range2(0, kind.size - 1);
     case "placeset":
-      return range(0, 2 ** layoutOf(kind.layout).size - 1);
+      return range2(0, 2 ** layoutOf(kind.layout).size - 1);
     case "symbols":
-      return range(0, symbolDomainSize(layoutOf(kind.layout).size) - 1);
+      return range2(0, symbolDomainSize(layoutOf(kind.layout).size) - 1);
     case "sides":
-      return range(-kind.capacity, kind.capacity);
+      return range2(-kind.capacity, kind.capacity);
   }
 }
 function isInDomain(kind, value) {
@@ -2078,7 +2120,7 @@ function cyclicDistance(size, a, b) {
   return Math.min(forward, size - forward);
 }
 var RANGES = /* @__PURE__ */ new Map();
-function range(first, last) {
+function range2(first, last) {
   const key = `${first}:${last}`;
   const known = RANGES.get(key);
   if (known !== void 0) return known;
@@ -4559,6 +4601,44 @@ function checkPins(pins, level2) {
   if (question !== void 0 && hidden !== void 0 && hidden !== null && samePosition(question, hidden)) fail("--hidden is the same field as --question");
 }
 
+// src/generator/strokeElements.ts
+function strokeEnds(box, layout) {
+  const inBox = (point) => {
+    const [x, y] = boxPoint(box, point);
+    return [px(x), px(y)];
+  };
+  return (layout.segments ?? []).map(([from, to]) => [inBox(from), inBox(to)]);
+}
+var UNTURNED = { lineStyle: "solid", rotation: 0 };
+function strokeElement(region, place, ends) {
+  const [[x1, y1], [x2, y2]] = ends;
+  return {
+    ...UNTURNED,
+    region,
+    place,
+    center: [px((x1 + x2) / 2), px((y1 + y2) / 2)],
+    radius: px(Math.hypot(x2 - x1, y2 - y1) / 2),
+    type: STROKE,
+    size: BASE_GRADE,
+    fill: NO_FILL,
+    strokeWidth: STROKE_FIGURE_WIDTH,
+    ends
+  };
+}
+function centerDot(region, center) {
+  return { ...UNTURNED, region, place: null, center, radius: CENTER_DOT_RADIUS, type: DOT, size: DOT_GRADE, fill: DOT_FILL, strokeWidth: STROKE_FIGURE_WIDTH };
+}
+function strokeElements(region, box, layout, indexes) {
+  const name = layout.name;
+  const middle = [px(box.x + box.width / 2), px(box.y + box.height / 2)];
+  const ends = strokeEnds(boxAround(middle, STROKE_BOX_SIDE[name]), layout);
+  const strokes = indexes.flatMap((index) => {
+    const stroke = ends[index];
+    return stroke === void 0 ? [] : [strokeElement(region, `${name}:${index}`, stroke)];
+  });
+  return name === "rays" ? [...strokes, centerDot(region, middle)] : strokes;
+}
+
 // src/generator/scene.ts
 var DEGREES_PER_STEP = 45;
 var SYMBOL_FILLS = ["black", "white"];
@@ -4683,6 +4763,7 @@ function elementsOf(drawn, box) {
   };
   if (figure.places !== null) {
     const { layout, indexes } = figure.places;
+    if (isStrokeLayout(layout)) return strokeElements(figure.region, box, layoutOf(layout), indexes);
     const { centers: centers2, size: size2 } = placesIn(box, layoutOf(layout));
     return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers2[index] ?? [0, 0], radius: radiusIn(figure, size2) }));
   }
@@ -4882,7 +4963,7 @@ function separationsOf(blueprint) {
     if (layer.carrier === "sides") {
       const [from, to] = dividingLine(box, blueprint.division ?? NO_DIVISION);
       separations.push({ kind: "line", region, from, to });
-    } else if (layer.layout !== null && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
+    } else if (layer.layout !== null && !isStrokeLayout(layer.layout) && blueprint.placesShownBy !== null && PLACE_CARRIERS.includes(layer.carrier) && needsVisiblePlaces(parseRuleId(layer.rule))) {
       const { layout } = layer;
       const shown2 = separations.some((other) => other.kind !== "line" && other.region === region && other.layout === layout);
       const { centers } = placesIn(box, layoutOf(layout));
@@ -5937,7 +6018,13 @@ function drawField(elements, separations, [x, y], context) {
     }))
   ]);
 }
+function strokeOf(drawn) {
+  const [[x1, y1], [x2, y2]] = drawn.ends ?? [drawn.center, drawn.center];
+  const width = STROKE_WIDTH[drawn.strokeWidth];
+  return element("line", { x1, y1, x2, y2, stroke: LINE_COLOR, "stroke-width": width, "stroke-linecap": "round" });
+}
 function elementOf(drawn, id, context) {
+  if (drawn.type === STROKE) return strokeOf(drawn);
   const fill = fillOf(drawn.fill);
   if (drawn.type === DOT) {
     const [cx, cy] = drawn.center;

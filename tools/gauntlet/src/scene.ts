@@ -41,6 +41,8 @@ export interface Element {
   readonly outerStroke?: number;
   /** Drawn with a halo in the surface color, because it lies on a filled area of an earlier layer. */
   readonly halo?: boolean;
+  /** The two ends of a stroke in px, present on an element of type `stroke` alone. */
+  readonly ends?: readonly [Point, Point];
 }
 
 export type Picture = readonly Element[];

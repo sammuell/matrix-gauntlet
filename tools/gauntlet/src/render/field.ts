@@ -2,13 +2,13 @@
 // one group that writes their shared fill and stroke once, all offset by the field's corner. An element has a halo
 // when the scene says so; separations, dividing lines and frames never have one.
 import { SHAPES } from '../generator/pools.ts';
-import { DOT } from '../legibility.ts';
+import { DOT, STROKE } from '../legibility.ts';
 import type { Element, Picture, Point, Separation } from '../scene.ts';
-import { FILL_COLORS, GUIDE_COLOR } from './colors.ts';
+import { FILL_COLORS, GUIDE_COLOR, LINE_COLOR } from './colors.ts';
 import { withHalo } from './halo.ts';
 import { sectorFillOf } from './sectors.ts';
 import { separationOf } from './separations.ts';
-import { cornersOf, outlineOf, spiralOf, type LineStyle, type Shape, type ShapeType, type SpiralCorners, type StrokeWidth } from './shapes.ts';
+import { cornersOf, outlineOf, spiralOf, STROKE_WIDTH, type LineStyle, type Shape, type ShapeType, type SpiralCorners, type StrokeWidth } from './shapes.ts';
 import { element, groupOf, type SvgElement } from './svg.ts';
 
 export interface FieldContext {
@@ -30,7 +30,15 @@ export function drawField(elements: Picture, separations: readonly Separation[],
   ]);
 }
 
+/** Round caps close the corners where two strokes meet. */
+function strokeOf(drawn: Element): SvgElement {
+  const [[x1, y1], [x2, y2]] = drawn.ends ?? [drawn.center, drawn.center];
+  const width = STROKE_WIDTH[drawn.strokeWidth as StrokeWidth];
+  return element('line', { x1, y1, x2, y2, stroke: LINE_COLOR, 'stroke-width': width, 'stroke-linecap': 'round' });
+}
+
 function elementOf(drawn: Element, id: string, context: FieldContext): SvgElement {
+  if (drawn.type === STROKE) return strokeOf(drawn);
   const fill = fillOf(drawn.fill);
   if (drawn.type === DOT) {
     const [cx, cy] = drawn.center;

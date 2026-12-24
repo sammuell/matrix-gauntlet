@@ -63,6 +63,16 @@ describe('model', () => {
     assert.equal(puzzle.features[1]?.values[1][0], 2);
   });
 
+  it('reads a place set on every stroke layout, and no symbols on one', () => {
+    const field = [[[0], [1], [2]], [[1], [2], [0]], [[2], [0], [1]]];
+    for (const layout of ['rays', 'squareBlock', 'diagonalBox'] as const) {
+      const lines = placeset('lines', layout, 'latin(orientation=rising)/matrix', field as never);
+      assert.equal(build({ ...VALID, features: [lines], options: [{ lines: [0] }], answer: 0 }).features[0]?.kind.type, 'placeset');
+      const symbols = { ...lines, kind: { type: 'symbols', layout } };
+      assert.match(problemsOf({ ...VALID, features: [symbols], options: [{ lines: [0] }], answer: 0 }).join(), /kind\.layout: symbols sit on places, not on strokes/);
+    }
+  });
+
   it('rejects something that is not an object', () => {
     assert.match(problemsOf([]).join('\n'), /puzzle: expected an object/);
   });

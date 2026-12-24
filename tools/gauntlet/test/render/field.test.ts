@@ -125,3 +125,11 @@ describe('field', () => {
     assert.throws(() => drawField([{ ...SHAPE, fill: 'red' }], [], [0, 0], CONTEXT), /red/);
   });
 });
+
+describe('a stroke in a field', () => {
+  it('draws a stroke element as one black line between its ends', () => {
+    const stroke: Element = { ...SHAPE, type: 'stroke', fill: 'none', lineStyle: 'solid', strokeWidth: 'medium', rotation: 0, center: [50, 27.5], radius: 45, ends: [[5, 27.5], [95, 27.5]] };
+    const [drawn] = elementsOf(drawField([stroke], [], [0, 0], CONTEXT));
+    assert.deepEqual(drawn, { tag: 'line', attributes: { x1: 5, y1: 27.5, x2: 95, y2: 27.5, stroke: LINE_COLOR, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, children: [] });
+  });
+});

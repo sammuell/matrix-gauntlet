@@ -1,6 +1,10 @@
 /** Place layouts of the skill's place model, with the symmetries derived from their geometry. */
 
-export const LAYOUT_NAMES = ['corners4', 'edges4', 'grid2x2', 'grid3x3', 'ring8', 'halves6', 'halves8', 'leftRight8', 'diagonal8', 'antiDiagonal8'] as const;
+/** Layouts whose places are strokes: each place is a straight line, not a point. */
+export const STROKE_LAYOUT_NAMES = ['rays', 'squareBlock', 'diagonalBox'] as const;
+export type StrokeLayoutName = (typeof STROKE_LAYOUT_NAMES)[number];
+
+export const LAYOUT_NAMES = ['corners4', 'edges4', 'grid2x2', 'grid3x3', 'ring8', 'halves6', 'halves8', 'leftRight8', 'diagonal8', 'antiDiagonal8', ...STROKE_LAYOUT_NAMES] as const;
 export type LayoutName = (typeof LAYOUT_NAMES)[number];
 
 /** The layouts places and symbols are drawn on; the other four only carry side as sign. */
@@ -37,6 +41,9 @@ export type SymmetryName = (typeof SYMMETRY_NAMES)[number];
 
 type Point = readonly [number, number];
 
+/** One stroke, from end to end. */
+export type Segment = readonly [Point, Point];
+
 export interface Symmetry {
   readonly name: SymmetryName;
   /** permutation[i] is the place that place i moves to. */
@@ -46,7 +53,10 @@ export interface Symmetry {
 export interface Layout {
   readonly name: LayoutName;
   readonly size: number;
-  /** Where each place sits: x to the right, y downward, from −1 to 1 around the middle of the field. */
+  /**
+   * Where each place sits: x to the right, y downward, from −1 to 1 around the middle of the field. A stroke's point is
+   * its middle, which two strokes may share: nothing draws or derives symmetries from the points of a stroke layout.
+   */
   readonly points: readonly Point[];
   /** Named groups of places, for derived counts such as "circles above the line". */
   readonly regions: Readonly<Record<string, readonly number[]>>;
@@ -54,6 +64,8 @@ export interface Layout {
   readonly spread: Spread;
   /** The dividing line of side as sign, from one edge of the box to the other (±1 the edges); null without one. */
   readonly divider: readonly [Point, Point] | null;
+  /** The stroke of each place, in the units of the points; null for a layout whose places are points. */
+  readonly segments: readonly Segment[] | null;
 }
 
 interface LayoutSpec {
@@ -61,6 +73,7 @@ interface LayoutSpec {
   readonly regions: Readonly<Record<string, readonly number[]>>;
   readonly spread?: Spread;
   readonly divider?: readonly [Point, Point];
+  readonly segments?: readonly Segment[];
 }
 
 const THIRD = 1 / 3;
@@ -71,8 +84,38 @@ const THIRD = 1 / 3;
 const DIAGONAL_STEP = 0.37;
 const D = DIAGONAL_STEP;
 
+/** The length of a ray's x and y on a diagonal. */
+const HALF_SQUARE = Math.SQRT1_2;
+/** The rim ends of the rays, clockwise from the top in steps of 45°. */
+const RAY_ENDS: readonly Point[] = [[0, -1], [HALF_SQUARE, -HALF_SQUARE], [1, 0], [HALF_SQUARE, HALF_SQUARE], [0, 1], [-HALF_SQUARE, HALF_SQUARE], [-1, 0], [-HALF_SQUARE, -HALF_SQUARE]];
+
+/** The edges of a 2×2 block of squares: the horizontal ones by row, then the vertical ones by row. */
+const BLOCK_EDGES: readonly Segment[] = [
+  ...[-1, 0, 1].flatMap((y): Segment[] => [-1, 0].map((x) => [[x, y], [x + 1, y]])),
+  ...[-1, 0].flatMap((y): Segment[] => [-1, 0, 1].map((x) => [[x, y], [x, y + 1]])),
+];
+
+/** Half the height of the diagonal box: it is twice as wide as high. */
+const H = 0.5;
+/** Top, right, bottom and left side, then the two strokes of the V, then the two of the mirrored V. */
+const BOX_LINES: readonly Segment[] = [
+  [[-1, -H], [1, -H]], [[1, -H], [1, H]], [[-1, H], [1, H]], [[-1, -H], [-1, H]],
+  [[-1, -H], [0, H]], [[0, H], [1, -H]],
+  [[-1, H], [0, -H]], [[0, -H], [1, H]],
+];
+
+const range = (from: number, length: number): readonly number[] => Array.from({ length }, (_unused, index) => from + index);
+
+function strokeSpec(segments: readonly Segment[], regions: LayoutSpec['regions']): LayoutSpec {
+  const points = segments.map(([[x1, y1], [x2, y2]]): Point => [(x1 + x2) / 2, (y1 + y2) / 2]);
+  return { points, regions, spread: 'box', segments };
+}
+
 /** Screen coordinates: x to the right, y downward, centered on the field. */
 const SPECS: Readonly<Record<LayoutName, LayoutSpec>> = {
+  rays: strokeSpec(RAY_ENDS.map((end): Segment => [[0, 0], end]), {}),
+  squareBlock: strokeSpec(BLOCK_EDGES, { horizontal: range(0, 6), vertical: range(6, 6) }),
+  diagonalBox: strokeSpec(BOX_LINES, { sides: range(0, 4), diagonals: range(4, 4) }),
   corners4: { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]], regions: {} },
   edges4: { points: [[0, -1], [1, 0], [0, 1], [-1, 0]], regions: {} },
   grid2x2: {
@@ -131,15 +174,25 @@ function samePoint(a: Point, b: Point): boolean {
   return a[0] === b[0] && a[1] === b[1];
 }
 
+/** What fixes a place: its one point, or the two ends of its stroke in either order. */
+type Place = readonly Point[];
+
+function samePlace(a: Place, b: Place): boolean {
+  return a.length === b.length && a.every((point) => b.some((other) => samePoint(point, other)));
+}
+
 /** The permutation a transform induces, or null when it maps a place outside the layout. */
-function permutationOf(points: readonly Point[], transform: (point: Point) => Point): readonly number[] | null {
-  const images = points.map((point) => points.findIndex((other) => samePoint(other, transform(point))));
+function permutationOf(places: readonly Place[], transform: (point: Point) => Point): readonly number[] | null {
+  const images = places.map((place) => {
+    const image = place.map(transform);
+    return places.findIndex((other) => samePlace(image, other));
+  });
   return images.every((image) => image >= 0) ? images : null;
 }
 
-function symmetriesOf(points: readonly Point[]): readonly Symmetry[] {
+function symmetriesOf(places: readonly Place[]): readonly Symmetry[] {
   return SYMMETRY_NAMES.flatMap((name) => {
-    const permutation = permutationOf(points, TRANSFORMS[name]);
+    const permutation = permutationOf(places, TRANSFORMS[name]);
     return permutation === null ? [] : [{ name, permutation }];
   });
 }
@@ -151,9 +204,10 @@ function buildLayout(name: LayoutName): Layout {
     size: spec.points.length,
     points: spec.points,
     regions: spec.regions,
-    symmetries: symmetriesOf(spec.points),
+    symmetries: symmetriesOf(spec.segments ?? spec.points.map((point) => [point])),
     spread: spec.spread ?? 'cells',
     divider: spec.divider ?? null,
+    segments: spec.segments ?? null,
   };
 }
 
@@ -161,6 +215,10 @@ const LAYOUTS: ReadonlyMap<LayoutName, Layout> = new Map(LAYOUT_NAMES.map((name)
 
 export function isLayoutName(value: unknown): value is LayoutName {
   return typeof value === 'string' && (LAYOUT_NAMES as readonly string[]).includes(value);
+}
+
+export function isStrokeLayout(name: LayoutName | null): name is StrokeLayoutName {
+  return name !== null && (STROKE_LAYOUT_NAMES as readonly string[]).includes(name);
 }
 
 export function layoutOf(name: LayoutName): Layout {
