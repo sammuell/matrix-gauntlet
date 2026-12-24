@@ -69,6 +69,8 @@ Use these terms consistently in the skill, code, comments and tests.
 | hatching | how the hidden field is drawn |
 | filling | the fill of a shape, its sector fill and the start piece of it; a spiral has none |
 | anchor | the unchanging element in every field |
+| stroke | a straight line at a fixed place of a field, shown or absent; also one side of a spiral's polygon |
+| stroke figure | the strokes a field, or one layer of it, shows together |
 | place | a fixed position inside a field, relative to the anchor |
 | grid | a 2×2 or 3×3 arrangement of places inside one field, never the matrix |
 | across / band | places inside a field are counted "across" ("places across"); dot rows are "bands of dots"; "row" is only for the matrix |
