@@ -22,6 +22,17 @@ const MAX_DRAWN_RULE_LEVEL: Level = 9;
 
 const EMPTY_FAMILIES = ['latin', 'distributeThree'];
 
+/**
+ * The coefficients of fields 1 and 2 in the linear rules that are drawn: the sum and both differences. The others
+ * (one field alone, both subtracted) stay in the catalog, so the verifier still finds them as counter-rules.
+ */
+const DRAWN_COEFFICIENTS: readonly (readonly [number, number])[] = [[1, 1], [1, -1], [-1, 1]];
+
+function isDrawnForm(rule: Rule): boolean {
+  if (rule.id.family !== 'linear') return true;
+  return DRAWN_COEFFICIENTS.some(([a, b]) => rule.id.params['a'] === a && rule.id.params['b'] === b);
+}
+
 /** The size of the largest step a rule takes, for the limit of its carrier; 0 for rules without steps. */
 export function stepSize(rule: Rule): number {
   const { family, params } = rule.id;
@@ -81,6 +92,7 @@ export function candidatesAt(level: Level, lineStyles: readonly string[]): reado
       const kind = carrier.kindOf({ lineStyles, layout, withEmpty });
       return rulesFor(kind, carrier.attribute)
         .filter((rule) => rule.toolkit && rule.level <= Math.min(level, MAX_DRAWN_RULE_LEVEL))
+        .filter(isDrawnForm)
         .filter((rule) => carrier.families.includes(rule.id.family) && stepSize(rule) <= carrier.maxStep && fitsScale(rule, kind))
         .filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family))
         .map((rule): Candidate => ({ carrier, layout, withEmpty, rule }));

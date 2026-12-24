@@ -3989,6 +3989,11 @@ function carrierNamed(name) {
 // src/generator/candidates.ts
 var MAX_DRAWN_RULE_LEVEL = 9;
 var EMPTY_FAMILIES = ["latin", "distributeThree"];
+var DRAWN_COEFFICIENTS = [[1, 1], [1, -1], [-1, 1]];
+function isDrawnForm(rule) {
+  if (rule.id.family !== "linear") return true;
+  return DRAWN_COEFFICIENTS.some(([a, b]) => rule.id.params["a"] === a && rule.id.params["b"] === b);
+}
 function stepSize(rule) {
   const { family, params } = rule.id;
   const sizes = (keys) => keys.map((key) => params[key]).filter((value) => typeof value === "number").map(Math.abs);
@@ -4033,7 +4038,7 @@ function candidatesAt(level2, lineStyles) {
   const found = CARRIERS.filter((carrier2) => lineStyles.length >= carrier2.minLineStyles).flatMap(
     (carrier2) => variantsOf(carrier2).flatMap(({ layout, withEmpty }) => {
       const kind = carrier2.kindOf({ lineStyles, layout, withEmpty });
-      return rulesFor(kind, carrier2.attribute).filter((rule) => rule.toolkit && rule.level <= Math.min(level2, MAX_DRAWN_RULE_LEVEL)).filter((rule) => carrier2.families.includes(rule.id.family) && stepSize(rule) <= carrier2.maxStep && fitsScale(rule, kind)).filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family)).map((rule) => ({ carrier: carrier2, layout, withEmpty, rule }));
+      return rulesFor(kind, carrier2.attribute).filter((rule) => rule.toolkit && rule.level <= Math.min(level2, MAX_DRAWN_RULE_LEVEL)).filter(isDrawnForm).filter((rule) => carrier2.families.includes(rule.id.family) && stepSize(rule) <= carrier2.maxStep && fitsScale(rule, kind)).filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family)).map((rule) => ({ carrier: carrier2, layout, withEmpty, rule }));
     })
   );
   cache.set(key, found);
@@ -4042,8 +4047,10 @@ function candidatesAt(level2, lineStyles) {
 
 // src/generator/variants.ts
 var POST_PROCESSED_CHANCE = 0.25;
+var ZERO_OFFSET_CHANCE = 0.5;
 var POST_PROCESSED = { chance: POST_PROCESSED_CHANCE, holds: ({ rule }) => rule.id.params["post"] !== void 0 };
-var KINDS = [POST_PROCESSED];
+var ZERO_OFFSET = { chance: ZERO_OFFSET_CHANCE, holds: ({ rule }) => rule.id.params["offset"] === 0 };
+var KINDS = [POST_PROCESSED, ZERO_OFFSET];
 function ofDrawnKind(random, variants, kind) {
   const of = variants.filter((variant) => kind.holds(variant));
   const others = variants.filter((variant) => !kind.holds(variant));

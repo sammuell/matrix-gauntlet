@@ -1,8 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickVariant, POST_PROCESSED_CHANCE, type Variant } from '../src/generator/variants.ts';
+import { pickVariant, POST_PROCESSED_CHANCE, ZERO_OFFSET_CHANCE, type Variant } from '../src/generator/variants.ts';
 import { randomFrom, type Random } from '../src/generator/random.ts';
 import { drawBlueprint } from '../src/generator/blueprint.ts';
+import { candidatesAt } from '../src/generator/candidates.ts';
+import { lineStylesAt } from '../src/generator/levels.ts';
+import { rulesFor } from '../src/rules/index.ts';
+import type { Rule } from '../src/rules/types.ts';
 
 const variant = (params: Variant['rule']['id']['params']): Variant => ({ rule: { id: { params } } });
 
@@ -42,6 +46,46 @@ describe('post-processed or plain', () => {
       assert.equal(pickVariant(random, [only]), only);
       assert.deepEqual(random.asked, []);
     }
+  });
+});
+
+describe('offset 0 or another offset', () => {
+  const plain = variant({ a: 1, b: 1, offset: 0 });
+  const shifted = variant({ a: 1, b: 1, offset: 2 });
+
+  it('gives offset 0 when the chance succeeds', () => {
+    const random = fixedRandom(true);
+    assert.equal(pickVariant(random, [shifted, plain]), plain);
+    assert.deepEqual(random.asked, [ZERO_OFFSET_CHANCE]);
+  });
+
+  it('gives another offset when the chance fails', () => {
+    assert.equal(pickVariant(fixedRandom(false), [plain, shifted]), shifted);
+  });
+
+  it('asks no chance when only one kind fits, or the rules have no offset', () => {
+    for (const only of [[plain], [shifted], [variant({ sum: 3 }), variant({ sum: 4 })]]) {
+      const random = fixedRandom(true);
+      assert.equal(pickVariant(random, only), only[0]);
+      assert.deepEqual(random.asked, []);
+    }
+  });
+});
+
+describe('the arithmetic the generator draws', () => {
+  const COUNT = { type: 'ordinal', min: 1, max: 9 } as const;
+  const TWO_FIELD_FORMS = ['1,1', '1,-1', '-1,1'];
+  const formOf = (rule: Rule): string => `${rule.id.params['a']},${rule.id.params['b']}`;
+
+  it('is a sum or a difference of the two fields, never one field alone or both subtracted', () => {
+    const drawn = candidatesAt(9, lineStylesAt(9)).filter((candidate) => candidate.rule.id.family === 'linear');
+    assert.deepEqual([...new Set(drawn.map((candidate) => formOf(candidate.rule)))].sort(), [...TWO_FIELD_FORMS].sort());
+  });
+
+  it('leaves every form in the catalog, for the verifier', () => {
+    const catalog = rulesFor(COUNT, null).filter((rule) => rule.id.family === 'linear');
+    assert.ok(catalog.some((rule) => formOf(rule) === '1,0'));
+    assert.ok(catalog.some((rule) => formOf(rule) === '-1,-1'));
   });
 });
 

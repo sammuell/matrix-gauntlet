@@ -242,7 +242,7 @@ describe('line style filter', () => {
 
   it('draws line style noise as one style per field, shared by its shapes', () => {
     let seen = 0;
-    for (let seed = 0; seed < 300; seed++) {
+    for (let seed = 0; seed < 500; seed++) {
       const blueprint = drawBlueprint({ level: 9, seed }, randomFrom(seed));
       if (blueprint.noise !== 'lineStyle') continue;
       const features = drawFeatures(randomFrom(seed), blueprint);

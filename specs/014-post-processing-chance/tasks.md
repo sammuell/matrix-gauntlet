@@ -36,11 +36,11 @@ None: the three stories share no prerequisite.
 
 **Independent test**: with a fixed random source, each outcome gives offset 0 or another offset; no candidate has another form.
 
-- [ ] T011 [US2] Add failing tests to `tools/gauntlet/test/variants.test.ts`: both kinds fit and `chance` true gives offset 0, false another offset (`data-model.md`, offset); with one kind only, `chance` is not asked; `constantSum` is drawn as before
-- [ ] T012 [US2] Add a failing test to `tools/gauntlet/test/variants.test.ts`: every `linear` rule in `candidatesAt(9, …)` has one of the coefficient pairs in `data-model.md` "Arithmetic forms the generator draws", and `rulesFor` for a count still holds the other pairs
-- [ ] T013 [US2] Add the offset split and `ZERO_OFFSET_CHANCE` to `tools/gauntlet/src/generator/variants.ts`
-- [ ] T014 [US2] Filter the `linear` forms in `tools/gauntlet/src/generator/candidates.ts` (research.md 2); leave the catalog, the verifier and `--layer` as they are
-- [ ] T015 [US2] Run `pnpm test`, treating seed-dependent tests as in T009; run `pnpm build` and commit
+- [X] T011 [US2] Add failing tests to `tools/gauntlet/test/variants.test.ts`: both kinds fit and `chance` true gives offset 0, false another offset (`data-model.md`, offset); with one kind only, `chance` is not asked; `constantSum` is drawn as before
+- [X] T012 [US2] Add a failing test to `tools/gauntlet/test/variants.test.ts`: every `linear` rule in `candidatesAt(9, …)` has one of the coefficient pairs in `data-model.md` "Arithmetic forms the generator draws", and `rulesFor` for a count still holds the other pairs
+- [X] T013 [US2] Add the offset split and `ZERO_OFFSET_CHANCE` to `tools/gauntlet/src/generator/variants.ts`
+- [X] T014 [US2] Filter the `linear` forms in `tools/gauntlet/src/generator/candidates.ts` (research.md 2); leave the catalog, the verifier and `--layer` as they are
+- [X] T015 [US2] Run `pnpm test`, treating seed-dependent tests as in T009; run `pnpm build` and commit
 
 ## Phase 5: User Story 3 - "Erasure" instead of "difference" (P3)
 
