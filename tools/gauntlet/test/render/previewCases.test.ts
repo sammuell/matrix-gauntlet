@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { previewCaseOf } from '../../scripts/previewCases.ts';
+import { CASE_SECTIONS, previewCaseOf, SPIRAL_CASE_SECTION } from '../../scripts/previewCases.ts';
 
 const ARGS = ['--level', '1', '--seed', '1'];
 
@@ -20,5 +20,11 @@ describe('preview cases', () => {
   it('shows why a case could not be generated', () => {
     const shown = previewCaseOf({ title: 'level 11', args: ['--level', '11'], shows: { what: 'a puzzle', holds: () => true } });
     assert.match(String(shown.rendered), /--level must be 1 to 10/);
+  });
+});
+
+describe('preview sections', () => {
+  it('name what they show, without the code of a work task in parentheses', () => {
+    for (const { title } of [...CASE_SECTIONS, SPIRAL_CASE_SECTION]) assert.doesNotMatch(title, /\([A-Z]?[-\d]*\d[^)]*\)/, title);
   });
 });

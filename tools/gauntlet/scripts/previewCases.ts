@@ -102,7 +102,7 @@ const allDice = all('dice patterns 1–9', (printed) => DICE_COUNTS.every((count
 const generated = (title: string, args: readonly string[], shows: GeneratedCase['shows']): GeneratedCase => ({ title, args, shows });
 
 export const SPIRAL_CASE_SECTION: CaseSection = {
-  title: 'Spiral from the outer end (A-21, C-07)',
+  title: 'Spiral from the outer end',
   note: 'Generated spirals whose inner end changes; a changing outer end and two ends have their own sections above.',
   cases: [
     generated('solid', ['--level', '8', '--seed', '1', '--layer', SPIRAL_ROW], spiral),
@@ -112,7 +112,7 @@ export const SPIRAL_CASE_SECTION: CaseSection = {
 
 export const CASE_SECTIONS: readonly CaseSection[] = [
   {
-    title: 'Minimum radii (A-01)',
+    title: 'Minimum radii',
     cases: [
       generated('7 px', ['--level', '3', '--seed', '10'], atMinimum('a shape near 7 px', 7)),
       generated('dashed, 16 px', ['--level', '5', '--seed', '11', '--line-style', 'shortDash'], atMinimum('a dashed shape near 16 px', 16, (element) => element.lineStyle === 'shortDash')),
@@ -125,24 +125,24 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: 'Count dots (A-07b)',
+    title: 'Count dots',
     cases: [
       generated('two regions', ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW], both(dots, region('end'))),
       generated('three regions', ['--level', '6', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW, '--layer', TYPE_ROW], both(dots, region('middle'))),
     ],
   },
   {
-    title: 'Count placement: dice and the 8 fill orders (A-08, A-09)',
+    title: 'Count placement: dice and the 8 fill orders',
     cases: ['topLeftByRow', 'topLeftByColumn', 'topRightByRow', 'topRightByColumn', 'bottomLeftByRow', 'bottomLeftByColumn', 'bottomRightByRow', 'bottomRightByColumn']
       .map((order) => generated(order, ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--fill-order', order], some('a count', (element) => element.place?.startsWith('grid3x3') ?? false)))
       .concat(generated('dice', ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--fill-order', 'dice'], allDice)),
   },
   {
-    title: 'Random count places (A-11)',
+    title: 'Random count places',
     cases: [generated('count places as noise', ['--level', '9', '--seed', '14'], noise('countPlaces'))],
   },
   {
-    title: 'Nesting (A-04, A-05, A-12)',
+    title: 'Nesting',
     note: 'An inner figure in a spiral has no case: in 600 puzzles of levels VIII–X (seeds 1–200), no outer figure was a spiral.',
     cases: [
       generated('outer grade 4, one inner figure', ['--level', '6', '--seed', '3'], both(outer, inner)),
@@ -150,7 +150,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: 'Line style (A-13 … A-16)',
+    title: 'Line style',
     cases: [
       generated('constant dash-dot', ['--level', '3', '--seed', '1', '--line-style', 'dashDot'], lineStyle('dashDot')),
       generated('constant wavy', ['--level', '3', '--seed', '2', '--line-style', 'wavy'], lineStyle('wavy')),
@@ -158,7 +158,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: 'Regions (A-17)',
+    title: 'Regions',
     cases: [
       generated('top to bottom, start and end', ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW, '--regions', 'topToBottom'], region('start')),
       generated('left to right, start and end', ['--level', '4', '--seed', '1', '--layer', COUNT_ROW, '--layer', FILL_ROW, '--regions', 'leftToRight'], region('start')),
@@ -166,7 +166,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: 'Separations (A-18 … A-20)',
+    title: 'Separations',
     note: 'The diagonal divisions are drawn on level I: with a second layer in its region, side as sign never draws them.',
     cases: [
       generated('dividing line, horizontal', ['--level', '8', '--seed', '1', '--layer', SIDES, '--division', 'horizontal'], line('horizontal', (from, to) => from[1] === to[1])),
@@ -178,11 +178,11 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: '"?" and hidden field (C-06)',
+    title: '"?" and hidden field',
     cases: [generated('"?" and hatching', ['--level', '5', '--seed', '1', '--question', '2,2', '--hidden', '0,0'], all('a hidden field', (printed) => printed.scene.fields.flat().filter((field) => field === null).length === 2))],
   },
   {
-    title: 'Halo (M-01, H1)',
+    title: 'Halo',
     note: 'An element on a filled area of an earlier layer has a halo in the surface color, so it stays apart from that area; a plain nesting, separate regions, white figures, separations, dividing lines and frames have none.',
     cases: [
       generated('black count dots on a black sector fill', ['--level', '9', '--seed', '5'], sameColorOverlap('haloed black dots on black sectors', (below, above) => (below.sectors ?? 0) > 0 && above.region === 'inner' && above.fill === 'black' && above.halo === true)),
@@ -190,7 +190,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: 'Sector division (D-02)',
+    title: 'Sector division',
     note: 'Below level IV a polygon is divided through its corners, any other shape into halves, quarters or eighths; from level IV into any 2–8 pieces. The pieces turn with the shape; piece 0 starts at its top, or at its first corner clockwise from the top. The triangle runs 3 pieces through its corners and 6 also through the middles of its sides.',
     cases: [
       sectorCase('triangle, level II', 2, 3, pieces(3, 'triangle')),
@@ -202,7 +202,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: 'Start piece (D-03)',
+    title: 'Start piece',
     note: 'A start-piece rule keeps the count of filled pieces (1 to k − 1) and moves where the fill starts; a step is at most half the pieces.',
     cases: [
       generated('turning, level II', ['--level', '2', '--seed', '1', '--layer', 'progression(across=1,down=1)/matrix@sectorStart'], turningFill),
@@ -210,14 +210,14 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: 'Fill direction (D-04)',
+    title: 'Fill direction',
     note: 'Clockwise only below level IV; from level IV either way, the same way in every field of the layer.',
     cases: (['clockwise', 'counterclockwise'] as const).map((direction) =>
       generated(`${direction}, level IV`, ['--level', '4', '--seed', '1', '--layer', SECTORS_ROW, '--sector-pieces', '8', '--sector-direction', direction],
         some(`a ${direction} fill`, (element) => (element.sectorDirection ?? 'clockwise') === direction && (element.sectors ?? 0) > 1))),
   },
   {
-    title: 'Arrow and dart (001)',
+    title: 'Arrow and dart',
     note: 'Directional shapes: arrow and dart as types next to the other base shapes, turned by a rotation rule and as rotation noise. Rotation 0 points up, each step turns 45° clockwise.',
     cases: [
       generated('type layer, level IV', ['--level', '4', '--seed', '4', '--layer', 'distributeThree/row@type'], both(some('an arrow', (element) => element.type === 'arrow'), some('a dart', (element) => element.type === 'dart'))),
@@ -227,7 +227,7 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     ],
   },
   {
-    title: 'Visual checks (M-01): fresh state per seed',
+    title: 'Visual checks: fresh state per seed',
     cases: [[4, 7], [6, 2], [9, 2], [9, 3], [9, 7], [9, 18], [10, 7]].map(([level, seed]) =>
       generated(`level ${level}, seed ${seed}`, ['--level', String(level), '--seed', String(seed)], all('a puzzle', () => true))),
   },
