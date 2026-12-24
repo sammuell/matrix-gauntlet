@@ -177,3 +177,7 @@ Stop at any checkpoint: what is there is complete and shippable.
 - [X] T069 Record in `spec.md` and `plan.md` the author's decision that the novelty is drawn once per seed on every level, with its two fallbacks (`src/generator/blueprint.ts`, `src/generator/generate.ts`) per SC-005 (unrequested)
 - [X] T070 Add `rays`, `squareBlock` and `diagonalBox` to the glossary entry "layout" in `CLAUDE.md` per Constitution III (partial)
 - [X] T071 Add the `strokes` difficulty part, the changed `strokeOverlay` weights and the stroke limits of a set operation to `data-model.md` per plan: data model (partial)
+
+## Phase 8: Convergence
+
+- [X] T072 CRITICAL: bring `overlayLayer` in `apps/web/test/solutionFixture.ts` down to at most three arguments by grouping related values per Constitution II (contradicts)
