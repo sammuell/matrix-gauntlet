@@ -1,5 +1,7 @@
 // The stroke page of the preview: every stroke of each stroke layout alone, all together and in mixed figures, drawn
 // from hand-made scenes. A check by eye that each stroke reads as shown or absent (testing scope: legibility by eye).
+import { generate } from '../src/generator/generate.ts';
+import { parsePins } from '../src/generator/pins.ts';
 import { strokeElements } from '../src/generator/strokeElements.ts';
 import { layoutOf, STROKE_LAYOUT_NAMES, type StrokeLayoutName } from '../src/layouts.ts';
 import { renderPuzzle } from '../src/render/renderPuzzle.ts';
@@ -32,6 +34,23 @@ function strokeCase(name: StrokeLayoutName): PreviewCase {
   const options = Array.from({ length: size }, (_unused, index) => figure(name, [index]));
   const scene = { fields, options, separations: [] } as unknown as Scene;
   return { title: name, rendered: renderPuzzle({ scene, question: QUESTION }), text: 'Matrix: empty, all, every other stroke (twice), each half (twice), all but one (twice). Options: each stroke alone.' };
+}
+
+/** The operators with the level each appears on. */
+const OPERATORS = [['or', 5], ['and', 5], ['xor', 6], ['firstErasedBySecond', 6], ['secondErasedByFirst', 6]] as const;
+const DIRECTIONS = ['row', 'column'] as const;
+const OPTION_LETTERS = 'ABCDEFGH';
+
+/** Ten generated ray puzzles to solve by eye, and apart from them their solutions. */
+export function rayPuzzleSections(): readonly PreviewSection[] {
+  const puzzles = DIRECTIONS.flatMap((direction) => OPERATORS.map(([op, level], index) => {
+    const layer = `setOperation(op=${op})/${direction}@places:rays`;
+    const seed = index + DIRECTIONS.indexOf(direction) * OPERATORS.length;
+    return { op, direction, ...generate({ level, seed, pins: parsePins({ layers: [layer] }) }) };
+  }));
+  const cases = puzzles.map(({ puzzle, scene }, index) => ({ title: `Puzzle ${index + 1}`, rendered: renderPuzzle({ scene, question: puzzle.question }) }));
+  const answers = puzzles.map(({ puzzle, op, direction }, index) => `${index + 1}: ${OPTION_LETTERS[puzzle.answer]} (${op}, by ${direction})`).join(' · ');
+  return [{ title: 'Ray puzzles', cases }, { title: 'Ray puzzle solutions', cases: [], note: answers }];
 }
 
 export function strokeSection(): PreviewSection {
