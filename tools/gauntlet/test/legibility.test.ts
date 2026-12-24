@@ -265,7 +265,7 @@ describe('stroke limits', () => {
   });
 
   it('draws each stroke layout in a box in which every pair of its strokes tells apart', () => {
-    assert.deepEqual(STROKE_BOX_SIDE, { rays: 84, squareBlock: 70, diagonalBox: 90 });
+    assert.deepEqual(STROKE_BOX_SIDE, { rays: 84, squareBlock: 70, diagonalBox: 80 });
     for (const name of STROKE_LAYOUT_NAMES) {
       const ends = strokeEnds(boxAround([50, 50], STROKE_BOX_SIDE[name]), layoutOf(name));
       for (const [index, a] of ends.entries()) {

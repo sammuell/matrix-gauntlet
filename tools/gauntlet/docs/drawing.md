@@ -46,7 +46,7 @@ A stroke figure is the set of lines a field, or one layer of it, shows. Its layo
 |---|---|---|
 | `rays` | 8 from the center, every 45°; a center dot (radius 4 px) is always drawn, so an empty field still shows where they start | 84 px |
 | `squareBlock` | the 12 sides of a 2×2 block of squares | 70 px |
-| `diagonalBox` | a 2:1 box: its 4 sides, and the 4 diagonals of a V and a mirrored V | 90 px wide |
+| `diagonalBox` | a 2:1 box: its 4 sides, and the 4 diagonals of a V and a mirrored V | 80 px wide |
 
 - A stroke figure takes the whole field: no second region, nesting or noise. Lines are solid, medium and black, with round caps.
 - No two strokes of a layout overlap along a stretch, so no two sets of strokes look alike.

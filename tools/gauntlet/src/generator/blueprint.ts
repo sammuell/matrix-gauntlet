@@ -30,14 +30,13 @@ import { ALL_SECTOR_PIECES, COUNTERCLOCKWISE_CHANCE, divisionPossible, divisions
 import type { SectorSetup, SpiralEnd } from '../model.ts';
 import { kindOfLayer, MAX_WRONG_VALUES } from './draft.ts';
 import { drawLayerValues } from './values.ts';
-import { randomFrom } from './random.ts';
+import { noveltySeedOf, randomFrom, type Random } from './random.ts';
 import { findRule } from '../rules/index.ts';
 import { parseRuleId } from '../rules/id.ts';
 import { DIVISIONS, type Division } from '../layouts.ts';
 import { drawOverlayLayers } from './strokeOverlay.ts';
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, maxSectorPieces, minimumRadius, OUTER_SHAPES, spiralGap } from '../legibility.ts';
-import type { Random } from './random.ts';
 import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, MAX_LAYERS, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement, type UnlockedArrangement } from './structures.ts';
 
 /** The room of the elements, with the layers as the blueprint has them so far. */
@@ -145,6 +144,8 @@ export interface Avoid {
 export interface DrawRequest {
   readonly level: Level;
   readonly seed: number;
+  /** The seed's novelty is given up: none of its blueprints so far verified. */
+  readonly anyNovelty?: boolean;
   readonly pins?: Pins;
   readonly avoid?: Avoid;
 }
@@ -154,6 +155,11 @@ export interface DrawRequest {
  * here rather than later, so some seeds need more than 200 attempts.
  */
 const MAX_ATTEMPTS = 400;
+/**
+ * How long a blueprint holds on to the seed's novelty before it draws among all of them: up to level IX every novelty
+ * was built within 72 attempts (1000 seeds per level, 2026-12-24), while some of level X can never be built.
+ */
+const SEED_NOVELTY_ATTEMPTS = 100;
 /** Layouts of 4 to 6 places stay below this; 8 and 9 places do not. */
 const MAX_VALUES_ON_SHARED_LINE = 64;
 /** How often the ends of a spiral are drawn again before the blueprint is: many pairs cross on the shape. */
@@ -597,11 +603,10 @@ function drawNoise(attempt: Attempt, arrangement: Arrangement, candidates: reado
   return attempt.random.pick(others.length > 0 ? others : kinds).name;
 }
 
-function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprint | undefined {
+function build(attempt: Attempt, { seed, pins }: Origin, wanted: Novelty | null): Blueprint | undefined {
   const { random, level, draw } = attempt;
   const pinned = pins !== undefined && pins.layers.length > 0;
-  const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
-  const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
+  const novelty = pinned ? null : wanted;
   const pinnedStrokes = pinned && pins.layers.some((layer) => isStrokeLayout(layer.candidate.layout));
   const pinnedCount = pinned ? Math.max(pins.layers.length, pinnedStrokes ? 0 : draw.layers) : 0;
   const arrangement = pinned ? pinnedArrangement(pins, pinnedCount) : pickArrangement(attempt, novelty);
@@ -778,8 +783,12 @@ export function drawBlueprint(request: DrawRequest, random: Random): Blueprint {
   if (pins !== undefined) checkPins(pins, level);
   const draw = levelDraw(level);
   const attempt: Attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid, geometry: new GeometryMemo() };
+  const novelties = noveltiesAt(level, (group) => hasCandidate(attempt, group));
+  // Its own stream: a blueprint drawn again keeps this one, or those that fail less often would crowd out the others.
+  const seeded = novelties.length === 0 ? null : randomFrom(noveltySeedOf(seed)).pick(novelties);
   for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
-    const blueprint = build(attempt, seed, pins);
+    const wanted = novelties.length === 0 ? null : tries < SEED_NOVELTY_ATTEMPTS && !request.anyNovelty ? seeded : random.pick(novelties);
+    const blueprint = build(attempt, { seed, pins }, wanted);
     if (blueprint !== undefined) return blueprint;
   }
   throw new DrawError(`No blueprint for level ${level} after ${MAX_ATTEMPTS} attempts${pins === undefined ? '' : '; check the pins against each other'}`);

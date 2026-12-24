@@ -1800,7 +1800,7 @@ function isConfusable(a, b, look2) {
 var STROKE = "stroke";
 var STROKE_FIGURE_WIDTH = "medium";
 var CENTER_DOT_RADIUS = 4;
-var STROKE_BOX_SIDE = { rays: 84, squareBlock: 70, diagonalBox: 90 };
+var STROKE_BOX_SIDE = { rays: 84, squareBlock: 70, diagonalBox: 80 };
 
 // src/difficulty.ts
 var FIELD_CLASS_DIFFICULTY = { A: 0, B: 1, C: 2, D: 3, E: 4 };
@@ -5569,6 +5569,9 @@ function withSolutionOnly(blueprint, features, previous) {
 function sceneSeedOf(seed) {
   return seed + 1;
 }
+function noveltySeedOf(seed) {
+  return seed + 2;
+}
 function randomFrom(seed) {
   let state = seed >>> 0;
   const next = () => {
@@ -5608,6 +5611,7 @@ function randomFrom(seed) {
 
 // src/generator/blueprint.ts
 var MAX_ATTEMPTS = 400;
+var SEED_NOVELTY_ATTEMPTS = 100;
 var MAX_VALUES_ON_SHARED_LINE = 64;
 var END_ATTEMPTS = 10;
 var DICE_CHANCE = 0.5;
@@ -5903,11 +5907,10 @@ function drawNoise(attempt, arrangement, candidates2, lineStyles) {
   const others = kinds.filter((kind) => kind !== countPlaces);
   return attempt.random.pick(others.length > 0 ? others : kinds).name;
 }
-function build(attempt, seed, pins) {
+function build(attempt, { seed, pins }, wanted) {
   const { random, level: level2, draw } = attempt;
   const pinned = pins !== void 0 && pins.layers.length > 0;
-  const novelties = noveltiesAt(level2, (group) => hasCandidate(attempt, group));
-  const novelty = pinned || novelties.length === 0 ? null : random.pick(novelties);
+  const novelty = pinned ? null : wanted;
   const pinnedStrokes = pinned && pins.layers.some((layer) => isStrokeLayout(layer.candidate.layout));
   const pinnedCount = pinned ? Math.max(pins.layers.length, pinnedStrokes ? 0 : draw.layers) : 0;
   const arrangement = pinned ? pinnedArrangement(pins, pinnedCount) : pickArrangement(attempt, novelty);
@@ -6039,8 +6042,11 @@ function drawBlueprint(request, random) {
   if (pins !== void 0) checkPins(pins, level2);
   const draw = levelDraw(level2);
   const attempt = { random, level: level2, draw, poolOf: (group) => candidatesInGroup(level2, draw.lineStyles, group), avoid, geometry: new GeometryMemo() };
+  const novelties = noveltiesAt(level2, (group) => hasCandidate(attempt, group));
+  const seeded = novelties.length === 0 ? null : randomFrom(noveltySeedOf(seed)).pick(novelties);
   for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
-    const blueprint = build(attempt, seed, pins);
+    const wanted = novelties.length === 0 ? null : tries < SEED_NOVELTY_ATTEMPTS && !request.anyNovelty ? seeded : random.pick(novelties);
+    const blueprint = build(attempt, { seed, pins }, wanted);
     if (blueprint !== void 0) return blueprint;
   }
   throw new DrawError(`No blueprint for level ${level2} after ${MAX_ATTEMPTS} attempts${pins === void 0 ? "" : "; check the pins against each other"}`);
@@ -6050,6 +6056,7 @@ function drawBlueprint(request, random) {
 var OPTION_ATTEMPTS = 20;
 var VALUE_ATTEMPTS = 10;
 var BLUEPRINT_ATTEMPTS = 40;
+var SEED_NOVELTY_BLUEPRINTS = 20;
 var SAME_FAILURE_LIMIT = 5;
 var VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE = 3;
 var TIME_LIMIT_MS = 1e4;
@@ -6129,7 +6136,7 @@ function drawUntilVerified(drawing) {
   const { request, random, sceneRandom, meter, failures } = drawing;
   const { level: level2, seed, pins, avoid, history: history2 = null } = request;
   for (let b = 0; b < BLUEPRINT_ATTEMPTS; b++) {
-    const blueprint = drawBlueprint({ level: level2, seed, ...definedOnly({ pins, avoid }) }, random);
+    const blueprint = drawBlueprint({ level: level2, seed, anyNovelty: b >= SEED_NOVELTY_BLUEPRINTS, ...definedOnly({ pins, avoid }) }, random);
     drawing.last = blueprint;
     let independentFailures = 0;
     for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE; v++) {

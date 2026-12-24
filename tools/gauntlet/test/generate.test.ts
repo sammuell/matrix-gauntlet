@@ -275,12 +275,12 @@ describe('generate command', () => {
   });
 
   it('draws after a wrong answer without the rule type just explained', () => {
-    // Seeds 9 and 11 both draw the novelty "latin" on level III, unless the previous one is avoided.
+    // Seeds 6 and 7 both draw the novelty "latin" on level III, unless the previous one is avoided.
     const first = fakeIo({});
-    run(['generate', '--level', '3', '--seed', '9'], first);
+    run(['generate', '--level', '3', '--seed', '6'], first);
     const next = (...after: string[]) => {
       const io = fakeIo({ 'last.json': first.written.get('last.json') ?? '' });
-      assert.equal(run(['generate', '--level', '3', '--seed', '11', ...after], io), 0);
+      assert.equal(run(['generate', '--level', '3', '--seed', '7', ...after], io), 0);
       return JSON.parse(io.output) as { novelty: { kind: string; name: string }; notes: string[] };
     };
     const { novelty: before } = JSON.parse(first.output) as { novelty: { kind: string; name: string } };
@@ -453,8 +453,8 @@ describe('pinned two-ended spirals', () => {
 describe('drawn puzzles with a line style rule on the spiral', () => {
   /** Seeds whose blueprint puts a line style rule on the spiral; the second also has a stroke width rule there. */
   const DRAWN: readonly { readonly level: Level; readonly seed: number; readonly width: boolean }[] = [
-    { level: 5, seed: 285, width: false },
-    { level: 6, seed: 11860, width: true },
+    { level: 5, seed: 349, width: false },
+    { level: 6, seed: 4437, width: true },
   ];
 
   for (const { level, seed, width } of DRAWN) {
@@ -646,5 +646,30 @@ describe('a pinned stroke overlay', () => {
   it('rejects a hidden field, naming the pin', () => {
     const pins = { layers: overlayPins(COMBINATIONS['constants']!, 'rays'), hidden: '0,0' };
     assert.throws(() => generate({ level: 9, seed: 1, pins: parsePins(pins) }), /--hidden 0,0/);
+  });
+});
+
+describe('the novelty of a puzzle', () => {
+  const noveltyOf = (seed: number, stream: number) => drawBlueprint({ level: 9, seed }, randomFrom(stream)).novelty;
+
+  it('is drawn once per seed, so a blueprint drawn again keeps it and no novelty wins by failing less', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      for (let stream = 100; stream < 110; stream++) assert.deepEqual(noveltyOf(seed, stream), noveltyOf(seed, seed), `seed ${seed}`);
+      assert.deepEqual(generate({ level: 9, seed }).blueprint.novelty, noveltyOf(seed, seed), `seed ${seed}`);
+    }
+  });
+
+  it('gives way to another one where it cannot be built', () => {
+    for (let seed = 0; seed < 60; seed++) assert.doesNotThrow(() => drawBlueprint({ level: 10, seed }, randomFrom(seed)), `seed ${seed}`);
+  });
+
+  it('gives each novelty of a level its share of the seeds', () => {
+    const tally = new Map<string, number>();
+    for (let seed = 0; seed < 400; seed++) {
+      const name = noveltyOf(seed, seed)?.name ?? '';
+      tally.set(name, (tally.get(name) ?? 0) + 1);
+    }
+    assert.equal(tally.size, 4);
+    for (const [name, count] of tally) assert.ok(count > 70 && count < 130, `${name}: ${count} of 400`);
   });
 });

@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { generate } from '../src/generator/generate.ts';
 import { samePosition, ALL_POSITIONS, valueAt } from '../src/matrix.ts';
 
-// Level VI, seed 0 draws a hidden field (the pool export of slice 1).
-const generated = generate({ level: 6, seed: 0 });
+// Level VI, seed 1 draws a hidden field.
+const generated = generate({ level: 6, seed: 1 });
 const { scene, solvedFields, puzzle } = generated;
 
 describe('solved fields', () => {

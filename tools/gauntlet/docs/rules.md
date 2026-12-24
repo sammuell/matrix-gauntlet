@@ -230,7 +230,7 @@ Variants:
 
 ## Structures
 
-Not rules of their own: they arrange the layers, and each comes in as the novelty of a level (`src/generator/structures.ts`). If a structure is drawn as the novelty, all layers carry rules of earlier levels. Definitions in "Place model" in [drawing.md](drawing.md).
+Not rules of their own: they arrange the layers, and each comes in as the novelty of a level (`src/generator/structures.ts`). If a structure is drawn as the novelty, all layers carry rules of earlier levels. The seed draws the novelty once, so each novelty of a level gets the same share of its puzzles; only one that cannot be built, or never verifies, gives way to another. Definitions in "Place model" in [drawing.md](drawing.md).
 
 Variants:
 - Second layer, separate from the first, both in the same direction

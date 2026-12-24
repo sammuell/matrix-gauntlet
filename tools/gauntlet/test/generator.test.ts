@@ -631,7 +631,7 @@ describe('line style rules on a spiral', () => {
 
   it('shares the figure of a spiral, also beside a stroke width rule', () => {
     // Rare enough that the sample above may hold none; this seed does.
-    const figure = figureOf(draw(levelFrom(6), 11860));
+    const figure = figureOf(draw(levelFrom(6), 4437));
     assert.ok(['spiral', 'lineStyle', 'strokeWidth'].every((carrier) => figure.includes(carrier)), figure.join());
   });
 
@@ -715,7 +715,7 @@ describe('two pinned spiral ends', () => {
 
 describe('a line style rule beside both ends of a spiral', () => {
   // Level 6 seed 11860: a line style and a stroke width rule share the spiral's figure; the width makes way for the end.
-  const bundle = draw(levelFrom(6), 11860);
+  const bundle = draw(levelFrom(6), 4437);
   const spiral = bundle.layers.find((layer) => layer.carrier === 'spiral')!;
   const beside = bundle.layers.filter((layer) => layer !== spiral);
 

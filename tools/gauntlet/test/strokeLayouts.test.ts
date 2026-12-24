@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { STROKE_BOX_SIDE } from '../src/legibility.ts';
 import { isStrokeLayout, LAYOUT_NAMES, layoutOf, PLACE_LAYOUT_NAMES, STROKE_LAYOUT_NAMES, type LayoutName, type Segment } from '../src/layouts.ts';
 
 const segmentsOf = (name: LayoutName): readonly Segment[] => layoutOf(name).segments ?? [];
@@ -88,5 +89,13 @@ describe('stroke layouts', () => {
 
   it('gives no other layout segments', () => {
     for (const name of LAYOUT_NAMES) if (!isStrokeLayout(name)) assert.equal(layoutOf(name).segments, null, name);
+  });
+});
+
+describe('the margin of a stroke figure', () => {
+  it('keeps every layout clear of the frame: 8 px or more, 10 px for the diagonal box with its long sides', () => {
+    const margin = (name: (typeof STROKE_LAYOUT_NAMES)[number]) => (100 - STROKE_BOX_SIDE[name]) / 2;
+    for (const name of STROKE_LAYOUT_NAMES) assert.ok(margin(name) >= 8, name);
+    assert.equal(margin('diagonalBox'), 10);
   });
 });

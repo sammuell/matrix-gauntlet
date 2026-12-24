@@ -16,6 +16,11 @@ export function sceneSeedOf(seed: number): number {
   return seed + 1;
 }
 
+/** The seed of the stream that draws the novelty: every blueprint of one run draws the same one. */
+export function noveltySeedOf(seed: number): number {
+  return seed + 2;
+}
+
 /** mulberry32: small, fast and good enough for drawing puzzles. */
 export function randomFrom(seed: number): Random {
   let state = seed >>> 0;

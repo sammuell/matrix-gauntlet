@@ -278,9 +278,10 @@ export const MIN_STROKE_SPACING = 12;
 export const CENTER_DOT_RADIUS = 4;
 /**
  * The side of the square each layout is drawn in: the rays stay clear of the frame with their round caps, the block of
- * squares reads as squares rather than as frames of the field, and the box, half as high, takes the full width.
+ * squares reads as squares rather than as frames of the field, and the box, half as high, is wider than both but keeps
+ * its long sides off the frame.
  */
-export const STROKE_BOX_SIDE: Readonly<Record<StrokeLayoutName, number>> = { rays: 84, squareBlock: 70, diagonalBox: 90 };
+export const STROKE_BOX_SIDE: Readonly<Record<StrokeLayoutName, number>> = { rays: 84, squareBlock: 70, diagonalBox: 80 };
 
 /** Ends and offsets are rounded to 0.1 px: closer than this is the same point or the same line. */
 const SAME_PX = 0.5;

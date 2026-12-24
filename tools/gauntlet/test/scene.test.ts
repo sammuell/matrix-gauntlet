@@ -477,7 +477,7 @@ describe('spiral from the outer end', () => {
 
   it('fits an inner figure into the hole the most strokes leave', () => {
     let seen = 0;
-    for (let seed = 0; seed < 60; seed++) {
+    for (let seed = 0; seed < 300; seed++) {
       const blueprint = drawBlueprint({ level: 6, seed }, randomFrom(seed));
       if (blueprint.arrangement !== 'nesting' || blueprint.layers[0]?.carrier !== 'spiral') continue;
       const features = drawFeatures(randomFrom(seed), blueprint);
@@ -610,8 +610,8 @@ describe('halo', () => {
   const halos = (pictures: readonly Picture[], region: string): (boolean | undefined)[] =>
     [...new Set(pictures.flat().filter((element) => element.region === region).map((element) => element.halo))];
 
-  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/77)', () => {
-    const pictures = scenePictures(9, 77);
+  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/10)', () => {
+    const pictures = scenePictures(9, 10);
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
   });
@@ -629,7 +629,7 @@ describe('halo', () => {
   });
 
   it('halos nothing in a plain nesting, in separate regions or in a single layer', () => {
-    for (const [level, seed] of [[6, 3], [4, 1], [1, 1]] as const) {
+    for (const [level, seed] of [[6, 5], [4, 1], [1, 1]] as const) {
       assert.ok(scenePictures(level, seed).flat().every((element) => element.halo === undefined), `level ${level}, seed ${seed}`);
     }
     for (const elements of sceneElements(4, ['progression(start=free,step=1)/row@count', 'distributeThree/row@fill'], 3)) {

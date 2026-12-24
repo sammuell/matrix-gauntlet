@@ -7,8 +7,8 @@ import { SOLUTION_COLOR } from '../../src/render/colors.ts';
 import { ALL_POSITIONS, samePosition, type Position } from '../../src/matrix.ts';
 import type { Element } from '../../src/scene.ts';
 
-// Level VI, seed 0 draws a hidden field (the pool export of slice 1).
-const { scene, puzzle, solvedFields } = generate({ level: 6, seed: 0 });
+// Level VI, seed 1 draws a hidden field.
+const { scene, puzzle, solvedFields } = generate({ level: 6, seed: 1 });
 const definition = { scene, question: puzzle.question };
 const svg = renderSolvedMatrix(definition, solvedFields);
 

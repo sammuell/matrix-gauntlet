@@ -24,6 +24,8 @@ const OPTION_ATTEMPTS = 20;
 const VALUE_ATTEMPTS = 10;
 /** A ceiling about three times the 13 blueprints the hardest gate seed within the work budget needs (level X seed 11, 2026-12-20); the work budget ends harder seeds first. */
 const BLUEPRINT_ATTEMPTS = 40;
+/** Blueprints drawn with the seed's novelty before any may follow: some seeds of a changing step never verify. */
+const SEED_NOVELTY_BLUEPRINTS = 20;
 /** The same check failing this often on one draft of the matrix means other options will not help either. */
 const SAME_FAILURE_LIMIT = 5;
 /** Values drawn again after a failure of a check that depends on the matrix before the blueprint itself is drawn again. */
@@ -179,7 +181,7 @@ function drawUntilVerified(drawing: Drawing): Generated | undefined {
   const { request, random, sceneRandom, meter, failures } = drawing;
   const { level, seed, pins, avoid, history = null } = request;
   for (let b = 0; b < BLUEPRINT_ATTEMPTS; b++) {
-    const blueprint = drawBlueprint({ level, seed, ...definedOnly({ pins, avoid }) }, random);
+    const blueprint = drawBlueprint({ level, seed, anyNovelty: b >= SEED_NOVELTY_BLUEPRINTS, ...definedOnly({ pins, avoid }) }, random);
     drawing.last = blueprint;
     let independentFailures = 0;
     for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE; v++) {
