@@ -14,6 +14,7 @@ import { earlierGroups, newGroups } from './groups.ts';
 import type { Rule } from '../rules/types.ts';
 import { hiddenPositions, needsVisiblePlaces, questionPositions } from './constraints.ts';
 import { candidatesAt, candidatesInGroup, type Candidate } from './candidates.ts';
+import { pickVariant } from './variants.ts';
 import { clashesWithRotation, hidesFilling, lineStyleSpoilsCount } from './clashes.ts';
 import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SECTOR_FILL, SHAPE } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
@@ -506,7 +507,7 @@ function drawLayer(attempt: Attempt, group: string, arrangement: Arrangement, no
   const family = random.pick([...new Set(fits.map((candidate) => candidate.rule.id.family))]);
   const ofFamily = fits.filter((candidate) => candidate.rule.id.family === family);
   const carrier = random.pick([...new Set(ofFamily.map((candidate) => candidate.carrier.name))]);
-  return random.pick(ofFamily.filter((candidate) => candidate.carrier.name === carrier));
+  return pickVariant(random, ofFamily.filter((candidate) => candidate.carrier.name === carrier));
 }
 
 function pickArrangement(attempt: Attempt, novelty: Novelty | null): Arrangement {

@@ -8,10 +8,10 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Create branch `014-post-processing-chance` from `main`, keeping the uncommitted files
-- [ ] T002 In the glossary of `CLAUDE.md`, add entries for "erasure" (the set operation so far called "difference"; FR-010) and "offset" (FR-009), and replace "difference" among the set operations by "erasure"
-- [ ] T003 Run `pnpm test` in `tools/gauntlet`, then commit the doc fixes in `tools/gauntlet/docs/rules.md` and `tools/gauntlet/docs/options.md` together with `CLAUDE.md` and `specs/014-post-processing-chance/`
-- [ ] T004 Write a one-off script in the scratch folder (not in the repository) that draws 20,000 blueprints per level V to X with `drawBlueprint` from `tools/gauntlet/src/generator/blueprint.ts` and prints: share of puzzles with a set operation, share with a post-processed set operation, and share of offset 0 among `linear` and `absoluteDifference` layers whose values `drawLayerValues` can draw; save today's output as the baseline
+- [X] T001 Create branch `014-post-processing-chance` from `main`, keeping the uncommitted files
+- [X] T002 In the glossary of `CLAUDE.md`, add entries for "erasure" (the set operation so far called "difference"; FR-010) and "offset" (FR-009), and replace "difference" among the set operations by "erasure"
+- [X] T003 Run `pnpm test` in `tools/gauntlet`, then commit the doc fixes in `tools/gauntlet/docs/rules.md` and `tools/gauntlet/docs/options.md` together with `CLAUDE.md` and `specs/014-post-processing-chance/`
+- [X] T004 Write a one-off script in the scratch folder (not in the repository) that draws 20,000 blueprints per level V to X with `drawBlueprint` from `tools/gauntlet/src/generator/blueprint.ts` and prints: share of puzzles with a set operation, share with a post-processed set operation, and share of offset 0 among `linear` and `absoluteDifference` layers whose values `drawLayerValues` can draw; save today's output as the baseline
 
 ## Phase 2: Foundational
 
@@ -23,12 +23,12 @@ None: the three stories share no prerequisite.
 
 **Independent test**: with a fixed random source, each outcome of the chance gives the matching kind of rule.
 
-- [ ] T005 [US1] Write failing tests in `tools/gauntlet/test/variants.test.ts` with a fake `Random`: both kinds fit and `chance` true gives a post-processed rule, false a plain one; `chance` is asked with the post-processing value in `data-model.md` "Variants of one family and carrier"; with one kind only, `chance` is not asked; rules without `post` are drawn as by `pick`
-- [ ] T006 [US1] Create `tools/gauntlet/src/generator/variants.ts`: draws one candidate among those of one family and carrier, splitting by `post`; `POST_PROCESSED_CHANCE` is a named constant there (`data-model.md`, post-processing)
-- [ ] T007 [US1] Write a failing test in `tools/gauntlet/test/variants.test.ts` for the wiring: call `drawBlueprint` on level VIII over a range of seeds with a `Random` that answers `chance(POST_PROCESSED_CHANCE)` with false and delegates everything else to `randomFrom`; no layer of type `nor` or `xnor` is post-processed, and at least one such layer occurs
-- [ ] T008 [US1] Use it for the last pick of `drawLayer` in `tools/gauntlet/src/generator/blueprint.ts`
-- [ ] T009 [US1] Run `pnpm test`; where a test in `tools/gauntlet/test/` relied on a specific seed's draw, pick another seed or pin the rule, without weakening the assertion
-- [ ] T010 [US1] Run `pnpm build` and commit, including `.claude/skills/matrix-gauntlet/gauntlet.mjs`
+- [X] T005 [US1] Write failing tests in `tools/gauntlet/test/variants.test.ts` with a fake `Random`: both kinds fit and `chance` true gives a post-processed rule, false a plain one; `chance` is asked with the post-processing value in `data-model.md` "Variants of one family and carrier"; with one kind only, `chance` is not asked; rules without `post` are drawn as by `pick`
+- [X] T006 [US1] Create `tools/gauntlet/src/generator/variants.ts`: draws one candidate among those of one family and carrier, splitting by `post`; `POST_PROCESSED_CHANCE` is a named constant there (`data-model.md`, post-processing)
+- [X] T007 [US1] Write a failing test in `tools/gauntlet/test/variants.test.ts` for the wiring: call `drawBlueprint` on level VIII over a range of seeds with a `Random` that answers `chance(POST_PROCESSED_CHANCE)` with false and delegates everything else to `randomFrom`; no layer of type `nor` or `xnor` is post-processed, and at least one such layer occurs
+- [X] T008 [US1] Use it for the last pick of `drawLayer` in `tools/gauntlet/src/generator/blueprint.ts`
+- [X] T009 [US1] Run `pnpm test`; where a test in `tools/gauntlet/test/` relied on a specific seed's draw, pick another seed or pin the rule, without weakening the assertion
+- [X] T010 [US1] Run `pnpm build` and commit, including `.claude/skills/matrix-gauntlet/gauntlet.mjs`
 
 ## Phase 4: User Story 2 - Fewer offsets in arithmetic (P2)
 

@@ -4040,6 +4040,20 @@ function candidatesAt(level2, lineStyles) {
   return found;
 }
 
+// src/generator/variants.ts
+var POST_PROCESSED_CHANCE = 0.25;
+var POST_PROCESSED = { chance: POST_PROCESSED_CHANCE, holds: ({ rule }) => rule.id.params["post"] !== void 0 };
+var KINDS = [POST_PROCESSED];
+function ofDrawnKind(random, variants, kind) {
+  const of = variants.filter((variant) => kind.holds(variant));
+  const others = variants.filter((variant) => !kind.holds(variant));
+  if (of.length === 0 || others.length === 0) return variants;
+  return random.chance(kind.chance) ? of : others;
+}
+function pickVariant(random, variants) {
+  return random.pick(KINDS.reduce((left, kind) => ofDrawnKind(random, left, kind), variants));
+}
+
 // src/generator/clashes.ts
 function clashesWithRotation(a, b) {
   const clashes = (carrier2) => carrier2.writes === SHAPE || carrier2.writes === SECTOR_FILL;
@@ -5384,7 +5398,7 @@ function drawLayer(attempt, group, arrangement, novelty, chosen) {
   const family = random.pick([...new Set(fits2.map((candidate) => candidate.rule.id.family))]);
   const ofFamily = fits2.filter((candidate) => candidate.rule.id.family === family);
   const carrier2 = random.pick([...new Set(ofFamily.map((candidate) => candidate.carrier.name))]);
-  return random.pick(ofFamily.filter((candidate) => candidate.carrier.name === carrier2));
+  return pickVariant(random, ofFamily.filter((candidate) => candidate.carrier.name === carrier2));
 }
 function pickArrangement(attempt, novelty) {
   const forced = novelty?.kind === "structure" ? FORCED_ARRANGEMENT[novelty.name] : void 0;

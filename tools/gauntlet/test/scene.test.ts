@@ -554,8 +554,8 @@ describe('halo', () => {
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
   });
 
-  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/2; seeds move as the pools grow)', () => {
-    const pictures = scenePictures(10, 2);
+  it('halos every later layer drawn on a filled figure, a whole-field spiral included (X/43; seeds move as the pools grow)', () => {
+    const pictures = scenePictures(10, 43);
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'whole'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
