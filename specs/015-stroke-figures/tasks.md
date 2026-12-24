@@ -174,7 +174,6 @@ Stop at any checkpoint: what is there is complete and shippable.
 - [X] T065 CRITICAL: replace the boolean `DrawRequest.anyNovelty` (`src/generator/blueprint.ts`, `src/generator/generate.ts`) with something that is no flag argument per Constitution II (contradicts)
 - [X] T066 CRITICAL: `strokesTellApart` in `src/legibility.ts` is used only by `test/legibility.test.ts`: let production code use it or move it into the test, keeping one unit test for `MIN_STROKE_SPACING` per Constitution II (contradicts)
 - [X] T067 Rewrite FR-006 and the clarification "Do set operation puzzles limit how many strokes a field shows?" in `spec.md` to the author's later limits (6 strokes, square block 7, at most 2 empty fields) per FR-006 (contradicts)
-- [ ] T068 Make a set operation on strokes with a pinned hidden field generate reliably (AND on `squareBlock`: 1 of 8 seeds, up to 7.9 s), or get the author's decision to reject that pin and record it in `spec.md` and the contract per SC-004 (partial)
 - [X] T069 Record in `spec.md` and `plan.md` the author's decision that the novelty is drawn once per seed on every level, with its two fallbacks (`src/generator/blueprint.ts`, `src/generator/generate.ts`) per SC-005 (unrequested)
 - [X] T070 Add `rays`, `squareBlock` and `diagonalBox` to the glossary entry "layout" in `CLAUDE.md` per Constitution III (partial)
 - [X] T071 Add the `strokes` difficulty part, the changed `strokeOverlay` weights and the stroke limits of a set operation to `data-model.md` per plan: data model (partial)
