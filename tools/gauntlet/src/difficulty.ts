@@ -7,6 +7,7 @@
 import { twoEndsOf } from './derived.ts';
 import { fieldClass, type FieldClass } from './matrix.ts';
 import type { Puzzle } from './model.ts';
+import { isStrokeOverlay } from './strokeFigures.ts';
 import { findRule } from './rules/index.ts';
 import { startsAtBottom } from './countPlaces.ts';
 import { EVEN_SECTOR_PIECES } from './legibility.ts';
@@ -51,6 +52,12 @@ export const LIGHTER_END_SHARE = 0.5;
 
 /** Every noise feature is one more thing that changes without a rule. */
 export const NOISE_FEATURE_DIFFICULTY = 1;
+
+/**
+ * Two stroke figures shown as their sum: the layers' own rules are easy, taking them apart is not. Large enough that
+ * such a puzzle ranks above the hardest of any other kind.
+ */
+export const STROKE_OVERLAY_DIFFICULTY = 40;
 
 export interface DifficultyPart {
   readonly name: string;
@@ -118,6 +125,7 @@ export function puzzleDifficulty(puzzle: Puzzle): PuzzleDifficulty {
     { name: 'fieldClass', value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
     { name: 'hiddenField', value: hiddenFieldDifficulty(puzzle) },
     { name: 'noise', value: noise * NOISE_FEATURE_DIFFICULTY },
+    { name: 'strokeOverlay', value: isStrokeOverlay(puzzle.features) ? STROKE_OVERLAY_DIFFICULTY : 0 },
     { name: 'fillOrder', value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
     { name: 'sectorDivision', value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
     { name: 'sectorDirection', value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },

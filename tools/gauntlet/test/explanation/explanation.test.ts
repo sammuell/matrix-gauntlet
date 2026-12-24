@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { explanationOf } from '../../src/explanation/explanation.ts';
 import { blockOf, layerFacts } from './facts.ts';
+import type { LayerFacts } from '../../src/generator/solution.ts';
 import type { SolutionBlock } from '../../src/generator/solution.ts';
 
 describe('explanationOf', () => {
@@ -84,5 +85,23 @@ describe('the explanation of a two-ended spiral', () => {
     const layers = [end('inner', 'start'), end('outer', 'start'), layerFacts({ figure: figure('end') })];
     const [first] = linesOf({ arrangement: 'separate', regions: 'leftToRight', layers });
     assert.equal(first, '- Each field has a left and a right figure, each with its own rule. You can solve them independently.');
+  });
+});
+
+describe('the explanation of a stroke overlay', () => {
+  const layer = (rule: string, type: string, direction: string): LayerFacts => layerFacts({
+    feature: 'places', carrier: 'places', rule, type, direction, layout: 'rays', solutionLine: ['up', 'none', 'down'],
+    figure: { region: 'whole', shape: 'stroke', size: null, dots: false }, matrix: [[1, 0, 2], [0, 2, 1], [2, 1, 0]],
+  });
+  const layers = [layer('latin(orientation=rising)/matrix', 'latin', 'both'), layer('constant/row', 'constant', 'row')];
+  const lines = explanationOf(blockOf({ arrangement: 'strokeOverlay', layers })).split('\n');
+
+  it('starts by saying that each field is the sum of both layers', () => {
+    assert.equal(lines[0], '- Each field is the **sum** of two layers of lines, each with its own rule. You can solve them **independently**.');
+  });
+
+  it('leaves the figures to the drawn layers, naming none by values or numbers', () => {
+    assert.equal(lines.length, 4);
+    for (const line of lines.slice(1, 3)) assert.doesNotMatch(line, /row with|diagonal with|up, none, down/);
   });
 });

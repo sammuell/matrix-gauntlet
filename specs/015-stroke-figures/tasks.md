@@ -102,28 +102,28 @@
 - [X] T037 [US3] Add the union view (`data-model.md` `Views.union`) and its count views to `src/derived.ts`
 - [X] T038 [US3] Create `src/checks/strokeReadings.ts` (`data-model.md` `Reading.solutionUnion`), charging its assignments to the work meter, and register it in `src/checks/index.ts` and `src/checks/types.ts`
 - [X] T039 [US3] Apply the overlay rules of research §4 and §6 in `src/checks/uniqueSolution.ts`, `src/checks/shortcut.ts` and `src/checks/distractors.ts`
-- [ ] T040 [US3] Measure with `scripts/strokeRejections.ts` (throwaway, not committed) how many random draws (T036) pass the readings check and the shortcut check on the union, per combination and layout; if fewer than 1 in 10 pass anywhere, report to the author and get a decision before going on
+- [X] T040 [US3] Measure with `scripts/strokeRejections.ts` (throwaway, not committed) how many random draws (T036) pass the readings check and the shortcut check on the union, per combination and layout; if fewer than 1 in 10 pass anywhere, report to the author and get a decision before going on
 
 ### Generator
 
-- [ ] T041 [P] [US3] Test in `test/generate.test.ts`: the structure is offered only on the level named in T044 and drawn only when it is the novelty (or pinned), never for another novelty of that level or on a higher level; no hidden field, no noise, solid lines; three different catalog figures per layer; same-kind layers in different directions; 8 options with pairwise different unions and the solution once (FR-007, FR-010)
-- [ ] T042 [P] [US3] Test in `test/difficulty.test.ts`: a stroke overlay has the `data-model.md` `Difficulty.strokeOverlay` part, and its total is above that of the hardest puzzle of other kinds in the gate; 0 for every other puzzle (FR-016)
-- [ ] T043 [US3] Test in `test/generate.test.ts`: the two-layer pins of the contract work, each two-layer rejection names the pin, and 20 seeds per combination and layout all give a puzzle within the work budget (SC-002, SC-004)
+- [X] T041 [P] [US3] Test in `test/generate.test.ts`: the structure is offered only on the level named in T044 and drawn only when it is the novelty (or pinned), never for another novelty of that level or on a higher level; no hidden field, no noise, solid lines; three different catalog figures per layer; same-kind layers in different directions; 8 options with pairwise different unions and the solution once (FR-007, FR-010)
+- [X] T042 [P] [US3] Test in `test/difficulty.test.ts`: a stroke overlay has the `data-model.md` `Difficulty.strokeOverlay` part, and its total is above that of the hardest puzzle of other kinds in the gate; 0 for every other puzzle (FR-016)
+- [X] T043 [US3] Test in `test/generate.test.ts`: the two-layer pins of the contract work, each two-layer rejection names the pin, and 20 seeds per combination and layout all give a puzzle within the work budget (SC-002, SC-004)
 
-- [ ] T044 [US3] Add the structure and the `data-model.md` `Arrangement.strokeOverlay` to `src/generator/structures.ts`, offered on level 9 only (the author's choice; the number lives in the code from here on); its arrangement is drawn only as the novelty or when pinned, so keep it out of the unlocked arrangements that `pickArrangement` in `src/generator/blueprint.ts` picks from
-- [ ] T045 [US3] Create `src/generator/strokeOverlay.ts`: layout, combination and directions picked uniformly; each layer's figures from the draw of T036; wrong figures from the layer's other two and catalog figures one stroke away
-- [ ] T046 [US3] Call it from `src/generator/blueprint.ts` and `src/generator/draft.ts`, and check the two-layer pins in `src/generator/pins.ts`
-- [ ] T047 [US3] Draw each stroke of the union once in `src/generator/scene.ts`
-- [ ] T048 [P] [US3] Add the difficulty part (`data-model.md` `Difficulty.strokeOverlay`) to `src/difficulty.ts`
+- [X] T044 [US3] Add the structure and the `data-model.md` `Arrangement.strokeOverlay` to `src/generator/structures.ts`, offered on level 9 only (the author's choice; the number lives in the code from here on); its arrangement is drawn only as the novelty or when pinned, so keep it out of the unlocked arrangements that `pickArrangement` in `src/generator/blueprint.ts` picks from
+- [X] T045 [US3] Create `src/generator/strokeOverlay.ts`: layout, combination and directions picked uniformly; each layer's figures from the draw of T036; wrong figures from the layer's other two and catalog figures one stroke away
+- [X] T046 [US3] Call it from `src/generator/blueprint.ts` and `src/generator/draft.ts`, and check the two-layer pins in `src/generator/pins.ts`
+- [X] T047 [US3] Draw each stroke of the union once in `src/generator/scene.ts`
+- [X] T048 [P] [US3] Add the difficulty part (`data-model.md` `Difficulty.strokeOverlay`) to `src/difficulty.ts`
 
 ### Explanation, skill and website
 
-- [ ] T049 [P] [US3] Test in `test/solutionBlock.test.ts` and `test/explanation/explanation.test.ts`: overlay layers carry `data-model.md` `LayerFacts.matrix`; the explanation says each field is the sum of both layers, names no figure or place number, and blocks without the field read as before
+- [X] T049 [P] [US3] Test in `test/solutionBlock.test.ts` and `test/explanation/explanation.test.ts`: overlay layers carry `data-model.md` `LayerFacts.matrix`; the explanation says each field is the sum of both layers, names no figure or place number, and blocks without the field read as before
 - [ ] T050 [P] [US3] Test in `test/render/layerMatrices.test.ts` and `test/output.test.ts`: one small matrix per layer with its figures and solution; nothing for other blocks; `gauntlet.mjs layers` as in the contract
 - [ ] T051 [P] [US3] Test in `apps/web/test/logging.test.ts`: unfolding the explanation returns the layer matrices with the text, and no page data before that holds them (FR-014)
 
-- [ ] T052 [US3] Store the layer values (`data-model.md` `LayerFacts.matrix`) in `src/generator/solution.ts`
-- [ ] T053 [US3] Write the overlay sentences in `src/explanation/arrangementSentence.ts`, `src/explanation/explanation.ts` and `src/explanation/words.ts`, without value lists
+- [X] T052 [US3] Store the layer values (`data-model.md` `LayerFacts.matrix`) in `src/generator/solution.ts`
+- [X] T053 [US3] Write the overlay sentences in `src/explanation/arrangementSentence.ts`, `src/explanation/explanation.ts` and `src/explanation/words.ts`, without value lists
 - [ ] T054 [US3] Create `src/render/layerMatrices.ts`, export `layerMatricesOf` from `src/index.ts`, and add the `layers` command to `src/gauntlet.ts`
 - [ ] T055 [US3] Tell the skill in `.claude/skills/matrix-gauntlet/SKILL.md` to list no values of the layers of a stroke overlay (FR-014) and, after the answer only and before generating the next puzzle, to show the output of `layers`; keep `test/skill.test.ts` green
 - [ ] T056 [US3] Return the matrices with the explanation in `apps/web/src/lib/server/logging.ts` and `apps/web/src/lib/server/explanation.ts`, pass them through `+page.server.ts` and `+page.svelte` in `apps/web/src/routes/daily/` and `apps/web/src/routes/run/`, and through `Feedback.svelte` and `RunFeedback.svelte` to `Explanation.svelte` in `apps/web/src/lib/components/`, which shows them

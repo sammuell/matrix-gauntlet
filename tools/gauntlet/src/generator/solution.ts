@@ -35,6 +35,11 @@ export interface LayerFacts {
   readonly sectors: { readonly pieces: number; readonly direction: SectorDirection } | null;
   /** The values of the line with the "?", the solution in its place. */
   readonly solutionLine: readonly string[];
+  /**
+   * The layer's figure in all nine fields, the solution included; only on the layers of a stroke overlay, whose
+   * figures no field shows alone and no word names.
+   */
+  readonly matrix?: readonly (readonly number[])[];
 }
 
 export interface VisibleLine {
@@ -109,6 +114,7 @@ function layerFacts(context: CheckContext, { blueprint, figures }: Generated, la
     ...definedOnly({ end: spec?.end ?? undefined }),
     sectors: sectorsOf(spec),
     solutionLine: values,
+    ...(blueprint.arrangement === 'strokeOverlay' ? { matrix: layer.values } : {}),
   };
 }
 

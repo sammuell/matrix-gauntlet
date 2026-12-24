@@ -273,7 +273,9 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: re
     figures[slot] ??= { ...figureIn(region, base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot], ...(black.has(region) ? { fill: SMALL_SHAPE_FILL } : {}) };
     const figure = figures[slot];
     if (figure === undefined || layer === undefined) continue;
+    const beneath = blueprint.arrangement === 'strokeOverlay' && index > 0 ? figure.places : null;
     applyValue(figure, layer, feature.kind, valueOf(feature.name));
+    if (beneath !== null) figure.places = sumOf(beneath, figure.places);
     if (layer.dots) figure.dots = true;
   }
   const noise = puzzle.features.find((feature) => feature.role === 'noise');
@@ -286,6 +288,13 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: re
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
+}
+
+type Places = NonNullable<Figure['places']>;
+
+/** A stroke both layers show is one line. */
+function sumOf(beneath: Places, above: Figure['places']): Places {
+  return { layout: beneath.layout, indexes: [...new Set([...beneath.indexes, ...(above?.indexes ?? [])])].sort((a, b) => a - b) };
 }
 
 /** The region of each figure slot. */

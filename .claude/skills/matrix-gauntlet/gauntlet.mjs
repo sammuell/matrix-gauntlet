@@ -852,6 +852,7 @@ function layoutTakes(layout, rule) {
   return (scope === "row" || scope === "column") && family === "setOperation" && STROKE_OPERATIONS.includes(String(params["op"])) && params["post"] === void 0;
 }
 var MOST_STROKES = 3;
+var FIGURES_PER_LAYER = 3;
 var EPSILON = 1e-9;
 function side([ox, oy], [ax, ay], [bx, by]) {
   const cross = (ax - ox) * (by - oy) - (ay - oy) * (bx - ox);
@@ -897,11 +898,26 @@ function figureCatalog(name) {
   catalogs.set(name, sizes);
   return sizes;
 }
+function drawFigures(random, name) {
+  const sizes = figureCatalog(name);
+  const drawn = [];
+  while (drawn.length < FIGURES_PER_LAYER) {
+    const figure = random.pick(random.pick(sizes));
+    if (!drawn.includes(figure)) drawn.push(figure);
+  }
+  return drawn;
+}
+function isOverlayRule({ family, scope }) {
+  return family === "latin" || family === "constant" && (scope === "row" || scope === "column");
+}
 function combines(first, second) {
-  const families = [first.family, second.family];
-  if (!families.every((family) => family === "latin" || family === "constant")) return false;
+  if (!isOverlayRule(first) || !isOverlayRule(second)) return false;
   if (first.family !== second.family) return true;
   return first.family === "latin" ? first.params["orientation"] !== second.params["orientation"] : first.scope !== second.scope;
+}
+function figureIndexOf({ family, params, scope }) {
+  if (family === "constant") return scope === "row" ? ({ row }) => row : ({ column }) => column;
+  return params["orientation"] === "rising" ? ({ row, column }) => (row + column) % 3 : ({ row, column }) => (row - column + 3) % 3;
 }
 function isStrokeOverlay(features) {
   const [first, second, ...more] = features.filter((feature) => feature.role === "layer");
@@ -1799,6 +1815,7 @@ var LINE_STYLE_DIFFICULTY = 0.5;
 var SOLID2 = "solid";
 var LIGHTER_END_SHARE = 0.5;
 var NOISE_FEATURE_DIFFICULTY = 1;
+var STROKE_OVERLAY_DIFFICULTY = 40;
 function layerParts(puzzle) {
   const rated = puzzle.features.filter((feature) => feature.role === "layer" && feature.rule !== null).map((feature) => ({ feature, rule: findRule(feature.kind, feature.rule ?? "", feature.attribute) }));
   return {
@@ -1842,6 +1859,7 @@ function puzzleDifficulty(puzzle) {
     { name: "fieldClass", value: FIELD_CLASS_DIFFICULTY[fieldClass(puzzle.question)] },
     { name: "hiddenField", value: hiddenFieldDifficulty(puzzle) },
     { name: "noise", value: noise2 * NOISE_FEATURE_DIFFICULTY },
+    { name: "strokeOverlay", value: isStrokeOverlay(puzzle.features) ? STROKE_OVERLAY_DIFFICULTY : 0 },
     { name: "fillOrder", value: bottomUpFills(puzzle) * BOTTOM_UP_FILL_DIFFICULTY },
     { name: "sectorDivision", value: unevenDivisions(puzzle) * UNEVEN_DIVISION_DIFFICULTY },
     { name: "sectorDirection", value: counterclockwiseCounts(puzzle) * COUNTERCLOCKWISE_FILL_DIFFICULTY },
@@ -3735,10 +3753,7 @@ var shortcut = {
 };
 
 // src/checks/strokeReadings.ts
-var byRow = ({ row }) => row;
-var byColumn = ({ column }) => column;
-var rising = ({ row, column }) => (row + column) % 3;
-var falling = ({ row, column }) => (row - column + 3) % 3;
+var [byRow, byColumn, rising, falling] = ["constant/row", "constant/column", "latin(orientation=rising)/matrix", "latin(orientation=falling)/matrix"].map((id) => figureIndexOf(parseRuleId(id)));
 var LAYER_PAIRS = [
   [rising, falling],
   [byRow, byColumn],
@@ -4335,19 +4350,22 @@ var DrawError = class extends Error {
 };
 
 // src/generator/structures.ts
+var STROKE_OVERLAY_LEVEL = 9;
 var STRUCTURES = [
   { name: "secondLayer", level: 3 },
   { name: "differentDirections", level: 4 },
   { name: "featureBundle", level: 4 },
   { name: "nesting", level: 6 },
-  { name: "overlay", level: 7 }
+  { name: "overlay", level: 7 },
+  { name: "strokeOverlay", level: STROKE_OVERLAY_LEVEL }
 ];
 var ARRANGEMENT_LEVELS = { separate: 3, bundle: 4, nesting: 6, overlay: 7 };
 var FORCED_ARRANGEMENT = {
   secondLayer: "separate",
   featureBundle: "bundle",
   nesting: "nesting",
-  overlay: "overlay"
+  overlay: "overlay",
+  strokeOverlay: "strokeOverlay"
 };
 var MAX_LAYERS = 3;
 var THREE_FEATURE_BUNDLE_FROM_LEVEL = 6;
@@ -4485,7 +4503,7 @@ function drawLayerValues(random, kind, rule) {
 var MAX_END_DRAWS = 100;
 var MAX_PAIR_DRAWS = 100;
 var TWO_END_SCOPES = ["row", "column", "matrix"];
-var SHARING_ARRANGEMENTS = ["single", "bundle"];
+var SHARING_ARRANGEMENTS = ["single", "bundle", "strokeOverlay"];
 function isSecondEnd(layers, index) {
   return layers[index]?.end === "outer" && layers[index - 1]?.end === "inner";
 }
@@ -4736,8 +4754,9 @@ function resolveLayer(text) {
       fail(`${pin}: ${error instanceof Error ? error.message : String(error)}`);
     }
     if (rule === void 0) continue;
-    if (!carrier2.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier2.name} cannot carry ${rule.id.family}`);
-    if (!layoutTakes(layout, rule)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing`);
+    const overlaid = isStrokeLayout(layout) && isOverlayRule(rule.id);
+    if (!overlaid && !carrier2.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier2.name} cannot carry ${rule.id.family}`);
+    if (!layoutTakes(layout, rule) && !isOverlayRule(rule.id)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing, or one layer of an overlay`);
     return { candidate: { carrier: carrier2, layout, withEmpty, rule }, ...definedOnly({ end }) };
   }
   return fail(`${pin}: no rule ${id} on carrier ${carrier2.name}`);
@@ -4748,7 +4767,7 @@ function parsePins(raw) {
   const hidden = raw.hidden === void 0 ? void 0 : raw.hidden === "none" ? null : parsePosition(raw.hidden, `--hidden "${raw.hidden}"`);
   const fillOrder = raw.fillOrder === void 0 ? void 0 : parseFillOrder(raw.fillOrder);
   if (raw.lineStyle !== void 0 && !ALL_LINE_STYLES2.includes(raw.lineStyle)) fail(`--line-style "${raw.lineStyle}": unknown; use ${ALL_LINE_STYLES2.join(", ")}`);
-  return {
+  const pins = {
     layers: innerEndFirst(raw.layers.map(resolveLayer)),
     ...definedOnly({
       question,
@@ -4762,6 +4781,8 @@ function parsePins(raw) {
       sectorDirection: mapDefined(raw.sectorDirection, parseSectorDirection)
     })
   };
+  checkStrokePins(pins);
+  return pins;
 }
 function parseSectorDirection(text) {
   return isSectorDirection(text) ? text : fail(`--sector-direction "${text}": use ${SECTOR_DIRECTIONS.join(" or ")}`);
@@ -4790,7 +4811,27 @@ function innerEndFirst(layers) {
   if (outer === void 0 || !layers.some((layer) => isSpiralPin(layer) && endOf(layer) === "inner")) return layers;
   return layers.filter((layer) => layer !== outer).flatMap((layer) => isSpiralPin(layer) && endOf(layer) === "inner" ? [layer, outer] : [layer]);
 }
+var isStrokePin = (layer) => isStrokeLayout(layer.candidate.layout);
+function isPinnedOverlay({ layers }) {
+  const [first, second] = layers;
+  if (layers.length !== 2 || first === void 0 || second === void 0 || !layers.every(isStrokePin)) return false;
+  return first.candidate.layout === second.candidate.layout && combines(first.candidate.rule.id, second.candidate.rule.id);
+}
+function checkStrokePins(pins) {
+  const figure = pins.layers.find(isStrokePin);
+  if (figure === void 0) return;
+  const { rule, layout } = figure.candidate;
+  const pin = `--layer "${rule.key}@places:${layout}"`;
+  if (pins.layers.length === 1) {
+    if (!layoutTakes(layout, rule)) fail(`${pin}: Latin and constant are rules of a stroke figure only as one of two overlaid layers`);
+    return;
+  }
+  if (!isPinnedOverlay(pins)) fail(`${pin}: a stroke figure takes the whole field; two layers share it only on one layout, as two Latin squares of opposite diagonals, constant rows and columns, or one of each`);
+  const { hidden } = pins;
+  if (hidden !== void 0 && hidden !== null) fail(`--hidden ${hidden.row},${hidden.column}: ${pin} is a stroke overlay, which has no hidden field`);
+}
 function levelOfPins(pins) {
+  if (isPinnedOverlay(pins)) return STROKE_OVERLAY_LEVEL;
   const levels = pins.layers.map((layer) => layer.candidate.rule.level);
   const highest = Math.max(...levels);
   return isLevel(highest) ? highest : void 0;
@@ -4801,8 +4842,6 @@ function checkPins(pins, level2) {
   const keys = features.map((layer) => isSpiralPin(layer) ? `${SPIRAL_CARRIER}:${endOf(layer)}` : layer.candidate.carrier.name);
   const repeated = features[keys.findIndex((key, index) => keys.indexOf(key) !== index)]?.candidate.carrier.name;
   if (repeated !== void 0) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
-  const figure = pins.layers.find((layer) => isStrokeLayout(layer.candidate.layout));
-  if (figure !== void 0 && pins.layers.length > 1) fail(`--layer "${figure.candidate.rule.key}@places:${figure.candidate.layout}": a stroke figure takes the whole field, so it is pinned alone`);
   const { question, hidden } = pins;
   if (question !== void 0) {
     const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level2));
@@ -5005,7 +5044,9 @@ function pictureOf(puzzle, blueprint, base, looks, black, valueOf) {
     figures[slot] ??= { ...figureIn(region, base, layer?.baseGrade ?? BASE_GRADE), ...looks[slot], ...black.has(region) ? { fill: SMALL_SHAPE_FILL } : {} };
     const figure = figures[slot];
     if (figure === void 0 || layer === void 0) continue;
+    const beneath = blueprint.arrangement === "strokeOverlay" && index > 0 ? figure.places : null;
     applyValue(figure, layer, feature.kind, valueOf(feature.name));
+    if (beneath !== null) figure.places = sumOf(beneath, figure.places);
     if (layer.dots) figure.dots = true;
   }
   const noise2 = puzzle.features.find((feature) => feature.role === "noise");
@@ -5018,6 +5059,9 @@ function pictureOf(puzzle, blueprint, base, looks, black, valueOf) {
     drawn.push(...elementsOf(figure, box));
   }
   return drawn;
+}
+function sumOf(beneath, above) {
+  return { layout: beneath.layout, indexes: [.../* @__PURE__ */ new Set([...beneath.indexes, ...above?.indexes ?? []])].sort((a, b) => a - b) };
 }
 function figureRegions2({ arrangement, layers }) {
   return regionsOf(arrangement, figureCount(arrangement, layers));
@@ -5207,6 +5251,59 @@ function divisionPossible(level2, pieces, shapes) {
   return shapes.some((shape) => divisionsFor(level2, shape).includes(pieces)) || divisionsFor(level2, null).includes(pieces);
 }
 
+// src/generator/strokeOverlay.ts
+var LATIN = ["latin(orientation=rising)/matrix", "latin(orientation=falling)/matrix"];
+var CONSTANT = ["constant/row", "constant/column"];
+var COMBINATIONS = [
+  [[LATIN[0], LATIN[1]], [LATIN[1], LATIN[0]]],
+  LATIN.flatMap((latin) => CONSTANT.map((constant) => [latin, constant])),
+  [[CONSTANT[0], CONSTANT[1]], [CONSTANT[1], CONSTANT[0]]]
+];
+var PLACES_CARRIER = "places";
+function candidateOf(layout, id) {
+  const carrier2 = carrierNamed(PLACES_CARRIER);
+  const rule = findRule(carrier2.kindOf({ lineStyles: [], layout, withEmpty: false }), id, carrier2.attribute);
+  return { carrier: carrier2, layout, withEmpty: false, rule };
+}
+function drawOverlayLayers(random, avoided) {
+  const layout = random.pick(STROKE_LAYOUT_NAMES);
+  const open = COMBINATIONS.map((directions) => directions.map((rules) => rules.map((id) => candidateOf(layout, id))).filter((pair) => pair.every(({ rule }) => !avoided?.has(rule.type)))).filter((directions) => directions.length > 0);
+  return open.length === 0 ? void 0 : random.pick(random.pick(open));
+}
+function drawOverlayValues(random, layers) {
+  return layers.map(({ rule, layout }) => {
+    if (!isStrokeLayout(layout)) throw new RangeError(`No stroke layout: ${layout}`);
+    const figures = drawFigures(random, layout);
+    const indexOf = figureIndexOf(parseRuleId(rule));
+    return matrixFrom((position) => figures[indexOf(position)]);
+  });
+}
+function wrongFigures(layer, solution) {
+  if (layer.kind.type !== "placeset" || !isStrokeLayout(layer.kind.layout)) return [];
+  const near = figureCatalog(layer.kind.layout).flat().filter((figure) => popcount(figure ^ solution) === 1);
+  return [.../* @__PURE__ */ new Set([...layer.values.flat(), ...near])].filter((figure) => figure !== solution);
+}
+var SUM_TRIES = 50;
+function distinctSums([first, second]) {
+  const sums = first.flatMap((a) => second.map((b) => a | b));
+  return new Set(sums).size === sums.length;
+}
+function sample2(random, items, count2) {
+  const rest2 = [...items];
+  return Array.from({ length: Math.min(count2, rest2.length) }, () => rest2.splice(random.int(rest2.length), 1)[0]);
+}
+function overlayValueSets(random, context, counts) {
+  const pools = context.layers.map((layer) => {
+    const solution = valueAt(layer.values, context.puzzle.question);
+    return { solution, wrong: wrongFigures(layer, solution) };
+  });
+  for (let attempt = 0; attempt < SUM_TRIES; attempt++) {
+    const sets = pools.map(({ solution, wrong }, index) => [solution, ...sample2(random, wrong, counts[index])]);
+    if (distinctSums(sets)) return sets;
+  }
+  return void 0;
+}
+
 // src/generator/strokeOptions.ts
 function subsets(items, size) {
   if (size === 0) return [[]];
@@ -5279,6 +5376,7 @@ function drawFeatures(random, blueprint) {
   return noise2 === void 0 ? layers : [...layers, noise2];
 }
 function drawValues(random, blueprint, ruled) {
+  if (blueprint.arrangement === "strokeOverlay") return drawOverlayValues(random, blueprint.layers);
   const drawn = [];
   for (let index = 0; index < ruled.length; index++) {
     const first = ruled[index];
@@ -5409,6 +5507,10 @@ function wrongCounts(random, context, pools) {
 }
 function layerValueSets(random, context) {
   const [figure] = context.layers;
+  if (isStrokeOverlay(context.puzzle.features)) {
+    const counts2 = wrongCounts(random, context, context.layers.map(() => Array.from({ length: MAX_WRONG_VALUES }, () => 0)));
+    return counts2 === void 0 ? void 0 : overlayValueSets(random, context, counts2);
+  }
   if (figure !== void 0 && isStrokeFeature(figure.kind)) {
     const intended = context.intendedRule(figure);
     const values = intended === void 0 ? void 0 : strokeValues(random, context, figure, judge(context, figure, intended), intended);
@@ -5756,6 +5858,7 @@ function earlierGroupsOf(attempt) {
 }
 function drawLayers(attempt, novelty, arrangement, count2) {
   const { random } = attempt;
+  if (arrangement === "strokeOverlay") return drawOverlayLayers(random, attempt.avoid.types);
   const chosen = [];
   if (novelty?.kind === "rule") {
     const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
@@ -5812,7 +5915,7 @@ function build(attempt, seed, pins) {
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count2) : drawLayers(attempt, novelty, arrangement, count2);
   if (drawn === void 0) return void 0;
-  const alone = drawn.some((candidate) => isStrokeLayout(candidate.layout));
+  const alone = drawn.length === 1 && isStrokeLayout(drawn[0].layout);
   const plain = { novelty, arrangement: alone ? "single" : arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
   const spiral = pinned ? void 0 : drawn.find((candidate) => candidate.carrier.name === SPIRAL2);
   const accepted = complete(attempt, { seed, pins }, plain);
@@ -5839,7 +5942,7 @@ function complete(attempt, { seed, pins }, { novelty, arrangement, candidates: d
   const rules = drawn.map((candidate) => candidate.rule);
   const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
   if (question === void 0) return void 0;
-  const hidden = pins?.hidden !== void 0 ? pins.hidden : drawHidden(attempt, rules, question);
+  const hidden = pins?.hidden !== void 0 ? pins.hidden : arrangement === "strokeOverlay" ? null : drawHidden(attempt, rules, question);
   if (pins?.hidden === void 0 && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return void 0;
   const placed = drawn.map(layerOf).map((layer, index) => withEnd(layer, ends[index])).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
   const division = placed.some((layer) => layer.carrier === "sides") ? drawDivision(attempt, arrangement, pins) : null;
@@ -5898,6 +6001,7 @@ function drawRemaining(attempt, fixed, arrangement, count2) {
   return chosen;
 }
 function pinnedArrangement(pins, count2) {
+  if (pins.layers.length > 1 && pins.layers.every(({ candidate }) => isStrokeLayout(candidate.layout))) return "strokeOverlay";
   const layers = pins.layers.map(({ candidate, end }) => ({ carrier: candidate.carrier.name, end: candidate.carrier.name === SPIRAL2 ? end ?? "inner" : null }));
   return figureCount("separate", layers) + count2 - layers.length > 1 ? "separate" : "single";
 }
@@ -6099,7 +6203,8 @@ function layerFacts(context, { blueprint, figures }, layer, index) {
     layout: spec?.layout ?? null,
     ...definedOnly({ end: spec?.end ?? void 0 }),
     sectors: sectorsOf(spec),
-    solutionLine: values
+    solutionLine: values,
+    ...blueprint.arrangement === "strokeOverlay" ? { matrix: layer.values } : {}
   };
 }
 var shown = (layer, value) => formatValue(layer.kind, playerValueOf(layer, value));

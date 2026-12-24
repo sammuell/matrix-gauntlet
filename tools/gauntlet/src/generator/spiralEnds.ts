@@ -27,7 +27,7 @@ const MAX_END_DRAWS = 100;
 const MAX_PAIR_DRAWS = 100;
 /** Rules of one end only: a two-ended spiral never runs along a diagonal. */
 const TWO_END_SCOPES: readonly string[] = ['row', 'column', 'matrix'];
-const SHARING_ARRANGEMENTS: readonly Arrangement[] = ['single', 'bundle'];
+const SHARING_ARRANGEMENTS: readonly Arrangement[] = ['single', 'bundle', 'strokeOverlay'];
 
 export function isSecondEnd(layers: readonly EndLayer[], index: number): boolean {
   return layers[index]?.end === 'outer' && layers[index - 1]?.end === 'inner';

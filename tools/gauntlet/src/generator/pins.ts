@@ -15,13 +15,13 @@ import { DrawError } from './drawError.ts';
 import { carrierNamed, CARRIERS, layoutsOf } from './carriers.ts';
 import { allowsQuestionAt } from './constraints.ts';
 import { DIVISIONS, isLayoutName, isStrokeLayout, type Division } from '../layouts.ts';
-import { layoutTakes } from '../strokeFigures.ts';
+import { combines, isOverlayRule, layoutTakes } from '../strokeFigures.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { isSectorDirection, PLACE_DISPLAYS, REGION_DIRECTIONS, SECTOR_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
 import { SECTOR_PIECES } from '../legibility.ts';
 import { definedOnly, mapDefined } from '../optional.ts';
-import { MAX_LAYERS } from './structures.ts';
+import { MAX_LAYERS, STROKE_OVERLAY_LEVEL } from './structures.ts';
 
 export interface RawPins {
   readonly layers: readonly string[];
@@ -82,8 +82,9 @@ function resolveLayer(text: string): PinnedLayer {
       fail(`${pin}: ${error instanceof Error ? error.message : String(error)}`);
     }
     if (rule === undefined) continue;
-    if (!carrier.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier.name} cannot carry ${rule.id.family}`);
-    if (!layoutTakes(layout, rule)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing`);
+    const overlaid = isStrokeLayout(layout) && isOverlayRule(rule.id);
+    if (!overlaid && !carrier.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier.name} cannot carry ${rule.id.family}`);
+    if (!layoutTakes(layout, rule) && !isOverlayRule(rule.id)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing, or one layer of an overlay`);
     return { candidate: { carrier, layout, withEmpty, rule }, ...definedOnly({ end }) };
   }
   return fail(`${pin}: no rule ${id} on carrier ${carrier.name}`);
@@ -95,7 +96,7 @@ export function parsePins(raw: RawPins): Pins {
   const hidden = raw.hidden === undefined ? undefined : raw.hidden === 'none' ? null : parsePosition(raw.hidden, `--hidden "${raw.hidden}"`);
   const fillOrder = raw.fillOrder === undefined ? undefined : parseFillOrder(raw.fillOrder);
   if (raw.lineStyle !== undefined && !ALL_LINE_STYLES.includes(raw.lineStyle)) fail(`--line-style "${raw.lineStyle}": unknown; use ${ALL_LINE_STYLES.join(', ')}`);
-  return {
+  const pins: Pins = {
     layers: innerEndFirst(raw.layers.map(resolveLayer)),
     ...definedOnly({
       question,
@@ -109,6 +110,8 @@ export function parsePins(raw: RawPins): Pins {
       sectorDirection: mapDefined(raw.sectorDirection, parseSectorDirection),
     }),
   };
+  checkStrokePins(pins);
+  return pins;
 }
 
 function parseSectorDirection(text: string): SectorDirection {
@@ -147,8 +150,32 @@ function innerEndFirst(layers: readonly PinnedLayer[]): readonly PinnedLayer[] {
   return layers.filter((layer) => layer !== outer).flatMap((layer) => (isSpiralPin(layer) && endOf(layer) === 'inner' ? [layer, outer] : [layer]));
 }
 
-/** Without --level, the level is the largest rule level among the pins. */
+const isStrokePin = (layer: PinnedLayer): boolean => isStrokeLayout(layer.candidate.layout);
+
+function isPinnedOverlay({ layers }: Pins): boolean {
+  const [first, second] = layers;
+  if (layers.length !== 2 || first === undefined || second === undefined || !layers.every(isStrokePin)) return false;
+  return first.candidate.layout === second.candidate.layout && combines(first.candidate.rule.id, second.candidate.rule.id);
+}
+
+/** A stroke figure takes the whole field: it is one set operation alone, or one of the two layers of an overlay. */
+function checkStrokePins(pins: Pins): void {
+  const figure = pins.layers.find(isStrokePin);
+  if (figure === undefined) return;
+  const { rule, layout } = figure.candidate;
+  const pin = `--layer "${rule.key}@places:${layout}"`;
+  if (pins.layers.length === 1) {
+    if (!layoutTakes(layout, rule)) fail(`${pin}: Latin and constant are rules of a stroke figure only as one of two overlaid layers`);
+    return;
+  }
+  if (!isPinnedOverlay(pins)) fail(`${pin}: a stroke figure takes the whole field; two layers share it only on one layout, as two Latin squares of opposite diagonals, constant rows and columns, or one of each`);
+  const { hidden } = pins;
+  if (hidden !== undefined && hidden !== null) fail(`--hidden ${hidden.row},${hidden.column}: ${pin} is a stroke overlay, which has no hidden field`);
+}
+
+/** Without --level, the level is the largest rule level among the pins; a stroke overlay has its own. */
 export function levelOfPins(pins: Pins): Level | undefined {
+  if (isPinnedOverlay(pins)) return STROKE_OVERLAY_LEVEL;
   const levels = pins.layers.map((layer) => layer.candidate.rule.level);
   const highest = Math.max(...levels);
   return isLevel(highest) ? highest : undefined;
@@ -162,8 +189,6 @@ export function checkPins(pins: Pins, level: Level): void {
   const keys = features.map((layer) => (isSpiralPin(layer) ? `${SPIRAL_CARRIER}:${endOf(layer)}` : layer.candidate.carrier.name));
   const repeated = features[keys.findIndex((key, index) => keys.indexOf(key) !== index)]?.candidate.carrier.name;
   if (repeated !== undefined) fail(`--layer: carrier ${repeated} is pinned twice; a feature carries one rule`);
-  const figure = pins.layers.find((layer) => isStrokeLayout(layer.candidate.layout));
-  if (figure !== undefined && pins.layers.length > 1) fail(`--layer "${figure.candidate.rule.key}@places:${figure.candidate.layout}": a stroke figure takes the whole field, so it is pinned alone`);
   const { question, hidden } = pins;
   if (question !== undefined) {
     const blocking = rules.find((rule) => !allowsQuestionAt(rule, question, level));

@@ -34,10 +34,11 @@ import { randomFrom } from './random.ts';
 import { findRule } from '../rules/index.ts';
 import { parseRuleId } from '../rules/id.ts';
 import { DIVISIONS, type Division } from '../layouts.ts';
+import { drawOverlayLayers } from './strokeOverlay.ts';
 import { PLACE_DISPLAYS, REGION_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { countAsDots, COUNTED_LINE_STYLE, lineStylesThatFit, maxSectorPieces, minimumRadius, OUTER_SHAPES, spiralGap } from '../legibility.ts';
 import type { Random } from './random.ts';
-import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, MAX_LAYERS, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement } from './structures.ts';
+import { ARRANGEMENT_LEVELS, FORCED_ARRANGEMENT, MAX_LAYERS, STRUCTURES, THREE_FEATURE_BUNDLE_FROM_LEVEL, type Arrangement, type UnlockedArrangement } from './structures.ts';
 
 /** The room of the elements, with the layers as the blueprint has them so far. */
 interface LayerRoom extends Room {
@@ -516,7 +517,7 @@ function pickArrangement(attempt: Attempt, novelty: Novelty | null): Arrangement
   const forced = novelty?.kind === 'structure' ? FORCED_ARRANGEMENT[novelty.name] : undefined;
   if (forced !== undefined) return forced;
   if (attempt.draw.layers === 1) return 'single';
-  const unlocked = (Object.keys(ARRANGEMENT_LEVELS) as (keyof typeof ARRANGEMENT_LEVELS)[]).filter((name) => ARRANGEMENT_LEVELS[name] <= attempt.level);
+  const unlocked = (Object.keys(ARRANGEMENT_LEVELS) as UnlockedArrangement[]).filter((name) => ARRANGEMENT_LEVELS[name] <= attempt.level);
   return attempt.random.pick(unlocked);
 }
 
@@ -537,6 +538,7 @@ function earlierGroupsOf(attempt: Attempt): readonly string[] {
 
 function drawLayers(attempt: Attempt, novelty: Novelty | null, arrangement: Arrangement, count: number): readonly Candidate[] | undefined {
   const { random } = attempt;
+  if (arrangement === 'strokeOverlay') return drawOverlayLayers(random, attempt.avoid.types);
   const chosen: Candidate[] = [];
   if (novelty?.kind === 'rule') {
     const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
@@ -607,7 +609,7 @@ function build(attempt: Attempt, seed: number, pins: Pins | undefined): Blueprin
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
   const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
   if (drawn === undefined) return undefined;
-  const alone = drawn.some((candidate) => isStrokeLayout(candidate.layout));
+  const alone = drawn.length === 1 && isStrokeLayout(drawn[0]!.layout);
   const plain: LayerDraw = { novelty, arrangement: alone ? 'single' : arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
   const spiral = pinned ? undefined : drawn.find((candidate) => candidate.carrier.name === SPIRAL);
   const accepted = complete(attempt, { seed, pins }, plain);
@@ -652,7 +654,8 @@ function complete(attempt: Attempt, { seed, pins }: Origin, { novelty, arrangeme
   const rules = drawn.map((candidate) => candidate.rule);
   const question = pins?.question ?? drawQuestion(attempt, rules, pinned, pins?.hidden);
   if (question === undefined) return undefined;
-  const hidden = pins?.hidden !== undefined ? pins.hidden : drawHidden(attempt, rules, question);
+  // A field of a stroke overlay already shows less than its layers hold, so none is hidden.
+  const hidden = pins?.hidden !== undefined ? pins.hidden : arrangement === 'strokeOverlay' ? null : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
   const placed = drawn.map(layerOf).map((layer, index) => withEnd(layer, ends[index])).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
   const division = placed.some((layer) => layer.carrier === 'sides') ? drawDivision(attempt, arrangement, pins) : null;
@@ -718,6 +721,8 @@ function drawRemaining(attempt: Attempt, fixed: readonly Candidate[], arrangemen
 
 /** Pinned layers, and those added to reach the level's count, each get a figure of their own, but for a second end. */
 function pinnedArrangement(pins: Pins, count: number): Arrangement {
+  // checkPins lets two stroke layers through only as a stroke overlay.
+  if (pins.layers.length > 1 && pins.layers.every(({ candidate }) => isStrokeLayout(candidate.layout))) return 'strokeOverlay';
   const layers = pins.layers.map(({ candidate, end }) => ({ carrier: candidate.carrier.name, end: candidate.carrier.name === SPIRAL ? (end ?? 'inner') : null }));
   return figureCount('separate', layers) + count - layers.length > 1 ? 'separate' : 'single';
 }

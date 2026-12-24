@@ -7,7 +7,7 @@ import { drawBlueprint } from '../src/generator/blueprint.ts';
 import { drawFeatures, withSolutionOnly, withTurnedShapes } from '../src/generator/draft.ts';
 import { generate, GenerateFailure, STAGES, type Stage } from '../src/generator/generate.ts';
 import { CHECK_NAMES, type CheckName } from '../src/checks/types.ts';
-import { parsePins } from '../src/generator/pins.ts';
+import { levelOfPins, parsePins } from '../src/generator/pins.ts';
 import { BASE_SHAPES, DIRECTIONAL_SHAPES } from '../src/generator/pools.ts';
 import { drawScene } from '../src/generator/scene.ts';
 import { radiusOf } from '../src/generator/fieldGeometry.ts';
@@ -18,7 +18,9 @@ import { solutionBlock } from '../src/generator/solution.ts';
 import { explanationOf } from '../src/explanation/explanation.ts';
 import { formatValue } from '../src/features.ts';
 import { optionValue } from '../src/model.ts';
-import { isStrokeLayout, STROKE_LAYOUT_NAMES } from '../src/layouts.ts';
+import { isStrokeLayout, STROKE_LAYOUT_NAMES, type StrokeLayoutName } from '../src/layouts.ts';
+import { fromPlaces, toPlaces } from '../src/bits.ts';
+import { figureCatalog, isStrokeOverlay } from '../src/strokeFigures.ts';
 import { parseRuleId } from '../src/rules/id.ts';
 import { run } from '../src/gauntlet.ts';
 import type { Level } from '../src/level.ts';
@@ -490,7 +492,7 @@ describe('a drawn set operation on strokes', () => {
   const drawn = ([5, 6, 7, 8, 9, 10] as const).flatMap((level) =>
     Array.from({ length: 300 }, (_unused, seed) => drawBlueprint({ level, seed }, randomFrom(seed))),
   );
-  const onStrokes = drawn.filter((blueprint) => blueprint.layers.some((layer) => isStrokeLayout(layer.layout)));
+  const onStrokes = drawn.filter((blueprint) => blueprint.arrangement !== 'strokeOverlay' && blueprint.layers.some((layer) => isStrokeLayout(layer.layout)));
 
   it('is the single layer of its puzzle, with solid lines and no noise, and only as the novelty', () => {
     for (const { level, novelty, arrangement, layers, noise, lineStyle } of onStrokes) {
@@ -532,7 +534,7 @@ describe('a pinned set operation on rays', () => {
   });
 
   it('rejects any other rule on a stroke layout, naming the pin', () => {
-    for (const layer of ['setOperation(op=nor)/row@places:rays', 'setOperation(op=or,post=mirrorTopBottom)/row@places:squareBlock', 'latin(orientation=rising)/matrix@places:diagonalBox']) {
+    for (const layer of ['setOperation(op=nor)/row@places:rays', 'setOperation(op=or,post=mirrorTopBottom)/row@places:squareBlock', 'latin(orientation=rising)/matrix@places:diagonalBox', 'constant/diagonal@places:rays']) {
       assert.throws(() => parsePins({ layers: [layer] }), (error: Error) => error.message.includes(`--layer "${layer}"`), layer);
     }
     assert.throws(() => parsePins({ layers: ['setOperation(op=or)/row@symbols:rays'] }), /--layer/);
@@ -562,4 +564,87 @@ describe('a pinned set operation on the box layouts', () => {
       });
     }
   }
+});
+
+/** The three combinations of a stroke overlay, in pin form without the layout. */
+const COMBINATIONS: Readonly<Record<string, readonly [string, string]>> = {
+  latinLatin: ['latin(orientation=rising)/matrix', 'latin(orientation=falling)/matrix'],
+  latinConstant: ['latin(orientation=falling)/matrix', 'constant/row'],
+  constants: ['constant/row', 'constant/column'],
+};
+const overlayPins = (rules: readonly string[], layout: StrokeLayoutName): readonly string[] => rules.map((rule) => `${rule}@places:${layout}`);
+
+describe('a drawn stroke overlay', () => {
+  const drawn = ([3, 4, 5, 6, 7, 8, 9, 10] as const).flatMap((level) =>
+    Array.from({ length: 300 }, (_unused, seed) => drawBlueprint({ level, seed }, randomFrom(seed))),
+  );
+  const overlays = drawn.filter((blueprint) => blueprint.arrangement === 'strokeOverlay');
+
+  it('is drawn on level IX alone and only as the novelty, plain and with nothing hidden', () => {
+    assert.ok(overlays.length > 0);
+    for (const { level, novelty, layers, noise, hidden, lineStyle } of overlays) {
+      assert.equal(level, 9);
+      assert.deepEqual(novelty, { kind: 'structure', name: 'strokeOverlay' });
+      assert.deepEqual([layers.length, noise, hidden, lineStyle], [2, null, null, 'solid']);
+      assert.ok(layers.every((layer) => isStrokeLayout(layer.layout) && layer.layout === layers[0]?.layout));
+    }
+  });
+
+  it('takes each layout and each combination', () => {
+    assert.deepEqual(new Set(overlays.map((blueprint) => blueprint.layers[0]?.layout)), new Set(STROKE_LAYOUT_NAMES));
+    assert.deepEqual(new Set(overlays.map((blueprint) => blueprint.layers.map((layer) => layer.family).sort().join())), new Set(['latin,latin', 'constant,latin', 'constant,constant']));
+  });
+});
+
+describe('a pinned stroke overlay', () => {
+  for (const layout of STROKE_LAYOUT_NAMES) {
+    for (const [name, rules] of Object.entries(COMBINATIONS)) {
+      it(`gives a puzzle of ${name} on ${layout} on each of 20 seeds`, () => {
+        const catalog = new Set(figureCatalog(layout).flat());
+        for (let seed = 0; seed < 20; seed++) {
+          const { puzzle, scene } = generate({ level: 9, seed, pins: parsePins({ layers: overlayPins(rules, layout) }) });
+          assert.equal(isStrokeOverlay(puzzle.features), true, `seed ${seed}`);
+          assert.deepEqual(puzzle.hidden, []);
+          for (const layer of puzzle.features) {
+            const figures = new Set(layer.values.flat());
+            assert.equal(figures.size, 3, `seed ${seed}`);
+            for (const figure of figures) assert.ok(catalog.has(figure), `seed ${seed}: ${toPlaces(figure).join()}`);
+          }
+          const union = (option: ReadonlyMap<string, number>): number => [...option.values()].reduce((all, value) => all | value, 0);
+          assert.equal(puzzle.options.length, 8, `seed ${seed}`);
+          assert.equal(new Set(puzzle.options.map(union)).size, 8, `seed ${seed}`);
+          for (const [index, option] of puzzle.options.entries()) {
+            const strokes = scene.options[index]!.flatMap((element) => (element.place === null ? [] : [Number(element.place.split(':')[1])]));
+            assert.equal(fromPlaces(strokes), union(option), `seed ${seed}, option ${index}`);
+            assert.equal(new Set(strokes).size, strokes.length, `seed ${seed}: a stroke is drawn twice`);
+          }
+          assert.deepEqual(runChecks(puzzle, 1).filter((finding) => finding.severity === 'error'), []);
+        }
+      });
+    }
+  }
+
+  it('takes level IX from its pins', () => {
+    assert.equal(generate({ level: levelOfPins(parsePins({ layers: overlayPins(COMBINATIONS['constants']!, 'rays') }))!, seed: 1, pins: parsePins({ layers: overlayPins(COMBINATIONS['constants']!, 'rays') }) }).puzzle.level, 9);
+  });
+
+  it('rejects two layers that are no stroke overlay, naming the pin', () => {
+    const [rising, falling] = COMBINATIONS['latinLatin']!;
+    const rejected = [
+      overlayPins([rising, rising], 'rays'),
+      overlayPins(['constant/row', 'constant/row'], 'rays'),
+      overlayPins([rising, 'setOperation(op=or)/row'], 'rays'),
+      [`${rising}@places:rays`, `${falling}@places:squareBlock`],
+      [`${rising}@places:rays`, 'progression(start=free,step=1)/row@count'],
+      overlayPins([rising], 'rays'),
+    ];
+    for (const layers of rejected) {
+      assert.throws(() => generate({ level: 9, seed: 1, pins: parsePins({ layers }) }), (error: Error) => error.message.includes(`--layer "${layers[0]}"`), layers.join(' + '));
+    }
+  });
+
+  it('rejects a hidden field, naming the pin', () => {
+    const pins = { layers: overlayPins(COMBINATIONS['constants']!, 'rays'), hidden: '0,0' };
+    assert.throws(() => generate({ level: 9, seed: 1, pins: parsePins(pins) }), /--hidden 0,0/);
+  });
 });

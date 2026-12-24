@@ -5,7 +5,8 @@
 
 import { isStrokeLayout, type StrokeLayoutName } from '../layouts.ts';
 import { ALL_POSITIONS, samePosition, valueAt, type Position } from '../matrix.ts';
-import { figureCatalog, isStrokeOverlay } from '../strokeFigures.ts';
+import { parseRuleId } from '../rules/id.ts';
+import { figureCatalog, figureIndexOf, isStrokeOverlay } from '../strokeFigures.ts';
 import type { WorkMeter } from '../workMeter.ts';
 import type { CheckContext } from './context.ts';
 import { finding, type Check } from './types.ts';
@@ -13,10 +14,8 @@ import { finding, type Check } from './types.ts';
 /** Which of a layer's three figures a field shows. */
 type Arrangement = (position: Position) => number;
 
-const byRow: Arrangement = ({ row }) => row;
-const byColumn: Arrangement = ({ column }) => column;
-const rising: Arrangement = ({ row, column }) => (row + column) % 3;
-const falling: Arrangement = ({ row, column }) => (row - column + 3) % 3;
+const [byRow, byColumn, rising, falling] = ['constant/row', 'constant/column', 'latin(orientation=rising)/matrix', 'latin(orientation=falling)/matrix']
+  .map((id) => figureIndexOf(parseRuleId(id))) as [Arrangement, Arrangement, Arrangement, Arrangement];
 
 /** Every way two layers may be laid out: the three combinations, with every diagonal and direction of each. */
 const LAYER_PAIRS: readonly (readonly [Arrangement, Arrangement])[] = [

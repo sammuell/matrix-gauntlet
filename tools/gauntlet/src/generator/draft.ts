@@ -1,7 +1,8 @@
 /** From blueprint to puzzle: field values, options and the model the checks read. */
 
 import { domainOf, type FeatureKind } from '../features.ts';
-import { isStrokeFeature } from '../strokeFigures.ts';
+import { isStrokeFeature, isStrokeOverlay } from '../strokeFigures.ts';
+import { drawOverlayValues, overlayValueSets } from './strokeOverlay.ts';
 import { strokeValues } from './strokeOptions.ts';
 import type { CheckContext } from '../checks/context.ts';
 import { twoEndsOf } from '../derived.ts';
@@ -83,6 +84,7 @@ export function drawFeatures(random: Random, blueprint: Blueprint): readonly Fea
 
 /** The values of every layer, in order; the two ends of a spiral are drawn together. */
 function drawValues(random: Random, blueprint: Blueprint, ruled: readonly (EndRule | undefined)[]): readonly Matrix<number>[] | undefined {
+  if (blueprint.arrangement === 'strokeOverlay') return drawOverlayValues(random, blueprint.layers);
   const drawn: Matrix<number>[] = [];
   for (let index = 0; index < ruled.length; index++) {
     const first = ruled[index];
@@ -263,6 +265,10 @@ function wrongCounts(random: Random, context: CheckContext, pools: readonly (rea
 /** The values of each layer in the options, its correct one first; undefined when a layer has too few wrong ones. */
 function layerValueSets(random: Random, context: CheckContext): readonly (readonly number[])[] | undefined {
   const [figure] = context.layers;
+  if (isStrokeOverlay(context.puzzle.features)) {
+    const counts = wrongCounts(random, context, context.layers.map(() => Array.from({ length: MAX_WRONG_VALUES }, () => 0)));
+    return counts === undefined ? undefined : overlayValueSets(random, context, counts);
+  }
   if (figure !== undefined && isStrokeFeature(figure.kind)) {
     const intended = context.intendedRule(figure);
     const values = intended === undefined ? undefined : strokeValues(random, context, figure, judge(context, figure, intended), intended);

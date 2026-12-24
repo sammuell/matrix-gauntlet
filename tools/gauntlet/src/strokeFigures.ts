@@ -4,6 +4,7 @@ import { fromPlaces } from './bits.ts';
 import type { FeatureKind } from './features.ts';
 import type { Random } from './generator/random.ts';
 import { isStrokeLayout, layoutOf, type Layout, type LayoutName, type Segment, type StrokeLayoutName } from './layouts.ts';
+import type { Position } from './matrix.ts';
 import type { Feature } from './model.ts';
 import type { RuleId } from './rules/id.ts';
 import type { Rule } from './rules/types.ts';
@@ -105,12 +106,22 @@ export function drawFigures(random: Random, name: StrokeLayoutName): readonly nu
   return drawn;
 }
 
+/** A rule a layer of a stroke overlay may have: a Latin square, or constant rows or columns. */
+export function isOverlayRule({ family, scope }: RuleId): boolean {
+  return family === 'latin' || (family === 'constant' && (scope === 'row' || scope === 'column'));
+}
+
 /** Latin squares of opposite diagonals, constant layers of rows and of columns, or one of each kind. */
-function combines(first: RuleId, second: RuleId): boolean {
-  const families = [first.family, second.family];
-  if (!families.every((family) => family === 'latin' || family === 'constant')) return false;
+export function combines(first: RuleId, second: RuleId): boolean {
+  if (!isOverlayRule(first) || !isOverlayRule(second)) return false;
   if (first.family !== second.family) return true;
   return first.family === 'latin' ? first.params['orientation'] !== second.params['orientation'] : first.scope !== second.scope;
+}
+
+/** Which of a layer's three figures a field shows under an overlay rule. */
+export function figureIndexOf({ family, params, scope }: RuleId): (position: Position) => number {
+  if (family === 'constant') return scope === 'row' ? ({ row }) => row : ({ column }) => column;
+  return params['orientation'] === 'rising' ? ({ row, column }) => (row + column) % 3 : ({ row, column }) => (row - column + 3) % 3;
 }
 
 /** Two layers on one stroke layout that a field shows as their sum. */

@@ -17,6 +17,7 @@ const ARRANGEMENT_TEMPLATES: Readonly<Record<Exclude<Arrangement, 'single'>, (bl
   separate: (block) => `Each field has ${REGION_FIGURES[block.regions ?? 'leftToRight'][figureCount(block)] ?? ''}, each with its own rule.`,
   // A nesting has two figures; a third layer runs on top of them.
   nesting: (block) => `Each field has an **outer** and an **inner** figure, ${figureCount(block) > 2 ? 'and a third rule besides' : 'each with its own rule'}.`,
+  strokeOverlay: () => 'Each field is the **sum** of two layers of lines, each with its own rule.',
   overlay: ({ layers }) => fill('Each field has {count} layers **on top of each other**, each with its own rule.', { count: NUMBER_WORDS[layers.length] ?? layers.length }),
   bundle: ({ layers }) => fill('Each field combines **{count} features**, each with its own rule.', { count: NUMBER_WORDS[layers.length] ?? layers.length }),
 };

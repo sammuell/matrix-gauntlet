@@ -108,3 +108,17 @@ describe('the solution block of a spiral end', () => {
     }
   });
 });
+
+describe('the solution block of a stroke overlay', () => {
+  const pins = parsePins({ layers: ['latin(orientation=rising)/matrix@places:rays', 'constant/row@places:rays'] });
+  const generated = generate({ level: 9, seed: 1, pins });
+
+  it('holds the nine figures of each layer, the solution included', () => {
+    const matrices = solutionBlock(generated).layers.map((layer) => layer.matrix);
+    assert.deepEqual(matrices, generated.puzzle.features.map((feature) => feature.values));
+  });
+
+  it('holds none for any other puzzle', () => {
+    assert.equal(solutionBlock(generate({ level: 4, seed: 1 })).layers.some((layer) => 'matrix' in layer), false);
+  });
+});

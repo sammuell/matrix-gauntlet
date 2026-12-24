@@ -16,6 +16,8 @@ const HIDDEN_SENTENCE = 'The hidden field follows the same rules.';
 const ENDS_SENTENCE = 'The solved matrix shows the ends.';
 
 function shownValues(layer: LayerFacts, block: SolutionBlock): string {
+  // A stroke overlay draws each layer's figures instead.
+  if (layer.matrix !== undefined) return '';
   return layer.end !== undefined && hasTwoEnds(block) ? ENDS_SENTENCE : valuesSentence(layer);
 }
 

@@ -5,7 +5,7 @@ import type { FeatureKind } from '../src/features.ts';
 import { findRule } from '../src/rules/index.ts';
 import type { Rule } from '../src/rules/types.ts';
 import { build, nominal, ordinal, singleLayer } from './helpers.ts';
-import { countPuzzle, orFlipPuzzle, validLevel4 } from './puzzles.ts';
+import { countPuzzle, orFlipPuzzle, overlayPuzzle, validLevel4 } from './puzzles.ts';
 import type { RawPuzzle } from './helpers.ts';
 
 const ORDINAL: FeatureKind = { type: 'ordinal', min: 1, max: 5 };
@@ -155,5 +155,21 @@ describe('the weight of a two-ended spiral', () => {
     assert.equal(ends(PLAIN, FREE), 4);
     assert.equal(ends(FREE, FREE), 4.5);
     assert.equal(ends(DOUBLE, DOUBLE), 6);
+  });
+});
+
+describe('the weight of a stroke overlay', () => {
+  /** The highest total of 150 seeds each on levels VIII to X, measured on 2026-12-24. */
+  const HARDEST_OTHER_PUZZLE = 40;
+  const overlayPart = (raw: RawPuzzle): number => puzzleDifficulty(build(raw)).parts.find((part) => part.name === 'strokeOverlay')?.value ?? Number.NaN;
+
+  it('ranks it above the hardest puzzle of any other kind, even with the easiest layers and field', () => {
+    const easiest = overlayPuzzle('rays', [[0], [], [4]], [[2, 6], [4], []]);
+    assert.ok(overlayPart(easiest) > 0);
+    assert.ok(puzzleDifficulty(build(easiest)).total > HARDEST_OTHER_PUZZLE);
+  });
+
+  it('adds nothing to any other puzzle', () => {
+    assert.equal(overlayPart(validLevel4()), 0);
   });
 });

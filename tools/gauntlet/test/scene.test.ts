@@ -610,8 +610,8 @@ describe('halo', () => {
   const halos = (pictures: readonly Picture[], region: string): (boolean | undefined)[] =>
     [...new Set(pictures.flat().filter((element) => element.region === region).map((element) => element.halo))];
 
-  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/3)', () => {
-    const pictures = scenePictures(9, 3);
+  it('halos the inner figure on a sector-filled outer figure, never the outer figure (IX/77)', () => {
+    const pictures = scenePictures(9, 77);
     assert.deepEqual(halos(pictures, 'inner'), [true]);
     assert.deepEqual(halos(pictures, 'outer'), [undefined]);
   });

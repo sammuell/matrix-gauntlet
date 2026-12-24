@@ -21,6 +21,6 @@ describe('sample cases of the explanation review', () => {
     const families = new Set(blocks.flatMap((block) => block.layers.map((layer) => parseRuleId(layer.rule).family)));
     for (const family of [...Object.keys(FAMILIES), 'setOperation']) assert.ok(families.has(family), family);
     const arrangements = new Set(blocks.map((block) => block.arrangement));
-    for (const arrangement of ['single', 'separate', 'overlay', 'bundle', 'nesting']) assert.ok(arrangements.has(arrangement as never), arrangement);
+    for (const arrangement of ['single', 'separate', 'overlay', 'bundle', 'nesting', 'strokeOverlay']) assert.ok(arrangements.has(arrangement as never), arrangement);
   });
 });
