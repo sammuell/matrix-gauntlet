@@ -271,7 +271,7 @@ function layerValueSets(random: Random, context: CheckContext): readonly (readon
   }
   if (figure !== undefined && isStrokeFeature(figure.kind)) {
     const intended = context.intendedRule(figure);
-    const values = intended === undefined ? undefined : strokeValues(random, context, figure, judge(context, figure, intended), intended);
+    const values = intended === undefined ? undefined : strokeValues(random, context, { layer: figure, judging: judge(context, figure, intended), intended });
     return values === undefined ? undefined : [values];
   }
   const pools = context.layers.map((layer) => {

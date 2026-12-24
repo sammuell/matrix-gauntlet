@@ -14,7 +14,7 @@ const FIELD = { x: 5, y: 5, width: 90, height: 90 } as const;
 const QUESTION = { row: 2, column: 2 } as const;
 
 function figure(name: StrokeLayoutName, indexes: readonly number[]): Picture {
-  return strokeElements('whole', FIELD, layoutOf(name), indexes);
+  return strokeElements({ region: 'whole', box: FIELD }, layoutOf(name), indexes);
 }
 
 /** Nothing, all, then mixes: every other stroke, the halves, and all but one. */

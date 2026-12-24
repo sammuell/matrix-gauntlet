@@ -61,7 +61,7 @@
 - [X] T022 [US1] Add the words for `stroke` to `src/explanation/words.ts` and make sure `src/explanation/layerName.ts` and `src/explanation/setSentences.ts` use them; tell the skill in `.claude/skills/matrix-gauntlet/SKILL.md` to say "lines" without place numbers (FR-014, FR-015), keeping `test/skill.test.ts` green
 - [X] T023 [US1] Run T018 with a hidden field pinned; if a search is refused as too large (research §2), add a place-wise form for constant on place sets in `src/rules/sets.ts` or `src/rules/basic.ts`, with its test in `test/solve.test.ts`
 - [X] T024 [US1] Add ray puzzles to `scripts/preview.ts` (each operator, rows and columns)
-- [ ] T025 [US1] (author) Solve 10 ray puzzles by eye on the page from `scripts/preview.ts` (SC-003)
+- [X] T025 [US1] (author) Solve 10 ray puzzles by eye on the page from `scripts/preview.ts` (SC-003)
 
 **Checkpoint**: ray puzzles appear in normal runs and can be shipped alone.
 
@@ -81,7 +81,7 @@
 
 - [X] T029 [US2] Fix whatever T026–T028 show, in `src/strokeFigures.ts`, `src/layouts.ts` or `src/legibility.ts`
 - [X] T030 [US2] Add box puzzles to `scripts/preview.ts`
-- [ ] T031 [US2] (author) Solve 10 puzzles per box layout by eye on the page from `scripts/preview.ts` (SC-003); decide whether fields of the square block are readable enough
+- [X] T031 [US2] (author) Solve 10 puzzles per box layout by eye on the page from `scripts/preview.ts` (SC-003); decide whether fields of the square block are readable enough
 
 **Checkpoint**: all set operations work on all three layouts.
 
@@ -128,7 +128,7 @@
 - [X] T055 [US3] Tell the skill in `.claude/skills/matrix-gauntlet/SKILL.md` to list no values of the layers of a stroke overlay (FR-014) and, after the answer only and before generating the next puzzle, to show the output of `layers`; keep `test/skill.test.ts` green
 - [X] T056 [US3] Return the matrices with the explanation in `apps/web/src/lib/server/logging.ts` and `apps/web/src/lib/server/explanation.ts`, pass them through `+page.server.ts` and `+page.svelte` in `apps/web/src/routes/daily/` and `apps/web/src/routes/run/`, and through `Feedback.svelte` and `RunFeedback.svelte` to `Explanation.svelte` in `apps/web/src/lib/components/`, which shows them
 - [X] T057 [US3] Add overlay puzzles and their layer matrices to `scripts/preview.ts`
-- [ ] T058 [US3] (author) Solve 10 overlays per layout by eye on the page from `scripts/preview.ts`; decide whether overlays on rays stay (spec, Edge Cases)
+- [X] T058 [US3] (author) Solve 10 overlays per layout by eye on the page from `scripts/preview.ts`; decide whether overlays on rays stay (spec, Edge Cases)
 
 **Checkpoint**: all three stories work.
 
@@ -166,3 +166,15 @@ US2, US3 → Polish
 3. Phase 5 is the larger part and carries the risk; T040 shows early whether it works.
 
 Stop at any checkpoint: what is there is complete and shippable.
+
+## Phase 7: Convergence
+
+- [X] T063 CRITICAL: remove the frequency test "gives each novelty of a level its share of the seeds" from `test/generate.test.ts`; the test that a redrawn blueprint keeps the seed's novelty stays per Constitution I (contradicts)
+- [X] T064 CRITICAL: bring `strokeValues` (`src/generator/strokeOptions.ts`), `strokeElements` (`src/generator/strokeElements.ts`), `secondFigures` and `addSums` (`src/checks/strokeReadings.ts`), `derivedView` and `viewWithKind` (`src/derived.ts`) down to at most three arguments by grouping related values per Constitution II (contradicts)
+- [X] T065 CRITICAL: replace the boolean `DrawRequest.anyNovelty` (`src/generator/blueprint.ts`, `src/generator/generate.ts`) with something that is no flag argument per Constitution II (contradicts)
+- [X] T066 CRITICAL: `strokesTellApart` in `src/legibility.ts` is used only by `test/legibility.test.ts`: let production code use it or move it into the test, keeping one unit test for `MIN_STROKE_SPACING` per Constitution II (contradicts)
+- [X] T067 Rewrite FR-006 and the clarification "Do set operation puzzles limit how many strokes a field shows?" in `spec.md` to the author's later limits (6 strokes, square block 7, at most 2 empty fields) per FR-006 (contradicts)
+- [ ] T068 Make a set operation on strokes with a pinned hidden field generate reliably (AND on `squareBlock`: 1 of 8 seeds, up to 7.9 s), or get the author's decision to reject that pin and record it in `spec.md` and the contract per SC-004 (partial)
+- [X] T069 Record in `spec.md` and `plan.md` the author's decision that the novelty is drawn once per seed on every level, with its two fallbacks (`src/generator/blueprint.ts`, `src/generator/generate.ts`) per SC-005 (unrequested)
+- [X] T070 Add `rays`, `squareBlock` and `diagonalBox` to the glossary entry "layout" in `CLAUDE.md` per Constitution III (partial)
+- [X] T071 Add the `strokes` difficulty part, the changed `strokeOverlay` weights and the stroke limits of a set operation to `data-model.md` per plan: data model (partial)

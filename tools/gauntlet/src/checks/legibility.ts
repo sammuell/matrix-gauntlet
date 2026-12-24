@@ -3,7 +3,7 @@
  * A runtime guard: the generator draws again on a violation; a puzzle file without a scene is skipped.
  */
 
-import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, maxSectorPieces, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralMaxStrokes, spiralStrokeWidthAllowed, SPIRAL_MIN_STROKES_BETWEEN_ENDS, tooFewStrokes } from '../legibility.ts';
+import { DOT, HALO_WIDTH, isConfusable, isLegibleSize, strokesTellApart, maxSectorPieces, minimumRadius, NO_FILL, outerShapeAllowed, OUTER_FILL, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralMaxStrokes, spiralStrokeWidthAllowed, SPIRAL_MIN_STROKES_BETWEEN_ENDS, tooFewStrokes } from '../legibility.ts';
 import { spiralGapOf, STROKE_WIDTH } from '../render/shapes.ts';
 import type { Element, Picture } from '../scene.ts';
 import { twoEndsOf } from '../derived.ts';
@@ -40,6 +40,13 @@ function elementProblem(element: Element, gap: number): string | null {
   if (element.sectorPieces !== undefined && element.sectorPieces > most) return `a ${element.type} divided into ${element.sectorPieces} pieces: at most ${most}, or its pieces are slivers`;
   if (isLegibleSize(element)) return null;
   return `${describe(element)} at ${element.radius} px is below its minimum of ${minimumRadius(element)} px`;
+}
+
+/** Two strokes of a stroke figure that read as one. */
+function strokeProblems(picture: Picture): readonly (string | null)[] {
+  const strokes = picture.flatMap(({ ends }) => (ends === undefined ? [] : [ends]));
+  const crowded = strokes.some((first, index) => strokes.slice(index + 1).some((second) => !strokesTellApart(first, second)));
+  return crowded ? ['strokes too close to tell apart'] : [];
 }
 
 /** The inner figure shows only inside a single white outer figure with room in the middle. */
@@ -94,7 +101,7 @@ function haloProblems(picture: Picture): readonly (string | null)[] {
 }
 
 function problemsIn({ where, picture }: Located, gap: number): readonly Finding[] {
-  const problems = [...picture.map((element) => elementProblem(element, gap)), nestingProblem(picture), ...haloProblems(picture)];
+  const problems = [...picture.map((element) => elementProblem(element, gap)), nestingProblem(picture), ...haloProblems(picture), ...strokeProblems(picture)];
   return problems.flatMap((problem) => (problem === null ? [] : [finding('legibility', 'error', where, problem)]));
 }
 

@@ -37,8 +37,14 @@ function centerDot(region: Region, center: Point): Element {
   return { ...UNTURNED, region, place: null, center, radius: CENTER_DOT_RADIUS, type: DOT, size: DOT_GRADE, fill: DOT_FILL, strokeWidth: STROKE_FIGURE_WIDTH };
 }
 
+/** Where a figure is drawn. */
+export interface Spot {
+  readonly region: Region;
+  readonly box: Box;
+}
+
 /** The strokes at `indexes` of a stroke layout, in the middle of the region's box. */
-export function strokeElements(region: Region, box: Box, layout: Layout, indexes: readonly number[]): Picture {
+export function strokeElements({ region, box }: Spot, layout: Layout, indexes: readonly number[]): Picture {
   const name = layout.name as StrokeLayoutName;
   const middle: Point = [px(box.x + box.width / 2), px(box.y + box.height / 2)];
   const ends = strokeEnds(boxAround(middle, STROKE_BOX_SIDE[name]), layout);

@@ -44,8 +44,15 @@ function canDiffer([first, second, third]: readonly (readonly number[])[]): bool
   return (first ?? []).some((a) => (second ?? []).some((b) => b !== a && (third ?? []).some((c) => c !== a && c !== b)));
 }
 
+/** One way to lay two layers over the given fields, with the figures a layer may take. */
+interface Search {
+  readonly reading: Reading;
+  readonly pair: readonly [Arrangement, Arrangement];
+  readonly figures: readonly number[];
+}
+
 /** The figures each class of the second layer may take beside the first layer's figures; null when one has none. */
-function secondFigures(reading: Reading, [first, second]: readonly [Arrangement, Arrangement], chosen: readonly number[], figures: readonly number[]): readonly (readonly number[])[] | null {
+function secondFigures({ reading, pair: [first, second], figures }: Search, chosen: readonly number[]): readonly (readonly number[])[] | null {
   const lower = [0, 0, 0];
   const upper = [-1, -1, -1];
   for (const { position, union } of reading.given) {
@@ -58,9 +65,8 @@ function secondFigures(reading: Reading, [first, second]: readonly [Arrangement,
 }
 
 /** The sums in the "?" this pair of arrangements allows, added to `sums` until it holds two. */
-function addSums(reading: Reading, pair: readonly [Arrangement, Arrangement], sums: Set<number>, meter: WorkMeter): void {
-  const figures = figureCatalog(reading.layout).flat();
-  const [first, second] = pair;
+function addSums(search: Search, sums: Set<number>, meter: WorkMeter): void {
+  const { reading, pair: [first, second], figures } = search;
   // A figure of the first layer lies within every field that shows it.
   const [one = [], two = [], three = []] = FIGURES.map((index) => {
     const shared = reading.given.filter(({ position }) => first(position) === index).reduce((strokes, { union }) => strokes & union, -1);
@@ -73,7 +79,7 @@ function addSums(reading: Reading, pair: readonly [Arrangement, Arrangement], su
       for (const c of three) {
         if (c === a || c === b) continue;
         const chosen = [a, b, c];
-        const others = secondFigures(reading, pair, chosen, figures);
+        const others = secondFigures(search, chosen);
         if (others === null) continue;
         const asked = second(reading.question);
         for (const figure of others[asked]!) {
@@ -90,8 +96,9 @@ function addSums(reading: Reading, pair: readonly [Arrangement, Arrangement], su
 /** The sums the readings give for the "?": one when the matrix can be read only one way, else the first two found. */
 export function readingSums(reading: Reading, meter: WorkMeter): readonly number[] {
   const sums = new Set<number>();
+  const figures = figureCatalog(reading.layout).flat();
   for (const pair of LAYER_PAIRS) {
-    addSums(reading, pair, sums, meter);
+    addSums({ reading, pair, figures }, sums, meter);
     if (sums.size > 1) break;
   }
   return [...sums];

@@ -26,7 +26,14 @@ function preferredStrokes(random: Random, size: number, mistaken: number): reado
 }
 
 /** The solution first, then the seven other values; undefined when every three strokes give a forbidden one or too full a one. */
-export function strokeValues(random: Random, context: CheckContext, layer: Feature, judging: Judging, intended: Rule): readonly number[] | undefined {
+/** The one layer of a single stroke figure, with its rule and what a wrong value of it must avoid. */
+export interface Figure {
+  readonly layer: Feature;
+  readonly judging: Judging;
+  readonly intended: Rule;
+}
+
+export function strokeValues(random: Random, context: CheckContext, { layer, judging, intended }: Figure): readonly number[] | undefined {
   if (layer.kind.type !== 'placeset' || !isStrokeLayout(layer.kind.layout)) return undefined;
   const most = MOST_STROKES_OF_A_FIELD[layer.kind.layout];
   const solution = context.solutionValue(layer);

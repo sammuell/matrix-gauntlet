@@ -226,7 +226,7 @@ function elementsOf(drawn: Figure, box: Box): Picture {
   };
   if (figure.places !== null) {
     const { layout, indexes } = figure.places;
-    if (isStrokeLayout(layout)) return strokeElements(figure.region, box, layoutOf(layout), indexes);
+    if (isStrokeLayout(layout)) return strokeElements({ region: figure.region, box }, layoutOf(layout), indexes);
     const { centers, size } = placesIn(box, layoutOf(layout));
     return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers[index] ?? [0, 0], radius: radiusIn(figure, size) }));
   }

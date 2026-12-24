@@ -17,7 +17,7 @@ const LAYER_MATRIX_SIDE = 210;
 function pictureOf(layer: LayerFacts, figure: number): Picture {
   const { layout } = layer;
   if (!isStrokeLayout(layout)) throw new RangeError(`${layer.feature}: ${layout} is no stroke layout`);
-  return strokeElements('whole', boxOf('whole', 1, DEFAULT_DIRECTION), layoutOf(layout!), toPlaces(figure));
+  return strokeElements({ region: 'whole', box: boxOf('whole', 1, DEFAULT_DIRECTION) }, layoutOf(layout!), toPlaces(figure));
 }
 
 function marked(field: SvgElement, position: Position, question: Position): SvgElement {

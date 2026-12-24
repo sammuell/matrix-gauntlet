@@ -66,11 +66,11 @@ function placeCount(feature: Feature): number {
 /** What a view can be derived from: a feature or another view. */
 type Source = Pick<View, 'name' | 'sources' | 'values' | 'valueOfOption'>;
 
-function derivedView(source: Source, suffix: string, max: number, map: (mask: number) => number): View {
-  return viewWithKind(source, suffix, { type: 'ordinal', min: 0, max }, map);
+function derivedView(source: Source, { suffix, max }: { readonly suffix: string; readonly max: number }, map: (mask: number) => number): View {
+  return viewWithKind(source, { suffix, kind: { type: 'ordinal', min: 0, max } }, map);
 }
 
-function viewWithKind(source: Source, suffix: string, kind: FeatureKind, map: (value: number) => number): View {
+function viewWithKind(source: Source, { suffix, kind }: { readonly suffix: string; readonly kind: FeatureKind }, map: (value: number) => number): View {
   return {
     name: `${source.name}.${suffix}`,
     sources: source.sources,
@@ -90,10 +90,10 @@ function placeCountViews(view: View): readonly View[] {
   if (view.kind.type !== 'placeset') return [];
   const { size, regions } = layoutOf(view.kind.layout);
   return [
-    derivedView(view, 'count', size, popcount),
+    derivedView(view, { suffix: 'count', max: size }, popcount),
     ...Object.entries(regions).map(([region, places]) => {
       const regionMask = places.reduce((mask, place) => mask | (1 << place), 0);
-      return derivedView(view, region, places.length, (mask) => popcount(mask & regionMask));
+      return derivedView(view, { suffix: region, max: places.length }, (mask) => popcount(mask & regionMask));
     }),
   ];
 }
@@ -140,11 +140,11 @@ function symbolViews(feature: Feature): readonly View[] {
   const places = (accept: (digit: number) => boolean) => (value: number) => placesWith(value, size, accept);
   const placeset: FeatureKind = { type: 'placeset', layout };
   return [
-    viewWithKind(featureView(feature), 'ones', placeset, places((digit) => digit === 1)),
-    viewWithKind(featureView(feature), 'twos', placeset, places((digit) => digit === 2)),
-    viewWithKind(featureView(feature), 'occupied', placeset, places((digit) => digit > 0)),
-    derivedView(featureView(feature), 'count', size, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
-    derivedView(featureView(feature), 'sum', size * (SYMBOL_BASE - 1), (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0)),
+    viewWithKind(featureView(feature), { suffix: 'ones', kind: placeset }, places((digit) => digit === 1)),
+    viewWithKind(featureView(feature), { suffix: 'twos', kind: placeset }, places((digit) => digit === 2)),
+    viewWithKind(featureView(feature), { suffix: 'occupied', kind: placeset }, places((digit) => digit > 0)),
+    derivedView(featureView(feature), { suffix: 'count', max: size }, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
+    derivedView(featureView(feature), { suffix: 'sum', max: size * (SYMBOL_BASE - 1) }, (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0)),
   ];
 }
 
@@ -156,9 +156,9 @@ function sideViews(feature: Feature): readonly View[] {
   if (feature.kind.type !== 'sides') return [];
   const capacity = feature.kind.capacity;
   return [
-    derivedView(featureView(feature), 'plus', capacity, plusSide),
-    derivedView(featureView(feature), 'minus', capacity, minusSide),
-    derivedView(featureView(feature), 'count', capacity, Math.abs),
+    derivedView(featureView(feature), { suffix: 'plus', max: capacity }, plusSide),
+    derivedView(featureView(feature), { suffix: 'minus', max: capacity }, minusSide),
+    derivedView(featureView(feature), { suffix: 'count', max: capacity }, Math.abs),
   ];
 }
 
@@ -192,7 +192,7 @@ function strokeViews(features: readonly Feature[]): readonly View[] {
   if (ends !== undefined) return [betweenView(ends)];
   return features.flatMap((feature) => {
     if (feature.end !== 'outer' || feature.kind.type !== 'ordinal') return [];
-    const view = viewWithKind(featureView(feature), 'strokes', feature.kind, (value) => playerValueOf(feature, value));
+    const view = viewWithKind(featureView(feature), { suffix: 'strokes', kind: feature.kind }, (value) => playerValueOf(feature, value));
     return [{ ...view, attribute: feature.attribute, extraDescriptionLength: 0 }];
   });
 }

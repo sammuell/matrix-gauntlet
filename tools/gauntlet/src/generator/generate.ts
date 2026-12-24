@@ -181,7 +181,7 @@ function drawUntilVerified(drawing: Drawing): Generated | undefined {
   const { request, random, sceneRandom, meter, failures } = drawing;
   const { level, seed, pins, avoid, history = null } = request;
   for (let b = 0; b < BLUEPRINT_ATTEMPTS; b++) {
-    const blueprint = drawBlueprint({ level, seed, anyNovelty: b >= SEED_NOVELTY_BLUEPRINTS, ...definedOnly({ pins, avoid }) }, random);
+    const blueprint = drawBlueprint({ level, seed, ...(b < SEED_NOVELTY_BLUEPRINTS ? {} : { seedNoveltyAttempts: 0 }), ...definedOnly({ pins, avoid }) }, random);
     drawing.last = blueprint;
     let independentFailures = 0;
     for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE; v++) {

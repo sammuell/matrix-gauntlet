@@ -40,6 +40,8 @@ Rules of validity:
 
 ## Options of a set operation on strokes
 
+A field or option shows at most 6 strokes (`squareBlock`: 7), and at most 2 fields of the matrix are empty (`src/strokeFigures.ts`).
+
 8 options: the solution and the seven other ways of getting three picked strokes correct or wrong (research §6). Solution once, all different.
 
 ## Reading
@@ -64,4 +66,7 @@ Adds `ends?: readonly [Point, Point]`, present exactly when `type` is `stroke`. 
 
 ## Difficulty
 
-Adds the part `strokeOverlay` (0 for every other puzzle).
+Adds two parts, both 0 for every other puzzle:
+
+- `strokeOverlay`: 10 for each Latin layer and 5 for each constant layer of a stroke overlay.
+- `strokes`: the strokes a field shows on average (the sum of the layers), times 3 for a stroke overlay and 1 for a single set operation, rounded to halves.

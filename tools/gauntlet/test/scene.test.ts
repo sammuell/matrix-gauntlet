@@ -103,8 +103,8 @@ describe('stroke figures in the scene', () => {
 
   it('shows only the center dot of an empty ray figure', () => {
     const box = { x: 5, y: 5, width: 90, height: 90 };
-    assert.deepEqual(strokeElements('whole', box, layoutOf('rays'), []).map((element) => element.type), ['dot']);
-    assert.deepEqual(strokeElements('whole', box, layoutOf('squareBlock'), []), []);
+    assert.deepEqual(strokeElements({ region: 'whole', box }, layoutOf('rays'), []).map((element) => element.type), ['dot']);
+    assert.deepEqual(strokeElements({ region: 'whole', box }, layoutOf('squareBlock'), []), []);
   });
 });
 

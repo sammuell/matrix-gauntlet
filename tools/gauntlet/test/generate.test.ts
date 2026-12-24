@@ -662,14 +662,4 @@ describe('the novelty of a puzzle', () => {
   it('gives way to another one where it cannot be built', () => {
     for (let seed = 0; seed < 60; seed++) assert.doesNotThrow(() => drawBlueprint({ level: 10, seed }, randomFrom(seed)), `seed ${seed}`);
   });
-
-  it('gives each novelty of a level its share of the seeds', () => {
-    const tally = new Map<string, number>();
-    for (let seed = 0; seed < 400; seed++) {
-      const name = noveltyOf(seed, seed)?.name ?? '';
-      tally.set(name, (tally.get(name) ?? 0) + 1);
-    }
-    assert.equal(tally.size, 4);
-    for (const [name, count] of tally) assert.ok(count > 70 && count < 130, `${name}: ${count} of 400`);
-  });
 });

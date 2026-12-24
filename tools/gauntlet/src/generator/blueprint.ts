@@ -144,8 +144,8 @@ export interface Avoid {
 export interface DrawRequest {
   readonly level: Level;
   readonly seed: number;
-  /** The seed's novelty is given up: none of its blueprints so far verified. */
-  readonly anyNovelty?: boolean;
+  /** How many attempts hold on to the seed's novelty; 0 once none of its blueprints has verified. */
+  readonly seedNoveltyAttempts?: number;
   readonly pins?: Pins;
   readonly avoid?: Avoid;
 }
@@ -779,7 +779,7 @@ function drawDivision(attempt: Attempt, arrangement: Arrangement, pins: Pins | u
 
 /** Draws a blueprint, or throws a DrawError saying why none could be built. */
 export function drawBlueprint(request: DrawRequest, random: Random): Blueprint {
-  const { level, seed, pins, avoid = {} } = request;
+  const { level, seed, pins, avoid = {}, seedNoveltyAttempts = SEED_NOVELTY_ATTEMPTS } = request;
   if (pins !== undefined) checkPins(pins, level);
   const draw = levelDraw(level);
   const attempt: Attempt = { random, level, draw, poolOf: (group) => candidatesInGroup(level, draw.lineStyles, group), avoid, geometry: new GeometryMemo() };
@@ -787,7 +787,7 @@ export function drawBlueprint(request: DrawRequest, random: Random): Blueprint {
   // Its own stream: a blueprint drawn again keeps this one, or those that fail less often would crowd out the others.
   const seeded = novelties.length === 0 ? null : randomFrom(noveltySeedOf(seed)).pick(novelties);
   for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
-    const wanted = novelties.length === 0 ? null : tries < SEED_NOVELTY_ATTEMPTS && !request.anyNovelty ? seeded : random.pick(novelties);
+    const wanted = novelties.length === 0 ? null : tries < seedNoveltyAttempts ? seeded : random.pick(novelties);
     const blueprint = build(attempt, { seed, pins }, wanted);
     if (blueprint !== undefined) return blueprint;
   }

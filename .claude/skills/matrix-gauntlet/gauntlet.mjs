@@ -958,10 +958,10 @@ function featureView(feature) {
 function placeCount(feature) {
   return feature.kind.type === "placeset" ? layoutOf(feature.kind.layout).size : 0;
 }
-function derivedView(source, suffix, max, map) {
-  return viewWithKind(source, suffix, { type: "ordinal", min: 0, max }, map);
+function derivedView(source, { suffix, max }, map) {
+  return viewWithKind(source, { suffix, kind: { type: "ordinal", min: 0, max } }, map);
 }
-function viewWithKind(source, suffix, kind, map) {
+function viewWithKind(source, { suffix, kind }, map) {
   return {
     name: `${source.name}.${suffix}`,
     sources: source.sources,
@@ -979,10 +979,10 @@ function placeCountViews(view2) {
   if (view2.kind.type !== "placeset") return [];
   const { size, regions } = layoutOf(view2.kind.layout);
   return [
-    derivedView(view2, "count", size, popcount),
+    derivedView(view2, { suffix: "count", max: size }, popcount),
     ...Object.entries(regions).map(([region, places]) => {
       const regionMask = places.reduce((mask, place) => mask | 1 << place, 0);
-      return derivedView(view2, region, places.length, (mask) => popcount(mask & regionMask));
+      return derivedView(view2, { suffix: region, max: places.length }, (mask) => popcount(mask & regionMask));
     })
   ];
 }
@@ -1022,11 +1022,11 @@ function symbolViews(feature) {
   const places = (accept) => (value) => placesWith(value, size, accept);
   const placeset = { type: "placeset", layout };
   return [
-    viewWithKind(featureView(feature), "ones", placeset, places((digit) => digit === 1)),
-    viewWithKind(featureView(feature), "twos", placeset, places((digit) => digit === 2)),
-    viewWithKind(featureView(feature), "occupied", placeset, places((digit) => digit > 0)),
-    derivedView(featureView(feature), "count", size, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
-    derivedView(featureView(feature), "sum", size * (SYMBOL_BASE - 1), (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0))
+    viewWithKind(featureView(feature), { suffix: "ones", kind: placeset }, places((digit) => digit === 1)),
+    viewWithKind(featureView(feature), { suffix: "twos", kind: placeset }, places((digit) => digit === 2)),
+    viewWithKind(featureView(feature), { suffix: "occupied", kind: placeset }, places((digit) => digit > 0)),
+    derivedView(featureView(feature), { suffix: "count", max: size }, (value) => popcount(placesWith(value, size, (digit) => digit > 0))),
+    derivedView(featureView(feature), { suffix: "sum", max: size * (SYMBOL_BASE - 1) }, (value) => toDigits(value, size).reduce((sum, digit) => sum + digit, 0))
   ];
 }
 var plusSide = (net) => Math.max(net, 0);
@@ -1035,9 +1035,9 @@ function sideViews(feature) {
   if (feature.kind.type !== "sides") return [];
   const capacity = feature.kind.capacity;
   return [
-    derivedView(featureView(feature), "plus", capacity, plusSide),
-    derivedView(featureView(feature), "minus", capacity, minusSide),
-    derivedView(featureView(feature), "count", capacity, Math.abs)
+    derivedView(featureView(feature), { suffix: "plus", max: capacity }, plusSide),
+    derivedView(featureView(feature), { suffix: "minus", max: capacity }, minusSide),
+    derivedView(featureView(feature), { suffix: "count", max: capacity }, Math.abs)
   ];
 }
 function playerValueOf(feature, value) {
@@ -1055,7 +1055,7 @@ function strokeViews(features) {
   if (ends !== void 0) return [betweenView(ends)];
   return features.flatMap((feature) => {
     if (feature.end !== "outer" || feature.kind.type !== "ordinal") return [];
-    const view2 = viewWithKind(featureView(feature), "strokes", feature.kind, (value) => playerValueOf(feature, value));
+    const view2 = viewWithKind(featureView(feature), { suffix: "strokes", kind: feature.kind }, (value) => playerValueOf(feature, value));
     return [{ ...view2, attribute: feature.attribute, extraDescriptionLength: 0 }];
   });
 }
@@ -1801,8 +1801,20 @@ function isConfusable(a, b, look2) {
 }
 var STROKE = "stroke";
 var STROKE_FIGURE_WIDTH = "medium";
+var MIN_STROKE_SPACING = 12;
 var CENTER_DOT_RADIUS = 4;
 var STROKE_BOX_SIDE = { rays: 84, squareBlock: 70, diagonalBox: 80 };
+var SAME_PX = 0.5;
+function tooClose(distance2) {
+  return distance2 > SAME_PX && distance2 < MIN_STROKE_SPACING;
+}
+function strokesTellApart([a, b], [c, d]) {
+  if ([a, b].some((end) => [c, d].some((other2) => tooClose(Math.hypot(end[0] - other2[0], end[1] - other2[1]))))) return false;
+  const [along, other] = [[b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]];
+  const length = Math.hypot(along[0], along[1]);
+  const isParallel = Math.abs(along[0] * other[1] - along[1] * other[0]) < SAME_PX * length;
+  return !isParallel || !tooClose(Math.abs(along[0] * (c[1] - a[1]) - along[1] * (c[0] - a[0])) / length);
+}
 
 // src/difficulty.ts
 var FIELD_CLASS_DIFFICULTY = { A: 0, B: 1, C: 2, D: 3, E: 4 };
@@ -3376,6 +3388,11 @@ function elementProblem(element2, gap) {
   if (isLegibleSize(element2)) return null;
   return `${describe(element2)} at ${element2.radius} px is below its minimum of ${minimumRadius(element2)} px`;
 }
+function strokeProblems(picture) {
+  const strokes = picture.flatMap(({ ends }) => ends === void 0 ? [] : [ends]);
+  const crowded = strokes.some((first, index) => strokes.slice(index + 1).some((second) => !strokesTellApart(first, second)));
+  return crowded ? ["strokes too close to tell apart"] : [];
+}
 function nestingProblem(picture) {
   if (!picture.some((element2) => element2.region === "inner")) return null;
   const outer = picture.filter((element2) => element2.region === "outer");
@@ -3411,7 +3428,7 @@ function haloProblems(picture) {
   });
 }
 function problemsIn({ where, picture }, gap) {
-  const problems = [...picture.map((element2) => elementProblem(element2, gap)), nestingProblem(picture), ...haloProblems(picture)];
+  const problems = [...picture.map((element2) => elementProblem(element2, gap)), nestingProblem(picture), ...haloProblems(picture), ...strokeProblems(picture)];
   return problems.flatMap((problem) => problem === null ? [] : [finding("legibility", "error", where, problem)]);
 }
 function typeDifferences(a, b) {
@@ -3781,7 +3798,7 @@ var within2 = (figure, strokes) => (figure & ~strokes) === 0;
 function canDiffer([first, second, third]) {
   return (first ?? []).some((a) => (second ?? []).some((b) => b !== a && (third ?? []).some((c) => c !== a && c !== b)));
 }
-function secondFigures(reading, [first, second], chosen, figures) {
+function secondFigures({ reading, pair: [first, second], figures }, chosen) {
   const lower = [0, 0, 0];
   const upper = [-1, -1, -1];
   for (const { position, union } of reading.given) {
@@ -3792,9 +3809,8 @@ function secondFigures(reading, [first, second], chosen, figures) {
   const found = FIGURES.map((index) => figures.filter((figure) => within2(lower[index], figure) && within2(figure, upper[index])));
   return found.every((list) => list.length > 0) ? found : null;
 }
-function addSums(reading, pair, sums, meter) {
-  const figures = figureCatalog(reading.layout).flat();
-  const [first, second] = pair;
+function addSums(search, sums, meter) {
+  const { reading, pair: [first, second], figures } = search;
   const [one = [], two = [], three = []] = FIGURES.map((index) => {
     const shared = reading.given.filter(({ position }) => first(position) === index).reduce((strokes, { union }) => strokes & union, -1);
     return figures.filter((figure) => within2(figure, shared));
@@ -3806,7 +3822,7 @@ function addSums(reading, pair, sums, meter) {
       for (const c of three) {
         if (c === a || c === b) continue;
         const chosen = [a, b, c];
-        const others = secondFigures(reading, pair, chosen, figures);
+        const others = secondFigures(search, chosen);
         if (others === null) continue;
         const asked = second(reading.question);
         for (const figure of others[asked]) {
@@ -3821,8 +3837,9 @@ function addSums(reading, pair, sums, meter) {
 }
 function readingSums(reading, meter) {
   const sums = /* @__PURE__ */ new Set();
+  const figures = figureCatalog(reading.layout).flat();
   for (const pair of LAYER_PAIRS) {
-    addSums(reading, pair, sums, meter);
+    addSums({ reading, pair, figures }, sums, meter);
     if (sums.size > 1) break;
   }
   return [...sums];
@@ -4908,7 +4925,7 @@ function strokeElement(region, place, ends) {
 function centerDot(region, center) {
   return { ...UNTURNED, region, place: null, center, radius: CENTER_DOT_RADIUS, type: DOT, size: DOT_GRADE, fill: DOT_FILL, strokeWidth: STROKE_FIGURE_WIDTH };
 }
-function strokeElements(region, box, layout, indexes) {
+function strokeElements({ region, box }, layout, indexes) {
   const name = layout.name;
   const middle = [px(box.x + box.width / 2), px(box.y + box.height / 2)];
   const ends = strokeEnds(boxAround(middle, STROKE_BOX_SIDE[name]), layout);
@@ -5043,7 +5060,7 @@ function elementsOf(drawn, box) {
   };
   if (figure.places !== null) {
     const { layout, indexes } = figure.places;
-    if (isStrokeLayout(layout)) return strokeElements(figure.region, box, layoutOf(layout), indexes);
+    if (isStrokeLayout(layout)) return strokeElements({ region: figure.region, box }, layoutOf(layout), indexes);
     const { centers: centers2, size: size2 } = placesIn(box, layoutOf(layout));
     return indexes.map((index) => ({ ...base, ...symbolFill(figure, index), place: `${layout}:${index}`, center: centers2[index] ?? [0, 0], radius: radiusIn(figure, size2) }));
   }
@@ -5347,7 +5364,7 @@ function preferredStrokes(random, size, mistaken) {
   const isMistaken = (stroke) => mistaken >> stroke & 1;
   return shuffled2.sort((a, b) => isMistaken(b) - isMistaken(a));
 }
-function strokeValues(random, context, layer, judging, intended) {
+function strokeValues(random, context, { layer, judging, intended }) {
   if (layer.kind.type !== "placeset" || !isStrokeLayout(layer.kind.layout)) return void 0;
   const most = MOST_STROKES_OF_A_FIELD[layer.kind.layout];
   const solution = context.solutionValue(layer);
@@ -5545,7 +5562,7 @@ function layerValueSets(random, context) {
   }
   if (figure !== void 0 && isStrokeFeature(figure.kind)) {
     const intended = context.intendedRule(figure);
-    const values = intended === void 0 ? void 0 : strokeValues(random, context, figure, judge(context, figure, intended), intended);
+    const values = intended === void 0 ? void 0 : strokeValues(random, context, { layer: figure, judging: judge(context, figure, intended), intended });
     return values === void 0 ? void 0 : [values];
   }
   const pools = context.layers.map((layer) => {
@@ -6070,14 +6087,14 @@ function drawDivision(attempt, arrangement, pins) {
   return pinned ?? attempt.random.pick(wholeField ? DIVISIONS : DIVISIONS.filter((division) => !DIAGONAL_DIVISIONS.includes(division)));
 }
 function drawBlueprint(request, random) {
-  const { level: level2, seed, pins, avoid = {} } = request;
+  const { level: level2, seed, pins, avoid = {}, seedNoveltyAttempts = SEED_NOVELTY_ATTEMPTS } = request;
   if (pins !== void 0) checkPins(pins, level2);
   const draw = levelDraw(level2);
   const attempt = { random, level: level2, draw, poolOf: (group) => candidatesInGroup(level2, draw.lineStyles, group), avoid, geometry: new GeometryMemo() };
   const novelties = noveltiesAt(level2, (group) => hasCandidate(attempt, group));
   const seeded = novelties.length === 0 ? null : randomFrom(noveltySeedOf(seed)).pick(novelties);
   for (let tries = 0; tries < MAX_ATTEMPTS; tries++) {
-    const wanted = novelties.length === 0 ? null : tries < SEED_NOVELTY_ATTEMPTS && !request.anyNovelty ? seeded : random.pick(novelties);
+    const wanted = novelties.length === 0 ? null : tries < seedNoveltyAttempts ? seeded : random.pick(novelties);
     const blueprint = build(attempt, { seed, pins }, wanted);
     if (blueprint !== void 0) return blueprint;
   }
@@ -6168,7 +6185,7 @@ function drawUntilVerified(drawing) {
   const { request, random, sceneRandom, meter, failures } = drawing;
   const { level: level2, seed, pins, avoid, history: history2 = null } = request;
   for (let b = 0; b < BLUEPRINT_ATTEMPTS; b++) {
-    const blueprint = drawBlueprint({ level: level2, seed, anyNovelty: b >= SEED_NOVELTY_BLUEPRINTS, ...definedOnly({ pins, avoid }) }, random);
+    const blueprint = drawBlueprint({ level: level2, seed, ...b < SEED_NOVELTY_BLUEPRINTS ? {} : { seedNoveltyAttempts: 0 }, ...definedOnly({ pins, avoid }) }, random);
     drawing.last = blueprint;
     let independentFailures = 0;
     for (let v = 0; v < VALUE_ATTEMPTS && independentFailures < VALUE_ATTEMPTS_AFTER_BLUEPRINT_FAILURE; v++) {
@@ -6909,7 +6926,7 @@ var LAYER_MATRIX_SIDE = 210;
 function pictureOf2(layer, figure) {
   const { layout } = layer;
   if (!isStrokeLayout(layout)) throw new RangeError(`${layer.feature}: ${layout} is no stroke layout`);
-  return strokeElements("whole", boxOf("whole", 1, DEFAULT_DIRECTION), layoutOf(layout), toPlaces(figure));
+  return strokeElements({ region: "whole", box: boxOf("whole", 1, DEFAULT_DIRECTION) }, layoutOf(layout), toPlaces(figure));
 }
 function marked(field, position, question) {
   return samePosition(position, question) ? { ...field, children: [...field.children, solutionFrame()] } : field;

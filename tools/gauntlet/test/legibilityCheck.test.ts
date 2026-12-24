@@ -159,3 +159,12 @@ describe('legibility check', () => {
     assert.deepEqual(errorsOn(sceneWith([black, { ...black, center: [70, 50] }])), []);
   });
 });
+
+describe('strokes in a picture', () => {
+  const stroke = (y: number): Element => element({ type: 'stroke', fill: 'none', strokeWidth: 'medium', center: [50, y], radius: 30, ends: [[20, y], [80, y]] });
+
+  it('rejects two that are too close to tell apart, and takes two that stand apart', () => {
+    assert.match(errorsOn(sceneWith([stroke(40), stroke(45)]))[0] ?? '', /strokes too close to tell apart/);
+    assert.deepEqual(errorsOn(sceneWith([stroke(40), stroke(60)])), []);
+  });
+});

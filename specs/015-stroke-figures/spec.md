@@ -50,7 +50,8 @@ The diagonal box always lies in landscape, as in the third example. The third ex
 - Q: On which levels should stroke puzzles appear? → A: Set operations on the levels of their operator; two overlaid layers on a single high level, kept in the level catalog.
 - Q: Which stroke figures may an overlaid layer use on the two box layouts? → A: Connected figures, and pairs of two separate strokes that mirror each other; three strokes must be connected.
 - Q: May a puzzle with two overlaid layers of stroke figures also have a hidden field? → A: No, all eight given fields are always visible.
-- Q: Do set operation puzzles limit how many strokes a field shows? → A: No extra limit, same freedom as on other layouts.
+- Q: Do set operation puzzles limit how many strokes a field shows? → A: No extra limit, same freedom as on other layouts. Replaced later: at most 6 strokes (square block: 7), see FR-006.
+- Author decision: the novelty of a level is drawn once per seed, so each novelty of a level gets the same share of its puzzles; this holds on every level, not only for stroke puzzles.
 - Q: Is a set operation on strokes a puzzle with one figure, also on levels that otherwise draw two? → A: Yes, one figure; the layer logic is to be refactored soon anyway.
 - Q: How many options does a stroke puzzle with one figure offer? → A: 8, as these puzzles are hard.
 
@@ -128,7 +129,7 @@ A player gets a matrix in one of the three layouts. Each field is the sum of two
 
 **Rules**
 
-- **FR-006**: On all three layouts, the system MUST support the set operations that keep only occupied places meaningful: OR, AND, XOR and erasure, by row and by column. A field of a set operation has no stroke limit beyond what the same operation allows on places of other layouts.
+- **FR-006**: On all three layouts, the system MUST support the set operations that keep only occupied places meaningful: OR, AND, XOR and erasure, by row and by column. A field or option of a set operation shows at most 6 strokes (square block: 7); in a drawn field every number of strokes from 0 on is equally likely, and at most 2 fields of a matrix are empty (author decision, 2026-12-24, replacing the clarification of no extra limit).
 - **FR-007**: On all three layouts, the system MUST support two overlaid layers, each over three stroke figures and drawn as their sum, in the three combinations of the Background: Latin and Latin, Latin and constant, constant rows and constant columns. Where one Latin square is combined with a constant layer, the diagonal of the Latin square (the one its equal figures lie on) and the direction of the constant layer (rows or columns) MUST each be drawn at random. Two layers of the same kind MUST run in different directions: two Latin squares on opposite diagonals, two constant layers as one by rows and one by columns. In the same direction their sum is a single rule, and the layers cannot be told apart. Such a puzzle MUST NOT have a hidden field.
 - **FR-008**: The figures of a layer MUST be drawn at random from those that read as one unit, of 1 to 3 strokes, or empty. On the square block and the diagonal box these are connected figures (strokes that touch or cross) and pairs of two separate strokes that mirror each other; three strokes MUST be connected. On rays, where all strokes are connected, these are mirror-symmetric figures. In both kinds of layer, Latin and constant, empty MUST be a possible one of the three values; the sizes 0 (empty) to 3 MUST be equally likely. A single stroke and empty always read as one unit.
 
@@ -159,7 +160,7 @@ A player gets a matrix in one of the three layouts. Each field is the sum of two
 - **SC-002**: For each combination of layout and kind of rule that is kept, 20 puzzles with different seeds generate without failure.
 - **SC-003**: In a review by eye of 10 puzzles per layout, the author can tell every stroke and finds exactly one correct option in each.
 - **SC-004**: A stroke puzzle is generated as fast as other puzzles: within the existing work budget, with no run stopped by the cutoff.
-- **SC-005**: Existing puzzles keep their level and difficulty rules; no existing puzzle check is loosened.
+- **SC-005**: Existing puzzles keep their level and difficulty rules; no existing puzzle check is loosened. A seed may give another puzzle than before, since its novelty is drawn once (see Clarifications).
 
 ## Assumptions
 

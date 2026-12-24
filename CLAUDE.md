@@ -74,7 +74,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | place | a fixed position inside a field, relative to the anchor |
 | grid | a 2×2 or 3×3 arrangement of places inside one field, never the matrix |
 | across / band | places inside a field are counted "across" ("places across"); dot rows are "bands of dots"; "row" is only for the matrix |
-| layout | the set of places a layer uses: `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`; side as sign `halves8`, `leftRight8`, `diagonal8`, `antiDiagonal8` (4 places on each side) |
+| layout | the set of places a layer uses: `corners4`, `edges4`, `grid2x2`, `grid3x3`, `ring8`, `halves6`; side as sign `halves8`, `leftRight8`, `diagonal8`, `antiDiagonal8` (4 places on each side); stroke layouts `rays`, `squareBlock`, `diagonalBox`, whose places are strokes |
 | division | the direction of the dividing line of side as sign: horizontal, vertical, diagonal or anti-diagonal |
 | room | the space a layer's figure has in a field at its smallest, which sets its base grade, smallest radius and spiral strokes |
 | nesting | a large outer figure with a small inner figure inside |

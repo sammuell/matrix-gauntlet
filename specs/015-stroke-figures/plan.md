@@ -74,6 +74,10 @@ explanation/                  "lines"; overlay template without value lists
 ../../../apps/web/            layer matrices on the feedback page
 ```
 
+## Novelty per seed
+
+Added on the author's request: `generator/blueprint.ts` draws the novelty from a stream of its own, so a blueprint drawn again keeps it. Two fallbacks keep a seed from ending without a puzzle: a blueprint that cannot be built within 100 attempts draws among all novelties (some of level X never can), and after 20 blueprints that do not verify `generator/generate.ts` gives the seed's novelty up (some seeds of a changing step).
+
 ## Build order
 
 Each step is its own commit and leaves `pnpm test` green.
