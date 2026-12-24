@@ -103,6 +103,8 @@ Variants:
 ### Arithmetic
 
 - Arithmetic with counts: A + B = C, A − B = C (field 1 always the larger), |A − B| = C, constant sum per row or column
+- The drawn forms are A + B, A − B, B − A and |A − B|, each with or without an offset from −3 to 3 (e.g. A + B + 2). No rule with one field alone or with both subtracted: the verifier still tries those as counter-rules.
+- An offset is much harder to spot, so whether a rule has one is drawn on its own (`src/generator/variants.ts`).
 - What is counted: the number of elements, or the number of filled pieces of a sector fill. For sectors, the result must not exceed the division of the shape.
 - No arithmetic on size, on the shape type or on the number of corners of a single shape: sizes are seen as areas, so a sum of sizes does not look like a sum, and growing sizes read as a progression; a triangle plus a square does not look like a heptagon. Total corners of several shapes, as a hidden feature, is allowed.
 
@@ -124,6 +126,8 @@ Variants:
 NOR and XNOR need a fixed, visible set of places (shown by guide lines or faint dots), because the result lies on the empty places. Do not use NAND or implication.
 
 ## Later rules
+
+Whether a rule is post-processed is drawn on its own, before the step itself (`src/generator/variants.ts`): each operation has many post-processed variants and one plain one, so they would otherwise win most draws.
 
 Variants:
 - Overlaid symbols, drawn as two outline shapes instead of black and white (see "Place model" in [drawing.md](drawing.md): overlaid layers have no fill)

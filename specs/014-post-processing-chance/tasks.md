@@ -59,10 +59,10 @@ None: the three stories share no prerequisite.
 
 ## Phase 6: Polish
 
-- [ ] T024 In `tools/gauntlet/docs/rules.md`, say that sums and differences may have an offset, list the four forms, and describe both draws without naming a level (FR-007, FR-009)
-- [ ] T025 Run `pnpm gate` in `tools/gauntlet` (SC-005)
-- [ ] T026 Run the script of T004 again and compare with SC-001 to SC-004 and SC-006; report the numbers; a value outside the tolerance in `spec.md` is reported to the user, not edited into the criteria
-- [ ] T027 Run the checks in `specs/014-post-processing-chance/quickstart.md` except "Website", then `pnpm build`, and commit
+- [X] T024 In `tools/gauntlet/docs/rules.md`, say that sums and differences may have an offset, list the four forms, and describe both draws without naming a level (FR-007, FR-009)
+- [X] T025 Run `pnpm gate` in `tools/gauntlet` (SC-005)
+- [X] T026 Run the script of T004 again and compare with SC-001 to SC-004 and SC-006; report the numbers; a value outside the tolerance in `spec.md` is reported to the user, not edited into the criteria
+- [X] T027 Run the checks in `specs/014-post-processing-chance/quickstart.md` except "Website", then `pnpm build`, and commit
 
 ## Dependencies and order
 
