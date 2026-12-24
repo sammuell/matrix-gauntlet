@@ -5,6 +5,12 @@ export interface Span {
   readonly bold: boolean;
 }
 
+/** What unfolding an explanation returns: its text and, for a stroke overlay, one small SVG matrix per layer. */
+export interface Unfolded {
+  readonly text: string;
+  readonly layerMatrices: readonly string[];
+}
+
 export type ExplanationBlock = { readonly kind: 'paragraph'; readonly spans: readonly Span[] } | { readonly kind: 'list'; readonly items: readonly (readonly Span[])[] };
 
 const LIST_MARK = '- ';

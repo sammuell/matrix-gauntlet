@@ -5,6 +5,7 @@
   import { whileSending } from '$lib/whileSending.ts';
   import EndRun from './EndRun.svelte';
   import Explanation from './Explanation.svelte';
+  import type { Unfolded } from '$lib/explanationBlocks.ts';
   import Lives from './Lives.svelte';
   import MarkedOptions from './MarkedOptions.svelte';
   import Matrix from './Matrix.svelte';
@@ -12,7 +13,7 @@
 
   type FeedbackPage = Extract<RunPage, { state: 'feedback' }>;
   /** Correct or not, the solution and on request its explanation; then the next puzzle, whose clock starts with the tap. */
-  let { page, explanation }: { page: FeedbackPage; explanation: string | undefined } = $props();
+  let { page, explanation }: { page: FeedbackPage; explanation: Unfolded | undefined } = $props();
   let sending = $state(false);
 </script>
 
@@ -20,7 +21,7 @@
 <h1 class={page.correct ? 'verdict-correct' : 'verdict-wrong'}>{page.headline}</h1>
 <Matrix svg={page.solvedMatrixSvg} alt={page.solvedMatrixAlt} />
 <MarkedOptions options={page.options} />
-<Explanation puzzleId={page.puzzleId} number={page.number} text={explanation} />
+<Explanation puzzleId={page.puzzleId} number={page.number} unfolded={explanation} />
 <StickyBar>
   {#if page.next === 'puzzle'}
     <form

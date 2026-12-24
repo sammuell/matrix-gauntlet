@@ -1,13 +1,14 @@
 <script lang="ts">
   import type { DailyPage } from '$lib/server/pageData.ts';
   import Explanation from './Explanation.svelte';
+  import type { Unfolded } from '$lib/explanationBlocks.ts';
   import MarkedOptions from './MarkedOptions.svelte';
   import Matrix from './Matrix.svelte';
   import StickyBar from './StickyBar.svelte';
 
   type FeedbackPage = Extract<DailyPage, { state: 'feedback' }>;
   /** The parts in the order the page data gives (FR-013); the rating came before, on the rating step. */
-  let { page, explanation }: { page: FeedbackPage; explanation: string | undefined } = $props();
+  let { page, explanation }: { page: FeedbackPage; explanation: Unfolded | undefined } = $props();
 </script>
 
 <p class="secondary">Puzzle {page.number} of {page.total} · Level {page.level}</p>
@@ -19,7 +20,7 @@
   {:else if part === 'options'}
     <MarkedOptions options={page.options} />
   {:else if part === 'explanation'}
-    <Explanation puzzleId={page.puzzleId} number={page.number} text={explanation} />
+    <Explanation puzzleId={page.puzzleId} number={page.number} unfolded={explanation} />
   {:else if part === 'next'}
     <StickyBar><a class="button primary" href="/daily">{page.next.label}</a></StickyBar>
   {/if}

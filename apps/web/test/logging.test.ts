@@ -6,7 +6,8 @@ import type { ExplanationView } from '../src/lib/server/store/store.ts';
 import { CORRECT, WRONG, runner, stocked } from './run/fixture.ts';
 import { todaysSet } from '../src/lib/server/daily/todaysSet.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
-import { EXPLANATION } from './solutionFixture.ts';
+import { dailyPage } from '../src/lib/server/pageData.ts';
+import { OVERLAY_JSON, UNFOLDED } from './solutionFixture.ts';
 import { puzzleRecord } from './store/storeContract.ts';
 
 const AT = new Date('2027-01-04T07:00:00Z');
@@ -85,8 +86,8 @@ describe('logging ratings and explanation views', () => {
     await answerFirst();
     assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), undefined, 'not while the rating step is open');
     await skipRating(store, await play(), { puzzleId: firstId, at: AT });
-    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), EXPLANATION, 'from the stored solution block');
-    assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), EXPLANATION);
+    assert.deepEqual(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), UNFOLDED, 'from the stored solution block');
+    assert.deepEqual(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), UNFOLDED);
     assert.equal(await store.explanationViewCountOfSet(setId), 1);
   });
 });
@@ -123,7 +124,7 @@ describe('logging explanation views of a run', () => {
     const puzzleId = await play.puzzleId();
     await play.answer(CORRECT);
     await play.skip();
-    assert.equal(await unfold(puzzleId), EXPLANATION);
+    assert.deepEqual(await unfold(puzzleId), UNFOLDED);
     assert.deepEqual(views, [{ playerId: play.player, puzzleId, dailySetId: null, at: AT }]);
   });
 
@@ -135,6 +136,25 @@ describe('logging explanation views of a run', () => {
     await play.state();
     await play.skip();
     assert.equal((await play.state()).run?.outcome, 'failed');
-    assert.equal(await unfold(puzzleId), EXPLANATION);
+    assert.deepEqual(await unfold(puzzleId), UNFOLDED);
+  });
+});
+
+describe('the layer matrices of a stroke overlay', () => {
+  it('come with the unfolded explanation and are in no page before it', async () => {
+    const store = new MemoryStore();
+    for (const level of [1, 3, 5, 7]) await store.insertPuzzle({ ...puzzleRecord(level, 0), solution: OVERLAY_JSON }, AT);
+    await todaysSet(store, TODAY, { random: () => 0, now: AT, log: () => {} });
+    const puzzleId = (await store.dailySetOn(TODAY))?.puzzles[0]?.puzzleId ?? 0;
+    const playerId = await store.createPlayer(AT);
+    const play = () => currentPlay(store, { playerId, today: TODAY }, drawing);
+    await serve(store, await play(), { puzzleId, at: AT });
+    await submitAnswer(store, await play(), { puzzleId, option: 1, at: AT });
+    await skipRating(store, await play(), { puzzleId, at: AT });
+    const page = await dailyPage(store, await play(), { requestedPosition: 1, siteOrigin: 'https://example.test', now: AT });
+    assert.equal(JSON.stringify(page).includes('<line'), false);
+    const unfolded = await logExplanationView(store, await play(), { puzzleId, at: AT });
+    assert.equal(unfolded?.layerMatrices.length, 2);
+    assert.match(unfolded?.layerMatrices[0] ?? '', /^<svg .*<line /);
   });
 });

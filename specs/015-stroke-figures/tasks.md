@@ -120,13 +120,13 @@
 
 - [X] T049 [P] [US3] Test in `test/solutionBlock.test.ts` and `test/explanation/explanation.test.ts`: overlay layers carry `data-model.md` `LayerFacts.matrix`; the explanation says each field is the sum of both layers, names no figure or place number, and blocks without the field read as before
 - [X] T050 [P] [US3] Test in `test/render/layerMatrices.test.ts` and `test/output.test.ts`: one small matrix per layer with its figures and solution; nothing for other blocks; `gauntlet.mjs layers` as in the contract
-- [ ] T051 [P] [US3] Test in `apps/web/test/logging.test.ts`: unfolding the explanation returns the layer matrices with the text, and no page data before that holds them (FR-014)
+- [X] T051 [P] [US3] Test in `apps/web/test/logging.test.ts`: unfolding the explanation returns the layer matrices with the text, and no page data before that holds them (FR-014)
 
 - [X] T052 [US3] Store the layer values (`data-model.md` `LayerFacts.matrix`) in `src/generator/solution.ts`
 - [X] T053 [US3] Write the overlay sentences in `src/explanation/arrangementSentence.ts`, `src/explanation/explanation.ts` and `src/explanation/words.ts`, without value lists
 - [X] T054 [US3] Create `src/render/layerMatrices.ts`, export `layerMatricesOf` from `src/index.ts`, and add the `layers` command to `src/gauntlet.ts`
 - [X] T055 [US3] Tell the skill in `.claude/skills/matrix-gauntlet/SKILL.md` to list no values of the layers of a stroke overlay (FR-014) and, after the answer only and before generating the next puzzle, to show the output of `layers`; keep `test/skill.test.ts` green
-- [ ] T056 [US3] Return the matrices with the explanation in `apps/web/src/lib/server/logging.ts` and `apps/web/src/lib/server/explanation.ts`, pass them through `+page.server.ts` and `+page.svelte` in `apps/web/src/routes/daily/` and `apps/web/src/routes/run/`, and through `Feedback.svelte` and `RunFeedback.svelte` to `Explanation.svelte` in `apps/web/src/lib/components/`, which shows them
+- [X] T056 [US3] Return the matrices with the explanation in `apps/web/src/lib/server/logging.ts` and `apps/web/src/lib/server/explanation.ts`, pass them through `+page.server.ts` and `+page.svelte` in `apps/web/src/routes/daily/` and `apps/web/src/routes/run/`, and through `Feedback.svelte` and `RunFeedback.svelte` to `Explanation.svelte` in `apps/web/src/lib/components/`, which shows them
 - [ ] T057 [US3] Add overlay puzzles and their layer matrices to `scripts/preview.ts`
 - [ ] T058 [US3] (author) Solve 10 overlays per layout by eye on the page from `scripts/preview.ts`; decide whether overlays on rays stay (spec, Edge Cases)
 
