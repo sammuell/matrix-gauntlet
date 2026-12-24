@@ -2,10 +2,15 @@
 // checking by eye. It shows the SVGs as render prints them and checks nothing itself.
 import type { RenderedPuzzle } from '../src/render/renderPuzzle.ts';
 
+/** SVGs that are no puzzle, shown side by side as they are. */
+export interface Drawings {
+  readonly drawings: readonly string[];
+}
+
 export interface PreviewCase {
   readonly title: string;
-  /** The rendered puzzle, or the message of why it could not be drawn. */
-  readonly rendered: RenderedPuzzle | string;
+  /** The rendered puzzle, other drawings, or the message of why it could not be drawn. */
+  readonly rendered: RenderedPuzzle | Drawings | string;
   /** Shown below the picture, its line breaks kept and words between "**" bold. */
   readonly text?: string;
 }
@@ -70,10 +75,14 @@ function panel(theme: (typeof THEMES)[number], rendered: RenderedPuzzle): string
   return `<iframe sandbox="" srcdoc="${escape(document)}" width="${width}" height="${height}" title="${theme.name}"></iframe>`;
 }
 
+function bodyHtml(rendered: PreviewCase['rendered']): string {
+  if (typeof rendered === 'string') return `<p class="failed">${escape(rendered)}</p>`;
+  const shown = 'drawings' in rendered ? rendered.drawings.join('') : THEMES.map((theme) => panel(theme, rendered)).join('');
+  return `<div class="themes">${shown}</div>`;
+}
+
 function caseHtml({ title, rendered, text }: PreviewCase): string {
-  const body = typeof rendered === 'string'
-    ? `<p class="failed">${escape(rendered)}</p>`
-    : `<div class="themes">${THEMES.map((theme) => panel(theme, rendered)).join('')}</div>`;
+  const body = bodyHtml(rendered);
   const below = text === undefined ? '' : `<p class="text">${escape(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`;
   return `<h3>${escape(title)}</h3>${body}${below}`;
 }

@@ -2,8 +2,10 @@
 // from hand-made scenes. A check by eye that each stroke reads as shown or absent (testing scope: legibility by eye).
 import { generate } from '../src/generator/generate.ts';
 import { parsePins } from '../src/generator/pins.ts';
+import { solutionBlock } from '../src/generator/solution.ts';
 import { strokeElements } from '../src/generator/strokeElements.ts';
 import { layoutOf, STROKE_LAYOUT_NAMES, type StrokeLayoutName } from '../src/layouts.ts';
+import { layerMatricesOf } from '../src/render/layerMatrices.ts';
 import { renderPuzzle } from '../src/render/renderPuzzle.ts';
 import type { Picture, Scene } from '../src/scene.ts';
 import type { PreviewCase, PreviewSection } from './previewPage.ts';
@@ -53,8 +55,31 @@ function puzzleSections(layout: StrokeLayoutName): readonly PreviewSection[] {
   return [{ title: `Puzzles on ${layout}`, cases }, { title: `Solutions on ${layout}`, cases: [], note: answers }];
 }
 
+/** The three combinations of a stroke overlay; the directions change from puzzle to puzzle. */
+const OVERLAYS = [
+  ['latin(orientation=rising)/matrix', 'latin(orientation=falling)/matrix'],
+  ['latin(orientation=rising)/matrix', 'constant/row'],
+  ['constant/row', 'constant/column'],
+  ['latin(orientation=falling)/matrix', 'constant/column'],
+] as const;
+const PUZZLES_PER_LAYOUT = 10;
+
+/** Ten overlays of one layout to solve by eye, and apart from them each one's letter and two layers. */
+function overlaySections(layout: StrokeLayoutName): readonly PreviewSection[] {
+  const puzzles = Array.from({ length: PUZZLES_PER_LAYOUT }, (_unused, seed) => {
+    const layers = OVERLAYS[seed % OVERLAYS.length]!.map((rule) => `${rule}@places:${layout}`);
+    return generate({ level: 9, seed, pins: parsePins({ layers }) });
+  });
+  const cases = puzzles.map(({ puzzle, scene }, index) => ({ title: `Overlay ${index + 1}`, rendered: renderPuzzle({ scene, question: puzzle.question }) }));
+  const answers = puzzles.map((generated, index) => ({
+    title: `Overlay ${index + 1}: ${OPTION_LETTERS[generated.puzzle.answer]}`,
+    rendered: { drawings: layerMatricesOf(solutionBlock(generated)) },
+  }));
+  return [{ title: `Overlays on ${layout}`, cases }, { title: `Overlay solutions on ${layout}`, cases: answers }];
+}
+
 export function strokePuzzleSections(): readonly PreviewSection[] {
-  return STROKE_LAYOUT_NAMES.flatMap(puzzleSections);
+  return [...STROKE_LAYOUT_NAMES.flatMap(puzzleSections), ...STROKE_LAYOUT_NAMES.flatMap(overlaySections)];
 }
 
 export function strokeSection(): PreviewSection {

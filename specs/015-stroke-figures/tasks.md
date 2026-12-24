@@ -127,7 +127,7 @@
 - [X] T054 [US3] Create `src/render/layerMatrices.ts`, export `layerMatricesOf` from `src/index.ts`, and add the `layers` command to `src/gauntlet.ts`
 - [X] T055 [US3] Tell the skill in `.claude/skills/matrix-gauntlet/SKILL.md` to list no values of the layers of a stroke overlay (FR-014) and, after the answer only and before generating the next puzzle, to show the output of `layers`; keep `test/skill.test.ts` green
 - [X] T056 [US3] Return the matrices with the explanation in `apps/web/src/lib/server/logging.ts` and `apps/web/src/lib/server/explanation.ts`, pass them through `+page.server.ts` and `+page.svelte` in `apps/web/src/routes/daily/` and `apps/web/src/routes/run/`, and through `Feedback.svelte` and `RunFeedback.svelte` to `Explanation.svelte` in `apps/web/src/lib/components/`, which shows them
-- [ ] T057 [US3] Add overlay puzzles and their layer matrices to `scripts/preview.ts`
+- [X] T057 [US3] Add overlay puzzles and their layer matrices to `scripts/preview.ts`
 - [ ] T058 [US3] (author) Solve 10 overlays per layout by eye on the page from `scripts/preview.ts`; decide whether overlays on rays stay (spec, Edge Cases)
 
 **Checkpoint**: all three stories work.
