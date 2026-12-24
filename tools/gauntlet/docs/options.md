@@ -7,6 +7,8 @@ Every layer is a feature of the options. The distractors show typical reasoning 
 - **1 layer:** 4 options = solution + 3 different plausible errors of this layer.
 - **2 layers:** 8 options = full 2×4: one layer with (correct, error), the other with (correct, error 1, error 2, error 3). All 8 combinations occur. The layer with the higher difficulty gets the 4 variants, so that among the remaining options the harder rule really has to be solved. With equal difficulty, which layer gets them is drawn 50/50. If a layer has fewer than 4 plausible variants (solution + 3 errors; e.g. stroke width, fill color or a line style with 3 values), the other one gets the 4 variants; this takes precedence over difficulty. Two layers with at most 3 variants each do not combine.
 - **3 layers:** 8 options = full 2×2×2.
+- **Set operation on strokes:** 8 options also for its one layer. Three strokes are picked, first those another set operation gets wrong, and the options are all eight ways of getting each of them correct or wrong; so the solution is neither the center nor the majority.
+- **Stroke overlay:** the 2×4 of two layers. A layer's wrong figures are its other two and figures one stroke from the solution's, and no two options may add up to the same picture.
 - Do not use more than 3 layers.
 - Coupled features (e.g. fill follows from the number of dots) stay consistent and drawable within every option (no duplicates), unless the coupling itself is the rule being tested.
 - Choose the position of the solution among the options at random and uniformly in every puzzle.

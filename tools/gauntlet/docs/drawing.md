@@ -38,6 +38,20 @@ Style: black, mostly thin lines, white or gray fills, small elements, no decorat
 - Number of corners of the shape: 9 grades, closed shapes only: circle (0), teardrop (1 tip), lens (2 tips), triangle (3) up to octagon (8). Corners are counted, not edges, because curved edges are otherwise ambiguous. Open shapes (stroke, L, angle) do not belong on this scale. Heptagons and octagons only from their minimum radius (see "Dimensions"). Draw teardrop and lens with clearly pointed corners; the teardrop has a visible tip, so it is a directional shape for rotation (rule or noise).
 - A progression with step ±2 over three fields needs at least 5 grades, with step ±3 at least 7 (e.g. number of corners 0–8, count, position along the places with wrap-around). Size has 4 grades and therefore carries no ±2 or ±3.
 
+## Stroke figures
+
+A stroke figure is the set of lines a field, or one layer of it, shows. Its layout fixes every stroke (`src/layouts.ts`):
+
+| Layout | Strokes | Box |
+|---|---|---|
+| `rays` | 8 from the center, every 45°; a center dot (radius 4 px) is always drawn, so an empty field still shows where they start | 84 px |
+| `squareBlock` | the 12 sides of a 2×2 block of squares | 70 px |
+| `diagonalBox` | a 2:1 box: its 4 sides, and the 4 diagonals of a V and a mirrored V | 90 px wide |
+
+- A stroke figure takes the whole field: no second region, nesting or noise. Lines are solid, medium and black, with round caps.
+- No two strokes of a layout overlap along a stretch, so no two sets of strokes look alike.
+- Two strokes are told apart from 12 px between neighbors (`src/legibility.ts`).
+
 ## Dimensions
 
 All sizes derive from a few base values. Pixels always mean the drawn shape, the same in the matrix and in the options.

@@ -134,8 +134,8 @@
 
 ## Phase 6: Polish
 
-- [ ] T059 [P] Describe the layouts and limits in `tools/gauntlet/docs/drawing.md`, the rules and the overlay in `tools/gauntlet/docs/rules.md` (tables that a test keeps in step are regenerated)
-- [ ] T060 [P] Describe the options in `tools/gauntlet/docs/options.md` and the readings check in `tools/gauntlet/docs/verification.md`
+- [X] T059 [P] Describe the layouts and limits in `tools/gauntlet/docs/drawing.md`, the rules and the overlay in `tools/gauntlet/docs/rules.md` (tables that a test keeps in step are regenerated)
+- [X] T060 [P] Describe the options in `tools/gauntlet/docs/options.md` and the readings check in `tools/gauntlet/docs/verification.md`
 - [ ] T061 Run `pnpm build` and `pnpm gate` in `tools/gauntlet`, rewrite golden files only for wanted changes, and run the web app's tests
 - [ ] T062 Run every section of [quickstart.md](./quickstart.md)
 
