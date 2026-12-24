@@ -61,10 +61,19 @@ The puzzle has a hidden field when `scene.fields` of `generate` holds a `null` f
 
 ## Flow of each round
 
+Before anything else after an answer to a puzzle whose `solution.layers` hold a `matrix` (two overlaid layers of lines), and before the next `generate`, which replaces the puzzle:
+
+```powershell
+node .claude/skills/matrix-gauntlet/gauntlet.mjs layers
+```
+
+It prints one SVG per layer: the layer's figures in a small matrix of its own, the solution framed. Show them with the explanation, side by side and unchanged, in a widget of their own titled "Layer 1" and "Layer 2". Never run it before the answer.
+
 1. **Feedback first**: ✅ **Correct!** or ❌ **Sorry, that's wrong.** The solution is **X** (X = the letter of `answer`).
 2. **Explain the logic** from the solution block, in the user's language, without computing anything yourself:
    - one bullet per entry of `solution.layers`: what the rule does (`rule`, `direction`, `carrier`) and the concrete values of the line with the "?" (`solutionLine`, field 1 to 3);
      a `rotation` value is a step of 45° clockwise from tip up; name it as a direction the shape points: 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left;
+     for a layer with a `matrix`, name no values at all: its small matrix shows them;
      on a stroke layout (`layout` is `rays`, `squareBlock` or `diagonalBox`) the numbers are lines of one figure: say "lines" and what they look like, never "places" and never the numbers;
    - if `solution.noise` is set, a bullet saying which feature was random and doesn't matter;
    - if `solution.hidden` is set, a bullet with its content and the visible lines (`visibleLines`, each a `scope` and a `number`) from which the rule could still be inferred;

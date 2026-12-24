@@ -70,6 +70,8 @@ export interface SolutionBlock {
   /** The dividing line of side as sign. */
   readonly division: Division | null;
   readonly layers: readonly LayerFacts[];
+  /** The "?", which the layer matrices mark; only beside layers that hold their figures. */
+  readonly question?: Position;
   readonly noise: string | null;
   readonly hidden: HiddenFacts | null;
   readonly options: readonly OptionFacts[];
@@ -167,6 +169,7 @@ export function solutionBlock(generated: Generated): SolutionBlock {
     arrangement: blueprint.arrangement,
     regions: blueprint.arrangement === 'separate' ? (blueprint.regions ?? DEFAULT_DIRECTION) : null,
     division: divisionOf(blueprint),
+    ...(blueprint.arrangement === 'strokeOverlay' ? { question: puzzle.question } : {}),
     layers: context.layers.map((layer, index) => layerFacts(context, generated, layer, index)),
     noise: blueprint.noise,
     hidden: hidden === undefined ? null : hiddenFacts(context, hidden),

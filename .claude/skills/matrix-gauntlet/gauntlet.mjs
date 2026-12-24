@@ -6248,6 +6248,7 @@ function solutionBlock(generated) {
     arrangement: blueprint.arrangement,
     regions: blueprint.arrangement === "separate" ? blueprint.regions ?? DEFAULT_DIRECTION : null,
     division: divisionOf(blueprint),
+    ...blueprint.arrangement === "strokeOverlay" ? { question: puzzle.question } : {},
     layers: context.layers.map((layer, index) => layerFacts(context, generated, layer, index)),
     noise: blueprint.noise,
     hidden: hidden === void 0 ? null : hiddenFacts(context, hidden),
@@ -6864,18 +6865,60 @@ function failureReport(failure) {
   ].join("\n");
 }
 
+// src/render/layerMatrices.ts
+var LAYER_MATRIX_SIDE = 210;
+function pictureOf2(layer, figure) {
+  const { layout } = layer;
+  if (!isStrokeLayout(layout)) throw new RangeError(`${layer.feature}: ${layout} is no stroke layout`);
+  return strokeElements("whole", boxOf("whole", 1, DEFAULT_DIRECTION), layoutOf(layout), toPlaces(figure));
+}
+function marked(field, position, question) {
+  return samePosition(position, question) ? { ...field, children: [...field.children, solutionFrame()] } : field;
+}
+function matrixOf(layer, matrix, question) {
+  const fields = matrix.map((row) => row.map((figure) => pictureOf2(layer, figure)));
+  const scene = { fields, options: [], separations: [] };
+  const drawn = drawMatrix(scene, question, { idPrefix: "l-", spiralGap: 0 });
+  const children = drawn.children.map((field, index) => marked(field, ALL_POSITIONS[index], question));
+  return serialize({ ...drawn, attributes: { ...drawn.attributes, width: LAYER_MATRIX_SIDE, height: LAYER_MATRIX_SIDE }, children });
+}
+function layerMatricesOf(block) {
+  const { question } = block;
+  if (question === void 0) return [];
+  return block.layers.flatMap((layer) => layer.matrix === void 0 ? [] : [matrixOf(layer, layer.matrix, question)]);
+}
+
+// src/layersCommand.ts
+var USAGE3 = "Usage: node gauntlet.mjs layers";
+var FAILURE = 1;
+function layersCommand(argv, io) {
+  if (argv.length > 0) {
+    io.print(USAGE3);
+    return FAILURE;
+  }
+  let block;
+  try {
+    block = JSON.parse(io.readFile(io.puzzleFile)).solution;
+  } catch {
+    io.print(`Cannot read ${io.puzzleFile}: run generate first`);
+    return FAILURE;
+  }
+  for (const svg of layerMatricesOf(block)) io.print(svg);
+  return 0;
+}
+
 // src/renderCommand.ts
 import { join as join2 } from "node:path";
-var USAGE3 = [
+var USAGE4 = [
   "Usage: node gauntlet.mjs render [<puzzle.json>]",
   "  without a file: the puzzle generate printed last",
   '  prints {"matrix": {file, svg}, "options": [{letter, file, svg}, \u2026]}; the files are for preview only'
 ].join("\n");
-var FAILURE = 1;
+var FAILURE2 = 1;
 function renderCommand(argv, io) {
   if (argv.length > 1 || argv.some((argument) => argument.startsWith("--"))) {
-    io.print(USAGE3);
-    return FAILURE;
+    io.print(USAGE4);
+    return FAILURE2;
   }
   const file = argv[0] ?? io.puzzleFile;
   let text;
@@ -6883,19 +6926,19 @@ function renderCommand(argv, io) {
     text = io.readFile(file);
   } catch {
     io.print(`Cannot read ${file}: run generate first, or name a puzzle file`);
-    return FAILURE;
+    return FAILURE2;
   }
   const definition = readDefinition(text);
   if (typeof definition === "string") {
     io.print(definition);
-    return FAILURE;
+    return FAILURE2;
   }
   let rendered;
   try {
     rendered = renderPuzzle(definition);
   } catch (error) {
     io.print(error instanceof Error ? error.message : String(error));
-    return FAILURE;
+    return FAILURE2;
   }
   const matrix = { file: join2(io.svgFolder, "matrix.svg"), svg: rendered.matrix };
   const options2 = rendered.options.map(({ letter, svg }) => ({ letter, file: join2(io.svgFolder, `option-${letter}.svg`), svg }));
@@ -6905,12 +6948,12 @@ function renderCommand(argv, io) {
 }
 
 // src/tryCommand.ts
-var USAGE4 = "Usage: node gauntlet.mjs try <rule id>@<feature> [--state <file>]";
+var USAGE5 = "Usage: node gauntlet.mjs try <rule id>@<feature> [--state <file>]";
 var MARGIN3 = 1;
 function tryCommand(argv, io) {
   const [idea, flag, stateArgument, ...extra] = argv;
   if (idea === void 0 || extra.length > 0 || flag !== void 0 && (flag !== "--state" || stateArgument === void 0)) {
-    io.print(USAGE4);
+    io.print(USAGE5);
     return 1;
   }
   let text;
@@ -6929,7 +6972,7 @@ function tryCommand(argv, io) {
   const context = createContext(last.puzzle, MARGIN3);
   const feature = at2 < 0 ? void 0 : context.puzzle.features.find((candidate) => candidate.name === idea.slice(at2 + 1));
   if (feature === void 0) {
-    io.print(`${USAGE4}
+    io.print(`${USAGE5}
 features of the previous puzzle: ${context.puzzle.features.map((candidate) => candidate.name).join(", ")}`);
     return 1;
   }
@@ -7056,8 +7099,8 @@ function widgetData(puzzle) {
 
 // src/verifyCommand.ts
 var DEFAULT_MARGIN = 1;
-var FAILURE2 = 1;
-var USAGE5 = [
+var FAILURE3 = 1;
+var USAGE6 = [
   "Usage: node gauntlet.mjs verify <puzzle.json> [--margin n] [--json] [--widget-out <file>]",
   "  --margin n         how much longer an alternative rule may be and still count (default 1)",
   "  --json             print the findings as JSON",
@@ -7088,18 +7131,18 @@ function verifyCommand(argv, io) {
   if (typeof parsed === "string") {
     io.print(`${parsed}
 
-${USAGE5}`);
-    return FAILURE2;
+${USAGE6}`);
+    return FAILURE3;
   }
   const puzzle = readVersionedPuzzle(io, parsed.file);
   if (typeof puzzle === "string") {
     io.print(puzzle);
-    return FAILURE2;
+    return FAILURE3;
   }
   const findings = runChecks(puzzle, parsed.margin);
   const exitCode = exitCodeOf(findings);
   io.print(parsed.json ? formatJson(findings) : formatText(findings));
-  if (parsed.widgetOut !== null && exitCode !== FAILURE2) io.writeFile(parsed.widgetOut, `${JSON.stringify(widgetData(puzzle), null, 2)}
+  if (parsed.widgetOut !== null && exitCode !== FAILURE3) io.writeFile(parsed.widgetOut, `${JSON.stringify(widgetData(puzzle), null, 2)}
 `);
   return exitCode;
 }
@@ -7113,11 +7156,12 @@ var COMMANDS = {
   matrix: { summary: "matrix                           every weight of the rule specs and of the puzzle", run: matrixCommand },
   generate: { summary: "generate --level N [--after wrong]  one complete puzzle: scene, solution block, difficulty", run: generateCommand },
   render: { summary: "render [<puzzle.json>]           the matrix and the options of a puzzle as SVG", run: renderCommand },
+  layers: { summary: "layers                           the layers of a stroke overlay as small matrices, after the answer", run: layersCommand },
   try: { summary: "try <rule id>@<feature>          would this idea have solved the previous puzzle?", run: tryCommand },
   difficulty: { summary: "difficulty <puzzle.json>         the parts and the sum of a puzzle's difficulty", run: difficultyCommand },
   export: { summary: "export --levels 1-10 --count N    a stock of verified puzzles as pool records, one JSON line each", run: exportCommand }
 };
-var USAGE6 = [
+var USAGE7 = [
   "Usage: node gauntlet.mjs <command> [arguments]",
   "Commands:",
   ...Object.values(COMMANDS).map((command) => `  ${command.summary}`)
@@ -7126,7 +7170,7 @@ function run4(argv, io) {
   const [name, ...rest2] = argv;
   const command = name === void 0 ? void 0 : COMMANDS[name];
   if (command === void 0) {
-    io.print(USAGE6);
+    io.print(USAGE7);
     return 1;
   }
   return command.run(rest2, io);

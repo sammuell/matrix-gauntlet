@@ -87,6 +87,7 @@ All commands: `node gauntlet.mjs <command>`.
 |---|---|
 | `generate --level N [--after wrong]` | a complete, checked puzzle (see above) |
 | `render [<puzzle.json>]` | the matrix and the options as SVG (see above) |
+| `layers` | the layers of a stroke overlay as small matrices, one SVG each, for after the answer |
 | `try <rule id>@<feature>` | checks an idea against the previous puzzle |
 | `verify <puzzle.json>` | checks a puzzle (see above) |
 | `level <N>` | layers, field classes, line styles, hidden field and noise of level N, and the rule types it names as new |

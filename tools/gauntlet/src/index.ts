@@ -9,5 +9,6 @@ export { SOLUTION_BLOCK_VERSION, type HiddenFacts, type LayerFacts, type Solutio
 export { explanationOf } from './explanation/explanation.ts';
 export type { Level } from './level.ts';
 export { POOL_RECORD_KEYS, poolRecordOf, type PoolRecord } from './pool/poolRecord.ts';
+export { layerMatricesOf } from './render/layerMatrices.ts';
 export { renderPuzzle, type RenderedPuzzle } from './render/renderPuzzle.ts';
 export { renderSolvedMatrix } from './render/solvedMatrix.ts';

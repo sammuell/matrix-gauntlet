@@ -9,7 +9,7 @@ const PACKAGE_NAME = 'matrix-gauntlet-tools';
 describe('library entry', () => {
   it('exposes exactly the names of the contract', async () => {
     const entry = (await import(PACKAGE_NAME)) as Record<string, unknown>;
-    assert.deepEqual(Object.keys(entry).sort(), ['DEFINITION_FORMAT', 'GenerateFailure', 'POOL_RECORD_KEYS', 'SOLUTION_BLOCK_VERSION', 'explanationOf', 'generate', 'poolRecordOf', 'readDefinition', 'renderPuzzle', 'renderSolvedMatrix']);
+    assert.deepEqual(Object.keys(entry).sort(), ['DEFINITION_FORMAT', 'GenerateFailure', 'POOL_RECORD_KEYS', 'SOLUTION_BLOCK_VERSION', 'explanationOf', 'generate', 'layerMatricesOf', 'poolRecordOf', 'readDefinition', 'renderPuzzle', 'renderSolvedMatrix']);
   });
 
   it('generates, describes and renders a puzzle through the package name', async () => {

@@ -49,7 +49,7 @@ function withMarking(field: SvgElement, marking: SvgElement): SvgElement {
   return { ...field, children: [...field.children, marking] };
 }
 
-function solutionFrame(): SvgElement {
+export function solutionFrame(): SvgElement {
   return insetRect(SOLUTION_FRAME_WIDTH, { stroke: SOLUTION_COLOR, 'data-solution': '' });
 }
 

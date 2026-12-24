@@ -60,7 +60,7 @@ Adds `ends?: readonly [Point, Point]`, present exactly when `type` is `stroke`. 
 
 ## Solution block
 
-`LayerFacts` adds `matrix?: readonly (readonly number[])[]`, present on stroke overlay layers only. It is private until the answer, like the rest of the block.
+`LayerFacts` adds `matrix?: readonly (readonly number[])[]`, present on stroke overlay layers only; the block adds `question?` beside them, so the matrices can mark the solution. It is private until the answer, like the rest of the block.
 
 ## Difficulty
 

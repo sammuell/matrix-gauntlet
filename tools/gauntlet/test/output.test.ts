@@ -135,3 +135,30 @@ describe('the report of a failed generation', () => {
     assert.doesNotMatch(report, /limit/);
   });
 });
+
+describe('layers', () => {
+  const lastPuzzle = (layers: readonly string[], level: 4 | 9) => {
+    const io = fakeIo({});
+    const argv = ['generate', '--level', String(level), '--seed', '1', ...layers.flatMap((layer) => ['--layer', layer])];
+    assert.equal(run(argv, io), 0);
+    return fakeIo({ 'puzzle.json': io.written.get('puzzle.json') ?? '' });
+  };
+
+  it('prints one small matrix per layer of the last stroke overlay', () => {
+    const io = lastPuzzle(['constant/row@places:rays', 'constant/column@places:rays'], 9);
+    assert.equal(run(['layers'], io), 0);
+    assert.equal(io.output.match(/^<svg /gm)?.length, 2);
+  });
+
+  it('prints nothing for any other puzzle', () => {
+    const io = lastPuzzle([], 4);
+    assert.equal(run(['layers'], io), 0);
+    assert.equal(io.output, '');
+  });
+
+  it('says so without a generated puzzle', () => {
+    const io = fakeIo({});
+    assert.equal(run(['layers'], io), 1);
+    assert.match(io.output, /run generate first/);
+  });
+});
