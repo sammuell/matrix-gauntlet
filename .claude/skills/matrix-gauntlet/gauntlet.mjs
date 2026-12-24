@@ -4920,6 +4920,7 @@ function figuresOf(blueprint, base, looks) {
     const slot = slots[index] ?? 0;
     const region = regions[slot] ?? "whole";
     const sharing = blueprint.layers.filter((_other, other) => slots[other] === slot);
+    if (sharing.some((layer) => isStrokeLayout(layer.layout))) return { region, shape: STROKE, size: null, dots: false };
     if (sharing.some((layer) => layer.dots)) return { region, shape: DOT, size: DOT_GRADE, dots: true };
     const start = { ...figureIn(region, base, sharing[0]?.baseGrade ?? BASE_GRADE), ...looks[slot] };
     const isNoisy = (feature) => region !== "outer" && blueprint.noise === feature;

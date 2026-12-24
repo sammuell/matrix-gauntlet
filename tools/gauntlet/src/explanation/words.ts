@@ -28,12 +28,12 @@ export const END_WORDS: Readonly<Record<SpiralEnd, string>> = { inner: 'inner en
 
 export const SHAPE_WORDS: Readonly<Record<string, string>> = {
   circle: 'circle', teardrop: 'teardrop', lens: 'lens', triangle: 'triangle', square: 'square', pentagon: 'pentagon',
-  hexagon: 'hexagon', heptagon: 'heptagon', octagon: 'octagon', arrow: 'arrow', dart: 'dart', dot: 'dot',
+  hexagon: 'hexagon', heptagon: 'heptagon', octagon: 'octagon', arrow: 'arrow', dart: 'dart', dot: 'dot', stroke: 'line',
 };
 
 export const SHAPE_PLURALS: Readonly<Record<string, string>> = {
   circle: 'circles', teardrop: 'teardrops', lens: 'lenses', triangle: 'triangles', square: 'squares', pentagon: 'pentagons',
-  hexagon: 'hexagons', heptagon: 'heptagons', octagon: 'octagons', arrow: 'arrows', dart: 'darts', dot: 'dots',
+  hexagon: 'hexagons', heptagon: 'heptagons', octagon: 'octagons', arrow: 'arrows', dart: 'darts', dot: 'dots', stroke: 'lines',
 };
 
 export const FILL_WORDS: Readonly<Record<string, string>> = { black: 'black', white: 'white', gray: 'gray' };

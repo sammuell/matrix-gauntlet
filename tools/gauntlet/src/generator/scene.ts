@@ -33,6 +33,7 @@ import {
   SECTOR_PIECES,
   SPIRAL_FULL_RADIUS,
   spiralMaxStrokes,
+  STROKE,
   isLegibleSize,
   SMALL_SHAPE_FILL,
 } from '../legibility.ts';
@@ -416,6 +417,8 @@ function figuresOf(blueprint: Blueprint, base: Figure, looks: readonly Look[]): 
     const slot = slots[index] ?? 0;
     const region = regions[slot] ?? 'whole';
     const sharing = blueprint.layers.filter((_other, other) => slots[other] === slot);
+    // A stroke figure has no shape of the pool and no size grade: a player sees its lines.
+    if (sharing.some((layer) => isStrokeLayout(layer.layout))) return { region, shape: STROKE, size: null, dots: false };
     if (sharing.some((layer) => layer.dots)) return { region, shape: DOT, size: DOT_GRADE, dots: true };
     const start = { ...figureIn(region, base, sharing[0]?.baseGrade ?? BASE_GRADE), ...looks[slot] };
     // Noise leaves the outer figure alone (applyNoise).

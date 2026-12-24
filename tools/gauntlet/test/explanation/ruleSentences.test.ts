@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ruleSentence, valuesSentence } from '../../src/explanation/ruleSentences.ts';
+import { layerLabels } from '../../src/explanation/layerName.ts';
 import type { LayerFacts, SolutionBlock } from '../../src/generator/solution.ts';
 import { SYMMETRY_NAMES } from '../../src/layouts.ts';
 import { SET_OPERATIONS } from '../../src/rules/sets.ts';
@@ -176,5 +177,21 @@ describe('values of the line with the "?"', () => {
     assert.equal(values({ carrier: 'places' }), 'The solved matrix shows where they sit.');
     assert.equal(values({ carrier: 'symbols' }), 'The solved matrix shows the symbols.');
     assert.equal(values({ carrier: 'sectorStart' }), 'The solved matrix shows where the sectors start.');
+  });
+});
+
+describe('set operations on strokes', () => {
+  const rays: Partial<LayerFacts> = { carrier: 'places', feature: 'places', layout: 'rays', figure: { region: 'whole', shape: 'stroke', size: null, dots: false } };
+
+  it('speaks of lines, never of places or their numbers', () => {
+    for (const op of ['or', 'and', 'xor', 'firstErasedBySecond', 'secondErasedByFirst']) {
+      const said = sentence(`setOperation(op=${op})/row`, rays);
+      assert.match(said, /\blines?\b/, op);
+      assert.doesNotMatch(said, /place|position|shape|\{/, op);
+    }
+  });
+
+  it('labels the layer "Lines"', () => {
+    assert.deepEqual(layerLabels(blockOf({ layers: [layerFacts({ rule: 'setOperation(op=xor)/row', ...rays })] })), ['Lines']);
   });
 });

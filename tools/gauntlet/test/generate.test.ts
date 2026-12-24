@@ -15,6 +15,7 @@ import { SPIRAL_STROKE_CAPS, spiralGap, spiralMaxStrokes } from '../src/legibili
 import { randomFrom } from '../src/generator/random.ts';
 import { spiralGapOf } from '../src/render/shapes.ts';
 import { solutionBlock } from '../src/generator/solution.ts';
+import { explanationOf } from '../src/explanation/explanation.ts';
 import { formatValue } from '../src/features.ts';
 import { optionValue } from '../src/model.ts';
 import { isStrokeLayout, STROKE_LAYOUT_NAMES } from '../src/layouts.ts';
@@ -518,6 +519,12 @@ describe('a pinned set operation on rays', () => {
       }
     });
   }
+
+  it('is explained with lines', () => {
+    const generated = generate({ level: 6, seed: 3, pins: parsePins({ layers: [operationOnRays('xor')] }) });
+    const explained = explanationOf(solutionBlock(generated));
+    assert.match(explained, /\*\*Lines:\*\* .*it has a line wherever exactly one of them has one/);
+  });
 
   it('leaves every other puzzle of one layer at 4 options', () => {
     assert.equal(generate({ level: 4, seed: 2, pins: parsePins({ layers: ['progression(start=free,step=1)/row@count'] }) }).puzzle.options.length >= 4, true);
