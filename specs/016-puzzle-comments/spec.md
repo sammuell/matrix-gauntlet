@@ -27,6 +27,9 @@ Comments on the feedback page depend on it. The set still changes at midnight in
 Also in scope since the first version was tried: the layout of both pages and the question of the rating step (User
 Story 6). With the comment, the rating step has more than one thing to tap, and nothing said what comes next.
 
+Also in scope, asked for by the maintainer while trying the site: a menu on every page, a tip to guess before the time
+runs out, and "End run" in the same style as the comment's link (FR-033 to FR-035).
+
 ## Clarifications
 
 ### Session 2026-12-26
@@ -56,6 +59,12 @@ Story 6). With the comment, the rating step has more than one thing to tap, and 
 - Q: "How hard was it?" mixes effort with whether the player believes they solved it. What does the site ask? → A: "How much
   thinking did it take?", 1 (very little) to 5 (a lot) (FR-030).
 - Q: Does the site also ask whether the player guessed? → A: No.
+- Q: How does a player get back to the start page from anywhere? → A: By a menu in the top right corner of every page; the
+  privacy link moves into it (FR-033).
+- Q: What should a player do when the time of a run puzzle is almost up? → A: Rule out options and guess; the run's start
+  page says so (FR-034).
+- Q: "End run" had a style used nowhere else. Where does it go? → A: It stays on the page, as a link like "Leave a comment",
+  not into the menu (FR-035).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -329,6 +338,20 @@ database holds the last grade. Play a second one and tap "See solution" at once:
   assistive technology. Opening the box MUST move the focus into it; closing it moves the focus back to the link.
 - **FR-019**: The main button of either page, which holds at the bottom of the screen, MUST NOT cover the text
   box, "Save comment" or "Cancel" when the page is scrolled to them.
+
+**Around the puzzles**
+
+- **FR-033**: Every page MUST have a menu button in its top right corner that opens links to the start page and the privacy
+  page. It replaces the link at the bottom of every page and is how a page links to the privacy page
+  (`specs/006-web-daily-puzzles/spec.md` FR-027). The button MUST NOT push the puzzle down or narrow the grades (FR-031).
+  The menu MUST open without scripts, by keyboard too, and close on Escape, on a tap beside it and when a link is
+  followed.
+- **FR-034**: The run's start page MUST tell the player to rule out options, guess among the rest and submit when the time
+  is almost up, since a wrong guess costs one life, the same as running out of time. The tip MUST NOT name a rule.
+- **FR-035**: On the pages of a run in progress "End run" MUST be a link like "Leave a comment", below the main button. It
+  opens the confirmation in its place, with the button "End run" and "Cancel". Opening MUST move the focus to "Cancel",
+  so that pressing Enter twice does not end the run; closing moves it back to the link. What ending does stays as in
+  `specs/009-gauntlet-run/spec.md` FR-018.
 
 ### Key Entities
 

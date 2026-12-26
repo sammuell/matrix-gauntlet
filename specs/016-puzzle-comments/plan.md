@@ -39,6 +39,11 @@ Steps 1 to 9 are built. The layout was then found confusing, so these follow, be
     page (US1).
 12. Check by eye again; then the maintainer's check on a phone and the deploy.
 
+Asked for and built after step 12, before the phone check:
+
+13. The tip on the run's start page (FR-034), the menu in place of the footer (FR-033), "End run" as a link that shares the
+    comment's fold (FR-035). Text and layout only, so checked by eye, without new tests.
+
 ## Technical Context
 
 **Language/Version**: TypeScript (strict), Node 24; Svelte 5 components
@@ -61,7 +66,7 @@ migration. No new dependency.
 deployed yet, so no second migration and nothing to carry over
 
 **Scale/Scope**: at most one comment of 1,000 characters per attempt; one table, one new action in the run and two in
-the daily puzzles, one action (`skip`) less in both, two new components. The layout changes no table.
+the daily puzzles, one action (`skip`) less in both, two new components (four with the menu and the shared fold). The layout changes no table.
 
 ## Constitution Check
 
@@ -106,7 +111,10 @@ apps/web/
 │   │   ├── dailyAddress.ts               # new: the address of a daily page, with the day of its set
 │   │   ├── components/
 │   │   │   ├── CommentBox.svelte         # new: label, text box; both pages
-│   │   │   ├── CommentFold.svelte        # new: the box behind its link, and where the focus goes; both pages
+│   │   │   ├── CommentFold.svelte        # new: the box in a fold; both pages
+│   │   │   ├── Fold.svelte               # new: content behind a link, and where the focus goes; comment and "End run"
+│   │   │   ├── Menu.svelte               # new: start page and privacy page, on every page
+│   │   │   ├── EndRun.svelte             # "End run" as a link, with "Cancel"
 │   │   │   ├── Comment.svelte            # new: stored text, fold, form, Save; feedback page
 │   │   │   ├── RatingStep.svelte         # the question, grades to select, box, "See solution", failure message
 │   │   │   ├── Feedback.svelte           # part 'comment', main button in the form
@@ -122,13 +130,16 @@ apps/web/
 │   │       ├── requests.ts               # the day of the address, an optional number field
 │   │       ├── pageData.ts, run/runPage.ts   # comment in the feedback; the day and the previous day's result
 │   │       ├── run/runPlay.ts            # closeRunRating passes the comment on
-│   │       ├── pageParts.ts, replies.ts  # notices for a refused comment and a refused rating step; no purpose line
+│   │       ├── pageParts.ts, replies.ts  # notices for a refused comment and a refused rating step; no purpose line; the tip on the run's start page
 │   │       ├── privacyText.ts
 │   │       └── store/                    # schema, interface, both stores
-│   └── routes/{daily,run}/+page.server.ts    # ?/comment, ?/next, ?/rate; no ?/skip
+│   └── routes/
+│       ├── {daily,run}/+page.server.ts   # ?/comment, ?/next, ?/rate; no ?/skip
+│       ├── run/+page.svelte              # the tip
+│       └── +layout.svelte                # the menu; no footer
 └── test/                                 # comments, dailyAddress, keepOnFailure, daily/dailyRoute, store/commentError (new); daily/play, requests, logging, pageData, privacy,
                                           # run/runPage, run/runPlay, store/* (extended)
-CLAUDE.md                                 # glossary: comment, rating, rating step
+CLAUDE.md                                 # glossary: comment, rating, rating step, menu
 ```
 
 **Structure Decision**: Everything stays in `apps/web` and its layout. Comments get a server module of their own, since

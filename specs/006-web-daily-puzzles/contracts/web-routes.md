@@ -22,7 +22,7 @@ Shows exactly one of these states:
 | feedback | "Correct" or "Wrong. The solution is X.", the solved matrix (research 15), the options with the solution and the player's choice marked (research 16), below them the explanation, folded until tapped (or "No explanation was written for this day." in an automatic set), the rating 1–5, "Next puzzle" or "See result" |
 | result | "c/4 in m:ss", one mark per puzzle, the share text and button (FR-020), "New puzzles at midnight, Swiss time." |
 
-Every page has a footer link to `/privacy`.
+Every page links to `/privacy`, since `specs/016-puzzle-comments` (FR-033) in the menu.
 
 ## Form actions on `/`
 

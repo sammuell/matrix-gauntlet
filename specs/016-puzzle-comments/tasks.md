@@ -242,3 +242,7 @@ T029 test/keepOnFailure.test.ts
 ## Phase 13: Convergence
 
 - [X] T065 Give a refused "Show explanation" a true notice of its own: today `explain` in `src/routes/daily/+page.server.ts` and `src/routes/run/+page.server.ts` replies with `refused()`, "That answer didn't count. Here's where you are.", though the answer counted and the page stays, e.g. when the feedback was left open until its set is older than the previous day's, or in an expired run. Reuse the notice of `ratingRefused` in `src/lib/server/replies.ts` if its wording fits, under a name that covers both, and add the case to the wording table of the contract; test first in `test/replies.test.ts` per FR-010 (partial)
+
+## Phase 14: Convergence
+
+- [X] T066 Write down what the maintainer asked for on 2026-12-26 after the plan was made, all of it built and none of it in a spec: the menu in the top right corner of every page with the start page and the privacy page, in place of the footer link (`src/lib/components/Menu.svelte`); the tip "Time almost up?" on the run's start page (`RUN_GUESSING_TIP` in `src/lib/server/pageParts.ts`); "End run" as a link with "Cancel" in its confirmation, sharing `src/lib/components/Fold.svelte` with the comment. Name them in the scope and the requirements of `specs/016-puzzle-comments/spec.md`, add `Menu.svelte`, `Fold.svelte` and `EndRun.svelte` to the structure in `plan.md`, and correct "Every page has a footer link to `/privacy`" in `specs/006-web-daily-puzzles/contracts/web-routes.md`. No code change per plan: project structure (unrequested)

@@ -86,6 +86,9 @@ selected grade has the dark frame of a selected option, the others a lighter one
 | Feedback page, no connection or server error | Your comment couldn't be saved. Please try again. |
 | Result of the previous day's set, button | Today's puzzles |
 | Rating step, explanation, or main button without a changed comment, no connection or server error | That couldn't be sent. Please try again. |
+| Menu, button for assistive technology / links | Menu / Start page, Privacy |
+| Run's start page, tip | **Time almost up?** Rule out the options that break a rule you've found, then guess among the rest and submit. A wrong guess costs one life, the same as running out of time. That's what your lives are for. |
+| "End run", link and button / confirmation / way back | End run / End this run? You can then start a new one. / Cancel |
 
 ## Privacy page
 

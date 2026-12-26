@@ -73,6 +73,11 @@ WHERE table_schema = DATABASE() AND table_collation <> 'utf8mb4_general_ci';
     does nothing (SC-008).
 22. As 14, but restart the server two days later with the rating step of puzzle 4 open, a grade selected and a text
     typed; "See solution": "This puzzle is no longer open. Reload the page to go on."; grade and text stay.
+23. The menu on the start page, a puzzle, the rating step, feedback, result and privacy page, at 360 px and on a wide
+    screen: it opens below its button at the right edge of the content; Escape, a tap beside it and each link close it.
+    The longest heading of a run, e.g. "Puzzle 12 · Level VIII · ♥♥♥", stays on one line, the grades keep the full width.
+24. "End run" on a puzzle, the rating step and the feedback of a run: it opens with the focus on "Cancel", "Cancel" closes
+    it, "End run" ends the run.
 
 ## In the database
 
