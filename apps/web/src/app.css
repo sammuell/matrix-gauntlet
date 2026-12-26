@@ -171,6 +171,20 @@ a {
   cursor: pointer;
 }
 
+/* A button of an open fold, with "Cancel" beside it. */
+.buttons {
+  display: flex;
+  gap: 16px;
+  margin-top: var(--gap);
+}
+
+/* Closing a fold takes a script. */
+@media (scripting: none) {
+  .cancel {
+    display: none;
+  }
+}
+
 /* A part of a page of its own: a line and room above. */
 .set-apart {
   margin-top: 16px;

@@ -114,19 +114,6 @@
     display: none;
   }
 
-  .buttons {
-    display: flex;
-    gap: 16px;
-    margin-top: var(--gap);
-  }
-
-  /* Closing the box takes a script. */
-  @media (scripting: none) {
-    .cancel {
-      display: none;
-    }
-  }
-
   /* Always there, so that a screen reader announces the text that comes; no room while empty. */
   .confirmation:empty {
     margin: 0;
