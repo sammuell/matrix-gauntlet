@@ -190,10 +190,10 @@ Use these terms consistently in the skill, code, comments and tests.
 | player | an anonymous visitor, known only by a random id |
 | session | the server-side record behind the cookie that ties a browser to its player |
 | attempt | one puzzle served to a player and, once given, the answer |
-| rating | a player's optional 1–5 answer to "How hard was it?" for one puzzle, given on the rating step |
+| rating | a player's optional 1–5 answer to "How much thinking did it take?" for one puzzle, given on the rating step |
 | explanation view | the fact that a player unfolded a puzzle's explanation |
 | selected option | the option a player tapped but has not yet submitted; nothing is stored before Submit |
-| rating step | the page after an answer and before its feedback, where the player rates the puzzle or skips; the first rating or skip is final |
+| rating step | the page after an answer and before its feedback, where the player may select a grade and write a comment; "See solution" sends both, closes the step and is final, with or without them |
 | comment | a player's optional free text about a puzzle or the site, tied to one attempt and written on the rating step or with the feedback, the same text on both; never "feedback", which is what the site shows after the rating step |
 | badge | the round ✓ or ✗ on the top right corner of a marked option |
 

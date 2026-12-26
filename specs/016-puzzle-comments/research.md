@@ -74,17 +74,23 @@ Findings from the code of `apps/web` and its installed packages (drizzle-orm 0.4
 
 ## 8. The fold
 
-- **Decision**: A native `<details>` whose summary is the button, as "End run" does already. While it is open, a style
-  hides the stored comment above it, so the box takes its place (FR-002).
-- **Rationale**: Folded or not is exposed to assistive technology by the browser (FR-018), it works without scripts,
-  and text typed stays when the player folds it again.
-- **Alternatives**: Component state and `{#if}`: loses the text on folding unless it is kept elsewhere.
+- **Decision**: A native `<details>` whose summary is drawn as a link. While it is open, a style hides the summary and the
+  stored comment, so the box takes their place (FR-002).
+- **Decision**: On the feedback page "Cancel" closes it and puts the stored text back (FR-032). On the rating step
+  nothing closes it: nothing is stored there yet, and an empty box sends no comment.
+- **Decision**: On opening, the focus moves into the box; on closing, back to the summary. A focused summary that
+  disappears would otherwise lose the focus (FR-018).
+- **Rationale**: Folded or not is exposed to assistive technology by the browser, and opening works without scripts. A
+  toggle that stays while the box is open reads as a second thing to do; the first version showed that.
+- **Limit accepted**: "Cancel" needs scripts, so it is drawn only with them; without, a reload closes the box.
+- **Alternatives**: Component state and `{#if}`: does not open without scripts.
 
 ## 9. When sending fails
 
 - **Decision**: A second helper beside `whileSending`. On a lost connection or a server error it leaves the page alone
   and reports a fixed message; on a refusal it reports the notice the server sent, so blocked cookies are still named as
-  the cause; on a redirect it lets the page go on. The rating step uses it too.
+  the cause; on a redirect it lets the page go on. The rating step uses it too, and so does the explanation, whose success
+  must still update the page's `form` value to show the text.
 - **Decision**: After "Save comment" the page data is not reloaded. The action returns the stored text, and the
   component shows it.
 - **Rationale**: Today a lost connection replaces the page with the error page, and the text would be gone (FR-010).
@@ -109,7 +115,7 @@ Findings from the code of `apps/web` and its installed packages (drizzle-orm 0.4
 
 - **Decision**: Check grade and comment, close the step, then store rating and comment, only in the request that closed
   it, as ratings do now.
-- **Rationale**: The first rating or skip is final, its comment with it.
+- **Rationale**: The first "See solution" is final, with its grade and comment.
 - **Limits accepted**: If the database fails between closing the step and storing the comment, the comment is lost, as
   a rating is today. The player can write it again on the feedback page.
 
@@ -137,3 +143,28 @@ Findings from the code of `apps/web` and its installed packages (drizzle-orm 0.4
   address: works too, but says nothing to a reader and needs a lookup to tell its day.
 - **Limit accepted**: After the change the start page shows the new set as "New"; the previous day's result is reached
   only from its own page or address.
+
+## 13. One main button on the rating step (FR-028, FR-029, FR-031)
+
+- **Finding**: With the comment on the page, a tap on a grade that sends at once has two faults: it is not said anywhere,
+  and after typing the way on is above the text box.
+- **Decision** (maintainer, 2026-12-26): Grades are radio buttons in the form, drawn like the options of a puzzle; "See
+  solution" submits, in the same bar as "Submit" and "Next puzzle". One action, `?/rate`, with an optional `value`; `?/skip`
+  goes away, and on the server rating and skipping become one function with an optional grade.
+- **Decision**: No `value` field means no rating; a `value` that is no grade is refused, not taken as none.
+- **Rationale**: The page works like the puzzle page before it: select, then one button. Radio buttons need no script, and
+  assistive technology reads them as one group. Going on without a grade still takes one tap.
+- **Limit accepted**: Rating takes one tap more, and with the button active from the start fewer players may rate.
+- **Alternatives**: A grade sends at once, with Skip as the last button: no extra tap, but two ways on. The button
+  inactive until a grade is selected: needs a Skip again, or forces ratings.
+
+## 14. The question (FR-030)
+
+- **Finding**: "How hard was it?" asks for two things at once: the effort, and whether the player believes they solved it.
+- **Decision** (maintainer, 2026-12-26): "How much thinking did it take?", 1 "very little" to 5 "a lot". The scale, its range
+  and the column stay. The line on what the rating is for goes away.
+- **Rationale**: It asks for the effort only. A quick guess may be rated "very little" although the puzzle is hard;
+  `served_at`, `answered_at` and `correct` of the attempt help to spot that.
+- **Alternatives**: A checkbox "I guessed, at least partly": rejected by the maintainer because of how it makes the player
+  feel. "How hard is this puzzle?": the same bias, softer. "How sure are you?": separates guessing from knowing, but
+  does not measure difficulty.

@@ -21,6 +21,7 @@ loses a column. Nothing is deployed yet, so the table is part of the first setup
 | White space only counts as empty; empty removes the comment | server logic |
 | Text equal to the one shown stores nothing | server logic |
 | Rating step: stored only by the request that closes the step | `logging.ts` |
+| Rating step: the grade is optional; `ratings.value`, 1 to 5 as before, now says how much thinking the puzzle took; no grade writes no row, a value that is no grade is refused | `logging.ts` |
 | Feedback page: only for an attempt whose feedback the player may see, a daily one through the day after its set's day | `feedbackAccess.ts`, one function per mode, shared with the explanation; `playOn` finds the play of the day the address names |
 
 ## States

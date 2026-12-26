@@ -140,7 +140,59 @@ it pass; both go into the same commit. Markup and layout are checked by eye. Bef
 - [X] T044 [P] Search `src/` for what nothing uses anymore (the daily `next` link, moved helpers) and remove it
 - [X] T045 [P] Add puzzle comments to the slices in `ROADMAP.md`, with what is still open
 - [X] T046 Go through the rest of `specs/016-puzzle-comments/quickstart.md` at 360 px and 430 px, with item 13
-- [ ] T047 Maintainer: check on a real phone with the keyboard open (quickstart "By eye" 8 and 16), then deploy as `README.md` says, "Set up the database": an empty database, build, `migrate`, import
+- [ ] T047 Maintainer, last of all, after phase 12: check on a real phone with the keyboard open (quickstart "By eye" 8 and 16), then deploy as `README.md` says, "Set up the database": an empty database, build, `migrate`, import
+
+---
+
+## Phase 9: Convergence
+
+Found by `/speckit-converge`. T048 goes with phase 10, T049 and T050 with phase 11.
+
+- [ ] T048 Give a refused "See solution" a notice of its own: the wording of the contract ("Rating step refused by the server") in `NOTICES` of `src/lib/server/pageParts.ts` and a reply in `src/lib/server/replies.ts` (test first in `test/replies.test.ts`), used by `rate` in both routes: today it reads "That answer didn't count. Here's where you are.", though the answer counted and the page stays, e.g. when the rating step was left open until its set is older than the previous day's per FR-010 (partial). Do it with T055, which leaves `rate` as the only action
+- [ ] T049 Keep the page and the typed comment when unfolding the explanation fails for lack of a connection or by a server error, and say so there: `src/lib/components/Explanation.svelte` uses plain `enhance`, which replaces the page with the error page; success still shows the explanation, with `test/keepOnFailure.test.ts` extended first if the helper changes per Edge Cases: typing, then unfolding the explanation (partial)
+- [ ] T050 Say nothing after "Save comment" in `src/lib/components/Comment.svelte` when no comment was stored before or after; today an empty box then reads "Comment removed." The choice of the confirmation goes into a tested function per FR-008 (partial)
+
+---
+
+## Phase 10: User Story 6 - Always see the next step, with User Story 2 (Priority: P1)
+
+**Goal**: the rating step asks for the effort, a tap selects a grade, and "See solution" sends grade and comment and goes on.
+Where tasks above speak of Skip, a tap on a grade that sends, the purpose line or the note below the box, this phase replaces them.
+
+**Independent Test**: select 3, then 4, tap "See solution": the database holds 4. On the next puzzle tap it at once: no rating.
+
+- [X] T051 [US6] Change "rating" (the new question) and "rating step" (one button, "See solution", final; no Skip) in the glossary of `CLAUDE.md`, and the rating bullet in `ROADMAP.md` that quotes "How hard was it?" and calls it one-tap. Commit it with the changed documents in `specs/016-puzzle-comments/`, before any code
+- [ ] T052 [P] [US6] Extend `test/requests.test.ts`: an optional number field is undefined when the form does not hold it, and NaN or a number no grade equals when it holds something else, never undefined
+- [ ] T053 [P] [US6] Change `test/logging.test.ts` and `test/run/runPlay.test.ts` to one function that closes the rating step with an optional grade (data-model.md `ratings.value`): with a grade it stores the rating, without one it stores none; either with or without a comment; a value that is no grade, 0 included, refuses and leaves the step open; the first call is final. The existing cases for skip become the cases without a grade
+- [ ] T054 [US6] Implement both: `optionalNumberField` in `src/lib/server/requests.ts`; in `src/lib/server/logging.ts` merge `rateAttempt` with `skipAttempt` and `rate` with `skipRating`; let `closeRunRating` in `src/lib/server/run/runPlay.ts` pass its optional value on. Move the helpers that call `skipRating` over: `test/comments.test.ts`, `test/pageData.test.ts`, `test/startPage.test.ts`, `test/daily/dailyRoute.test.ts`, `test/maintain/stats.test.ts`
+- [ ] T055 [US6] In `src/routes/daily/+page.server.ts` and `src/routes/run/+page.server.ts` read `value` as optional in `rate` and remove `skip` (contract, "Actions"). One commit with T054, whose merged functions the routes need, and T048
+- [ ] T056 [US6] Remove `purpose` from the rating state: first in `test/pageData.test.ts` and `test/run/runPage.test.ts`, then `RATING_PURPOSE` in `src/lib/server/pageParts.ts` and its uses in `src/lib/server/pageData.ts`, `src/lib/server/run/runPage.ts` and both `src/routes/{daily,run}/+page.svelte` (FR-030). The state still holds nothing about the answer (SC-005)
+- [ ] T057 [US6] Redraw `src/lib/components/RatingStep.svelte` as the contract's "Layout" and "Wording" say: the question; grades as radio buttons over the full width, the selected one with the dark frame, named "1, very little" and "5, a lot" for assistive technology; "See solution" as main button in `StickyBar`, tied to the form by its id as in `Options.svelte`, active without a grade (FR-028 to FR-031, research 13). Grade and text stay when sending fails (FR-010)
+- [ ] T058 [US2] In `src/lib/components/RatingStep.svelte` set the comment apart by a line, below the grades, and draw its summary as a link that goes away while the box is open, with the focus moving into the box (FR-002, FR-018, FR-021, research 8). The link style goes into `src/app.css`, since T060 uses it too. Remove `sentWithRating` from `src/lib/comment.ts` (FR-007)
+- [ ] T059 [US6] Check in the browser pane at 360 px and 430 px: quickstart "By eye" 1, 4, 6 and 10 for the rating step, 9 for a timed-out puzzle, 14, 15, 22, and 21 for the rating step, daily and run
+
+**Checkpoint**: the rating step has one way on, in both modes.
+
+---
+
+## Phase 11: User Story 1 - The comment on the feedback page, redrawn (Priority: P1)
+
+**Goal**: explanation and comment are set apart, nothing useless shows while the box is open, and the main button is the only filled one.
+
+**Independent Test**: save a comment, tap "Edit", change it, "Cancel": the stored text shows and the database is unchanged.
+
+- [ ] T060 [US1] Redraw `src/lib/components/Comment.svelte` (contract, "Layout"): a line above; "Your comment" with the link "Edit" beside it, named "Edit comment" for assistive technology, and the text below; heading, text and link gone while the box is open; focus into the box on opening (FR-002, FR-018, FR-021). `edit` in `src/lib/comment.ts` changes with it
+- [ ] T061 [US1] Add "Cancel" as a link beside "Save comment" in `src/lib/components/Comment.svelte`, drawn only with scripts: it closes the box, puts the stored text back, clears a failure message and returns the focus to the link; "Next puzzle" after it stores nothing (FR-032). Then T050, test first, in new `test/commentConfirmation.test.ts` with the function in `src/lib/comment.ts`
+- [ ] T062 [US1] Do T049 in `src/lib/components/Explanation.svelte`, then check in the browser pane at 360 px and 430 px: quickstart "By eye" 2, 3, 5 to 7, 10, 12, 19, 20, and 21 for the feedback page, daily and run
+
+**Checkpoint**: both pages read from top to bottom, with one filled button at the end.
+
+---
+
+## Phase 12: Polish of the layout
+
+- [ ] T063 Search `apps/web/src/`, `apps/web/test/`, `apps/web/README.md`, `ROADMAP.md` and `CLAUDE.md` for "skip", "How hard was it" and "purpose": what speaks of the rating step's old form is changed or removed, comments in the code included (`dailyRoute.ts`, `runPlay.ts`, the store, `schema.ts`, `logging.ts`, `ratingStep.ts`); the privacy page stays true (`test/privacy.test.ts`)
+- [ ] T064 Run the whole suite once with `TEST_DATABASE_URL` on a fresh `mg_test` (never `matrix`), then go through the "By eye" items of `specs/016-puzzle-comments/quickstart.md` not yet repeated in T059 and T062; 8 and 16 are the maintainer's (T047)
 
 ---
 
@@ -150,6 +202,8 @@ it pass; both go into the same commit. Markup and layout are checked by eye. Bef
 Phase 1 ─▶ Phase 2 ─────────▶ Phase 5 (US1) ─▶ Phase 6 (US2) ─▶ Phase 7 (US4) ─▶ Phase 8
         ├▶ Phase 3 (US3) ─┤
         └▶ Phase 4 (US5) ─┘
+
+Phase 8 ─▶ Phase 10 (US6, US2; with T048) ─▶ Phase 11 (US1; with T049, T050) ─▶ Phase 12 ─▶ T047
 ```
 
 - **US3** needs only the setup, and must be deployed with US1 or US2, not after.
@@ -158,6 +212,8 @@ Phase 1 ─▶ Phase 2 ─────────▶ Phase 5 (US1) ─▶ Phase
 - **US2** needs from US1 the module `comments.ts` (T024), `keepOnFailure.ts` (T030) and `CommentBox.svelte` (T031), and
   the feedback to show the comment.
 - **US4** needs comments to read, so it is checked last; T042 can be written any time after phase 2.
+- **US6** needs the comment of US1 and US2, both built. T051 comes before any code; T054 needs T052 and T053; T055 needs
+  T054; T057 needs T055 and T056. T060 to T062 need T058 for the link style.
 - Within a story: test, then implementation, then components, then the check by eye.
 
 ## Parallel Opportunities
@@ -167,6 +223,7 @@ Phase 1 ─▶ Phase 2 ─────────▶ Phase 5 (US1) ─▶ Phase
 - US5: T013 and T014.
 - US1: T021, T025 and T029 are tests in different files; T029 and T030 need nothing from the server part.
 - US2: T036 and T037.
+- US6: T052 and T053. T057 to T058 and T060 to T062 change the same components, so they go one after the other.
 
 ```text
 # US1, tests first, side by side:
@@ -179,4 +236,5 @@ T029 test/keepOnFailure.test.ts
 
 1. **MVP**: phases 1 to 5 (setup, store, US3, US5, US1). Players can comment on the feedback page. Stop and check.
 2. Add US2, then US4 and the polish.
-3. One commit per pair of test and implementation, or per step of the plan where a pair does not stand alone.
+3. Redraw both pages: phases 10 and 11, each deployable on its own, then phase 12 and the maintainer's check (T047).
+4. One commit per pair of test and implementation, or per step of the plan where a pair does not stand alone.

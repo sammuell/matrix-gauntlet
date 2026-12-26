@@ -30,7 +30,7 @@ Decided in a grilling session on 2026-12-20. Each slice becomes its own spec kit
 ### Difficulty data
 
 - Every attempt is logged: player id, puzzle, run, served, answered, option, correct, timed out.
-- After every answer (run and daily puzzle) an optional one-tap rating "How hard was it?", 1–5, one per player per puzzle.
+- After every answer (run and daily puzzle) an optional rating "How much thinking did it take?", 1–5, one per player per puzzle.
 - The MVP only collects. Fitting difficulty (player skill vs. puzzle difficulty, then a regression on the blueprint features) is offline analysis; new weights go into the constants in code.
 
 ### Stack and hosting

@@ -19,10 +19,13 @@ The description calls this "feedback". The glossary already uses that word for w
 step, so what the player writes is called a **comment** here.
 
 Out of scope: preset reasons to tap, an admin page, a maintainer command, emails about new comments, replies to
-players, showing comments to other players, comments on the start page or the result, and any change to the rating.
+players, showing comments to other players, and comments on the start page or the result.
 
 Also in scope since 2026-12-26: what a player sees when the daily set changes while they play or read (User Story 5).
 Comments on the feedback page depend on it. The set still changes at midnight in Switzerland, for everyone.
+
+Also in scope since the first version was tried: the layout of both pages and the question of the rating step (User
+Story 6). With the comment, the rating step has more than one thing to tap, and nothing said what comes next.
 
 ## Clarifications
 
@@ -32,18 +35,27 @@ Comments on the feedback page depend on it. The set still changes at midnight in
 - Q: How do the two inputs of a puzzle relate? → A: One shared comment. What was written on the rating step reappears
   on the feedback page and can be changed there.
 - Q: How does the maintainer read the comments? → A: In the database only; no command, no email.
-- Q: How prominent is the input? → A: The text box is folded behind a button on both pages.
+- Q: How prominent is the input? → A: The text box is folded on both pages, behind a link lighter than the buttons, which
+  goes away while the box is open (FR-002).
 - Q: Does the comment show a note asking for no personal details? → A: No; only the privacy page covers it (FR-005).
 - Q: What does the empty text box say, and may comments hold ideas and suggestions? → A: "Unclear, unfair, fun? Any
   ideas?"; ideas are welcome, also about the site (FR-020).
-- Q: Where does the comment sit on the rating step? → A: Below the grades and Skip (FR-021).
+- Q: Where does the comment sit on the rating step? → A: Below the grades, above the main button (FR-021).
 - Q: What happens to text typed on the feedback page when the player taps "Next puzzle" without "Save comment"? → A:
   "Next puzzle" saves the text too, then moves on (FR-022).
 - Q: Does the feedback page show a stored comment without a tap? → A: Yes, as plain text under "Your comment", with
-  "Edit comment" below it (FR-002).
+  "Edit" beside that heading (FR-002).
 - Q: What happens when the daily set changes while a player is in the middle of one? → A: Proper handling is part of this
   feature: the player keeps the feedback and the result of the set they finished, and goes to the new set by their own
   tap (User Story 5).
+- Q: May rating cost a tap more, so that the rating step has one clear next step? → A: Yes. A tap on a grade only selects
+  it; one main button "See solution" sends grade and comment and goes on. Skip goes away: going on without a grade is
+  the skip (FR-028, FR-029).
+- Q: What does that button promise? → A: The solution, which the next page always shows; the explanation there still
+  needs a tap.
+- Q: "How hard was it?" mixes effort with whether the player believes they solved it. What does the site ask? → A: "How much
+  thinking did it take?", 1 (very little) to 5 (a lot) (FR-030).
+- Q: Does the site also ask whether the player guessed? → A: No.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -55,48 +67,51 @@ sentence, save it and go on to the next puzzle.
 **Why this priority**: With the solution and the explanation in view the player has the most to say, e.g. that a
 second option fits too. It is useful without the input on the rating step.
 
-**Independent Test**: Answer a puzzle, skip the rating, open the comment on the feedback page, write and save; the
+**Independent Test**: Answer a puzzle, go on without a grade, open the comment on the feedback page, write and save; the
 database holds the text for that attempt.
 
 **Acceptance Scenarios**:
 
 1. **Given** the feedback page of a puzzle without a comment, **When** it is shown, **Then** it offers "Leave a
    comment" and no text box.
-2. **Given** that button, **When** the player taps it, **Then** an empty text box and a "Save comment" button appear.
+2. **Given** that link, **When** the player taps it, **Then** an empty text box, "Save comment" and "Cancel" appear in its
+   place.
 3. **Given** a written comment, **When** the player saves it, **Then** it is stored, the box gives way to the comment as
    plain text and the page confirms it, with the solution, and the explanation if unfolded, still in view.
 4. **Given** a player who does not want to comment, **When** they go on to the next puzzle, **Then** it takes no more
    taps than before this feature.
 5. **Given** a saved comment, **When** the player reloads the page or returns to it, **Then** the comment shows as plain
-   text under "Your comment", with "Edit comment" below it, which opens the box with the text.
+   text under "Your comment", with "Edit" beside that heading, which opens the box with the text.
 6. **Given** a written or changed comment that is not saved, **When** the player taps "Next puzzle" or "See result",
    **Then** the comment is stored and the next puzzle or the result appears.
+7. **Given** an open box with a changed text, **When** the player taps "Cancel", **Then** the box closes, the page shows
+   what it showed before the box was opened, and nothing is stored.
 
 ---
 
 ### User Story 2 - Comment while rating (Priority: P2)
 
-On the rating step a player wants to say why the puzzle was hard. They open the comment, write, and tap a grade; the
-grade and the comment are sent together. On the feedback page they see their comment and correct it, now that they
-know the solution.
+On the rating step a player wants to say what made the puzzle unclear. They select a grade, open the comment, write, and
+tap "See solution"; the grade and the comment are sent together. On the feedback page they see their comment and correct
+it, now that they know the solution.
 
 **Why this priority**: It catches the impression before the solution colors it, but builds on the comment of story 1.
 
-**Independent Test**: On the rating step write a comment and tap 4; the database holds rating 4 and the comment; the
-feedback page shows the same text with "Edit comment" below it; change it, save, and the database holds the new text.
+**Independent Test**: On the rating step write a comment, select 4 and tap "See solution"; the database holds rating 4 and
+the comment; the feedback page shows the same text with "Edit" beside its heading; change it, save, and the database holds
+the new text.
 
 **Acceptance Scenarios**:
 
-1. **Given** the rating step, **When** it is shown, **Then** the comment is folded behind "Leave a comment" and one
-   tap on a grade still rates and leads to the feedback.
-2. **Given** an open comment with text, **When** the player taps a grade, **Then** the rating and the comment are
-   stored and the feedback appears.
-3. **Given** an open comment with text, **When** the player taps Skip, **Then** the comment is stored without a rating
-   and the feedback appears.
+1. **Given** the rating step, **When** it is shown, **Then** the comment is folded behind "Leave a comment".
+2. **Given** a selected grade and an open comment with text, **When** the player taps "See solution", **Then** the rating
+   and the comment are stored and the feedback appears.
+3. **Given** no selected grade and an open comment with text, **When** the player taps "See solution", **Then** the
+   comment is stored without a rating and the feedback appears.
 4. **Given** a comment sent on the rating step, **When** the player changes it on the feedback page and saves,
    **Then** the new text replaces the old one.
 5. **Given** a comment sent on the rating step, **When** the player empties it on the feedback page and saves,
-   **Then** no comment is kept for that attempt and the button reads "Leave a comment" again.
+   **Then** no comment is kept for that attempt and the page offers "Leave a comment" again.
 6. **Given** a run attempt that timed out, **When** its rating step is shown, **Then** the comment is offered the same
    way.
 
@@ -153,8 +168,8 @@ the way to the new set.
 
 **Acceptance Scenarios**:
 
-1. **Given** a set started before the change, **When** the player rates or skips its puzzle 4 after the change, **Then**
-   they see the feedback of that puzzle.
+1. **Given** a set started before the change, **When** the player taps "See solution" on the rating step of its puzzle 4
+   after the change, **Then** they see the feedback of that puzzle.
 2. **Given** that feedback, **When** they unfold the explanation or tap "See result", **Then** they get the explanation
    and the result of the set they finished.
 3. **Given** the result of the previous day's set, **When** it shows, **Then** it offers "Today's puzzles" instead of the
@@ -163,6 +178,33 @@ the way to the new set.
    same feedback or result shows.
 5. **Given** the player opens the daily puzzles from the start page after the change, **When** they have finished the
    previous day's set, **Then** the new set shows; when they have not, they continue the old one, as before.
+
+---
+
+### User Story 6 - Always see the next step (Priority: P1)
+
+A player has answered. The page asks how much thinking it took, offers a comment, and has one button that stands out:
+"See solution". They select a grade or not, write something or not, and tap it. On the feedback page, again, one button
+stands out: the one that goes on.
+
+**Why this priority**: The first version drew grades, Skip and comment as equal buttons in one stack, and after typing the way
+on was further up. Every player passes the rating step after every puzzle, also those who never comment.
+
+**Independent Test**: Without any comment, play one daily puzzle: select a grade, change it, tap "See solution"; the
+database holds the last grade. Play a second one and tap "See solution" at once: no rating is stored.
+
+**Acceptance Scenarios**:
+
+1. **Given** the rating step, **When** it is shown, **Then** it asks "How much thinking did it take?" with the grades 1 to 5
+   between "very little" and "a lot", none selected, then the comment, then "See solution", the only filled button.
+2. **Given** the rating step, **When** the player taps a grade, **Then** it shows as selected, the page stays and nothing is
+   stored; a tap on another grade selects that one instead.
+3. **Given** a selected grade, **When** the player taps "See solution", **Then** that rating is stored and the feedback
+   appears.
+4. **Given** no selected grade, **When** the player taps "See solution", **Then** no rating is stored and the feedback
+   appears.
+5. **Given** the feedback page, **When** it is shown, with the comment folded or open, **Then** explanation and comment are
+   set apart from each other, and the main button is the only filled one.
 
 ---
 
@@ -177,9 +219,14 @@ the way to the new set.
 - The player empties a stored comment and taps "Next puzzle": the comment is removed, as with "Save comment".
 - Saving fails on "Next puzzle": the player stays on the page with the message and the text, and in a run the next
   puzzle's time has not started.
-- The player types on the rating step and reloads or ends the run: the unsent text is not stored.
-- Two tabs on the rating step: the first rating or skip closes it, with its comment; the later tab shows the feedback
-  with the stored comment.
+- The player selects a grade or types on the rating step and reloads or ends the run: neither is stored.
+- A selected grade can be changed but not taken back, except by a reload.
+- Two tabs on the rating step: the first "See solution" closes it, with its grade and comment; the later tab shows the
+  feedback with the stored comment.
+- The rating step was left open so long that its set is older than the previous day's: "See solution" says that this
+  puzzle is no longer open and how to go on, not that the answer did not count; the text stays.
+- Unfolding the explanation fails, e.g. no connection: the page says so and stays, with the text typed in the comment.
+- "Save comment" with an empty box where no comment was stored: the box closes and the page confirms nothing.
 - Two tabs on the feedback page: the comment saved last is kept; going on in a tab whose text was not changed saves nothing.
 - The text holds markup, script or emoji: it is shown to its author exactly as written and has no effect on the page.
 - The daily set changes while the player still has the feedback of a finished set open: a comment is still stored, by
@@ -202,33 +249,49 @@ the way to the new set.
 
 - **FR-001**: The rating step and the feedback page MUST each offer the comment for every puzzle of the daily puzzles
   and the run, timed-out run attempts included.
-- **FR-002**: On both pages the text box MUST be folded behind a button on load. Without a stored comment the button
-  reads "Leave a comment" and opens an empty box. With one, which only the feedback page can have, the page MUST show
-  the whole comment as plain text under "Your comment", line breaks kept, with a button "Edit comment" below it that
-  puts the box with the text in its place.
-- **FR-003**: Commenting MUST be optional; rating, skipping and going on MUST need no more taps than before.
+- **FR-002**: On both pages the text box MUST be folded on load, behind a link that looks lighter than the buttons. Without
+  a stored comment the link reads "Leave a comment" and opens an empty box. With one, which only the feedback page can
+  have, the page MUST show the whole comment as plain text under "Your comment", line breaks kept, with a link "Edit"
+  beside that heading that puts the box with the text in its place. While the box is open, the link MUST NOT show.
+- **FR-003**: Commenting MUST be optional and MUST cost a player who does not comment no tap.
 - **FR-004**: The comment MUST be plain text of at most 1,000 characters. The box MUST NOT take more, and the server
   MUST refuse more.
 - **FR-005**: The unfolded comment MUST NOT show a note about personal details; the privacy page covers it (FR-016).
 - **FR-020**: The text box MUST have the label "Your comment" and, while empty, show the placeholder "Unclear, unfair,
   fun? Any ideas?", the same on both pages. At 360 px width the placeholder MUST be readable in full.
-- **FR-021**: On the rating step the comment MUST sit below the grades, Skip and the line saying what the rating is
-  for; on the feedback page below the explanation and above the main button. Unfolding it MUST NOT move the grades.
-- **FR-006**: The comment on the rating step MUST NOT reveal or hint at whether the answer was correct or what the
-  solution is, and its wording MUST be the same for every puzzle and player.
+- **FR-021**: On the rating step the comment MUST sit below the grades and above "See solution"; on the feedback page below
+  the explanation and above the main button. On both it MUST be set apart from what is above it by a line. Unfolding it
+  MUST NOT move the grades.
+- **FR-006**: Nothing on the rating step, comment and main button included, MUST reveal or hint at whether the answer was
+  correct or what the solution is; its wording MUST be the same for every puzzle and player.
+
+**The rating step**
+
+- **FR-028**: A tap on a grade MUST only select it, shown by a dark frame like a selected option, not by a filling, and
+  exposed to assistive technology; at most one grade is selected, none on load, and nothing is stored before "See
+  solution".
+- **FR-029**: The rating step MUST have one main button, "See solution", active with or without a grade, which stores the
+  selected grade, if any, and the comment, if any, and leads to the feedback. It is final. There MUST be no separate Skip.
+- **FR-030**: The rating step MUST ask "How much thinking did it take?", with grades 1 to 5, "very little" at 1 and "a lot"
+  at 5. It MUST NOT ask whether the player guessed, and shows no line on what the rating is for.
+- **FR-031**: On the rating step and the feedback page the main button MUST be the only filled button, at the bottom of the
+  page's content and as wide as it. The grades MUST share that width.
 
 **Sending**
 
-- **FR-007**: On the rating step the comment MUST be sent together with the tap on a grade or Skip, with no send
-  button of its own; the unfolded comment MUST say so.
+- **FR-007**: On the rating step the comment MUST be sent with "See solution", with no send button of its own.
 - **FR-008**: On the feedback page a "Save comment" button MUST store the comment, keep the player on the page,
-  show the comment as plain text again (FR-002) and confirm it.
+  show the comment as plain text again (FR-002) and confirm it. If no comment was stored before or after, it confirms
+  nothing.
+- **FR-032**: While the box is open on the feedback page, "Cancel" beside "Save comment" MUST close it, drop the unsaved text
+  and store nothing.
 - **FR-022**: On the feedback page the main button ("Next puzzle" or "See result") MUST also store the comment if its
   text was changed and not yet saved, and then move on. If the text was not changed, it stores nothing.
   Where FR-011 no longer accepts the comment, the button MUST still move on.
 - **FR-009**: Each attempt MUST have at most one comment. Saving on the feedback page, by either button,
   replaces it; saving an empty text removes it. Text of only white space counts as empty.
-- **FR-010**: When saving fails, the page MUST say so and keep the typed text.
+- **FR-010**: When saving fails, or unfolding the explanation, the page MUST say so truthfully and keep the typed text; on the
+  rating step also the selected grade.
 - **FR-011**: A comment MUST be accepted only from the player of the attempt, and only while the site shows that
   player the attempt's rating step or feedback page (for daily puzzles, FR-023).
 
@@ -260,26 +323,28 @@ the way to the new set.
 **Use on a phone and with assistive technology**
 
 - **FR-017**: At 360 px width the stored comment and the text box MUST fit without sideways scrolling, also with a
-  long text without spaces, and its buttons
+  long text without spaces, and its buttons and links
   MUST meet the tap size of the site's other buttons (at least 44 × 44 px).
-- **FR-018**: The text box MUST have a label, and the button's folded state and the confirmation MUST be exposed to
-  assistive technology.
-- **FR-019**: The main button of the feedback page, which holds at the bottom of the screen, MUST NOT cover the text
-  box or "Save comment" when the page is scrolled to them.
+- **FR-018**: The text box MUST have a label, and the link's folded state and the confirmation MUST be exposed to
+  assistive technology. Opening the box MUST move the focus into it; closing it moves the focus back to the link.
+- **FR-019**: The main button of either page, which holds at the bottom of the screen, MUST NOT cover the text
+  box, "Save comment" or "Cancel" when the page is scrolled to them.
 
 ### Key Entities
 
 - **Comment**: a player's optional free text about a puzzle or the site, tied to one attempt; at most one per
   attempt. Holds the text, when it was first written and when it was last changed.
 - **Attempt** (existing): one puzzle served to a player, in a daily set or a run; gains an optional comment.
-- **Rating** (existing): unchanged, and independent of the comment: either can exist without the other.
+- **Rating** (existing): still one grade from 1 to 5, now for how much thinking the puzzle took; independent of the
+  comment: either can exist without the other.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: A player can open, write and save a one-sentence comment in under 30 seconds on a phone.
-- **SC-002**: A player who does not comment needs 0 additional taps for a daily set or a run.
+- **SC-002**: Per puzzle, a player who does not comment needs 1 tap from the rating step to the feedback without a rating,
+  as before, and 2 with one, 1 more than before.
 - **SC-003**: In a test set of comments from both pages, daily and run, 100 % are stored word for word with the right
   attempt.
 - **SC-004**: For 100 % of stored comments the maintainer can find puzzle, level, option, correctness and rating.
@@ -289,11 +354,17 @@ the way to the new set.
 - **SC-007**: With the change simulated at each step of a daily set (each puzzle, each rating step, each feedback, the
   result), 100 % of the cases lead through the remaining pages of the set the player started to its result, the
   feedback of puzzle 4 included unless the player had already left it.
+- **SC-008**: On the rating step and the feedback page, daily and run, with the comment folded and open, exactly 1 filled
+  button shows, and no control that does nothing in that state, checked by eye.
 
 ## Assumptions
 
 - The maintainer accepts that one shared comment loses the wording from before the solution once it is changed; the
   two times (FR-013) still tell whether that happened.
+- The maintainer accepts one more tap per rating, and perhaps fewer ratings, for a clear next step.
+- Asking for effort lessens the bias of "How hard was it?" but does not remove it. A quick guess can look like an easy
+  puzzle; the times and the correctness already stored help to tell the two apart.
+- Nothing is deployed, so no ratings of the old question mix with the new ones.
 - The limit of 1,000 characters is a generous guess for a few sentences typed on a phone.
 - One comment per attempt and the length limit bound the volume; no further protection against abuse is planned.
 - Comments are kept like the rest of the logged data, without a fixed period. The maintainer can delete a single one
