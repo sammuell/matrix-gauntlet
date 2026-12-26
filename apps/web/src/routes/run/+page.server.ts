@@ -2,8 +2,8 @@ import { redirect } from '@sveltejs/kit';
 import { goesOn, saveComment, sentComment, sentText } from '$lib/server/comments.ts';
 import { runFeedback } from '$lib/server/feedbackAccess.ts';
 import { logRunExplanationView } from '$lib/server/logging.ts';
-import { commentReply, cookiesBlocked, refused } from '$lib/server/replies.ts';
-import { numberField, requestedPosition } from '$lib/server/requests.ts';
+import { commentReply, cookiesBlocked, ratingRefused, refused } from '$lib/server/replies.ts';
+import { numberField, optionalNumberField, requestedPosition } from '$lib/server/requests.ts';
 import { BLOCKED_RUN_PAGE, runPage } from '$lib/server/run/runPage.ts';
 import { answerRun, closeRunRating, currentRun, endRunEarly, nextPuzzle, startRun, timeOutRun, type RunActionOutcome, type RunState } from '$lib/server/run/runPlay.ts';
 import { appClock, appStore, automaticDrawing } from '$lib/server/runtime.ts';
@@ -39,8 +39,8 @@ function withRun<Result>(act: (sent: Sent) => Promise<Result>) {
 const puzzleIdOf = (form: FormData): number => numberField(form, 'puzzle');
 
 /** A redirect, so a reload never sends the form again. */
-function follow(outcome: RunActionOutcome, address: (position: number) => string) {
-  if (outcome.kind === 'refused') return refused();
+function follow(outcome: RunActionOutcome, address: (position: number) => string, refusal = refused) {
+  if (outcome.kind === 'refused') return refusal();
   redirect(303, address(outcome.position));
 }
 
@@ -59,9 +59,7 @@ export const actions: Actions = {
     follow(await answerRun(appStore(), state, { puzzleId: puzzleIdOf(form), option: numberField(form, 'option'), at }), toRun)),
   timeout: withRun(async ({ state, form, at }) => follow(await timeOutRun(appStore(), state, { puzzleId: puzzleIdOf(form), at }), toRun)),
   rate: withRun(async ({ state, form, at }) =>
-    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: numberField(form, 'value'), comment: sentText(form), at }), toFeedback)),
-  skip: withRun(async ({ state, form, at }) =>
-    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: undefined, comment: sentText(form), at }), toFeedback)),
+    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: optionalNumberField(form, 'value'), comment: sentText(form), at }), toFeedback, ratingRefused)),
   end: withRun(async ({ state, at }) => {
     await endRunEarly(appStore(), state, at);
     redirect(303, '/run');

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../../src/lib/server/daily/play.ts';
-import { logExplanationView, rate, skipRating } from '../../src/lib/server/logging.ts';
+import { closeDailyRating, logExplanationView } from '../../src/lib/server/logging.ts';
 import { todaysSet } from '../../src/lib/server/daily/todaysSet.ts';
 import { stats } from '../../src/lib/server/maintain/stats.ts';
 import { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
@@ -24,7 +24,7 @@ async function answerCurrent(store: MemoryStore, player: number, day: string): P
 async function answerAndSkip(store: MemoryStore, player: number, day: string, count: number): Promise<void> {
   for (let index = 0; index < count; index++) {
     const puzzleId = await answerCurrent(store, player, day);
-    await skipRating(store, await playOf(store, player, day), { puzzleId, at: AT });
+    await closeDailyRating(store, await playOf(store, player, day), { puzzleId, at: AT });
   }
 }
 
@@ -39,7 +39,7 @@ describe('stats', () => {
     for (const player of [returning, finishing, browsing]) await store.recordVisit(player, '2027-01-04');
     await answerAndSkip(store, returning, '2027-01-04', 1);
     const firstId = await answerCurrent(store, finishing, '2027-01-04');
-    await rate(store, await playOf(store, finishing, '2027-01-04'), { puzzleId: firstId, value: 3, at: AT });
+    await closeDailyRating(store, await playOf(store, finishing, '2027-01-04'), { puzzleId: firstId, value: 3, at: AT });
     await logExplanationView(store, await playOf(store, finishing, '2027-01-04'), { puzzleId: firstId, at: AT });
     await answerAndSkip(store, finishing, '2027-01-04', 3);
 

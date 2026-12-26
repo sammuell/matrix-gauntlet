@@ -2,7 +2,7 @@ import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { feedbackAddress, nextAddress, resultRedirect } from '../../src/lib/server/daily/dailyRoute.ts';
 import { playOn, submitAnswer } from '../../src/lib/server/daily/play.ts';
-import { logExplanationView, skipRating } from '../../src/lib/server/logging.ts';
+import { closeDailyRating, logExplanationView } from '../../src/lib/server/logging.ts';
 import { dailyPage, type DailyPage } from '../../src/lib/server/pageData.ts';
 import { requestedDay, requestedPosition } from '../../src/lib/server/requests.ts';
 import { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
@@ -42,7 +42,7 @@ async function browser(store: MemoryStore) {
       assert.ok(outcome.kind === 'answered');
       address = feedbackAddress(current, outcome.position);
     } else if (page.state === 'rating') {
-      const outcome = await skipRating(store, current, { puzzleId: page.puzzleId, at: now });
+      const outcome = await closeDailyRating(store, current, { puzzleId: page.puzzleId, at: now });
       assert.ok(outcome.kind === 'done');
       address = feedbackAddress(current, outcome.position);
     } else if (page.state === 'feedback') {

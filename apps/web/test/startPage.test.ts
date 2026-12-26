@@ -1,7 +1,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.ts';
-import { skipRating } from '../src/lib/server/logging.ts';
+import { closeDailyRating } from '../src/lib/server/logging.ts';
 import { startPage } from '../src/lib/server/startPage.ts';
 import type { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { after, SERVED } from './run/attempts.ts';
@@ -28,7 +28,7 @@ describe('start page', () => {
       const puzzleId = set.puzzles.find((puzzle) => !attempts.some((attempt) => attempt.puzzleId === puzzle.puzzleId))?.puzzleId ?? 0;
       await serve(store, await state(), { puzzleId, at: after(index, at) });
       await submitAnswer(store, await state(), { puzzleId, option: CORRECT, at: after(index + 1, at) });
-      await skipRating(store, await state(), { puzzleId, at: after(index + 1, at) });
+      await closeDailyRating(store, await state(), { puzzleId, at: after(index + 1, at) });
     }
   }
 

@@ -216,7 +216,7 @@ describe('closing the rating step of a run with a comment', () => {
     return { kind: outcome.kind, closed: attempt?.ratingStepDoneAt !== null, stored: await store.commentOf(attempt?.id ?? 0) };
   };
 
-  it('stores it with a grade and with Skip, also after a timeout', async () => {
+  it('stores it with a grade and without, also after a timeout', async () => {
     const expected = { kind: 'done', closed: true, stored: 'B fits too' };
     assert.deepEqual(await comments(3, 'B fits too'), expected);
     assert.deepEqual(await comments(undefined, 'B fits too'), expected);

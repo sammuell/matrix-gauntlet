@@ -4,7 +4,7 @@ import { COMMENT_MAX_LENGTH } from '../src/lib/comment.ts';
 import { goesOn, isTooLong, saveComment, sentComment, sentText } from '../src/lib/server/comments.ts';
 import { playOn, serve, submitAnswer } from '../src/lib/server/daily/play.ts';
 import { dailyFeedback, runFeedback } from '../src/lib/server/feedbackAccess.ts';
-import { skipRating } from '../src/lib/server/logging.ts';
+import { closeDailyRating } from '../src/lib/server/logging.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { CORRECT, WRONG, runner, stocked } from './run/fixture.ts';
 import { puzzleRecord } from './store/storeContract.ts';
@@ -95,7 +95,7 @@ async function answeredDaily() {
     await serve(store, await play(), { puzzleId, at: AT });
     await submitAnswer(store, await play(), { puzzleId, option: CORRECT, at: AT });
   };
-  const skip = async (puzzleId: number) => skipRating(store, await play(), { puzzleId, at: AT });
+  const skip = async (puzzleId: number) => closeDailyRating(store, await play(), { puzzleId, at: AT });
   return { store, play, puzzleIds, answer, skip };
 }
 

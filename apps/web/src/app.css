@@ -152,8 +152,32 @@ a {
   color: var(--surface-1);
 }
 
+/* A button for something beside the main path: as large to tap, but drawn as a link. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--focus);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A part of a page of its own: a line and room above. */
+.set-apart {
+  margin-top: 16px;
+  padding-top: var(--gap);
+  border-top: 1px solid var(--border-strong);
+}
+
 /* While nothing is selected or a form is being sent (FR-005). */
-.button:disabled {
+.button:disabled,
+.link:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }

@@ -5,7 +5,7 @@
 
 import { zurichDay } from '../clock.ts';
 import { todaysSet, type AutomaticDrawing } from '../daily/todaysSet.ts';
-import { rateAttempt, skipAttempt, type Skip } from '../logging.ts';
+import { closeRatingStep, type RatingStepEntry } from '../logging.ts';
 import { isRatingOpen } from '../ratingStep.ts';
 import { isOptionIndex } from '../requests.ts';
 import type { Run, RunAttempt } from '../store/runStore.ts';
@@ -29,10 +29,8 @@ export interface RunAnswer {
   readonly at: Date;
 }
 
-export interface RunRating extends Skip {
+export interface RunRating extends RatingStepEntry {
   readonly puzzleId: number;
-  /** Undefined for Skip. */
-  readonly value: number | undefined;
 }
 
 const REFUSED: RunActionOutcome = { kind: 'refused' };
@@ -88,7 +86,7 @@ export async function startRun(store: Store, playerId: number, drawing: Automati
   if (run !== undefined) await serveNext(store, { run, attempts: [] }, drawing);
 }
 
-/** The next puzzle, once the last one is answered and rated or skipped. */
+/** The next puzzle, once the last one is answered and its rating step closed. */
 export async function nextPuzzle(store: Store, { run, attempts }: RunState, drawing: AutomaticDrawing): Promise<void> {
   const last = attempts.at(-1);
   if (!isInProgress(run) || (last !== undefined && last.ratingStepDoneAt === null)) return;
@@ -140,12 +138,10 @@ async function closeOpenRatingStep(store: Store, { attempts }: RunState, at: Dat
   if (last !== undefined && isRatingOpen(last)) await store.finishRatingStep(last.id, at);
 }
 
-export async function closeRunRating(store: Store, { run, attempts }: RunState, { puzzleId, value, ...skip }: RunRating): Promise<RunActionOutcome> {
+export async function closeRunRating(store: Store, { run, attempts }: RunState, { puzzleId, ...entry }: RunRating): Promise<RunActionOutcome> {
   const attempt = attempts.find((served) => served.puzzleId === puzzleId && served.answeredAt !== null);
-  if (run === undefined || attempt === undefined) return REFUSED;
-  const closed = value === undefined ? await skipAttempt(store, attempt, skip) : await rateAttempt(store, attempt, { value, ...skip });
-  if (!closed) return REFUSED;
-  await store.touchRun(run.id, skip.at);
+  if (run === undefined || attempt === undefined || !(await closeRatingStep(store, attempt, entry))) return REFUSED;
+  await store.touchRun(run.id, entry.at);
   return { kind: 'done', position: attempt.position };
 }
 

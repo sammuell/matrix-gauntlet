@@ -6,7 +6,11 @@ import { NOTICES } from './pageParts.ts';
 
 const BAD_REQUEST = 400;
 
-export const cookiesBlocked = () => fail(BAD_REQUEST, { notice: NOTICES.cookiesBlocked });
-export const refused = () => fail(BAD_REQUEST, { notice: NOTICES.refused });
+const refusal = (notice: string) => fail(BAD_REQUEST, { notice });
+
+export const cookiesBlocked = () => refusal(NOTICES.cookiesBlocked);
+export const refused = () => refusal(NOTICES.refused);
+/** The answer counted, but its rating step is not the player's to close any more, e.g. in a set too old. */
+export const ratingRefused = () => refusal(NOTICES.ratingRefused);
 export const commentReply = (outcome: CommentOutcome) =>
-  outcome.kind === 'saved' ? { comment: outcome.text } : fail(BAD_REQUEST, { notice: NOTICES.commentRefused });
+  outcome.kind === 'saved' ? { comment: outcome.text } : refusal(NOTICES.commentRefused);

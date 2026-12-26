@@ -1,6 +1,6 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, RUN_HOW_TO_SOLVE, RUN_INTRO } from '../../src/lib/server/pageParts.ts';
+import { HATCHING_SENTENCE, NOTICES, RUN_HOW_TO_SOLVE, RUN_INTRO } from '../../src/lib/server/pageParts.ts';
 import { BLOCKED_RUN_PAGE, runPage, type RunPage } from '../../src/lib/server/run/runPage.ts';
 import type { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
 import { CORRECT, WRONG, runner, stocked } from './fixture.ts';
@@ -50,8 +50,8 @@ describe('run page data', () => {
     await play.start();
     await play.answer(WRONG);
     const data = await page('rating', 1);
-    assert.deepEqual(Object.keys(data).sort(), ['heading', 'purpose', 'puzzleId', 'scale', 'state']);
-    assert.deepEqual([data.heading, data.purpose], ['Puzzle 1 · Level I', RATING_PURPOSE]);
+    assert.deepEqual(Object.keys(data).sort(), ['heading', 'puzzleId', 'scale', 'state']);
+    assert.equal(data.heading, 'Puzzle 1 · Level I');
   });
 
   it('gives the feedback after the rating step: headline, solved matrix, marks, lives, next', async () => {

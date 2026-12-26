@@ -2,8 +2,8 @@ import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, submitAnswer } from '../src/lib/server/daily/play.ts';
 import { todaysSet } from '../src/lib/server/daily/todaysSet.ts';
-import { skipRating } from '../src/lib/server/logging.ts';
-import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL, dailyPage } from '../src/lib/server/pageData.ts';
+import { closeDailyRating } from '../src/lib/server/logging.ts';
+import { BLOCKED_PAGE, HATCHING_SENTENCE, HOW_IT_WORKS, NEXT_SET_LINE, NOTICES, SUBMIT_LABEL, dailyPage } from '../src/lib/server/pageData.ts';
 import { MemoryStore } from '../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from './store/storeContract.ts';
 
@@ -31,7 +31,7 @@ describe('daily page data', () => {
     const shown = await page();
     assert.equal(shown.state, 'rating');
     const puzzleId = shown.state === 'rating' ? shown.puzzleId : 0;
-    await skipRating(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { puzzleId, at: START });
+    await closeDailyRating(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { puzzleId, at: START });
   }
 
   async function answerAndSkip(option: number): Promise<void> {
@@ -60,13 +60,12 @@ describe('daily page data', () => {
     }
   });
 
-  it('asks how hard it was, says why, and offers the scale on the rating step (FR-008, FR-015)', async () => {
+  it('offers the scale on the rating step, and nothing about the answer (FR-006, FR-030)', async () => {
     await answer(CORRECT);
     const data = await page(1);
-    assert.equal(RATING_PURPOSE, 'Your rating helps us better estimate the difficulty of each puzzle.');
-    assert.deepEqual(Object.keys(data).sort(), ['day', 'level', 'number', 'purpose', 'puzzleId', 'scale', 'state', 'total']);
+    assert.deepEqual(Object.keys(data).sort(), ['day', 'level', 'number', 'puzzleId', 'scale', 'state', 'total']);
     assert.ok(data.state === 'rating');
-    assert.deepEqual([data.number, data.total, data.level, data.purpose, data.scale], [1, 4, 'I', RATING_PURPOSE, [1, 2, 3, 4, 5]]);
+    assert.deepEqual([data.number, data.total, data.level, data.scale], [1, 4, 'I', [1, 2, 3, 4, 5]]);
   });
 
   it('introduces puzzle 1 with the fixed how-it-works line, number and level, and names the options', async () => {

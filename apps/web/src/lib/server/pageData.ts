@@ -7,13 +7,13 @@
 import { nextZurichMidnight, zurichDay, type Day } from './clock.ts';
 import { answerOf, resultOf, serve, viewOf, type Play } from './daily/play.ts';
 import { RATING_SCALE } from './logging.ts';
-import { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL, missHeadline, publicPuzzleOf, romanOf, solvedView, unansweredView, type MarkedOption, type ShownOption } from './pageParts.ts';
+import { HATCHING_SENTENCE, NOTICES, SUBMIT_LABEL, missHeadline, publicPuzzleOf, romanOf, solvedView, unansweredView, type MarkedOption, type ShownOption } from './pageParts.ts';
 import type { RequestedPage } from './requests.ts';
 import { shareText } from './daily/shareText.ts';
 import { formatDuration } from '../duration.ts';
 import type { Store } from './store/store.ts';
 
-export { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL };
+export { HATCHING_SENTENCE, NOTICES, SUBMIT_LABEL };
 export const HOW_IT_WORKS = 'Find the rule in each row and column, then pick the option that fits the "?". 4 puzzles a day.';
 export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
 /** The order of the feedback's parts (FR-013); the rating comes before them, on the rating step. */
@@ -31,14 +31,13 @@ export type DailyPage =
       readonly submitLabel: string;
     }
   | {
-      /** Only what the question needs: nothing about the answer reaches the player before they rate or skip (FR-009). */
+      /** Only what the question needs: nothing about the answer reaches the player before they close the step (FR-009). */
       readonly state: 'rating';
       readonly day: Day;
       readonly puzzleId: number;
       readonly number: number;
       readonly total: number;
       readonly level: string;
-      readonly purpose: string;
       readonly scale: readonly number[];
     }
   | {
@@ -108,7 +107,7 @@ export async function dailyPage(store: Store, play: Play, { requestedDay, reques
   }
   if (view.kind === 'rating') {
     const shown = await publicPuzzleOf(store, puzzleId);
-    return { state: 'rating', day, puzzleId, number: view.position, total, level: romanOf(shown.level), purpose: RATING_PURPOSE, scale: RATING_SCALE };
+    return { state: 'rating', day, puzzleId, number: view.position, total, level: romanOf(shown.level), scale: RATING_SCALE };
   }
   const puzzle = await store.storedPuzzle(puzzleId);
   const attempt = answerOf(play, view.position);

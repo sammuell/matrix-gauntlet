@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isOptionIndex, numberField, requestedDay, requestedPosition } from '../src/lib/server/requests.ts';
+import { isOptionIndex, numberField, optionalNumberField, requestedDay, requestedPosition } from '../src/lib/server/requests.ts';
 
 describe('what a request asks for', () => {
   it('reads the puzzle number of the address, if it is one', () => {
@@ -17,6 +17,14 @@ describe('what a request asks for', () => {
     const form = new FormData();
     form.set('puzzle', '12');
     assert.equal(numberField(form, 'puzzle'), 12);
+  });
+
+  it('tells a number a form does not hold from one that makes no sense', () => {
+    const form = new FormData();
+    form.set('four', '4');
+    form.set('word', 'x');
+    form.set('empty', '');
+    assert.deepEqual(['four', 'word', 'empty', 'missing'].map((name) => optionalNumberField(form, name)), [4, Number.NaN, 0, undefined]);
   });
 
   it('tells whether a number is one of the options', () => {

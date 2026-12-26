@@ -6,7 +6,7 @@
 import type { AutomaticDrawing } from '../daily/todaysSet.ts';
 import { RATING_SCALE } from '../logging.ts';
 import { isRatingOpen } from '../ratingStep.ts';
-import { NOTICES, RATING_PURPOSE, RUN_HOW_TO_SOLVE, RUN_INTRO, SUBMIT_LABEL, missHeadline, publicPuzzleOf, romanOf, solvedView, unansweredView, type Mark, type MarkedOption, type ShownOption } from '../pageParts.ts';
+import { NOTICES, RUN_HOW_TO_SOLVE, RUN_INTRO, SUBMIT_LABEL, missHeadline, publicPuzzleOf, romanOf, solvedView, unansweredView, type Mark, type MarkedOption, type ShownOption } from '../pageParts.ts';
 import type { Run, RunAttempt } from '../store/runStore.ts';
 import { formatDuration } from '../../duration.ts';
 import type { Store, StoredPuzzle } from '../store/store.ts';
@@ -45,7 +45,6 @@ export type RunPage =
       readonly state: 'rating';
       readonly puzzleId: number;
       readonly heading: string;
-      readonly purpose: string;
       readonly scale: readonly number[];
     }
   | {
@@ -112,7 +111,7 @@ async function puzzlePage(store: Store, { attempts }: RunState, { attempt, now }
 
 async function ratingPage(store: Store, { puzzleId, position }: RunAttempt): Promise<RunPage> {
   const { level } = await publicPuzzleOf(store, puzzleId);
-  return { state: 'rating', puzzleId, heading: `Puzzle ${position} · Level ${romanOf(level)}`, purpose: RATING_PURPOSE, scale: RATING_SCALE };
+  return { state: 'rating', puzzleId, heading: `Puzzle ${position} · Level ${romanOf(level)}`, scale: RATING_SCALE };
 }
 
 async function feedbackPage(store: Store, { run, attempts }: RunState, attempt: RunAttempt): Promise<RunPage> {

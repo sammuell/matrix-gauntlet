@@ -1,7 +1,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.ts';
-import { logExplanationView, logRunExplanationView, rate, rateAttempt, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
+import { closeDailyRating, closeRatingStep, logExplanationView, logRunExplanationView } from '../src/lib/server/logging.ts';
 import { COMMENT_MAX_LENGTH } from '../src/lib/comment.ts';
 import type { ExplanationView } from '../src/lib/server/store/store.ts';
 import { CORRECT, WRONG, runner, stocked } from './run/fixture.ts';
@@ -38,46 +38,46 @@ describe('logging ratings and explanation views', () => {
   for (const value of [1, 5]) {
     it(`accepts ${value}, an end of the rating range`, async () => {
       await answerFirst();
-      assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value, at: AT }), { kind: 'done', position: 1 });
+      assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, value, at: AT }), { kind: 'done', position: 1 });
       assert.equal(await store.ratingOf(player, firstId), value);
     });
   }
 
   it('rates only after the answer and within the range, and closes the rating step', async () => {
-    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 3, at: AT }), { kind: 'refused' }, 'not answered yet');
+    assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, value: 3, at: AT }), { kind: 'refused' }, 'not answered yet');
     await answerFirst();
-    for (const value of [0, 6, 2.5, Number.NaN]) assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value, at: AT }), { kind: 'refused' });
-    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 4, at: AT }), { kind: 'done', position: 1 });
+    for (const value of [0, 6, 2.5, Number.NaN]) assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, value, at: AT }), { kind: 'refused' });
+    assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, value: 4, at: AT }), { kind: 'done', position: 1 });
     assert.equal(await store.ratingOf(player, firstId), 4);
     assert.ok((await play()).attempts[0]?.ratingStepDoneAt !== null);
   });
 
-  it('keeps the first rating or skip: a later one changes nothing and lands on the feedback', async () => {
+  it('keeps what the first call sent, a grade or none: a later one changes nothing and lands on the feedback', async () => {
     await answerFirst();
-    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 2, at: AT }), { kind: 'done', position: 1 });
-    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 5, at: AT }), { kind: 'done', position: 1 });
-    assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'done', position: 1 });
+    assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, value: 2, at: AT }), { kind: 'done', position: 1 });
+    assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, value: 5, at: AT }), { kind: 'done', position: 1 });
+    assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'done', position: 1 });
     assert.equal(await store.ratingOf(player, firstId), 2);
     assert.equal(await store.ratingCountOfSet(setId), 1);
   });
 
-  it('skips without storing a rating, and only after the answer', async () => {
-    assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'refused' });
+  it('closes without a grade and stores no rating, and only after the answer', async () => {
+    assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'refused' });
     await answerFirst();
-    assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'done', position: 1 });
-    assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 3, at: AT }), { kind: 'done', position: 1 });
-    assert.equal(await store.ratingOf(player, firstId), undefined, 'a skip is final too');
+    assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, at: AT }), { kind: 'done', position: 1 });
+    assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, value: 3, at: AT }), { kind: 'done', position: 1 });
+    assert.equal(await store.ratingOf(player, firstId), undefined, 'final without a grade too');
   });
 
-  it('rates and skips any answered attempt, a run attempt too', async () => {
+  it('closes the step of any answered attempt, a run attempt too', async () => {
     const run = await store.startRun(player, AT);
     const served = await store.serveInRun({ runId: run?.id ?? 0, playerId: player, puzzleId: firstId, position: 1, at: AT });
     await store.answer(served.id, { option: 1, correct: true, at: AT });
     const [attempt] = await store.runAttempts(run?.id ?? 0);
     assert.ok(attempt !== undefined);
-    assert.equal(await rateAttempt(store, attempt, { value: 9, at: AT }), false);
-    assert.equal(await rateAttempt(store, attempt, { value: 4, at: AT }), true);
-    assert.equal(await skipAttempt(store, attempt, { at: AT }), true);
+    assert.equal(await closeRatingStep(store, attempt, { value: 9, at: AT }), false);
+    assert.equal(await closeRatingStep(store, attempt, { value: 4, at: AT }), true);
+    assert.equal(await closeRatingStep(store, attempt, { at: AT }), true);
     assert.equal(await store.ratingOf(player, firstId), 4);
   });
 
@@ -94,32 +94,32 @@ describe('logging ratings and explanation views', () => {
         times.push(comment.at);
         await write(comment);
       };
-      await rate(store, await play(), { puzzleId: firstId, value: 3, comment: 'unclear', at: LATER });
+      await closeDailyRating(store, await play(), { puzzleId: firstId, value: 3, comment: 'unclear', at: LATER });
       assert.equal(await commentOfFirst(), 'unclear');
       assert.deepEqual([(await play()).attempts[0]?.ratingStepDoneAt, times], [LATER, [LATER]]);
     });
 
-    it('stores it with a skip, and nothing for an empty one', async () => {
-      await skipRating(store, await play(), { puzzleId: firstId, comment: 'fun', at: AT });
+    it('stores it without a grade, and nothing for an empty one', async () => {
+      await closeDailyRating(store, await play(), { puzzleId: firstId, comment: 'fun', at: AT });
       assert.equal(await commentOfFirst(), 'fun');
       const other = (await play()).set.puzzles[1]?.puzzleId ?? 0;
       await serve(store, await play(), { puzzleId: other, at: AT });
       await submitAnswer(store, await play(), { puzzleId: other, option: 1, at: AT });
-      await skipRating(store, await play(), { puzzleId: other, comment: '', at: AT });
+      await closeDailyRating(store, await play(), { puzzleId: other, comment: '', at: AT });
       assert.equal(await store.commentOf((await play()).attempts[1]?.id ?? 0), undefined);
     });
 
     it('refuses one over the limit and leaves the step open, with no rating', async () => {
-      assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 3, comment: TOO_LONG, at: AT }), { kind: 'refused' });
-      assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, comment: TOO_LONG, at: AT }), { kind: 'refused' });
+      assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, value: 3, comment: TOO_LONG, at: AT }), { kind: 'refused' });
+      assert.deepEqual(await closeDailyRating(store, await play(), { puzzleId: firstId, comment: TOO_LONG, at: AT }), { kind: 'refused' });
       assert.equal((await play()).attempts[0]?.ratingStepDoneAt, null);
       assert.deepEqual([await store.ratingOf(player, firstId), await commentOfFirst()], [undefined, undefined]);
     });
 
-    it('stores nothing from a second rating or skip', async () => {
-      await rate(store, await play(), { puzzleId: firstId, value: 3, comment: 'first', at: AT });
-      await rate(store, await play(), { puzzleId: firstId, value: 5, comment: 'second', at: AT });
-      await skipRating(store, await play(), { puzzleId: firstId, comment: 'third', at: AT });
+    it('stores nothing from a second call, with a grade or without', async () => {
+      await closeDailyRating(store, await play(), { puzzleId: firstId, value: 3, comment: 'first', at: AT });
+      await closeDailyRating(store, await play(), { puzzleId: firstId, value: 5, comment: 'second', at: AT });
+      await closeDailyRating(store, await play(), { puzzleId: firstId, comment: 'third', at: AT });
       assert.deepEqual([await store.ratingOf(player, firstId), await commentOfFirst()], [3, 'first']);
     });
   });
@@ -129,7 +129,7 @@ describe('logging ratings and explanation views', () => {
     assert.equal(await store.explanationViewCountOfSet(setId), 0);
     await answerFirst();
     assert.equal(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), undefined, 'not while the rating step is open');
-    await skipRating(store, await play(), { puzzleId: firstId, at: AT });
+    await closeDailyRating(store, await play(), { puzzleId: firstId, at: AT });
     assert.deepEqual(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), UNFOLDED, 'from the stored solution block');
     assert.deepEqual(await logExplanationView(store, await play(), { puzzleId: firstId, at: AT }), UNFOLDED);
     assert.equal(await store.explanationViewCountOfSet(setId), 1);
@@ -194,7 +194,7 @@ describe('the layer matrices of a stroke overlay', () => {
     const play = () => currentPlay(store, { playerId, today: TODAY }, drawing);
     await serve(store, await play(), { puzzleId, at: AT });
     await submitAnswer(store, await play(), { puzzleId, option: 1, at: AT });
-    await skipRating(store, await play(), { puzzleId, at: AT });
+    await closeDailyRating(store, await play(), { puzzleId, at: AT });
     const page = await dailyPage(store, await play(), { requestedDay: undefined, requestedPosition: 1, siteOrigin: 'https://example.test', now: AT });
     assert.equal(JSON.stringify(page).includes('<line'), false);
     const unfolded = await logExplanationView(store, await play(), { puzzleId, at: AT });

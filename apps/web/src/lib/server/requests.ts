@@ -28,6 +28,11 @@ export function numberField(form: FormData, name: string): number {
   return Number(form.get(name));
 }
 
+/** Undefined only when the form does not hold it; what is there but no number stays wrong, not missing. */
+export function optionalNumberField(form: FormData, name: string): number | undefined {
+  return form.has(name) ? numberField(form, name) : undefined;
+}
+
 export function isOptionIndex(option: number, optionCount: number): boolean {
   return Number.isInteger(option) && option >= 0 && option < optionCount;
 }

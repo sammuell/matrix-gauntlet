@@ -4,10 +4,10 @@ import { goesOn, saveComment, sentComment, sentText } from '$lib/server/comments
 import { feedbackAddress, nextAddress, resultRedirect } from '$lib/server/daily/dailyRoute.ts';
 import { playOn, submitAnswer, type Play } from '$lib/server/daily/play.ts';
 import { dailyFeedback } from '$lib/server/feedbackAccess.ts';
-import { logExplanationView, rate, skipRating } from '$lib/server/logging.ts';
+import { closeDailyRating, logExplanationView } from '$lib/server/logging.ts';
 import { BLOCKED_PAGE, dailyPage } from '$lib/server/pageData.ts';
-import { commentReply, cookiesBlocked, refused } from '$lib/server/replies.ts';
-import { numberField, requestedDay, requestedPosition } from '$lib/server/requests.ts';
+import { commentReply, cookiesBlocked, ratingRefused, refused } from '$lib/server/replies.ts';
+import { numberField, optionalNumberField, requestedDay, requestedPosition } from '$lib/server/requests.ts';
 import { appClock, appStore, automaticDrawing } from '$lib/server/runtime.ts';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
@@ -45,8 +45,8 @@ function withPlay<Result>(act: (sent: Sent) => Promise<Result>) {
 const puzzleIdOf = (form: FormData): number => numberField(form, 'puzzle');
 
 /** A redirect, so a reload never sends the form again. */
-function toFeedback(play: Play, outcome: { readonly kind: 'refused' } | { readonly kind: 'answered' | 'done'; readonly position: number }) {
-  if (outcome.kind === 'refused') return refused();
+function toFeedback(play: Play, outcome: { readonly kind: 'refused' } | { readonly kind: 'answered' | 'done'; readonly position: number }, refusal = refused) {
+  if (outcome.kind === 'refused') return refusal();
   redirect(303, feedbackAddress(play, outcome.position));
 }
 
@@ -68,7 +68,5 @@ export const actions: Actions = {
     redirect(303, nextAddress(sent.play));
   }),
   rate: withPlay(async ({ play, form, at }) =>
-    toFeedback(play, await rate(appStore(), play, { puzzleId: puzzleIdOf(form), value: numberField(form, 'value'), comment: sentText(form), at }))),
-  skip: withPlay(async ({ play, form, at }) =>
-    toFeedback(play, await skipRating(appStore(), play, { puzzleId: puzzleIdOf(form), comment: sentText(form), at }))),
+    toFeedback(play, await closeDailyRating(appStore(), play, { puzzleId: puzzleIdOf(form), value: optionalNumberField(form, 'value'), comment: sentText(form), at }), ratingRefused)),
 };

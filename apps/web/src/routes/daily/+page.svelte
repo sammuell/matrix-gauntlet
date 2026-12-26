@@ -25,7 +25,7 @@
   <Matrix svg={data.puzzle.matrixSvg} alt={data.puzzle.matrixAlt} />
   <Options puzzleId={data.puzzle.id} options={data.puzzle.options} submitLabel={data.submitLabel} day={data.day} />
 {:else if data.state === 'rating'}
-  <RatingStep puzzleId={data.puzzleId} heading="Puzzle {data.number} of {data.total} · Level {data.level}" scale={data.scale} purpose={data.purpose} day={data.day} />
+  <RatingStep puzzleId={data.puzzleId} heading="Puzzle {data.number} of {data.total} · Level {data.level}" scale={data.scale} day={data.day} />
 {:else if data.state === 'feedback'}
   <Feedback page={data} {explanation} />
 {:else}

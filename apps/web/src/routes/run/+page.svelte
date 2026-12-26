@@ -30,7 +30,7 @@
 {:else if data.state === 'puzzle'}
   <RunPuzzle page={data} />
 {:else if data.state === 'rating'}
-  <RatingStep puzzleId={data.puzzleId} heading={data.heading} scale={data.scale} purpose={data.purpose} />
+  <RatingStep puzzleId={data.puzzleId} heading={data.heading} scale={data.scale} />
   <EndRun />
 {:else if data.state === 'feedback'}
   <RunFeedback page={data} {explanation} />

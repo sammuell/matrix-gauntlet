@@ -11,13 +11,12 @@ export const RUN_INTRO = 'Find the missing field in each picture puzzle. Solve o
 export const RUN_HOW_TO_SOLVE = 'Each puzzle follows hidden rules, usually along the rows or down the columns. Work out the rules from the complete ones. A field can combine several parts, each with its own rule, so follow one part at a time. Then pick the option that fits them all.';
 const MATRIX_ALT = 'Puzzle matrix, one field missing';
 const SOLVED_MATRIX_ALT = 'Solved puzzle matrix';
-/** Why the rating step asks, the same for every puzzle; it says nothing about the puzzle or the answer (FR-015). */
-export const RATING_PURPOSE = 'Your rating helps us better estimate the difficulty of each puzzle.';
 /** The button that sends the selected option; a tap on an option only selects it (FR-002, FR-005). */
 export const SUBMIT_LABEL = 'Submit';
 export const NOTICES = {
   cookiesBlocked: "Your progress can't be saved because cookies are blocked. Allow cookies for this site to play.",
   commentRefused: "Your comment couldn't be saved.",
+  ratingRefused: 'This puzzle is no longer open. Reload the page to go on.',
   refused: "That answer didn't count. Here's where you are.",
 } as const;
 

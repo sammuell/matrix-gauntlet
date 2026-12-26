@@ -9,7 +9,6 @@ export const COMMENT_TEXTS = {
   edit: 'Edit comment',
   label: 'Your comment',
   placeholder: 'Unclear, unfair, fun? Any ideas?',
-  sentWithRating: 'Sent when you tap a grade or Skip.',
   save: 'Save comment',
   saved: 'Comment saved.',
   removed: 'Comment removed.',

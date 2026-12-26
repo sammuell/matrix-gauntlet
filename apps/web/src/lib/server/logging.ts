@@ -1,4 +1,4 @@
-/** What a player tells about a puzzle after answering it: a rating or a skip on the rating step, either with a comment, and unfolding the explanation (FR-023, FR-010). */
+/** What a player tells about a puzzle after answering it: a grade and a comment on the rating step, either optional, and unfolding the explanation (FR-023, FR-010). */
 
 import { answerOf, type Play, type PuzzleAt } from './daily/play.ts';
 import { isTooLong } from './comments.ts';
@@ -9,55 +9,41 @@ import type { RunState } from './run/runPlay.ts';
 import type { AttemptBase } from './store/runStore.ts';
 import type { Attempt, Store } from './store/store.ts';
 
-/** "How hard was it?", from 1 (easy) to 5 (hard). */
+/** "How much thinking did it take?", from 1 (very little) to 5 (a lot). */
 export const RATING_RANGE = { min: 1, max: 5 } as const;
 /** The grades a player can give. */
 export const RATING_SCALE: readonly number[] = Array.from({ length: RATING_RANGE.max - RATING_RANGE.min + 1 }, (_, index) => RATING_RANGE.min + index);
 
-/** done: the rating step is closed, now or by an earlier rating or skip, so the feedback at the position follows. */
+/** done: the rating step is closed, now or by an earlier request, so the feedback at the position follows. */
 export type RatingStepOutcome = { readonly kind: 'done'; readonly position: number } | { readonly kind: 'refused' };
 
 const REFUSED: RatingStepOutcome = { kind: 'refused' };
 
-export interface Skip {
+/** What the rating step sends. */
+export interface RatingStepEntry {
+  /** Undefined: the player selected no grade. */
+  readonly value?: number | undefined;
   /** Empty or undefined: none. */
   readonly comment?: string | undefined;
   readonly at: Date;
 }
 
-export interface Grade extends Skip {
-  readonly value: number;
-}
-
 /**
- * Closes the rating step of an answered attempt with a grade; grade and comment are stored only by the request that
- * closed the step (research 5). False, with the step left open, when the value is no grade or the comment too long.
+ * Closes the rating step of an answered attempt; grade and comment are stored only by the request that closed the step
+ * (research 5). False, with the step left open, when the value is no grade or the comment too long.
  */
-export async function rateAttempt(store: Store, attempt: AttemptBase, { value, comment = '', at }: Grade): Promise<boolean> {
-  if (!isGrade(value) || isTooLong(comment)) return false;
+export async function closeRatingStep(store: Store, attempt: AttemptBase, { value, comment = '', at }: RatingStepEntry): Promise<boolean> {
+  if ((value !== undefined && !isGrade(value)) || isTooLong(comment)) return false;
   if (await store.finishRatingStep(attempt.id, at)) {
-    await store.rate({ playerId: attempt.playerId, puzzleId: attempt.puzzleId, value, at });
+    if (value !== undefined) await store.rate({ playerId: attempt.playerId, puzzleId: attempt.puzzleId, value, at });
     await storeComment(store, attempt, { text: comment, at });
   }
   return true;
 }
 
-/** Closes the rating step of an answered attempt without a rating; false when the comment is too long. */
-export async function skipAttempt(store: Store, attempt: AttemptBase, { comment = '', at }: Skip): Promise<boolean> {
-  if (isTooLong(comment)) return false;
-  if (await store.finishRatingStep(attempt.id, at)) await storeComment(store, attempt, { text: comment, at });
-  return true;
-}
-
-export async function rate(store: Store, play: Play, { puzzleId, ...grade }: PuzzleAt & Grade): Promise<RatingStepOutcome> {
+export async function closeDailyRating(store: Store, play: Play, { puzzleId, ...entry }: PuzzleAt & RatingStepEntry): Promise<RatingStepOutcome> {
   const answered = answeredAttempt(play, puzzleId);
-  if (answered === undefined || !(await rateAttempt(store, answered.attempt, grade))) return REFUSED;
-  return { kind: 'done', position: answered.position };
-}
-
-export async function skipRating(store: Store, play: Play, { puzzleId, ...skip }: PuzzleAt & Skip): Promise<RatingStepOutcome> {
-  const answered = answeredAttempt(play, puzzleId);
-  if (answered === undefined || !(await skipAttempt(store, answered.attempt, skip))) return REFUSED;
+  if (answered === undefined || !(await closeRatingStep(store, answered.attempt, entry))) return REFUSED;
   return { kind: 'done', position: answered.position };
 }
 
