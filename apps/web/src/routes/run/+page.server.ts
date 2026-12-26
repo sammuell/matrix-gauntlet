@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { goesOn, saveComment, sentComment, sentText } from '$lib/server/comments.ts';
 import { runFeedback } from '$lib/server/feedbackAccess.ts';
 import { logRunExplanationView } from '$lib/server/logging.ts';
-import { commentReply, cookiesBlocked, ratingRefused, refused } from '$lib/server/replies.ts';
+import { commentReply, cookiesBlocked, explanationReply, notOpen, refused } from '$lib/server/replies.ts';
 import { numberField, optionalNumberField, requestedPosition } from '$lib/server/requests.ts';
 import { BLOCKED_RUN_PAGE, runPage } from '$lib/server/run/runPage.ts';
 import { answerRun, closeRunRating, currentRun, endRunEarly, nextPuzzle, startRun, timeOutRun, type RunActionOutcome, type RunState } from '$lib/server/run/runPlay.ts';
@@ -59,16 +59,14 @@ export const actions: Actions = {
     follow(await answerRun(appStore(), state, { puzzleId: puzzleIdOf(form), option: numberField(form, 'option'), at }), toRun)),
   timeout: withRun(async ({ state, form, at }) => follow(await timeOutRun(appStore(), state, { puzzleId: puzzleIdOf(form), at }), toRun)),
   rate: withRun(async ({ state, form, at }) =>
-    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: optionalNumberField(form, 'value'), comment: sentText(form), at }), toFeedback, ratingRefused)),
+    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: optionalNumberField(form, 'value'), comment: sentText(form), at }), toFeedback, notOpen)),
   end: withRun(async ({ state, at }) => {
     await endRunEarly(appStore(), state, at);
     redirect(303, '/run');
   }),
   explain: withRun(async ({ state, form, at }) => {
     const puzzleId = puzzleIdOf(form);
-    const explanation = await logRunExplanationView(appStore(), state, { puzzleId, at });
-    if (explanation === undefined) return refused();
-    return { explanation, puzzleId };
+    return explanationReply(await logRunExplanationView(appStore(), state, { puzzleId, at }), puzzleId);
   }),
   comment: withRun(async (sent) => commentReply(await savedComment(sent))),
   next: withRun(async (sent) => {

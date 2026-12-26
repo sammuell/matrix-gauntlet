@@ -238,3 +238,7 @@ T029 test/keepOnFailure.test.ts
 2. Add US2, then US4 and the polish.
 3. Redraw both pages: phases 10 and 11, each deployable on its own, then phase 12 and the maintainer's check (T047).
 4. One commit per pair of test and implementation, or per step of the plan where a pair does not stand alone.
+
+## Phase 13: Convergence
+
+- [X] T065 Give a refused "Show explanation" a true notice of its own: today `explain` in `src/routes/daily/+page.server.ts` and `src/routes/run/+page.server.ts` replies with `refused()`, "That answer didn't count. Here's where you are.", though the answer counted and the page stays, e.g. when the feedback was left open until its set is older than the previous day's, or in an expired run. Reuse the notice of `ratingRefused` in `src/lib/server/replies.ts` if its wording fits, under a name that covers both, and add the case to the wording table of the contract; test first in `test/replies.test.ts` per FR-010 (partial)

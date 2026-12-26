@@ -82,7 +82,7 @@ selected grade has the dark frame of a selected option, the others a lighter one
 | Feedback page, buttons | Save comment / Cancel |
 | After saving / after removing / nothing stored before or after | Comment saved. / Comment removed. / nothing |
 | Comment refused by the server | its notice: "Your comment couldn't be saved.", or the one about cookies |
-| Rating step refused by the server | its notice: "This puzzle is no longer open. Reload the page to go on.", or the one about cookies |
+| Rating step or explanation refused by the server | its notice: "This puzzle is no longer open. Reload the page to go on.", or the one about cookies |
 | Feedback page, no connection or server error | Your comment couldn't be saved. Please try again. |
 | Result of the previous day's set, button | Today's puzzles |
 | Rating step, explanation, or main button without a changed comment, no connection or server error | That couldn't be sent. Please try again. |

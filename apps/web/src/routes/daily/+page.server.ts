@@ -6,7 +6,7 @@ import { playOn, submitAnswer, type Play } from '$lib/server/daily/play.ts';
 import { dailyFeedback } from '$lib/server/feedbackAccess.ts';
 import { closeDailyRating, logExplanationView } from '$lib/server/logging.ts';
 import { BLOCKED_PAGE, dailyPage } from '$lib/server/pageData.ts';
-import { commentReply, cookiesBlocked, ratingRefused, refused } from '$lib/server/replies.ts';
+import { commentReply, cookiesBlocked, explanationReply, notOpen, refused } from '$lib/server/replies.ts';
 import { numberField, optionalNumberField, requestedDay, requestedPosition } from '$lib/server/requests.ts';
 import { appClock, appStore, automaticDrawing } from '$lib/server/runtime.ts';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
@@ -57,9 +57,7 @@ export const actions: Actions = {
     toFeedback(play, await submitAnswer(appStore(), play, { puzzleId: puzzleIdOf(form), option: numberField(form, 'option'), at }))),
   explain: withPlay(async ({ play, form, at }) => {
     const puzzleId = puzzleIdOf(form);
-    const explanation = await logExplanationView(appStore(), play, { puzzleId, at });
-    if (explanation === undefined) return refused();
-    return { explanation, puzzleId };
+    return explanationReply(await logExplanationView(appStore(), play, { puzzleId, at }), puzzleId);
   }),
   comment: withPlay(async (sent) => commentReply(await savedComment(sent))),
   next: withPlay(async (sent) => {
@@ -68,5 +66,5 @@ export const actions: Actions = {
     redirect(303, nextAddress(sent.play));
   }),
   rate: withPlay(async ({ play, form, at }) =>
-    toFeedback(play, await closeDailyRating(appStore(), play, { puzzleId: puzzleIdOf(form), value: optionalNumberField(form, 'value'), comment: sentText(form), at }), ratingRefused)),
+    toFeedback(play, await closeDailyRating(appStore(), play, { puzzleId: puzzleIdOf(form), value: optionalNumberField(form, 'value'), comment: sentText(form), at }), notOpen)),
 };
