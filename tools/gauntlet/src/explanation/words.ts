@@ -12,6 +12,7 @@ export const PROPERTY_WORDS: Readonly<Record<string, string>> = {
   count: 'number of elements',
   sectors: 'filled sectors',
   sectorStart: 'first filled sector',
+  rayStart: 'start ray',
   corners: 'number of corners',
   rotation: 'direction',
   position: 'position',
@@ -22,6 +23,7 @@ export const PROPERTY_WORDS: Readonly<Record<string, string>> = {
 };
 
 export const DOT_COUNT_WORDS = 'number of dots';
+export const RAY_COUNT_WORDS = 'number of rays';
 
 /** A spiral layer is named by the end that changes. */
 export const END_WORDS: Readonly<Record<SpiralEnd, string>> = { inner: 'inner end', outer: 'outer end' };

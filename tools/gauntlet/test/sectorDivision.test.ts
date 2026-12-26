@@ -78,7 +78,8 @@ describe('division k of a sectors layer', () => {
       if (features.length === 0) continue;
       const pieces = blueprint.layers[0]?.sectorFill?.pieces ?? 0;
       assert.deepEqual(features[0]?.kind, { type: 'ordinal', min: 0, max: pieces });
-      for (const element of elements) assert.ok((element.sectors ?? 0) <= pieces);
+      // A second layer may divide its own figure.
+      for (const element of elements) assert.ok((element.sectors ?? 0) <= (element.sectorPieces ?? pieces));
     }
   });
 

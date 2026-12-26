@@ -2,6 +2,7 @@
 
 import { SHAPES } from './generator/pools.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from './countPlaces.ts';
+import { isRayFillOrder, type RayFillOrder } from './rayPlaces.ts';
 import { isSectorDirection, SECTOR_DIRECTIONS, type SectorDirection } from './scene.ts';
 
 import { fromPlaces } from './bits.ts';
@@ -24,6 +25,8 @@ import {
   type JsonObject,
 } from './reader.ts';
 import { definedOnly } from './optional.ts';
+
+const isPlacement = (value: unknown): value is CountPlacement | RayFillOrder => isCountPlacement(value) || isRayFillOrder(value);
 
 /** Puzzles written before sectors could fill counterclockwise fill every sectors layer clockwise. */
 const CLOCKWISE: SectorDirection = 'clockwise';
@@ -50,7 +53,7 @@ export interface Feature {
   readonly variants: number | null;
   readonly values: Matrix<number>;
   /** How a count layer places its elements: dice or a fill order. Absent for every other feature. */
-  readonly placement?: CountPlacement;
+  readonly placement?: CountPlacement | RayFillOrder;
   /** How a sectors layer divides its figure, which no value carries. Absent for every other feature. */
   readonly sectorFill?: SectorSetup;
   /** The shapes a rotation turns, as the scene draws them; the difficulty reads it, since it never sees the scene. */
@@ -180,14 +183,14 @@ function readFeature(value: unknown, path: string, problems: ProblemList): Featu
   if (attribute === undefined || values === undefined || variants === undefined) return undefined;
   if (variants !== null && variants < 1) problems.add(`${path}.variants`, 'expected at least 1 plausible value');
   const placement = object['placement'];
-  if (placement !== undefined && !isCountPlacement(placement)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(', ')}`);
+  if (placement !== undefined && !isPlacement(placement)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(', ')} or a ray fill order such as rays0Clockwise`);
   const sectorFill = readSectorSetup(object['sectorFill'], `${path}.sectorFill`, problems);
   const shapes = readShapes(object['shapes'], `${path}.shapes`, problems);
   const end = object['end'];
   if (end !== undefined && end !== 'outer') problems.add(`${path}.end`, 'expected "outer"');
   return {
     name, kind: markEmptyUse(kind, values), role, rule, attribute, variants, values,
-    ...(isCountPlacement(placement) ? { placement } : {}),
+    ...(isPlacement(placement) ? { placement } : {}),
     ...definedOnly({ sectorFill, shapes }),
     ...(end === 'outer' ? { end } : {}),
   };

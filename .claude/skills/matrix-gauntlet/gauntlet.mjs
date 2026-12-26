@@ -357,6 +357,34 @@ var NOISE_KINDS = [
   { name: COUNT_PLACES_NOISE, carrier: null, rotation: false, needs: "count", kind: { type: "nominal", values: SCATTERS.map((_order, index) => `scatter${index + 1}`) }, attribute: null }
 ];
 
+// src/rayPlaces.ts
+var RAY_COUNT = 8;
+var RAY_DIRECTIONS = ["Clockwise", "Counterclockwise"];
+var STARTS = Array.from({ length: RAY_COUNT }, (_unused, index) => index);
+var RAY_FILL_ORDERS = STARTS.flatMap((start) => RAY_DIRECTIONS.map((direction) => `rays${start}${direction}`));
+function isRayFillOrder(value) {
+  return RAY_FILL_ORDERS.includes(value);
+}
+function raysShown(order, count2, start = Number(order.charAt("rays".length))) {
+  const step = order.endsWith("Counterclockwise") ? -1 : 1;
+  return STARTS.slice(0, count2).map((index) => (start + step * index + RAY_COUNT) % RAY_COUNT);
+}
+var RAY_SCATTERS = [
+  [0, 3, 6, 1, 4, 7, 2, 5],
+  [5, 1, 3, 7, 0, 2, 6, 4],
+  [2, 7, 4, 0, 6, 3, 5, 1],
+  [6, 4, 1, 3, 7, 5, 0, 2],
+  [3, 0, 5, 2, 1, 6, 4, 7],
+  [7, 2, 0, 5, 3, 1, 4, 6],
+  [1, 6, 3, 5, 2, 4, 7, 0],
+  [4, 2, 7, 5, 0, 6, 1, 3]
+];
+function scatteredRays(scatter, count2) {
+  const order = RAY_SCATTERS[scatter];
+  if (order === void 0) throw new RangeError(`No scattered order ${scatter}`);
+  return order.slice(0, count2);
+}
+
 // src/scene.ts
 var REGION_DIRECTIONS = ["topToBottom", "leftToRight"];
 var PLACE_DISPLAYS = ["guideLines", "faintDots"];
@@ -546,6 +574,7 @@ function mapDefined(value, convert) {
 }
 
 // src/model.ts
+var isPlacement = (value) => isCountPlacement(value) || isRayFillOrder(value);
 var CLOCKWISE = "clockwise";
 var SPIRAL_ENDS = ["inner", "outer"];
 function isSpiralEnd(value) {
@@ -631,7 +660,7 @@ function readFeature(value, path, problems) {
   if (attribute === void 0 || values === void 0 || variants === void 0) return void 0;
   if (variants !== null && variants < 1) problems.add(`${path}.variants`, "expected at least 1 plausible value");
   const placement2 = object["placement"];
-  if (placement2 !== void 0 && !isCountPlacement(placement2)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(", ")}`);
+  if (placement2 !== void 0 && !isPlacement(placement2)) problems.add(`${path}.placement`, `expected one of ${COUNT_PLACEMENTS.join(", ")} or a ray fill order such as rays0Clockwise`);
   const sectorFill = readSectorSetup(object["sectorFill"], `${path}.sectorFill`, problems);
   const shapes = readShapes(object["shapes"], `${path}.shapes`, problems);
   const end = object["end"];
@@ -644,7 +673,7 @@ function readFeature(value, path, problems) {
     attribute,
     variants,
     values,
-    ...isCountPlacement(placement2) ? { placement: placement2 } : {},
+    ...isPlacement(placement2) ? { placement: placement2 } : {},
     ...definedOnly({ sectorFill, shapes }),
     ...end === "outer" ? { end } : {}
   };
@@ -843,6 +872,9 @@ function readHistory(value, problems) {
 var STROKE_OPERATIONS = ["or", "and", "xor", "firstErasedBySecond", "secondErasedByFirst"];
 var TOGGLED_STROKES = 3;
 var STROKE_FIGURE_OPTIONS = 2 ** TOGGLED_STROKES;
+function isStrokeFigure(carrier2, layout) {
+  return carrier2 === "places" && isStrokeLayout(layout);
+}
 function isStrokeFeature(kind) {
   return kind.type === "placeset" && isStrokeLayout(kind.layout);
 }
@@ -1194,7 +1226,9 @@ var CARRIER_ENTRIES = {
    */
   spiral: { progression: { level: 2, group: "spiral", difficulty: 1, axisDifficulties: { "start=free": 1, "step=2": 1 } } },
   /** The first filled piece of a sector fill: a fill that turns is a rotation, level II. */
-  sectorStart: { progression: { level: 2, group: "rotation", difficulty: 1 } }
+  sectorStart: { progression: { level: 2, group: "rotation", difficulty: 1 } },
+  /** The start ray of counted rays: rays that rotate, like a rotating sector fill. */
+  rayStart: { progression: { level: 2, group: "rotation", difficulty: 1 } }
 };
 var EMPTY_VALUE_ENTRIES = {
   latin: { level: 5, group: "emptyValue", difficulty: 3 },
@@ -1802,6 +1836,7 @@ function isConfusable(a, b, look2) {
 var STROKE = "stroke";
 var STROKE_FIGURE_WIDTH = "medium";
 var MIN_STROKE_SPACING = 12;
+var MIN_RAY_LENGTH = Math.ceil(MIN_STROKE_SPACING / (2 * Math.sin(Math.PI / 8)));
 var CENTER_DOT_RADIUS = 4;
 var STROKE_BOX_SIDE = { rays: 84, squareBlock: 70, diagonalBox: 80 };
 var SAME_PX = 0.5;
@@ -4222,9 +4257,11 @@ var SHAPE = "shape";
 var ROTATION = "rotation";
 var SECTOR_FILL = "sectorFill";
 var PLACEMENT = "placement";
+var RAY_START = "rayStart";
 var MIN_STYLES_FOR_RULE = 3;
 var COUNT_LAYOUT = "grid3x3";
 var INNER_COUNT_LAYOUT = "grid2x2";
+var RAY_LAYOUT = "rays";
 var COUNT_LAYOUTS = [COUNT_LAYOUT, INNER_COUNT_LAYOUT];
 var SIDE_CAPACITY = 4;
 function carrier(fields) {
@@ -4248,10 +4285,11 @@ var CARRIERS = [
   }),
   carrier({ name: "strokeWidth", kindOf: ordinal(1, STROKE_WIDTHS.length), attribute: null, families: ["constant", "latin", "distributeThree", "progression"], maxStep: 1 }),
   carrier({ name: "size", kindOf: ordinal(1, SIZE_GRADES), attribute: null, families: [...UNORDERED, ...PROGRESSION2], maxStep: 1 }),
-  carrier({ name: "count", writes: PLACEMENT, kindOf: ({ layout }) => ({ type: "ordinal", min: 1, max: layoutOf(layout ?? COUNT_LAYOUT).size }), attribute: null, families: [...UNORDERED, ...PROGRESSION2, ...ARITHMETIC2], maxStep: 3 }),
+  carrier({ name: "count", writes: PLACEMENT, kindOf: ({ layout }) => ({ type: "ordinal", min: layout === RAY_LAYOUT ? 0 : 1, max: layoutOf(layout ?? COUNT_LAYOUT).size }), attribute: null, families: [...UNORDERED, ...PROGRESSION2, ...ARITHMETIC2], maxStep: 3 }),
   carrier({ name: "sectors", writes: SECTOR_FILL, kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION2, ...ARITHMETIC2], maxStep: 3 }),
   // The first filled piece on a cycle of k pieces; a turning fill is a rotation. Both kinds narrow to the layer's k (draft.ts, kindOfLayer).
   carrier({ name: "sectorStart", writes: SECTOR_FILL, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: "sectorStart", families: [...UNORDERED, "progression"], maxStep: 3 }),
+  carrier({ name: RAY_START, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: RAY_START, families: [...UNORDERED, "progression"], maxStep: 3 }),
   carrier({ name: "corners", writes: SHAPE, kindOf: ordinal(0, 8), attribute: "corners", families: ["constant", ...PROGRESSION2], maxStep: 3, counted: true }),
   carrier({ name: ROTATION, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: "rotation", families: ["constant", "progression"], maxStep: 3 }),
   carrier({ name: "position", writes: PLACEMENT, kindOf: () => ({ type: "cyclic", size: 8 }), attribute: null, families: [...UNORDERED, ...PROGRESSION2], maxStep: 3 }),
@@ -4278,7 +4316,14 @@ var LAYOUT_CARRIERS = ["places", "symbols"];
 function layoutsOf(carrier2) {
   if (carrier2.name === "places") return [...LAYOUTS2, ...STROKE_LAYOUT_NAMES];
   if (LAYOUT_CARRIERS.includes(carrier2.name)) return LAYOUTS2;
+  if (carrier2.name === RAY_START) return [RAY_LAYOUT];
   return carrier2.name === "count" ? COUNT_LAYOUTS : [null];
+}
+function pinnableLayoutsOf(carrier2) {
+  return carrier2.name === "count" ? [...layoutsOf(carrier2), RAY_LAYOUT] : layoutsOf(carrier2);
+}
+function isRayLayer({ carrier: carrier2, layout }) {
+  return carrier2 !== "places" && layout === RAY_LAYOUT;
 }
 function carrierNamed(name) {
   return CARRIERS.find((candidate) => candidate.name === name);
@@ -4336,7 +4381,7 @@ function candidatesAt(level2, lineStyles) {
   const found = CARRIERS.filter((carrier2) => lineStyles.length >= carrier2.minLineStyles).flatMap(
     (carrier2) => variantsOf(carrier2).flatMap(({ layout, withEmpty }) => {
       const kind = carrier2.kindOf({ lineStyles, layout, withEmpty });
-      return rulesFor(kind, carrier2.attribute).filter((rule) => rule.toolkit && rule.level <= Math.min(level2, MAX_DRAWN_RULE_LEVEL)).filter(isDrawnForm).filter((rule) => carrier2.families.includes(rule.id.family) && stepSize(rule) <= carrier2.maxStep && fitsScale(rule, kind)).filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family)).filter((rule) => layoutTakes(layout, rule)).map((rule) => ({ carrier: carrier2, layout, withEmpty, rule }));
+      return rulesFor(kind, carrier2.attribute).filter((rule) => rule.toolkit && rule.level <= Math.min(level2, MAX_DRAWN_RULE_LEVEL)).filter(isDrawnForm).filter((rule) => carrier2.families.includes(rule.id.family) && stepSize(rule) <= carrier2.maxStep && fitsScale(rule, kind)).filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family)).filter((rule) => carrier2.name !== "places" || layoutTakes(layout, rule)).map((rule) => ({ carrier: carrier2, layout, withEmpty, rule }));
     })
   );
   cache.set(key, found);
@@ -4683,6 +4728,47 @@ function isBand(region) {
   return region === "start" || region === "middle" || region === "end";
 }
 
+// src/generator/strokeElements.ts
+function strokeEnds(box, layout) {
+  const inBox = (point) => {
+    const [x, y] = boxPoint(box, point);
+    return [px(x), px(y)];
+  };
+  return (layout.segments ?? []).map(([from, to]) => [inBox(from), inBox(to)]);
+}
+var UNTURNED = { lineStyle: "solid", rotation: 0 };
+function strokeElement(region, place, ends) {
+  const [[x1, y1], [x2, y2]] = ends;
+  return {
+    ...UNTURNED,
+    region,
+    place,
+    center: [px((x1 + x2) / 2), px((y1 + y2) / 2)],
+    radius: px(Math.hypot(x2 - x1, y2 - y1) / 2),
+    type: STROKE,
+    size: BASE_GRADE,
+    fill: NO_FILL,
+    strokeWidth: STROKE_FIGURE_WIDTH,
+    ends
+  };
+}
+function centerDot(region, center) {
+  return { ...UNTURNED, region, place: null, center, radius: CENTER_DOT_RADIUS, type: DOT, size: DOT_GRADE, fill: DOT_FILL, strokeWidth: STROKE_FIGURE_WIDTH };
+}
+function strokeSide(box, name) {
+  return STROKE_BOX_SIDE[name] * Math.min(box.width, box.height) / USABLE;
+}
+function strokeElements({ region, box }, layout, indexes) {
+  const name = layout.name;
+  const middle = [px(box.x + box.width / 2), px(box.y + box.height / 2)];
+  const ends = strokeEnds(boxAround(middle, strokeSide(box, name)), layout);
+  const strokes = indexes.flatMap((index) => {
+    const stroke = ends[index];
+    return stroke === void 0 ? [] : [strokeElement(region, `${name}:${index}`, stroke)];
+  });
+  return name === "rays" ? [...strokes, centerDot(region, middle)] : strokes;
+}
+
 // src/generator/room.ts
 var SPIRAL_TYPES = Object.keys(SPIRAL_STROKE_CAPS);
 var SPIRAL_CARRIER = "spiral";
@@ -4745,6 +4831,9 @@ function spiralStrokesAt(room, layer) {
   const radius = spiralRadius(room, layer);
   return Math.max(...SPIRAL_TYPES.map((type) => spiralMaxStrokes(type, radius, room.spiralGap)));
 }
+function raysFit(room, layer) {
+  return strokeSide(smallestBoxOf(room, layer), "rays") / 2 >= MIN_RAY_LENGTH;
+}
 function smallestRadius(room, layer) {
   return radiusOf(smallestGrade(room, layer), placesIn(smallestBoxOf(room, layer), placesOfFigure(room, layer)).size);
 }
@@ -4790,9 +4879,9 @@ function resolveLayer(text) {
   const option = end === void 0 ? suffix : void 0;
   const withEmpty = option === EMPTY_VALUE;
   if (withEmpty && !carrier2.canBeEmpty) fail(`${pin}: carrier ${carrier2.name} has no empty value`);
-  const allowed = layoutsOf(carrier2);
+  const allowed = pinnableLayoutsOf(carrier2);
   if (option !== void 0 && !withEmpty && !(isLayoutName(option) && allowed.includes(option))) fail(`${pin}: unknown option "${option}" for carrier ${carrier2.name}`);
-  const layouts = isLayoutName(option) ? [option] : allowed;
+  const layouts = isLayoutName(option) ? [option] : layoutsOf(carrier2);
   for (const layout of layouts) {
     const kind = carrier2.kindOf({ lineStyles: ALL_LINE_STYLES2, layout, withEmpty });
     let rule;
@@ -4802,9 +4891,9 @@ function resolveLayer(text) {
       fail(`${pin}: ${error instanceof Error ? error.message : String(error)}`);
     }
     if (rule === void 0) continue;
-    const overlaid = isStrokeLayout(layout) && isOverlayRule(rule.id);
+    const overlaid = isStrokeFigure(carrier2.name, layout) && isOverlayRule(rule.id);
     if (!overlaid && !carrier2.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier2.name} cannot carry ${rule.id.family}`);
-    if (!layoutTakes(layout, rule) && !isOverlayRule(rule.id)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing, or one layer of an overlay`);
+    if (carrier2.name === "places" && !layoutTakes(layout, rule) && !isOverlayRule(rule.id)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing, or one layer of an overlay`);
     return { candidate: { carrier: carrier2, layout, withEmpty, rule }, ...definedOnly({ end }) };
   }
   return fail(`${pin}: no rule ${id} on carrier ${carrier2.name}`);
@@ -4850,7 +4939,7 @@ function parseRegions(text) {
   return REGION_DIRECTIONS.find((direction) => direction === text) ?? fail(`--regions "${text}": unknown; use ${REGION_DIRECTIONS.join(", ")}`);
 }
 function parseFillOrder(text) {
-  return isCountPlacement(text) ? text : fail(`--fill-order "${text}": unknown; use ${COUNT_PLACEMENTS.join(", ")}`);
+  return isCountPlacement(text) || isRayFillOrder(text) ? text : fail(`--fill-order "${text}": unknown; use ${[...COUNT_PLACEMENTS, ...RAY_FILL_ORDERS].join(", ")}`);
 }
 var isSpiralPin = (layer) => layer.candidate.carrier.name === SPIRAL_CARRIER;
 var endOf = (layer) => layer.end ?? "inner";
@@ -4859,7 +4948,7 @@ function innerEndFirst(layers) {
   if (outer === void 0 || !layers.some((layer) => isSpiralPin(layer) && endOf(layer) === "inner")) return layers;
   return layers.filter((layer) => layer !== outer).flatMap((layer) => isSpiralPin(layer) && endOf(layer) === "inner" ? [layer, outer] : [layer]);
 }
-var isStrokePin = (layer) => isStrokeLayout(layer.candidate.layout);
+var isStrokePin = ({ candidate }) => isStrokeFigure(candidate.carrier.name, candidate.layout);
 function isPinnedOverlay({ layers }) {
   const [first, second] = layers;
   if (layers.length !== 2 || first === void 0 || second === void 0 || !layers.every(isStrokePin)) return false;
@@ -4898,44 +4987,6 @@ function checkPins(pins, level2) {
   if (question !== void 0 && hidden !== void 0 && hidden !== null && samePosition(question, hidden)) fail("--hidden is the same field as --question");
 }
 
-// src/generator/strokeElements.ts
-function strokeEnds(box, layout) {
-  const inBox = (point) => {
-    const [x, y] = boxPoint(box, point);
-    return [px(x), px(y)];
-  };
-  return (layout.segments ?? []).map(([from, to]) => [inBox(from), inBox(to)]);
-}
-var UNTURNED = { lineStyle: "solid", rotation: 0 };
-function strokeElement(region, place, ends) {
-  const [[x1, y1], [x2, y2]] = ends;
-  return {
-    ...UNTURNED,
-    region,
-    place,
-    center: [px((x1 + x2) / 2), px((y1 + y2) / 2)],
-    radius: px(Math.hypot(x2 - x1, y2 - y1) / 2),
-    type: STROKE,
-    size: BASE_GRADE,
-    fill: NO_FILL,
-    strokeWidth: STROKE_FIGURE_WIDTH,
-    ends
-  };
-}
-function centerDot(region, center) {
-  return { ...UNTURNED, region, place: null, center, radius: CENTER_DOT_RADIUS, type: DOT, size: DOT_GRADE, fill: DOT_FILL, strokeWidth: STROKE_FIGURE_WIDTH };
-}
-function strokeElements({ region, box }, layout, indexes) {
-  const name = layout.name;
-  const middle = [px(box.x + box.width / 2), px(box.y + box.height / 2)];
-  const ends = strokeEnds(boxAround(middle, STROKE_BOX_SIDE[name]), layout);
-  const strokes = indexes.flatMap((index) => {
-    const stroke = ends[index];
-    return stroke === void 0 ? [] : [strokeElement(region, `${name}:${index}`, stroke)];
-  });
-  return name === "rays" ? [...strokes, centerDot(region, middle)] : strokes;
-}
-
 // src/generator/scene.ts
 var DEGREES_PER_STEP = 45;
 var SYMBOL_FILLS = ["black", "white"];
@@ -4963,10 +5014,14 @@ function applyValue(figure, layer, kind, value) {
       break;
     case "count": {
       const layout = layer.layout ?? COUNT_LAYOUT;
-      figure.places = { layout, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value, gridSide(layout)) };
+      if (isRayLayer(layer)) figure.rays = { ...figure.rays, order: layer.placement, count: value };
+      else figure.places = { layout, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value, gridSide(layout)) };
       figure.counted = true;
       break;
     }
+    case "rayStart":
+      figure.rays = { ...figure.rays, order: layer.placement, start: value, ...layer.rays === null ? {} : { count: layer.rays } };
+      break;
     case "sectors":
       figure.divided = true;
       figure.sectors = value;
@@ -5023,10 +5078,16 @@ function strokesShown(figure) {
   const outerStroke = figure.outerIndex - figure.shift;
   return { strokes: figure.innerIndex - figure.outerIndex + 1, ...outerStroke > 1 ? { outerStroke } : {} };
 }
+function placeRays(figures) {
+  for (const figure of figures) if (figure?.rays != null) figure.places = { layout: RAY_LAYOUT, indexes: raysShown(figure.rays.order, figure.rays.count ?? 0, figure.rays.start) };
+}
+function scattered(layout, scatter, count2) {
+  return layout === RAY_LAYOUT ? scatteredRays(scatter, count2) : scatteredPlaces(scatter, count2, gridSide(layout));
+}
 function applyNoise(figures, noise2, kind, value) {
   if (noise2 === null || kind === void 0) return;
   for (const figure of figures) {
-    if (noise2 === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
+    if (noise2 === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scattered(figure.places.layout, value, figure.places.indexes.length) };
     if (figure.dots) continue;
     if (noise2 === "rotationPerShape" || noise2 === "rotationPerField") {
       if (figure.region !== "outer") figure.rotation = value * DEGREES_PER_STEP;
@@ -5097,6 +5158,7 @@ function pictureOf(puzzle, blueprint, base, looks, black, valueOf) {
     if (beneath !== null) figure.places = sumOf(beneath, figure.places);
     if (layer.dots) figure.dots = true;
   }
+  placeRays(figures);
   const noise2 = puzzle.features.find((feature) => feature.role === "noise");
   applyNoise(figures, blueprint.noise, noise2?.kind, noise2 === void 0 ? 0 : valueOf(noise2.name));
   haloed(figures, blueprint);
@@ -5168,6 +5230,7 @@ function drawBaseFigure(random, blueprint) {
     empty: false,
     counted: false,
     dots: false,
+    rays: null,
     places: null,
     symbols: null
   };
@@ -5391,6 +5454,7 @@ function featureNames(layers) {
 }
 function kindOfLayer(lineStyles, layer) {
   const kind = carrierOf(layer).kindOf({ lineStyles, layout: layer.layout, withEmpty: layer.withEmpty });
+  if (layer.rotatingRays && kind.type === "ordinal") return { ...kind, min: 1, max: kind.max - 1 };
   const pieces = layer.sectorFill?.pieces ?? null;
   if (kind.type === "cyclic" && pieces !== null) return { ...kind, size: pieces };
   const most = layer.maxStrokes ?? pieces;
@@ -5687,6 +5751,8 @@ function layerOf(candidate) {
     type: rule.type,
     difficulty: rule.difficulty,
     placement: null,
+    rays: null,
+    rotatingRays: false,
     dots: false,
     baseGrade: BASE_GRADE,
     end: candidate.carrier.name === SPIRAL2 ? "inner" : null,
@@ -5695,24 +5761,32 @@ function layerOf(candidate) {
   };
 }
 function withCountDots(attempt, room) {
-  return room.layers.map((layer, index) => layer.carrier === "count" && countAsDots(smallestRadiusOf(attempt, room, index)) ? { ...layer, dots: true } : layer);
+  return room.layers.map((layer, index) => layer.carrier === "count" && !isRayLayer(layer) && countAsDots(smallestRadiusOf(attempt, room, index)) ? { ...layer, dots: true } : layer);
 }
 function withEnd(layer, end) {
   return end === void 0 ? layer : { ...layer, end };
 }
 function withPlacement(attempt, layer, pinned) {
-  if (layer.carrier !== "count") return layer;
   const { random, level: level2 } = attempt;
+  if (isRayLayer(layer)) return { ...layer, placement: rayOrder(random, pinned) };
+  if (layer.carrier !== "count") return layer;
+  if (isRayFillOrder(pinned)) throw new DrawError(`--fill-order ${pinned}: a ray fill order needs a layer on rays`);
   const fillOnly = layer.layout === INNER_COUNT_LAYOUT;
   if (fillOnly && pinned === DICE_PLACEMENT) throw new DrawError("--fill-order dice: a count in the 2\xD72 grid takes a fill order, dice need the 3\xD73 grid");
   const placement2 = pinned ?? (!fillOnly && (level2 < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
   return { ...layer, placement: placement2 };
 }
+function rayOrder(random, pinned) {
+  if (pinned === void 0) return random.pick(RAY_FILL_ORDERS);
+  if (!isRayFillOrder(pinned)) throw new DrawError(`--fill-order ${pinned}: rays take a ray fill order, e.g. rays0Clockwise`);
+  return pinned;
+}
 function fittingLineStyles(attempt, room) {
   const { layers } = room;
   if (layers.some((layer) => layer.carrier === "lineStyle")) return [SOLID3];
   if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return [COUNTED_LINE_STYLE];
-  const drawn = layers.flatMap((layer, index) => layer.dots ? [] : [smallestRadiusOf(attempt, room, index)]);
+  if (layers.every(isRayLayer)) return [SOLID3];
+  const drawn = layers.flatMap((layer, index) => layer.dots || isRayLayer(layer) ? [] : [smallestRadiusOf(attempt, room, index)]);
   const widest = layers.some((layer) => layer.carrier === "strokeWidth") ? THICKEST : BASE_STROKE_WIDTH;
   return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
 }
@@ -5728,8 +5802,8 @@ function figureMinimum(attempt, room, layer) {
   return Math.max(...styles.map(worst));
 }
 function baseGradeOf(attempt, room, layer) {
-  const { dots, carrier: carrier2 } = room.layers[layer] ?? { dots: false, carrier: "" };
-  if (dots || carrier2 === SPIRAL2) return BASE_GRADE;
+  const { dots, carrier: carrier2, layout } = room.layers[layer] ?? { dots: false, carrier: "", layout: null };
+  if (dots || carrier2 === SPIRAL2 || isRayLayer({ carrier: carrier2, layout })) return BASE_GRADE;
   return attempt.geometry.baseGrade(room, layer, () => legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer)));
 }
 function smallestRadiusOf(attempt, room, layer) {
@@ -5827,7 +5901,7 @@ function withSectorDivision(attempt, room, pins) {
   return { layers, ...shapes };
 }
 function fittingRegions(attempt, room) {
-  const limits = (layer) => layer.carrier !== "count";
+  const limits = (layer) => layer.carrier !== "count" && !isRayLayer(layer);
   return REGION_DIRECTIONS.filter((regions) => room.layers.every((layer, index) => !limits(layer) || baseGradeOf(attempt, { ...room, regions }, index) !== null));
 }
 function drawRegions(attempt, room, pinned) {
@@ -5840,7 +5914,7 @@ function dotsCarryOnlyCount(arrangement, layers, noise2) {
   if (!layers.some((layer) => layer.dots)) return true;
   if (arrangement === "bundle") return false;
   if (noise2 === COUNT_PLACES_NOISE) return true;
-  return noise2 === null || layers.some((layer) => !layer.dots);
+  return noise2 === null || layers.some((layer) => !layer.dots && !isRayLayer(layer));
 }
 function spiralKeepsFullSize(arrangement, layers) {
   const carriers = layers.map((layer) => layer.carrier);
@@ -5855,11 +5929,18 @@ function noveltiesAt(level2, drawable) {
     ...STRUCTURES.filter((structure) => structure.level === level2).map((structure) => ({ kind: "structure", name: structure.name }))
   ];
 }
-var OUTER_FIXED = ["count", "position", "fill", "size", "type", "corners", ROTATION];
+var OUTER_FIXED = ["count", "position", "fill", "size", "type", "corners", ROTATION, RAY_START];
 var OVERLAID_CARRIERS = ["places", "sides"];
+function rayRotationFits(arrangement, together) {
+  const names = together.map((candidate) => candidate.carrier.name);
+  if (!names.includes(RAY_START)) return true;
+  if (arrangement === "nesting") return false;
+  return arrangement !== "bundle" || names.every((name, index) => (name === RAY_START || name === "count") && names.indexOf(name) === index);
+}
 function fitsArrangement(arrangement, chosen, candidate) {
   const { carrier: carrier2 } = candidate;
   const inner = arrangement === "nesting" && chosen.length === 1;
+  if (!rayRotationFits(arrangement, [...chosen, candidate])) return false;
   if (carrier2.name === "count" && candidate.layout === INNER_COUNT_LAYOUT !== inner) return false;
   if (arrangement === "nesting" && chosen.length === 0 && OUTER_FIXED.includes(carrier2.name)) return false;
   if (inner && carrier2.name === "position") return false;
@@ -5883,7 +5964,7 @@ function drawLayer(attempt, group, arrangement, novelty, chosen) {
   const { random, avoid, draw } = attempt;
   const fits2 = attempt.poolOf(group).filter(
     (candidate) => !avoid.types?.has(candidate.rule.type) && fitsArrangement(arrangement, chosen, candidate) && // A stroke figure is drawn only to show the new set operation, on its own level (research §3).
-    (!isStrokeLayout(candidate.layout) || chosen.length === 0 && novelty?.name === group && candidate.rule.level === attempt.level) && fitsDirection(draw, novelty, chosen, candidate)
+    (!isStrokeFigure(candidate.carrier.name, candidate.layout) || chosen.length === 0 && novelty?.name === group && candidate.rule.level === attempt.level) && fitsDirection(draw, novelty, chosen, candidate)
   );
   if (fits2.length === 0) return void 0;
   const family = random.pick([...new Set(fits2.map((candidate) => candidate.rule.id.family))]);
@@ -5916,7 +5997,7 @@ function drawLayers(attempt, novelty, arrangement, count2) {
   if (novelty?.kind === "rule") {
     const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
     if (first === void 0) return void 0;
-    if (isStrokeLayout(first.layout)) return [first];
+    if (isStrokeFigure(first.carrier.name, first.layout)) return [first];
     chosen.push(first);
   }
   const earlier = earlierGroupsOf(attempt);
@@ -5948,26 +6029,30 @@ function drawNoise(attempt, arrangement, candidates2, lineStyles) {
   const spiral = used.has(SPIRAL2);
   const overlaid = arrangement === "overlay";
   const kinds = NOISE_KINDS.filter(
-    (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges || divided)) && !(kind.name === "type" && (used.has(ROTATION) || shapeChanges || overlaid)) && !(kind.name === "size" && (innerCount || spiral || overlaid)) && !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES)
+    (kind) => (kind.carrier === null || !used.has(kind.carrier)) && (kind.needs === null || used.has(kind.needs)) && !(kind.rotation && (rotates2 || shapeChanges || divided)) && !(kind.name === "type" && (used.has(ROTATION) || shapeChanges || overlaid)) && !(kind.name === "size" && (innerCount || spiral || overlaid)) && !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES) && // Random ray places would hide where the rays start.
+    !(kind.name === COUNT_PLACES_NOISE && arrangement === "bundle" && used.has(RAY_START))
   );
-  if (kinds.length === 0) return null;
-  const countPlaces = kinds.find((kind) => kind.name === COUNT_PLACES_NOISE);
+  const shapeless = candidates2.every(({ carrier: carrier2, layout }) => isRayLayer({ carrier: carrier2.name, layout }));
+  const shown2 = shapeless ? kinds.filter((kind) => kind.name === COUNT_PLACES_NOISE) : kinds;
+  if (shown2.length === 0) return null;
+  const countPlaces = shown2.find((kind) => kind.name === COUNT_PLACES_NOISE);
   if (countPlaces !== void 0 && attempt.random.chance(COUNT_PLACES_CHANCE)) return countPlaces.name;
-  const others = kinds.filter((kind) => kind !== countPlaces);
-  return attempt.random.pick(others.length > 0 ? others : kinds).name;
+  const others = shown2.filter((kind) => kind !== countPlaces);
+  return attempt.random.pick(others.length > 0 ? others : shown2).name;
 }
 function build(attempt, { seed, pins }, wanted) {
   const { random, level: level2, draw } = attempt;
   const pinned = pins !== void 0 && pins.layers.length > 0;
   const novelty = pinned ? null : wanted;
-  const pinnedStrokes = pinned && pins.layers.some((layer) => isStrokeLayout(layer.candidate.layout));
-  const pinnedCount = pinned ? Math.max(pins.layers.length, pinnedStrokes ? 0 : draw.layers) : 0;
+  const pinnedStrokes = pinned && pins.layers.some(({ candidate }) => isStrokeFigure(candidate.carrier.name, candidate.layout));
+  const pinnedCount = pinned ? Math.max(pins.layers.length, pinnedStrokes || isPinnedRayPair(pins) ? 0 : draw.layers) : 0;
   const arrangement = pinned ? pinnedArrangement(pins, pinnedCount) : pickArrangement(attempt, novelty);
   const count2 = pinned ? pinnedCount : layerCount(attempt, arrangement);
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
-  const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count2) : drawLayers(attempt, novelty, arrangement, count2);
-  if (drawn === void 0) return void 0;
-  const alone = drawn.length === 1 && isStrokeLayout(drawn[0].layout);
+  const chosen = pinned ? drawRemaining(attempt, fixed, arrangement, count2) : drawLayers(attempt, novelty, arrangement, count2);
+  if (chosen === void 0) return void 0;
+  const drawn = withRays(attempt, arrangement, chosen, fixed.length);
+  const alone = drawn.length === 1 && isStrokeFigure(drawn[0].carrier.name, drawn[0].layout);
   const plain = { novelty, arrangement: alone ? "single" : arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
   const spiral = pinned ? void 0 : drawn.find((candidate) => candidate.carrier.name === SPIRAL2);
   const accepted = complete(attempt, { seed, pins }, plain);
@@ -5979,6 +6064,39 @@ function build(attempt, { seed, pins }, wanted) {
     if (blueprint !== void 0) return blueprint;
   }
   return void 0;
+}
+function bareRoom(arrangement, candidates2) {
+  const layers = candidates2.map(({ carrier: carrier2, layout }) => ({ carrier: carrier2.name, layout }));
+  return { arrangement, layers, noise: null, division: null, regions: null, spiralGap: spiralGap([COUNTED_LINE_STYLE]) };
+}
+function withRays(attempt, arrangement, candidates2, pinned) {
+  if (arrangement === "bundle" && candidates2.some((candidate) => candidate.carrier.name === RAY_START)) {
+    return candidates2.map((candidate) => candidate.carrier.name === "count" ? { ...candidate, layout: RAY_LAYOUT } : candidate);
+  }
+  if (arrangement !== "single" && arrangement !== "separate") return candidates2;
+  const shapes = baseShapesOf({ layers: bareRoom(arrangement, candidates2).layers, noise: null }).length;
+  return candidates2.map((candidate, index) => {
+    if (index < pinned || candidate.carrier.name !== "count" || candidate.layout !== COUNT_LAYOUT) return candidate;
+    const onRays = { ...candidate, layout: RAY_LAYOUT };
+    const fits2 = raysFit(bareRoom(arrangement, candidates2.map((other) => other === candidate ? onRays : other)), index);
+    return fits2 && attempt.random.int(shapes + 1) === 0 ? onRays : candidate;
+  });
+}
+function withRayRotation(attempt, arrangement, layers) {
+  const slots = figureSlots(arrangement, layers);
+  const mateOf = (index, carrier2) => layers.find((layer, other) => slots[other] === slots[index] && layer.carrier === carrier2);
+  return layers.map((layer, index) => {
+    if (layer.carrier === RAY_START) return mateOf(index, "count") === void 0 ? { ...layer, rays: 1 + attempt.random.int(RAY_COUNT - 1) } : layer;
+    const rotation = mateOf(index, RAY_START);
+    return layer.carrier === "count" && rotation !== void 0 ? { ...layer, placement: rotation.placement, rotatingRays: true } : layer;
+  });
+}
+function raysHaveRoom(room, pins) {
+  const short = room.layers.find((layer, index) => isRayLayer(layer) && !raysFit(room, index));
+  if (short === void 0) return true;
+  const pinned = pins?.layers.some(({ candidate }) => candidate.layout === RAY_LAYOUT && candidate.rule.key === short.rule) ?? false;
+  if (pinned) throw new DrawError(`--layer "${short.rule}@${short.carrier}:${RAY_LAYOUT}": ${room.layers.length} layers leave the rays too short to count`);
+  return false;
 }
 function drawSpiralEnds(attempt, { novelty, candidates: candidates2 }, kind) {
   const { random, level: level2, draw, avoid, poolOf } = attempt;
@@ -5996,7 +6114,9 @@ function complete(attempt, { seed, pins }, { novelty, arrangement, candidates: d
   if (question === void 0) return void 0;
   const hidden = pins?.hidden !== void 0 ? pins.hidden : arrangement === "strokeOverlay" ? null : drawHidden(attempt, rules, question);
   if (pins?.hidden === void 0 && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return void 0;
-  const placed = drawn.map(layerOf).map((layer, index) => withEnd(layer, ends[index])).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  const filled = drawn.map(layerOf).map((layer, index) => withEnd(layer, ends[index])).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  const placed = withRayRotation(attempt, arrangement, filled);
+  if (isRayFillOrder(pins?.fillOrder) && !placed.some(isRayLayer)) throw new DrawError(`--fill-order ${pins.fillOrder}: a ray fill order needs a layer on rays`);
   const division = placed.some((layer) => layer.carrier === "sides") ? drawDivision(attempt, arrangement, pins) : null;
   if (division === void 0) return void 0;
   const ruledStyles = spiralStylesOfRule(attempt.draw.lineStyles, { arrangement, layers: placed });
@@ -6005,8 +6125,9 @@ function complete(attempt, { seed, pins }, { novelty, arrangement, candidates: d
   const regions = drawRegions(attempt, { arrangement, layers: placed, noise: null, division, regions: null, spiralGap: spiralGapOfPuzzle }, pins?.regions);
   if (regions === void 0) return void 0;
   const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
+  if (!raysHaveRoom(quiet, pins)) return void 0;
   const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(attempt, quiet) });
-  const strokes = drawn.some((candidate) => isStrokeLayout(candidate.layout));
+  const strokes = drawn.some((candidate) => isStrokeFigure(candidate.carrier.name, candidate.layout));
   const noise2 = strokes ? null : drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
   const dotted = withCountDots(attempt, { ...quiet, noise: noise2 });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise2) || !spiralKeepsFullSize(arrangement, dotted)) return void 0;
@@ -6052,8 +6173,13 @@ function drawRemaining(attempt, fixed, arrangement, count2) {
   }
   return chosen;
 }
+function isPinnedRayPair({ layers }) {
+  const carriers = layers.map(({ candidate }) => candidate.carrier.name).sort();
+  return carriers.join() === ["count", RAY_START].join() && layers.every(({ candidate }) => candidate.layout === RAY_LAYOUT);
+}
 function pinnedArrangement(pins, count2) {
-  if (pins.layers.length > 1 && pins.layers.every(({ candidate }) => isStrokeLayout(candidate.layout))) return "strokeOverlay";
+  if (isPinnedRayPair(pins)) return "bundle";
+  if (pins.layers.length > 1 && pins.layers.every(({ candidate }) => isStrokeFigure(candidate.carrier.name, candidate.layout))) return "strokeOverlay";
   const layers = pins.layers.map(({ candidate, end }) => ({ carrier: candidate.carrier.name, end: candidate.carrier.name === SPIRAL2 ? end ?? "inner" : null }));
   return figureCount("separate", layers) + count2 - layers.length > 1 ? "separate" : "single";
 }

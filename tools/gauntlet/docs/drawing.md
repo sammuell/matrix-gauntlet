@@ -48,9 +48,17 @@ A stroke figure is the set of lines a field, or one layer of it, shows. Its layo
 | `squareBlock` | the 12 sides of a 2×2 block of squares | 70 px |
 | `diagonalBox` | a 2:1 box: its 4 sides, and the 4 diagonals of a V and a mirrored V | 80 px wide |
 
-- A stroke figure takes the whole field: no second region, nesting or noise. Lines are solid, medium and black, with round caps.
+- A stroke figure of a set operation or an overlay takes the whole field: no second region, nesting or noise. Lines are solid, medium and black, with round caps.
 - No two strokes of a layout overlap along a stretch, so no two sets of strokes look alike.
 - Two strokes are told apart from 12 px between neighbors (`src/legibility.ts`).
+
+### Counted rays
+
+The rays can also be counted (0–8), as one more thing a count layer counts: beside the shapes it may take, each as likely. They differ from a stroke figure:
+
+- Without noise a field shows its rays next to each other from one start ray, clockwise or counterclockwise, the same in every field and option. As noise they stand on new random places instead.
+- A rule may rotate them by moving the start ray (`rayStart`), alone or together with a rule on their number. Then every field shows 1 to 7 rays.
+- They may share the puzzle with other layers in separate regions, never a figure with another feature of a shape. A smaller region gives shorter rays, at least 16 px: none in three regions or inside a nesting.
 
 ## Dimensions
 

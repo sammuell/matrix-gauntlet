@@ -1,4 +1,5 @@
 import { describe, it } from 'node:test';
+import { isStrokeFigure } from '../src/strokeFigures.ts';
 import assert from 'node:assert/strict';
 import { drawBlueprint, noveltiesAt, type Blueprint } from '../src/generator/blueprint.ts';
 import { figureMates, GeometryMemo, roomKey, type MemoRoom } from '../src/generator/room.ts';
@@ -252,7 +253,7 @@ describe('nesting', () => {
       for (const [index, layer] of blueprint.layers.entries()) {
         if (layer.carrier !== 'count') continue;
         const inner = blueprint.arrangement === 'nesting' && index === 1;
-        assert.equal(layer.layout, inner ? 'grid2x2' : 'grid3x3');
+        assert.ok(inner ? layer.layout === 'grid2x2' : layer.layout === 'grid3x3' || layer.layout === 'rays', `${layer.layout}`);
         if (!inner) continue;
         seen++;
         assert.ok(FILL_ORDERS.includes(layer.placement as (typeof FILL_ORDERS)[number]), layer.placement ?? 'none');
@@ -488,7 +489,7 @@ describe('count', () => {
   it('decides dots or shapes per layer, by the smallest radius any field could give a count element', () => {
     for (const blueprint of [...blueprints(4, 200), ...blueprints(6, 200)]) {
       for (const layer of blueprint.layers) {
-        if (layer.carrier !== 'count') assert.equal(layer.dots, false);
+        if (layer.carrier !== 'count' || layer.layout === 'rays') assert.equal(layer.dots, false);
         else if (blueprint.arrangement === 'separate') assert.equal(layer.dots, true);
       }
     }
@@ -511,7 +512,8 @@ describe('count placement', () => {
       assert.equal(draw(3, seed, { pins: countPins() }).layers[0]?.placement, 'dice');
       assert.ok(['dice', ...FILL_ORDERS].includes(draw(4, seed, { pins: countPins() }).layers[0]?.placement ?? ''));
     }
-    for (const blueprint of blueprints(4)) for (const layer of blueprint.layers) assert.equal(layer.placement === null, layer.carrier !== 'count');
+    const counted = (layer: { readonly carrier: string; readonly layout: string | null }) => layer.carrier === 'count' || layer.layout === 'rays' && layer.carrier !== 'places';
+    for (const blueprint of blueprints(4)) for (const layer of blueprint.layers) assert.equal(layer.placement === null, !counted(layer));
   });
 
   it('takes the placement from the pin --fill-order', () => {
@@ -735,7 +737,7 @@ describe('set operations on strokes', () => {
   const OPERATIONS = ['and', 'firstErasedBySecond', 'or', 'secondErasedByFirst', 'xor'];
 
   it('offers exactly OR, AND, XOR and both erasures on a stroke layout, by row and column, without post-processing', () => {
-    const onStrokes = candidatesAt(10, lineStylesAt(10)).filter((candidate) => isStrokeLayout(candidate.layout));
+    const onStrokes = candidatesAt(10, lineStylesAt(10)).filter((candidate) => isStrokeFigure(candidate.carrier.name, candidate.layout));
     for (const layout of STROKE_LAYOUT_NAMES) {
       const here = onStrokes.filter((candidate) => candidate.layout === layout);
       const found = here.map(({ rule }) => `${String(rule.id.params['op'])}/${rule.id.scope}`).sort();

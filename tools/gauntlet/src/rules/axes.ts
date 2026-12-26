@@ -179,6 +179,8 @@ const CARRIER_ENTRIES: Readonly<Record<string, Readonly<Record<string, CarrierEn
   spiral: { progression: { level: 2, group: 'spiral', difficulty: 1, axisDifficulties: { 'start=free': 1, 'step=2': 1 } } },
   /** The first filled piece of a sector fill: a fill that turns is a rotation, level II. */
   sectorStart: { progression: { level: 2, group: 'rotation', difficulty: 1 } },
+  /** The start ray of counted rays: rays that rotate, like a rotating sector fill. */
+  rayStart: { progression: { level: 2, group: 'rotation', difficulty: 1 } },
 };
 
 /** A nominal feature with `empty` as one of its three values: Latin and Distribute Three are level V. */

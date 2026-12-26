@@ -7,7 +7,7 @@
  */
 
 import { domainOf } from '../features.ts';
-import { isStrokeLayout, type LayoutName } from '../layouts.ts';
+import type { LayoutName } from '../layouts.ts';
 import type { Level } from '../level.ts';
 import { fieldClass, samePosition, type FieldClass, type Position } from '../matrix.ts';
 import { earlierGroups, newGroups } from './groups.ts';
@@ -16,14 +16,16 @@ import { hiddenPositions, needsVisiblePlaces, questionPositions } from './constr
 import { candidatesAt, candidatesInGroup, type Candidate } from './candidates.ts';
 import { pickVariant } from './variants.ts';
 import { clashesWithRotation, hidesFilling, lineStyleSpoilsCount } from './clashes.ts';
-import { carrierNamed, INNER_COUNT_LAYOUT, ROTATION, SECTOR_FILL, SHAPE } from './carriers.ts';
+import { carrierNamed, COUNT_LAYOUT, INNER_COUNT_LAYOUT, isRayLayer, RAY_LAYOUT, RAY_START, ROTATION, SECTOR_FILL, SHAPE } from './carriers.ts';
 import { fieldWeight, FILL_ORDER_FROM_LEVEL, levelDraw, OPTIONAL_FEATURE_CHANCE, type LevelDraw } from './levels.ts';
 import { DICE_PLACEMENT, FILL_ORDERS, type CountPlacement } from '../countPlaces.ts';
+import { isRayFillOrder, RAY_COUNT, RAY_FILL_ORDERS, type RayFillOrder } from '../rayPlaces.ts';
+import { isStrokeFigure } from '../strokeFigures.ts';
 import { DrawError } from './drawError.ts';
 import { checkPins } from './pins.ts';
 import { BASE_SHAPES, BASE_STROKE_WIDTH, CORNER_SHAPES, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, MIN_NOISE_LINE_STYLES, NOISE_KINDS, STROKE_WIDTHS } from './pools.ts';
 import { BASE_GRADE } from './fieldGeometry.ts';
-import { figureMates, GeometryMemo, legibleBaseGrade, regionOfLayer, smallestRadius, spiralStrokesAt, spiralStylesOfRule, type Room } from './room.ts';
+import { figureMates, GeometryMemo, legibleBaseGrade, raysFit, regionOfLayer, smallestRadius, spiralStrokesAt, spiralStylesOfRule, type Room } from './room.ts';
 import { drawEndValues, drawEnds, endKindsAt, figureCount, figureSlots, isSecondEnd, type EndDraw, type EndKind, type EndRule } from './spiralEnds.ts';
 import { baseShapesOf } from './scene.ts';
 import { ALL_SECTOR_PIECES, COUNTERCLOCKWISE_CHANCE, divisionPossible, divisionsFor, EITHER_DIRECTION_FROM_LEVEL, runsThroughCorners } from './sectorDivision.ts';
@@ -57,8 +59,12 @@ export interface LayerBlueprint {
   readonly level: Level;
   readonly type: string;
   readonly difficulty: number;
-  /** How a count layer places its elements; null for every other carrier. */
-  readonly placement: CountPlacement | null;
+  /** How a count layer places its elements, or the fill order of its rays; null for every other carrier. */
+  readonly placement: CountPlacement | RayFillOrder | null;
+  /** The number of rays of a figure that only rotates them; null for every other layer. */
+  readonly rays: number | null;
+  /** A count of rays on a figure that rotates them too: neither none nor all, or every rotation would look alike. */
+  readonly rotatingRays: boolean;
   /** A count layer drawn as dots in every field and option, since its elements could fall below the minimum radius. */
   readonly dots: boolean;
   /** The grade the layer's figure starts at: the base grade, or a larger one where it would fall below 7 px. */
@@ -120,7 +126,7 @@ export interface Pins {
   /** A position, or null for no hidden field. */
   readonly hidden?: Position | null;
   /** The placement of every count layer. */
-  readonly fillOrder?: CountPlacement;
+  readonly fillOrder?: CountPlacement | RayFillOrder;
   /** The constant line style. */
   readonly lineStyle?: string;
   /** The direction of the regions of separate layers. */
@@ -194,6 +200,8 @@ function layerOf(candidate: Candidate): LayerBlueprint {
     type: rule.type,
     difficulty: rule.difficulty,
     placement: null,
+    rays: null,
+    rotatingRays: false,
     dots: false,
     baseGrade: BASE_GRADE,
     end: candidate.carrier.name === SPIRAL ? 'inner' : null,
@@ -207,7 +215,7 @@ function layerOf(candidate: Candidate): LayerBlueprint {
  * that could fall below the minimum radius in any field or option is a dot everywhere, never mixed.
  */
 function withCountDots(attempt: Attempt, room: LayerRoom): readonly LayerBlueprint[] {
-  return room.layers.map((layer, index) => (layer.carrier === 'count' && countAsDots(smallestRadiusOf(attempt, room, index)) ? { ...layer, dots: true } : layer));
+  return room.layers.map((layer, index) => (layer.carrier === 'count' && !isRayLayer(layer) && countAsDots(smallestRadiusOf(attempt, room, index)) ? { ...layer, dots: true } : layer));
 }
 
 function withEnd(layer: LayerBlueprint, end: SpiralEnd | undefined): LayerBlueprint {
@@ -218,13 +226,22 @@ function withEnd(layer: LayerBlueprint, end: SpiralEnd | undefined): LayerBluepr
  * Dice up to level III; from IV dice or one of the fill orders, half and half, once per layer. An inner count has no
  * dice: its 2×2 grid has no middle place for the odd counts.
  */
-function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPlacement | undefined): LayerBlueprint {
-  if (layer.carrier !== 'count') return layer;
+function withPlacement(attempt: Attempt, layer: LayerBlueprint, pinned: CountPlacement | RayFillOrder | undefined): LayerBlueprint {
   const { random, level } = attempt;
+  if (isRayLayer(layer)) return { ...layer, placement: rayOrder(random, pinned) };
+  if (layer.carrier !== 'count') return layer;
+  if (isRayFillOrder(pinned)) throw new DrawError(`--fill-order ${pinned}: a ray fill order needs a layer on rays`);
   const fillOnly = layer.layout === INNER_COUNT_LAYOUT;
   if (fillOnly && pinned === DICE_PLACEMENT) throw new DrawError('--fill-order dice: a count in the 2×2 grid takes a fill order, dice need the 3×3 grid');
   const placement = pinned ?? (!fillOnly && (level < FILL_ORDER_FROM_LEVEL || random.chance(DICE_CHANCE)) ? DICE_PLACEMENT : random.pick(FILL_ORDERS));
   return { ...layer, placement };
+}
+
+/** Rays fill from any start ray either way, the same in every field and option. */
+function rayOrder(random: Random, pinned: CountPlacement | RayFillOrder | undefined): RayFillOrder {
+  if (pinned === undefined) return random.pick(RAY_FILL_ORDERS);
+  if (!isRayFillOrder(pinned)) throw new DrawError(`--fill-order ${pinned}: rays take a ray fill order, e.g. rays0Clockwise`);
+  return pinned;
 }
 
 /**
@@ -235,7 +252,9 @@ function fittingLineStyles(attempt: Attempt, room: LayerRoom): readonly string[]
   const { layers } = room;
   if (layers.some((layer) => layer.carrier === 'lineStyle')) return [SOLID];
   if (layers.some((layer) => carrierNamed(layer.carrier)?.counted)) return [COUNTED_LINE_STYLE];
-  const drawn = layers.flatMap((layer, index) => (layer.dots ? [] : [smallestRadiusOf(attempt, room, index)]));
+  // Rays are strokes, always solid.
+  if (layers.every(isRayLayer)) return [SOLID];
+  const drawn = layers.flatMap((layer, index) => (layer.dots || isRayLayer(layer) ? [] : [smallestRadiusOf(attempt, room, index)]));
   const widest = layers.some((layer) => layer.carrier === 'strokeWidth') ? THICKEST : BASE_STROKE_WIDTH;
   return lineStylesThatFit(attempt.draw.lineStyles, Math.min(...drawn), widest);
 }
@@ -260,8 +279,8 @@ function figureMinimum(attempt: Attempt, room: LayerRoom, layer: number): number
 
 /** The grade a layer's figure starts at; dots and spirals size themselves. Null when no grade has room. */
 function baseGradeOf(attempt: Attempt, room: LayerRoom, layer: number): number | null {
-  const { dots, carrier } = room.layers[layer] ?? { dots: false, carrier: '' };
-  if (dots || carrier === SPIRAL) return BASE_GRADE;
+  const { dots, carrier, layout } = room.layers[layer] ?? { dots: false, carrier: '', layout: null };
+  if (dots || carrier === SPIRAL || isRayLayer({ carrier, layout })) return BASE_GRADE;
   return attempt.geometry.baseGrade(room, layer, () => legibleBaseGrade(room, layer, figureMinimum(attempt, room, layer)));
 }
 
@@ -408,7 +427,7 @@ function withSectorDivision(attempt: Attempt, room: LayerRoom, pins: Pins | unde
  * turns into dots and a spiral sizes itself, so neither limits the direction.
  */
 function fittingRegions(attempt: Attempt, room: LayerRoom): readonly RegionDirection[] {
-  const limits = (layer: LayerBlueprint): boolean => layer.carrier !== 'count';
+  const limits = (layer: LayerBlueprint): boolean => layer.carrier !== 'count' && !isRayLayer(layer);
   return REGION_DIRECTIONS.filter((regions) => room.layers.every((layer, index) => !limits(layer) || baseGradeOf(attempt, { ...room, regions }, index) !== null));
 }
 
@@ -429,7 +448,7 @@ function dotsCarryOnlyCount(arrangement: Arrangement, layers: readonly LayerBlue
   if (!layers.some((layer) => layer.dots)) return true;
   if (arrangement === 'bundle') return false;
   if (noise === COUNT_PLACES_NOISE) return true;
-  return noise === null || layers.some((layer) => !layer.dots);
+  return noise === null || layers.some((layer) => !layer.dots && !isRayLayer(layer));
 }
 
 /**
@@ -467,15 +486,27 @@ interface Attempt {
  * leave no room inside (src/legibility.ts, outerShapeAllowed). Rotation would need a directional shape, and none
  * leaves room inside.
  */
-const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'type', 'corners', ROTATION];
+const OUTER_FIXED: readonly string[] = ['count', 'position', 'fill', 'size', 'type', 'corners', ROTATION, RAY_START];
 
 /** Overlaid layers draw bare outlines, so symbols, which tell their values by fill, are never overlaid. */
 const OVERLAID_CARRIERS: readonly string[] = ['places', 'sides'];
+
+/**
+ * A bundle with a ray rotation holds it and a count alone, which then counts rays (withRays): rays have no shape for
+ * another feature to vary. Inside a nesting they would be too short to count.
+ */
+function rayRotationFits(arrangement: Arrangement, together: readonly Candidate[]): boolean {
+  const names = together.map((candidate) => candidate.carrier.name);
+  if (!names.includes(RAY_START)) return true;
+  if (arrangement === 'nesting') return false;
+  return arrangement !== 'bundle' || names.every((name, index) => (name === RAY_START || name === 'count') && names.indexOf(name) === index);
+}
 
 /** Whether a candidate fits next to the layers already chosen, given how the layers are arranged. */
 function fitsArrangement(arrangement: Arrangement, chosen: readonly Candidate[], candidate: Candidate): boolean {
   const { carrier } = candidate;
   const inner = arrangement === 'nesting' && chosen.length === 1;
+  if (!rayRotationFits(arrangement, [...chosen, candidate])) return false;
   // The inner figure counts on its 2×2 grid, every other figure on the 3×3 grid.
   if (carrier.name === 'count' && (candidate.layout === INNER_COUNT_LAYOUT) !== inner) return false;
   if (arrangement === 'nesting' && chosen.length === 0 && OUTER_FIXED.includes(carrier.name)) return false;
@@ -508,7 +539,7 @@ function drawLayer(attempt: Attempt, group: string, arrangement: Arrangement, no
       !avoid.types?.has(candidate.rule.type) &&
       fitsArrangement(arrangement, chosen, candidate) &&
       // A stroke figure is drawn only to show the new set operation, on its own level (research §3).
-      (!isStrokeLayout(candidate.layout) || (chosen.length === 0 && novelty?.name === group && candidate.rule.level === attempt.level)) &&
+      (!isStrokeFigure(candidate.carrier.name, candidate.layout) || (chosen.length === 0 && novelty?.name === group && candidate.rule.level === attempt.level)) &&
       fitsDirection(draw, novelty, chosen, candidate),
   );
   if (fits.length === 0) return undefined;
@@ -550,7 +581,7 @@ function drawLayers(attempt: Attempt, novelty: Novelty | null, arrangement: Arra
     const first = drawLayer(attempt, novelty.name, arrangement, novelty, chosen);
     if (first === undefined) return undefined;
     // A stroke figure takes the whole field, so no layer joins it.
-    if (isStrokeLayout(first.layout)) return [first];
+    if (isStrokeFigure(first.carrier.name, first.layout)) return [first];
     chosen.push(first);
   }
   const earlier = earlierGroupsOf(attempt);
@@ -593,28 +624,35 @@ function drawNoise(attempt: Attempt, arrangement: Arrangement, candidates: reado
       !(kind.rotation && (rotates || shapeChanges || divided)) &&
       !(kind.name === 'type' && (used.has(ROTATION) || shapeChanges || overlaid)) &&
       !(kind.name === 'size' && (innerCount || spiral || overlaid)) &&
-      !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES),
+      !(kind.name === LINE_STYLE_NOISE && lineStyles.length < MIN_NOISE_LINE_STYLES) &&
+      // Random ray places would hide where the rays start.
+      !(kind.name === COUNT_PLACES_NOISE && arrangement === 'bundle' && used.has(RAY_START)),
   );
-  if (kinds.length === 0) return null;
+  // Rays show no shape, size or line style: beside nothing else only their places can be random.
+  const shapeless = candidates.every(({ carrier, layout }) => isRayLayer({ carrier: carrier.name, layout }));
+  const shown = shapeless ? kinds.filter((kind) => kind.name === COUNT_PLACES_NOISE) : kinds;
+  if (shown.length === 0) return null;
   // Random count places would be one kind among many; they are drawn about half the time a count layer allows them.
-  const countPlaces = kinds.find((kind) => kind.name === COUNT_PLACES_NOISE);
+  const countPlaces = shown.find((kind) => kind.name === COUNT_PLACES_NOISE);
   if (countPlaces !== undefined && attempt.random.chance(COUNT_PLACES_CHANCE)) return countPlaces.name;
-  const others = kinds.filter((kind) => kind !== countPlaces);
-  return attempt.random.pick(others.length > 0 ? others : kinds).name;
+  const others = shown.filter((kind) => kind !== countPlaces);
+  return attempt.random.pick(others.length > 0 ? others : shown).name;
 }
 
 function build(attempt: Attempt, { seed, pins }: Origin, wanted: Novelty | null): Blueprint | undefined {
   const { random, level, draw } = attempt;
   const pinned = pins !== undefined && pins.layers.length > 0;
   const novelty = pinned ? null : wanted;
-  const pinnedStrokes = pinned && pins.layers.some((layer) => isStrokeLayout(layer.candidate.layout));
-  const pinnedCount = pinned ? Math.max(pins.layers.length, pinnedStrokes ? 0 : draw.layers) : 0;
+  const pinnedStrokes = pinned && pins.layers.some(({ candidate }) => isStrokeFigure(candidate.carrier.name, candidate.layout));
+  // Pinned strokes and a pinned number and rotation of rays fill their figure, so no layer is added to them.
+  const pinnedCount = pinned ? Math.max(pins.layers.length, pinnedStrokes || isPinnedRayPair(pins) ? 0 : draw.layers) : 0;
   const arrangement = pinned ? pinnedArrangement(pins, pinnedCount) : pickArrangement(attempt, novelty);
   const count = pinned ? pinnedCount : layerCount(attempt, arrangement);
   const fixed = pinned ? pins.layers.map((layer) => layer.candidate) : [];
-  const drawn = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
-  if (drawn === undefined) return undefined;
-  const alone = drawn.length === 1 && isStrokeLayout(drawn[0]!.layout);
+  const chosen = pinned ? drawRemaining(attempt, fixed, arrangement, count) : drawLayers(attempt, novelty, arrangement, count);
+  if (chosen === undefined) return undefined;
+  const drawn = withRays(attempt, arrangement, chosen, fixed.length);
+  const alone = drawn.length === 1 && isStrokeFigure(drawn[0]!.carrier.name, drawn[0]!.layout);
   const plain: LayerDraw = { novelty, arrangement: alone ? 'single' : arrangement, candidates: drawn, ends: drawn.map((_candidate, index) => pins?.layers[index]?.end) };
   const spiral = pinned ? undefined : drawn.find((candidate) => candidate.carrier.name === SPIRAL);
   const accepted = complete(attempt, { seed, pins }, plain);
@@ -628,6 +666,53 @@ function build(attempt: Attempt, { seed, pins }: Origin, wanted: Novelty | null)
     if (blueprint !== undefined) return blueprint;
   }
   return undefined;
+}
+
+/** The room of layers that have no look yet: enough to tell whether rays fit their regions. */
+function bareRoom(arrangement: Arrangement, candidates: readonly Candidate[]): Room {
+  const layers = candidates.map(({ carrier, layout }) => ({ carrier: carrier.name, layout }));
+  return { arrangement, layers, noise: null, division: null, regions: null, spiralGap: spiralGap([COUNTED_LINE_STYLE]) };
+}
+
+/**
+ * What a drawn count layer counts: one of the shapes its figure may take, or rays, each as likely. Rays where the layer
+ * has its figure to itself and its region leaves them long enough; pinned layers count what their pin says.
+ */
+function withRays(attempt: Attempt, arrangement: Arrangement, candidates: readonly Candidate[], pinned: number): readonly Candidate[] {
+  if (arrangement === 'bundle' && candidates.some((candidate) => candidate.carrier.name === RAY_START)) {
+    return candidates.map((candidate) => (candidate.carrier.name === 'count' ? { ...candidate, layout: RAY_LAYOUT } : candidate));
+  }
+  if (arrangement !== 'single' && arrangement !== 'separate') return candidates;
+  const shapes = baseShapesOf({ layers: bareRoom(arrangement, candidates).layers, noise: null }).length;
+  return candidates.map((candidate, index) => {
+    if (index < pinned || candidate.carrier.name !== 'count' || candidate.layout !== COUNT_LAYOUT) return candidate;
+    const onRays = { ...candidate, layout: RAY_LAYOUT };
+    const fits = raysFit(bareRoom(arrangement, candidates.map((other) => (other === candidate ? onRays : other))), index);
+    return fits && attempt.random.int(shapes + 1) === 0 ? onRays : candidate;
+  });
+}
+
+/** A figure that rotates its rays fills them one way; without a number rule it shows the same number everywhere. */
+function withRayRotation(attempt: Attempt, arrangement: Arrangement, layers: readonly LayerBlueprint[]): readonly LayerBlueprint[] {
+  const slots = figureSlots(arrangement, layers);
+  const mateOf = (index: number, carrier: string) => layers.find((layer, other) => slots[other] === slots[index] && layer.carrier === carrier);
+  return layers.map((layer, index) => {
+    if (layer.carrier === RAY_START) return mateOf(index, 'count') === undefined ? { ...layer, rays: 1 + attempt.random.int(RAY_COUNT - 1) } : layer;
+    const rotation = mateOf(index, RAY_START);
+    return layer.carrier === 'count' && rotation !== undefined ? { ...layer, placement: rotation.placement, rotatingRays: true } : layer;
+  });
+}
+
+/**
+ * Whether every figure of rays has room for them. A pinned one without it ends the draw at once, naming the pin; a
+ * drawn one makes the blueprint be drawn again.
+ */
+function raysHaveRoom(room: LayerRoom, pins: Pins | undefined): boolean {
+  const short = room.layers.find((layer, index) => isRayLayer(layer) && !raysFit(room, index));
+  if (short === undefined) return true;
+  const pinned = pins?.layers.some(({ candidate }) => candidate.layout === RAY_LAYOUT && candidate.rule.key === short.rule) ?? false;
+  if (pinned) throw new DrawError(`--layer "${short.rule}@${short.carrier}:${RAY_LAYOUT}": ${room.layers.length} layers leave the rays too short to count`);
+  return false;
 }
 
 /** What the caller asked for, beyond the level. */
@@ -662,7 +747,9 @@ function complete(attempt: Attempt, { seed, pins }: Origin, { novelty, arrangeme
   // A field of a stroke overlay already shows less than its layers hold, so none is hidden.
   const hidden = pins?.hidden !== undefined ? pins.hidden : arrangement === 'strokeOverlay' ? null : drawHidden(attempt, rules, question);
   if (pins?.hidden === undefined && hidden !== null && sharesLine(hidden, question) && drawn.some((candidate) => isCostly(attempt, candidate))) return undefined;
-  const placed = drawn.map(layerOf).map((layer, index) => withEnd(layer, ends[index])).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  const filled = drawn.map(layerOf).map((layer, index) => withEnd(layer, ends[index])).map((layer) => withPlacement(attempt, layer, pins?.fillOrder));
+  const placed = withRayRotation(attempt, arrangement, filled);
+  if (isRayFillOrder(pins?.fillOrder) && !placed.some(isRayLayer)) throw new DrawError(`--fill-order ${pins.fillOrder}: a ray fill order needs a layer on rays`);
   const division = placed.some((layer) => layer.carrier === 'sides') ? drawDivision(attempt, arrangement, pins) : null;
   if (division === undefined) return undefined;
   // The direction of the regions sets the room of every layer, so it comes before dots, grades and line styles.
@@ -674,9 +761,10 @@ function complete(attempt: Attempt, { seed, pins }: Origin, { novelty, arrangeme
   if (regions === undefined) return undefined;
   // Line style noise leaves sizes as they are, so the styles that fit without noise are the ones it may draw.
   const quiet = { arrangement, layers: placed, noise: null, division, regions, spiralGap: spiralGapOfPuzzle };
+  if (!raysHaveRoom(quiet, pins)) return undefined;
   const noiseStyles = fittingLineStyles(attempt, { ...quiet, layers: withCountDots(attempt, quiet) });
   // Strokes are all of one look, so that nothing but the rule tells them apart.
-  const strokes = drawn.some((candidate) => isStrokeLayout(candidate.layout));
+  const strokes = drawn.some((candidate) => isStrokeFigure(candidate.carrier.name, candidate.layout));
   const noise = strokes ? null : drawNoiseIfAny(attempt, arrangement, drawn, hidden !== null, noiseStyles);
   const dotted = withCountDots(attempt, { ...quiet, noise });
   if (!dotsCarryOnlyCount(arrangement, dotted, noise) || !spiralKeepsFullSize(arrangement, dotted)) return undefined;
@@ -724,10 +812,17 @@ function drawRemaining(attempt: Attempt, fixed: readonly Candidate[], arrangemen
   return chosen;
 }
 
+/** A count of rays and a ray rotation, pinned alone: the two rules of one figure. */
+function isPinnedRayPair({ layers }: Pins): boolean {
+  const carriers = layers.map(({ candidate }) => candidate.carrier.name).sort();
+  return carriers.join() === ['count', RAY_START].join() && layers.every(({ candidate }) => candidate.layout === RAY_LAYOUT);
+}
+
 /** Pinned layers, and those added to reach the level's count, each get a figure of their own, but for a second end. */
 function pinnedArrangement(pins: Pins, count: number): Arrangement {
+  if (isPinnedRayPair(pins)) return 'bundle';
   // checkPins lets two stroke layers through only as a stroke overlay.
-  if (pins.layers.length > 1 && pins.layers.every(({ candidate }) => isStrokeLayout(candidate.layout))) return 'strokeOverlay';
+  if (pins.layers.length > 1 && pins.layers.every(({ candidate }) => isStrokeFigure(candidate.carrier.name, candidate.layout))) return 'strokeOverlay';
   const layers = pins.layers.map(({ candidate, end }) => ({ carrier: candidate.carrier.name, end: candidate.carrier.name === SPIRAL ? (end ?? 'inner') : null }));
   return figureCount('separate', layers) + count - layers.length > 1 ? 'separate' : 'single';
 }

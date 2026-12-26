@@ -12,10 +12,11 @@ import type { PinnedLayer, Pins } from './blueprint.ts';
 import { isSpiralEnd } from '../model.ts';
 import { SPIRAL_CARRIER } from './room.ts';
 import { DrawError } from './drawError.ts';
-import { carrierNamed, CARRIERS, layoutsOf } from './carriers.ts';
+import { carrierNamed, CARRIERS, layoutsOf, pinnableLayoutsOf } from './carriers.ts';
 import { allowsQuestionAt } from './constraints.ts';
-import { DIVISIONS, isLayoutName, isStrokeLayout, type Division } from '../layouts.ts';
-import { combines, isOverlayRule, layoutTakes } from '../strokeFigures.ts';
+import { DIVISIONS, isLayoutName, type Division } from '../layouts.ts';
+import { combines, isOverlayRule, isStrokeFigure, layoutTakes } from '../strokeFigures.ts';
+import { isRayFillOrder, RAY_FILL_ORDERS, type RayFillOrder } from '../rayPlaces.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import { isSectorDirection, PLACE_DISPLAYS, REGION_DIRECTIONS, SECTOR_DIRECTIONS, type PlaceDisplay, type RegionDirection, type SectorDirection } from '../scene.ts';
 import { COUNT_PLACEMENTS, isCountPlacement, type CountPlacement } from '../countPlaces.ts';
@@ -29,7 +30,7 @@ export interface RawPins {
   readonly question?: string;
   /** "row,column", or "none". */
   readonly hidden?: string;
-  /** "dice" or a fill order, for every count layer. */
+  /** "dice", a fill order or a ray fill order, for every count layer. */
   readonly fillOrder?: string;
   /** The constant line style. */
   readonly lineStyle?: string;
@@ -70,9 +71,9 @@ function resolveLayer(text: string): PinnedLayer {
   const option = end === undefined ? suffix : undefined;
   const withEmpty = option === EMPTY_VALUE;
   if (withEmpty && !carrier.canBeEmpty) fail(`${pin}: carrier ${carrier.name} has no empty value`);
-  const allowed = layoutsOf(carrier);
+  const allowed = pinnableLayoutsOf(carrier);
   if (option !== undefined && !withEmpty && !(isLayoutName(option) && allowed.includes(option))) fail(`${pin}: unknown option "${option}" for carrier ${carrier.name}`);
-  const layouts = isLayoutName(option) ? [option] : allowed;
+  const layouts = isLayoutName(option) ? [option] : layoutsOf(carrier);
   for (const layout of layouts) {
     const kind = carrier.kindOf({ lineStyles: ALL_LINE_STYLES, layout, withEmpty });
     let rule;
@@ -82,9 +83,9 @@ function resolveLayer(text: string): PinnedLayer {
       fail(`${pin}: ${error instanceof Error ? error.message : String(error)}`);
     }
     if (rule === undefined) continue;
-    const overlaid = isStrokeLayout(layout) && isOverlayRule(rule.id);
+    const overlaid = isStrokeFigure(carrier.name, layout) && isOverlayRule(rule.id);
     if (!overlaid && !carrier.families.includes(rule.id.family)) fail(`${pin}: carrier ${carrier.name} cannot carry ${rule.id.family}`);
-    if (!layoutTakes(layout, rule) && !isOverlayRule(rule.id)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing, or one layer of an overlay`);
+    if (carrier.name === 'places' && !layoutTakes(layout, rule) && !isOverlayRule(rule.id)) fail(`${pin}: a stroke figure takes OR, AND, XOR or erasure without post-processing, or one layer of an overlay`);
     return { candidate: { carrier, layout, withEmpty, rule }, ...definedOnly({ end }) };
   }
   return fail(`${pin}: no rule ${id} on carrier ${carrier.name}`);
@@ -136,8 +137,8 @@ function parseRegions(text: string): RegionDirection {
   return REGION_DIRECTIONS.find((direction) => direction === text) ?? fail(`--regions "${text}": unknown; use ${REGION_DIRECTIONS.join(', ')}`);
 }
 
-function parseFillOrder(text: string): CountPlacement {
-  return isCountPlacement(text) ? text : fail(`--fill-order "${text}": unknown; use ${COUNT_PLACEMENTS.join(', ')}`);
+function parseFillOrder(text: string): CountPlacement | RayFillOrder {
+  return isCountPlacement(text) || isRayFillOrder(text) ? text : fail(`--fill-order "${text}": unknown; use ${[...COUNT_PLACEMENTS, ...RAY_FILL_ORDERS].join(', ')}`);
 }
 
 const isSpiralPin = (layer: PinnedLayer): boolean => layer.candidate.carrier.name === SPIRAL_CARRIER;
@@ -150,7 +151,7 @@ function innerEndFirst(layers: readonly PinnedLayer[]): readonly PinnedLayer[] {
   return layers.filter((layer) => layer !== outer).flatMap((layer) => (isSpiralPin(layer) && endOf(layer) === 'inner' ? [layer, outer] : [layer]));
 }
 
-const isStrokePin = (layer: PinnedLayer): boolean => isStrokeLayout(layer.candidate.layout);
+const isStrokePin = ({ candidate }: PinnedLayer): boolean => isStrokeFigure(candidate.carrier.name, candidate.layout);
 
 function isPinnedOverlay({ layers }: Pins): boolean {
   const [first, second] = layers;

@@ -50,6 +50,10 @@ const WRAPPING_STEPS: Readonly<Record<string, StepTemplates>> = {
     up: (size) => `It **moves {step} ${size === 1 ? 'sector' : 'sectors'} clockwise** from field to field {where}.`,
     down: (size) => `It **moves {step} ${size === 1 ? 'sector' : 'sectors'} counterclockwise** from field to field {where}.`,
   },
+  rayStart: {
+    up: () => 'The rays **rotate {degrees}° clockwise** from field to field {where}.',
+    down: () => 'The rays **rotate {degrees}° counterclockwise** from field to field {where}.',
+  },
 };
 
 const strokes = (size: number): string => (size === 1 ? 'stroke' : 'strokes');
@@ -216,6 +220,7 @@ const UNLISTED_SENTENCES: Readonly<Record<string, string>> = {
   places: 'The solved matrix shows where they sit.',
   symbols: 'The solved matrix shows the symbols.',
   sectorStart: 'The solved matrix shows where the sectors start.',
+  rayStart: 'The solved matrix shows where the rays start.',
 };
 
 export function valuesSentence({ carrier, rule, solutionLine }: LayerFacts): string {

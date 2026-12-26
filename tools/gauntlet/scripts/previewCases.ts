@@ -59,6 +59,8 @@ const both = (first: ReturnType<typeof some>, second: ReturnType<typeof some>) =
   all(`${first.what} and ${second.what}`, (printed) => first.holds(printed) && second.holds(printed));
 
 const COUNT_ROW = 'progression(start=free,step=1)/row@count';
+const COUNT_RAYS = 'progression(across=1,down=1)/matrix@count:rays';
+const ROTATE_RAYS = 'progression(across=1,down=1)/matrix@rayStart';
 const FILL_ROW = 'distributeThree/row@fill';
 const TYPE_ROW = 'distributeThree/row@type';
 const SIDES = 'sideSum/row@sides';
@@ -75,6 +77,7 @@ const line = (direction: string, test: (from: readonly number[], to: readonly nu
   all(`a dividing line, ${direction}`, (printed) => printed.scene.separations.some((entry) => entry.kind === 'line' && entry.from !== undefined && entry.to !== undefined && test(entry.from, entry.to)));
 const noise = (name: string) => all(`${name} noise`, (printed) => printed.solution.noise === name);
 const lineStyle = (style: string) => some(`${style} lines`, (element) => element.lineStyle === style);
+const countedRays = some('counted rays', (element) => element.place?.startsWith('rays:') ?? false);
 const spiral = some('a spiral', (element) => element.strokes !== undefined);
 const pieces = (count: number, shape?: string) =>
   some(`${count} pieces${shape === undefined ? '' : ` through the corners of a ${shape}`}`, (element) => element.sectorPieces === count && (shape === undefined || element.type === shape));
@@ -207,6 +210,17 @@ export const CASE_SECTIONS: readonly CaseSection[] = [
     cases: [
       generated('turning, level II', ['--level', '2', '--seed', '1', '--layer', 'progression(across=1,down=1)/matrix@sectorStart'], turningFill),
       generated('Distribute Three on 6 pieces, level V', ['--level', '5', '--seed', '1', '--layer', 'distributeThree/row@sectorStart', '--sector-pieces', '6'], both(turningFill, pieces(6))),
+    ],
+  },
+  {
+    title: 'Counted rays',
+    note: 'The rays around the center are counted, 0–8, next to each other from one start ray. A rule may rotate them by the start ray. As noise they stand on random places.',
+    cases: [
+      generated('number of rays, level II', ['--level', '2', '--seed', '1', '--layer', COUNT_RAYS], countedRays),
+      generated('rotating rays, level II', ['--level', '2', '--seed', '1', '--layer', ROTATE_RAYS], countedRays),
+      generated('number and rotation, level II', ['--level', '2', '--seed', '1', '--layer', COUNT_RAYS, '--layer', ROTATE_RAYS], countedRays),
+      generated('beside another layer, level V', ['--level', '5', '--seed', '1', '--layer', COUNT_RAYS], countedRays),
+      generated('random places, level VI', ['--level', '6', '--seed', '7', '--layer', COUNT_RAYS], noise('countPlaces')),
     ],
   },
   {

@@ -2,7 +2,7 @@
 
 import type { LayerFacts, SolutionBlock } from '../generator/solution.ts';
 import type { RegionDirection, RegionPosition } from '../scene.ts';
-import { DOT_COUNT_WORDS, END_WORDS, PROPERTY_WORDS, SHAPE_PLURALS, SIZE_WORDS } from './words.ts';
+import { DOT_COUNT_WORDS, END_WORDS, PROPERTY_WORDS, RAY_COUNT_WORDS, SHAPE_PLURALS, SIZE_WORDS } from './words.ts';
 
 const REGION_WORDS: Readonly<Record<RegionDirection, Readonly<Record<RegionPosition, string>>>> = {
   topToBottom: { start: 'top figure', middle: 'middle figure', end: 'bottom figure' },
@@ -24,9 +24,10 @@ function labelOf(layer: LayerFacts, block: SolutionBlock): string {
 }
 
 /** A rule on places is named by the shapes that sit in them. */
-function propertyWords({ carrier, figure, end }: LayerFacts): string {
+function propertyWords({ carrier, layout, figure, end }: LayerFacts): string {
   if (end !== undefined) return END_WORDS[end];
   if (carrier === 'count' && figure.dots) return DOT_COUNT_WORDS;
+  if (carrier === 'count' && layout === 'rays') return RAY_COUNT_WORDS;
   const shapes = carrier === 'places' ? SHAPE_PLURALS[figure.shape ?? ''] : undefined;
   return shapes ?? PROPERTY_WORDS[carrier] ?? '';
 }

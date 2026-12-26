@@ -20,7 +20,7 @@ import { formatValue } from '../src/features.ts';
 import { optionValue } from '../src/model.ts';
 import { isStrokeLayout, STROKE_LAYOUT_NAMES, type StrokeLayoutName } from '../src/layouts.ts';
 import { fromPlaces, toPlaces } from '../src/bits.ts';
-import { figureCatalog, isStrokeOverlay } from '../src/strokeFigures.ts';
+import { figureCatalog, isStrokeFigure, isStrokeOverlay } from '../src/strokeFigures.ts';
 import { parseRuleId } from '../src/rules/id.ts';
 import { run } from '../src/gauntlet.ts';
 import type { Level } from '../src/level.ts';
@@ -453,7 +453,7 @@ describe('pinned two-ended spirals', () => {
 describe('drawn puzzles with a line style rule on the spiral', () => {
   /** Seeds whose blueprint puts a line style rule on the spiral; the second also has a stroke width rule there. */
   const DRAWN: readonly { readonly level: Level; readonly seed: number; readonly width: boolean }[] = [
-    { level: 5, seed: 349, width: false },
+    { level: 5, seed: 53, width: false },
     { level: 6, seed: 4437, width: true },
   ];
 
@@ -492,7 +492,7 @@ describe('a drawn set operation on strokes', () => {
   const drawn = ([5, 6, 7, 8, 9, 10] as const).flatMap((level) =>
     Array.from({ length: 300 }, (_unused, seed) => drawBlueprint({ level, seed }, randomFrom(seed))),
   );
-  const onStrokes = drawn.filter((blueprint) => blueprint.arrangement !== 'strokeOverlay' && blueprint.layers.some((layer) => isStrokeLayout(layer.layout)));
+  const onStrokes = drawn.filter((blueprint) => blueprint.arrangement !== 'strokeOverlay' && blueprint.layers.some((layer) => isStrokeFigure(layer.carrier, layer.layout)));
 
   it('is the single layer of its puzzle, with solid lines and no noise, and only as the novelty', () => {
     for (const { level, novelty, arrangement, layers, noise, lineStyle } of onStrokes) {

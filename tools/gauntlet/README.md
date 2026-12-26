@@ -37,7 +37,8 @@ node gauntlet.mjs generate --level N [--after wrong]
   means no history.
 - For tests and replays only: `--seed N`, `--state <file>`, and pins: `--layer "<rule id>@<carrier>"` (repeatable,
   `@places:grid2x2` or `@type:empty` for layout and empty value), `--question row,column`,
-  `--hidden row,column|none`, `--fill-order dice|topLeftByRow|…` (count placement), `--line-style <style>`
+  `--hidden row,column|none`, `--fill-order dice|topLeftByRow|…|rays0Clockwise|…` (count placement, or the fill order of counted rays, which
+  `@count:rays` pins), `--line-style <style>`
   (constant style), `--regions topToBottom|leftToRight`, `--separation guideLines|faintDots`,
   `--division horizontal|vertical|diagonal|antiDiagonal` (a diagonal only for a single side as sign layer),
   `--sector-pieces 2…8` (division of every sectors layer; below level IV only 2, 4, 8 or the corners of a triangle),
@@ -92,7 +93,7 @@ All commands: `node gauntlet.mjs <command>`.
 | `verify <puzzle.json>` | checks a puzzle (see above) |
 | `level <N>` | layers, field classes, line styles, hidden field and noise of level N, and the rule types it names as new |
 | `diff <A> <B>` | what changes from level A to level B |
-| `explain <rule id> [--carrier x]` | every contribution to the level, type and difficulty of a rule, and the winner; carriers: `corners`, `rotation`, `movement`, `spiral`, `sectorStart`, `empty` |
+| `explain <rule id> [--carrier x]` | every contribution to the level, type and difficulty of a rule, and the winner; carriers: `corners`, `rotation`, `movement`, `spiral`, `sectorStart`, `rayStart`, `empty` |
 | `matrix` | the table of weights below |
 | `difficulty <puzzle.json>` | the parts and the sum of a puzzle's difficulty |
 | `export --levels <N>\|<from>-<to> --count N [--first-seed S] [--out file]` | a stock of verified puzzles for the website, one pool record per JSON line, in the gitignored `pool/` folder by default; each record carries the generator version, a hash of `gauntlet.mjs`; exit 2 when a level stopped short after 50 failed seeds |
@@ -160,6 +161,7 @@ this table in step with the code; change a weight, run `node scripts/printMatrix
 | carrier | carrier = movement (progression) | IV | movement | 3 | yes |
 | carrier | carrier = spiral (progression) | II | spiral | 1 | yes |
 | carrier | carrier = sectorStart (progression) | II | rotation | 1 | yes |
+| carrier | carrier = rayStart (progression) | II | rotation | 1 | yes |
 | carrier | carrier = empty (latin) | V | emptyValue | 3 | yes |
 | carrier | carrier = empty (distributeThree) | V | emptyValue | 3 | yes |
 | scope | scope = row | I | row | 0 | yes |
@@ -214,7 +216,7 @@ shape: no arithmetic), `size` (4 grades, only ±1, no arithmetic), `rotation` (a
 rotation; as noise it is checked against turning rules; an optional `shapes` lists the shapes it turns, as the scene
 draws them, and a `triangle` among them adds the part `triangle direction`; an unknown name is a read error), `spiral` (strokes of a spiral, see below; at most ±2),
 `movement` (position of one of two moving elements), `sectorStart` (first filled piece of a sector fill: as a layer a
-progression is a rotation). `gauntlet.mjs explain <rule id> --carrier <attribute>` shows what
+progression is a rotation), `rayStart` (start ray of counted rays, likewise). `gauntlet.mjs explain <rule id> --carrier <attribute>` shows what
 each adds to level and difficulty. Without an attribute a feature is only its kind.
 
 A spiral layer changes its inner end, or its outer end with `"end": "outer"`, the only value of `end`. Its values are

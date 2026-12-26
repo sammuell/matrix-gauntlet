@@ -28,3 +28,11 @@ describe('preview sections', () => {
     for (const { title } of [...CASE_SECTIONS, SPIRAL_CASE_SECTION]) assert.doesNotMatch(title, /\([A-Z]?[-\d]*\d[^)]*\)/, title);
   });
 });
+
+describe('counted rays in the preview', () => {
+  it('has a section whose cases all show what they say', () => {
+    const section = CASE_SECTIONS.find(({ title }) => title === 'Counted rays');
+    assert.ok(section);
+    for (const example of section.cases) assert.doesNotMatch(previewCaseOf(example).title, /NO LONGER/);
+  });
+});

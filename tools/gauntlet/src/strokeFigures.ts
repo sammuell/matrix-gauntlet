@@ -16,6 +16,11 @@ const STROKE_OPERATIONS: readonly string[] = ['or', 'and', 'xor', 'firstErasedBy
 export const TOGGLED_STROKES = 3;
 export const STROKE_FIGURE_OPTIONS = 2 ** TOGGLED_STROKES;
 
+/** A figure of a set operation or an overlay on strokes; a ray count uses the rays but is none. */
+export function isStrokeFigure(carrier: string, layout: LayoutName | null): boolean {
+  return carrier === 'places' && isStrokeLayout(layout);
+}
+
 export function isStrokeFeature(kind: FeatureKind): boolean {
   return kind.type === 'placeset' && isStrokeLayout(kind.layout);
 }

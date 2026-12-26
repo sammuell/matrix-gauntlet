@@ -1,32 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  countAsDots,
-  innerFitsSpiralHole,
-  spiralHoleRadius,
-  isConfusable,
-  isLegibleSize,
-  maxSectorPieces,
-  MIN_ARROW_RADIUS,
-  MIN_DART_RADIUS,
-  lineStylesThatFit,
-  MIN_DOT_RADIUS,
-  MIN_RADIUS,
-  minimumRadius,
-  outerShapeAllowed,
-  SPIRAL_MAX_EXTENT,
-  SPIRAL_FULL_RADIUS,
-  SPIRAL_STROKE_CAPS,
-  spiralMaxStrokes,
-  spiralGap,
-  spiralHoldsInnerFigure,
-  spiralLineStyleAllowed,
-  spiralStrokeWidthAllowed,
-  MIN_STROKE_SPACING,
-  STROKE_BOX_SIDE,
-  STROKE_FIGURE_WIDTH,
-  strokesTellApart,
-} from '../src/legibility.ts';
+import { countAsDots, innerFitsSpiralHole, spiralHoleRadius, isConfusable, isLegibleSize, maxSectorPieces, MIN_ARROW_RADIUS, MIN_DART_RADIUS, lineStylesThatFit, MIN_DOT_RADIUS, MIN_RADIUS, minimumRadius, outerShapeAllowed, SPIRAL_MAX_EXTENT, SPIRAL_FULL_RADIUS, SPIRAL_STROKE_CAPS, spiralMaxStrokes, spiralGap, spiralHoldsInnerFigure, spiralLineStyleAllowed, spiralStrokeWidthAllowed, MIN_STROKE_SPACING, STROKE_BOX_SIDE, STROKE_FIGURE_WIDTH, strokesTellApart, MIN_RAY_LENGTH } from '../src/legibility.ts';
 import { layoutOf, STROKE_LAYOUT_NAMES } from '../src/layouts.ts';
 import { boxAround } from '../src/generator/fieldGeometry.ts';
 import { strokeEnds } from '../src/generator/strokeElements.ts';
@@ -272,5 +246,13 @@ describe('stroke limits', () => {
         for (const b of ends.slice(index + 1)) assert.equal(strokesTellApart(a, b), true, name);
       }
     }
+  });
+});
+
+describe('the length of counted rays', () => {
+  it('keeps the ends of neighboring rays apart', () => {
+    assert.equal(MIN_RAY_LENGTH, 16);
+    const end = (step: number) => [MIN_RAY_LENGTH * Math.sin((step * Math.PI) / 4), -MIN_RAY_LENGTH * Math.cos((step * Math.PI) / 4)] as const;
+    assert.ok(strokesTellApart([[0, 0], end(0)], [[0, 0], end(1)]));
   });
 });

@@ -43,11 +43,15 @@ export const ROTATION = 'rotation';
 export const SECTOR_FILL = 'sectorFill';
 /** Count spreads the figure across a band; position puts it on one place of a ring. */
 export const PLACEMENT = 'placement';
+/** The carrier that rotates counted rays by their start ray; it shares a figure with a count of rays alone. */
+export const RAY_START = 'rayStart';
 const MIN_STYLES_FOR_RULE = 3;
 /** Count sits on the 3×3 grid of its box: places twice as large as a band across, so the elements stay readable. */
 export const COUNT_LAYOUT: LayoutName = 'grid3x3';
 /** An inner figure has room for a 2×2 grid only: its 3×3 places would fall below 7 px (src/legibility.ts). */
 export const INNER_COUNT_LAYOUT: LayoutName = 'grid2x2';
+/** A count may run on the rays around the center instead of on a grid, from 0, since the center dot stays. */
+export const RAY_LAYOUT: LayoutName = 'rays';
 const COUNT_LAYOUTS: readonly LayoutName[] = [COUNT_LAYOUT, INNER_COUNT_LAYOUT];
 /** Side as sign holds up to 4 elements on a side: its layouts have 4 places on each (SIDE_LAYOUTS). */
 const SIDE_CAPACITY = 4;
@@ -78,10 +82,11 @@ export const CARRIERS: readonly Carrier[] = [
   }),
   carrier({ name: 'strokeWidth', kindOf: ordinal(1, STROKE_WIDTHS.length), attribute: null, families: ['constant', 'latin', 'distributeThree', 'progression'], maxStep: 1 }),
   carrier({ name: 'size', kindOf: ordinal(1, SIZE_GRADES), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 1 }),
-  carrier({ name: 'count', writes: PLACEMENT, kindOf: ({ layout }) => ({ type: 'ordinal', min: 1, max: layoutOf(layout ?? COUNT_LAYOUT).size }), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
+  carrier({ name: 'count', writes: PLACEMENT, kindOf: ({ layout }) => ({ type: 'ordinal', min: layout === RAY_LAYOUT ? 0 : 1, max: layoutOf(layout ?? COUNT_LAYOUT).size }), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   carrier({ name: 'sectors', writes: SECTOR_FILL, kindOf: ordinal(0, 8), attribute: null, families: [...UNORDERED, ...PROGRESSION, ...ARITHMETIC], maxStep: 3 }),
   // The first filled piece on a cycle of k pieces; a turning fill is a rotation. Both kinds narrow to the layer's k (draft.ts, kindOfLayer).
   carrier({ name: 'sectorStart', writes: SECTOR_FILL, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'sectorStart', families: [...UNORDERED, 'progression'], maxStep: 3 }),
+  carrier({ name: RAY_START, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: RAY_START, families: [...UNORDERED, 'progression'], maxStep: 3 }),
   carrier({ name: 'corners', writes: SHAPE, kindOf: ordinal(0, 8), attribute: 'corners', families: ['constant', ...PROGRESSION], maxStep: 3, counted: true }),
   carrier({ name: ROTATION, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: 'rotation', families: ['constant', 'progression'], maxStep: 3 }),
   carrier({ name: 'position', writes: PLACEMENT, kindOf: () => ({ type: 'cyclic', size: 8 }), attribute: null, families: [...UNORDERED, ...PROGRESSION], maxStep: 3 }),
@@ -115,7 +120,21 @@ const LAYOUT_CARRIERS: readonly string[] = ['places', 'symbols'];
 export function layoutsOf(carrier: Carrier): readonly (LayoutName | null)[] {
   if (carrier.name === 'places') return [...LAYOUTS, ...STROKE_LAYOUT_NAMES];
   if (LAYOUT_CARRIERS.includes(carrier.name)) return LAYOUTS;
+  if (carrier.name === RAY_START) return [RAY_LAYOUT];
   return carrier.name === 'count' ? COUNT_LAYOUTS : [null];
+}
+
+/**
+ * The layouts a pin may name. A count is drawn on rays only as one more thing to count beside the shapes (blueprint.ts),
+ * so rays are not among the layouts it is drawn with.
+ */
+export function pinnableLayoutsOf(carrier: Carrier): readonly (LayoutName | null)[] {
+  return carrier.name === 'count' ? [...layoutsOf(carrier), RAY_LAYOUT] : layoutsOf(carrier);
+}
+
+/** A layer that counts rays, unlike a stroke figure, whose rays a set operation chooses. */
+export function isRayLayer({ carrier, layout }: { readonly carrier: string; readonly layout: LayoutName | null }): boolean {
+  return carrier !== 'places' && layout === RAY_LAYOUT;
 }
 
 export function carrierNamed(name: string): Carrier | undefined {

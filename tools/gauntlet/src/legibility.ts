@@ -274,6 +274,8 @@ export const STROKE = 'stroke';
 export const STROKE_FIGURE_WIDTH = 'medium';
 /** Parallel strokes or loose ends closer than this read as one thick stroke, or as meeting. */
 export const MIN_STROKE_SPACING = 12;
+/** Counted rays stand 45° apart, so their ends are this far apart at least (chord of 45°). */
+export const MIN_RAY_LENGTH = Math.ceil(MIN_STROKE_SPACING / (2 * Math.sin(Math.PI / 8)));
 /** The rays start at this dot, larger than the knot of their ends alone. */
 export const CENTER_DOT_RADIUS = 4;
 /**

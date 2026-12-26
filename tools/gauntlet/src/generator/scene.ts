@@ -11,8 +11,9 @@ import { ALL_POSITIONS, matrixFrom, samePosition, valueAt, type Matrix, type Pos
 import type { Option, Puzzle, SpiralEnd } from '../model.ts';
 import { EMPTY_VALUE } from '../rules/descriptionLength.ts';
 import type { Blueprint, LayerBlueprint } from './blueprint.ts';
-import { carrierNamed, COUNT_LAYOUT, ROTATION, SHAPE } from './carriers.ts';
-import { DICE_PLACEMENT, placesOf, scatteredPlaces } from '../countPlaces.ts';
+import { carrierNamed, COUNT_LAYOUT, isRayLayer, RAY_LAYOUT, ROTATION, SHAPE } from './carriers.ts';
+import { DICE_PLACEMENT, placesOf, scatteredPlaces, type CountPlacement } from '../countPlaces.ts';
+import { raysShown, scatteredRays, type RayFillOrder } from '../rayPlaces.ts';
 import { BASE_STROKE_WIDTH, COUNT_PLACES_NOISE, LINE_STYLE_NOISE, SECTOR_POSITION_NOISE, DIRECTIONAL_SHAPES, FILLS, NOISE_KINDS, BASE_SHAPES, CORNER_SHAPES, STROKE_WIDTHS } from './pools.ts';
 import type { Random } from './random.ts';
 import type { Element, Picture, Point, Region, Scene, SectorDirection, Separation } from '../scene.ts';
@@ -73,6 +74,8 @@ interface Figure {
   dots: boolean;
   /** Drawn on a filled area of an earlier layer's figure, so drawn with a halo (haloed). */
   halo: boolean;
+  /** The rays of a figure: their fill order, how many, and the start ray where a rule rotates them. */
+  rays: { readonly order: RayFillOrder; readonly count?: number; readonly start?: number } | null;
   /** Places of a layout where the figure sits; null for the middle. */
   places: { readonly layout: LayoutName; readonly indexes: readonly number[] } | null;
   /** Per place of the layout: 0 empty, 1 and 2 the two symbols. */
@@ -111,10 +114,15 @@ function applyValue(figure: Figure, layer: LayerBlueprint, kind: FeatureKind, va
       break;
     case 'count': {
       const layout = layer.layout ?? COUNT_LAYOUT;
-      figure.places = { layout, indexes: placesOf(layer.placement ?? DICE_PLACEMENT, value, gridSide(layout)) };
+      if (isRayLayer(layer)) figure.rays = { ...figure.rays, order: layer.placement as RayFillOrder, count: value };
+      else figure.places = { layout, indexes: placesOf((layer.placement as CountPlacement | null) ?? DICE_PLACEMENT, value, gridSide(layout)) };
       figure.counted = true;
       break;
     }
+    case 'rayStart':
+      // A count layer of the same figure has the number; alone, the figure has a constant one.
+      figure.rays = { ...figure.rays, order: layer.placement as RayFillOrder, start: value, ...(layer.rays === null ? {} : { count: layer.rays }) };
+      break;
     case 'sectors':
       figure.divided = true;
       figure.sectors = value;
@@ -183,11 +191,21 @@ function strokesShown(figure: Figure): { readonly strokes?: number; readonly out
   return { strokes: figure.innerIndex - figure.outerIndex + 1, ...(outerStroke > 1 ? { outerStroke } : {}) };
 }
 
+/** The places of a figure's rays, once every layer of the figure has had its say. */
+function placeRays(figures: readonly Figure[]): void {
+  for (const figure of figures) if (figure?.rays != null) figure.places = { layout: RAY_LAYOUT, indexes: raysShown(figure.rays.order, figure.rays.count ?? 0, figure.rays.start) };
+}
+
+/** The places `count` elements of a counted figure take under a random order. */
+function scattered(layout: LayoutName, scatter: number, count: number): readonly number[] {
+  return layout === RAY_LAYOUT ? scatteredRays(scatter, count) : scatteredPlaces(scatter, count, gridSide(layout));
+}
+
 function applyNoise(figures: readonly Figure[], noise: string | null, kind: FeatureKind | undefined, value: number): void {
   if (noise === null || kind === undefined) return;
   for (const figure of figures) {
     // Random places arrange the dots of a count; any other noise would not show on a dot.
-    if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scatteredPlaces(value, figure.places.indexes.length, gridSide(figure.places.layout)) };
+    if (noise === COUNT_PLACES_NOISE && figure.counted && figure.places !== null) figure.places = { ...figure.places, indexes: scattered(figure.places.layout, value, figure.places.indexes.length) };
     if (figure.dots) continue;
     // The outer figure keeps its rotation, grade and shape: no outer shape is directional, and the inner figure needs its room.
     if (noise === 'rotationPerShape' || noise === 'rotationPerField') { if (figure.region !== 'outer') figure.rotation = value * DEGREES_PER_STEP; }
@@ -278,6 +296,7 @@ function pictureOf(puzzle: Puzzle, blueprint: Blueprint, base: Figure, looks: re
     if (beneath !== null) figure.places = sumOf(beneath, figure.places);
     if (layer.dots) figure.dots = true;
   }
+  placeRays(figures);
   const noise = puzzle.features.find((feature) => feature.role === 'noise');
   applyNoise(figures, blueprint.noise, noise?.kind, noise === undefined ? 0 : valueOf(noise.name));
   haloed(figures, blueprint);
@@ -344,12 +363,18 @@ function gridSide(layout: LayoutName): number {
   return Math.sqrt(layoutOf(layout).size);
 }
 
-function rotates(blueprint: Pick<Blueprint, 'layers' | 'noise'>): boolean {
+/** Enough of a blueprint to tell whether something turns its shapes. */
+interface Turnable {
+  readonly layers: readonly Pick<LayerBlueprint, 'carrier'>[];
+  readonly noise: string | null;
+}
+
+function rotates(blueprint: Turnable): boolean {
   return blueprint.layers.some((layer) => layer.carrier === ROTATION) || NOISE_KINDS.some((kind) => kind.rotation && kind.name === blueprint.noise);
 }
 
 /** The shapes the figure of a puzzle may take: directional ones when something turns it, so every turn shows. */
-export function baseShapesOf(blueprint: Pick<Blueprint, 'layers' | 'noise'>): readonly string[] {
+export function baseShapesOf(blueprint: Turnable): readonly string[] {
   return rotates(blueprint) ? DIRECTIONAL_SHAPES : BASE_SHAPES;
 }
 
@@ -379,6 +404,7 @@ function drawBaseFigure(random: Random, blueprint: Blueprint): Figure {
     empty: false,
     counted: false,
     dots: false,
+    rays: null,
     places: null,
     symbols: null,
   };

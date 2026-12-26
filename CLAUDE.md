@@ -91,11 +91,14 @@ Use these terms consistently in the skill, code, comments and tests.
 | coincidence | equal elements of overlaid layers landing on the same place and looking like one |
 | overlap | shapes lying partly on top of each other |
 | feature | a property such as type, size, fill or line style |
-| carrier | the feature a rule runs on, e.g. count, type, fill, line style or stroke width |
+| carrier | the feature a rule runs on, e.g. count, type, fill, line style, stroke width or start ray |
 | feature bundle | one layer carrying several features, each with its own rule |
 | ordered scale | a feature whose values have an order, e.g. size, count |
 | grade | one value of an ordered scale, e.g. "size has 4 grades"; never called a level |
 | wrap-around | positions that continue from the last place to the first |
+| ray count | the number of rays a field shows, 0–8; a count carried by rays |
+| start ray | the ray at which the rays of a field begin to fill, clockwise or counterclockwise; a rule on it rotates the rays |
+| fill order | the fixed sequence in which counted elements appear: a start corner and direction on a grid, a start ray and direction on rays |
 | cycle | one full pass around the places of a wrap-around, e.g. "half a cycle"; never "lap" or "turn" |
 | turn | one winding of a spiral |
 | end | the inner end or the outer end of a spiral, each with its own progression |

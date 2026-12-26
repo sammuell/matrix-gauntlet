@@ -45,7 +45,7 @@ export function isCountPlacement(value: unknown): value is CountPlacement {
 }
 
 /** A fill from a bottom corner runs against the reading direction, so the count is read backward. */
-export function startsAtBottom(placement: CountPlacement): boolean {
+export function startsAtBottom(placement: string): boolean {
   return placement.startsWith('bottom');
 }
 

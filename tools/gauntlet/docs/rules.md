@@ -10,7 +10,7 @@ A rule runs on one feature of the layer (see "Features of a shape" in [drawing.m
 
 | Rule | Possible carriers | Never |
 |---|---|---|
-| Constant | any feature: type, size, fill, line style, stroke width, count, rotation | – |
+| Constant | any feature: type, size, fill, line style, stroke width, count, rotation, start ray | – |
 | Latin, Distribute Three | type, fill, line style, stroke width, size (three grades), count (three values), position, start piece of a sector fill | – |
 | Progression, build-up and break-down | count, size, number of corners, filled sectors, position with wrap-around, rotation angle, start piece of a sector fill with wrap-around, strokes of a spiral; stroke width, step ±1 only | fill, line style: unordered |
 | Progression with changing step | the same, best position with wrap-around | fill, line style |
@@ -58,6 +58,8 @@ Variants:
 Rotation or mirroring from field to field (e.g. 90° clockwise, top-bottom); mirroring is easily confused with rotation.
 
 Rotation of a single shape is a progression of its angle and takes the same forms as progression: in both directions (the start angle also turns from row to row or column to column), or later with a free start angle. Only directional shapes turn: teardrop, arrow, dart and triangle, each picked with equal chance; the triangle's tip is less plain than that of an arrow or dart, so a turning triangle adds 0.5 difficulty. The outer figure of a nesting never turns. In the verifier JSON, mark the angle with the attribute `rotation` and list the turned shapes in `shapes`.
+
+Counted rays rotate too: a progression of their start ray on the cycle of 8, with the attribute `rayStart` in the verifier JSON. A count of rays takes every rule a count of dots takes, from 0 to 8.
 
 A sector fill that turns is a rotation too: a progression of its start piece on the cycle of its k pieces, with the count of filled pieces the same in every field. Its step is at most half the pieces, since at k/2 both ways round give the same picture. In the verifier JSON, mark the start piece with the attribute `sectorStart`.
 

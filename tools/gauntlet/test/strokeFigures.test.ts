@@ -9,9 +9,18 @@ import type { Feature } from '../src/model.ts';
 import { STROKE_LAYOUT_NAMES, type StrokeLayoutName } from '../src/layouts.ts';
 import { randomFrom } from '../src/generator/random.ts';
 import { parseRuleId } from '../src/rules/id.ts';
-import { drawFigures, figureCatalog, isStrokeOverlay, MOST_EMPTY_FIELDS, MOST_STROKES_OF_A_FIELD } from '../src/strokeFigures.ts';
+import { drawFigures, figureCatalog, isStrokeFigure, isStrokeOverlay, MOST_EMPTY_FIELDS, MOST_STROKES_OF_A_FIELD } from '../src/strokeFigures.ts';
 
 const holds = (layout: StrokeLayoutName, strokes: readonly number[]): boolean => figureCatalog(layout)[strokes.length]?.includes(fromPlaces(strokes)) ?? false;
+
+describe('stroke figure', () => {
+  it('is a places layer on a stroke layout, not any layer on it', () => {
+    assert.equal(isStrokeFigure('places', 'rays'), true);
+    assert.equal(isStrokeFigure('places', 'ring8'), false);
+    assert.equal(isStrokeFigure('count', 'rays'), false);
+    assert.equal(isStrokeFigure('rayStart', 'rays'), false);
+  });
+});
 
 describe('figure catalog', () => {
   it('groups the figures of every layout by their size of 0 to 3 strokes, without repeats', () => {

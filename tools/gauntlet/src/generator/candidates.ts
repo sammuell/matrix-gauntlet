@@ -96,7 +96,7 @@ export function candidatesAt(level: Level, lineStyles: readonly string[]): reado
         .filter(isDrawnForm)
         .filter((rule) => carrier.families.includes(rule.id.family) && stepSize(rule) <= carrier.maxStep && fitsScale(rule, kind))
         .filter((rule) => !withEmpty || EMPTY_FAMILIES.includes(rule.id.family))
-        .filter((rule) => layoutTakes(layout, rule))
+        .filter((rule) => carrier.name !== 'places' || layoutTakes(layout, rule))
         .map((rule): Candidate => ({ carrier, layout, withEmpty, rule }));
     }),
   );

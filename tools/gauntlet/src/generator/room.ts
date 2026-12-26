@@ -4,11 +4,12 @@
  */
 
 import { isStrokeLayout, layoutOf, SIDE_LAYOUTS, type Division } from '../layouts.ts';
-import { MIN_RADIUS, OUTER_GRADE, SPIRAL_STROKE_CAPS, spiralHoldsInnerFigure, spiralHoleRadius, spiralInnerRoom, spiralMaxStrokes, spiralRuleStyles } from '../legibility.ts';
+import { MIN_RADIUS, MIN_RAY_LENGTH, OUTER_GRADE, SPIRAL_STROKE_CAPS, spiralHoldsInnerFigure, spiralHoleRadius, spiralInnerRoom, spiralMaxStrokes, spiralRuleStyles } from '../legibility.ts';
 import type { Region, RegionDirection } from '../scene.ts';
 import type { LayerBlueprint } from './blueprint.ts';
 import { COUNT_LAYOUT } from './carriers.ts';
 import { figureCount, figureSlots } from './spiralEnds.ts';
+import { strokeSide } from './strokeElements.ts';
 import { BASE_GRADE, boxAround, boxOf, DEFAULT_DIRECTION, gradesFrom, innerBox, isBand, MARGIN, MIDDLE, placesIn, px, radiusOf, regionsOf, SMALLEST_GRADE, USABLE, type Box, type PlaceSet } from './fieldGeometry.ts';
 import type { Arrangement } from './structures.ts';
 
@@ -114,6 +115,11 @@ export function spiralRadius(room: Room, layer: number): number {
 export function spiralStrokesAt(room: Room, layer: number): number {
   const radius = spiralRadius(room, layer);
   return Math.max(...SPIRAL_TYPES.map((type) => spiralMaxStrokes(type, radius, room.spiralGap)));
+}
+
+/** Whether the region of `layer` leaves rays long enough to count: each is half the side of their square. */
+export function raysFit(room: Room, layer: number): boolean {
+  return strokeSide(smallestBoxOf(room, layer), 'rays') / 2 >= MIN_RAY_LENGTH;
 }
 
 /** The smallest radius an element of the figure of `layer` could take in any field or option. */
