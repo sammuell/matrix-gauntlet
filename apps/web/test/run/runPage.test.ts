@@ -57,7 +57,7 @@ describe('run page data', () => {
   it('gives the feedback after the rating step: headline, solved matrix, marks, lives, next', async () => {
     await play.start();
     await play.answer(WRONG);
-    await play.skip();
+    await play.closeStep();
     const data = await page('feedback', 1);
     assert.equal(data.headline, 'Wrong. The solution is B.');
     assert.equal(data.solvedMatrixSvg, '<svg>solved</svg>');
@@ -71,7 +71,7 @@ describe('run page data', () => {
   it('shows the stored comment of the attempt with its feedback', async () => {
     await play.start();
     await play.answer(CORRECT);
-    await play.skip();
+    await play.closeStep();
     assert.equal((await page('feedback', 1)).comment, undefined);
     await store.writeComment({ attemptId: (await play.state()).attempts[0]?.id ?? 0, text: 'fun', at: play.now() });
     assert.equal((await page('feedback', 1)).comment, 'fun');
@@ -80,7 +80,7 @@ describe('run page data', () => {
   it('says "Correct" and shows the next puzzle after Next', async () => {
     await play.start();
     await play.answer(CORRECT);
-    await play.skip();
+    await play.closeStep();
     assert.equal((await page('feedback', 1)).headline, 'Correct');
     await play.next();
     assert.deepEqual([(await page('puzzle')).number, (await page('puzzle')).level], [2, 'II']);
@@ -91,7 +91,7 @@ describe('run page data', () => {
     await play.play(WRONG);
     await play.play(WRONG);
     await play.answer(WRONG);
-    await play.skip();
+    await play.closeStep();
     assert.deepEqual([(await page('feedback', 3)).next, (await page('feedback', 3)).inProgress], ['result', false]);
     const result = await page('result');
     assert.equal(result.headline, 'No lives left. You made it to level I.');
@@ -105,7 +105,7 @@ describe('run page data', () => {
     await play.play(WRONG);
     for (let level = 1; level <= 10; level++) {
       await play.answer(CORRECT);
-      await play.skip();
+      await play.closeStep();
       if (level < 10) await play.next();
     }
     assert.equal((await page('result')).headline, 'You beat the Matrix Gauntlet with 1 life left.');
@@ -124,7 +124,7 @@ describe('run page data', () => {
     await play.start();
     play.wait(120);
     await page('rating');
-    await play.skip();
+    await play.closeStep();
     const data = await page('feedback', 1);
     assert.equal(data.headline, 'Time is up. The solution is B.');
     assert.deepEqual(data.options.map((option) => [option.marking, option.label]), [['other', null], ['correct', 'Solution']]);
@@ -141,7 +141,7 @@ describe('run page data', () => {
     await play.start();
     await play.answer(WRONG);
     const going = Object.keys(await page('rating'));
-    await play.skip();
+    await play.closeStep();
     await play.next();
     await play.play(WRONG);
     await play.answer(WRONG);
@@ -153,7 +153,7 @@ describe('run page data', () => {
     await play.play(CORRECT);
     await play.play(WRONG);
     play.wait(100);
-    await play.skip();
+    await play.closeStep();
     await play.next();
     await play.play(CORRECT);
     await play.play(WRONG);

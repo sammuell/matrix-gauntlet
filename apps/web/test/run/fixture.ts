@@ -30,13 +30,13 @@ export async function runner(store: MemoryStore) {
   const puzzleId = async () => (await state()).attempts.at(-1)?.puzzleId ?? 0;
   const start = () => startRun(store, player, drawing());
   const answer = async (option: number) => answerRun(store, await state(), { puzzleId: await puzzleId(), option, at: now });
-  const skip = async () => closeRunRating(store, await state(), { puzzleId: await puzzleId(), value: undefined, at: now });
+  const closeStep = async () => closeRunRating(store, await state(), { puzzleId: await puzzleId(), at: now });
   const next = async () => nextPuzzle(store, await state(), drawing());
-  /** Answers the open puzzle, skips the rating and goes on. */
+  /** Answers the open puzzle, closes the rating step without a grade and goes on. */
   const play = async (option: number) => {
     await answer(option);
-    await skip();
+    await closeStep();
     await next();
   };
-  return { player, drawing, state, puzzleId, start, answer, skip, next, play, wait: (seconds: number) => { now = after(seconds, now); }, now: () => now };
+  return { player, drawing, state, puzzleId, start, answer, closeStep, next, play, wait: (seconds: number) => { now = after(seconds, now); }, now: () => now };
 }

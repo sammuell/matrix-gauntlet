@@ -98,7 +98,7 @@ export class DrizzleStore extends DrizzleRunStore implements Store {
   }
 
   async finishRatingStep(attemptId: number, at: Date): Promise<boolean> {
-    // As with the answer, the condition makes the first rating or skip final, also from two tabs at once.
+    // As with the answer, the condition makes the first closing final, also from two tabs at once.
     const [result] = await this.db.update(attempts).set({ ratingStepDoneAt: at })
       .where(and(eq(attempts.id, attemptId), isNotNull(attempts.answeredAt), isNull(attempts.ratingStepDoneAt)));
     return result.affectedRows === 1;

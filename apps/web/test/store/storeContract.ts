@@ -99,7 +99,7 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
       assert.equal(await store.finishRatingStep(served.id, AT), false, 'not answered yet');
       await store.answer(served.id, { option: 1, correct: true, at: AT });
       assert.equal(await store.finishRatingStep(served.id, LATER), true);
-      assert.equal(await store.finishRatingStep(served.id, AT), false, 'the first rating or skip is final');
+      assert.equal(await store.finishRatingStep(served.id, AT), false, 'the first closing is final');
       const [attempt] = await store.attemptsOf(player, set.id);
       assert.equal(attempt?.ratingStepDoneAt?.toISOString(), LATER.toISOString());
     });

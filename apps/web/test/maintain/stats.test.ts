@@ -21,7 +21,7 @@ async function answerCurrent(store: MemoryStore, player: number, day: string): P
   return puzzleId;
 }
 
-async function answerAndSkip(store: MemoryStore, player: number, day: string, count: number): Promise<void> {
+async function answerAndClose(store: MemoryStore, player: number, day: string, count: number): Promise<void> {
   for (let index = 0; index < count; index++) {
     const puzzleId = await answerCurrent(store, player, day);
     await closeDailyRating(store, await playOf(store, player, day), { puzzleId, at: AT });
@@ -35,13 +35,13 @@ describe('stats', () => {
     for (const day of ['2027-01-03', '2027-01-04']) await todaysSet(store, day, drawing);
     const [returning, finishing, browsing] = [await store.createPlayer(AT), await store.createPlayer(AT), await store.createPlayer(AT)];
     await store.recordVisit(returning, '2027-01-03');
-    await answerAndSkip(store, returning, '2027-01-03', 4);
+    await answerAndClose(store, returning, '2027-01-03', 4);
     for (const player of [returning, finishing, browsing]) await store.recordVisit(player, '2027-01-04');
-    await answerAndSkip(store, returning, '2027-01-04', 1);
+    await answerAndClose(store, returning, '2027-01-04', 1);
     const firstId = await answerCurrent(store, finishing, '2027-01-04');
     await closeDailyRating(store, await playOf(store, finishing, '2027-01-04'), { puzzleId: firstId, value: 3, at: AT });
     await logExplanationView(store, await playOf(store, finishing, '2027-01-04'), { puzzleId: firstId, at: AT });
-    await answerAndSkip(store, finishing, '2027-01-04', 3);
+    await answerAndClose(store, finishing, '2027-01-04', 3);
 
     const report = await stats(store, { from: '2027-01-03', to: '2027-01-05', now: AT });
     assert.deepEqual(report, {

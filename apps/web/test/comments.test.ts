@@ -95,14 +95,14 @@ async function answeredDaily() {
     await serve(store, await play(), { puzzleId, at: AT });
     await submitAnswer(store, await play(), { puzzleId, option: CORRECT, at: AT });
   };
-  const skip = async (puzzleId: number) => closeDailyRating(store, await play(), { puzzleId, at: AT });
-  return { store, play, puzzleIds, answer, skip };
+  const closeStep = async (puzzleId: number) => closeDailyRating(store, await play(), { puzzleId, at: AT });
+  return { store, play, puzzleIds, answer, closeStep };
 }
 
 savingRules('daily', async () => {
-  const { store, play, puzzleIds: [first = 0], answer, skip } = await answeredDaily();
+  const { store, play, puzzleIds: [first = 0], answer, closeStep } = await answeredDaily();
   await answer(first);
-  return { store, feedback: async () => dailyFeedback(await play(), first), closeRatingStep: () => skip(first) };
+  return { store, feedback: async () => dailyFeedback(await play(), first), closeRatingStep: () => closeStep(first) };
 });
 
 savingRules('run', async () => {
@@ -111,15 +111,15 @@ savingRules('run', async () => {
   await run.start();
   await run.answer(WRONG);
   const puzzleId = await run.puzzleId();
-  return { store, feedback: async () => runFeedback(await run.state(), puzzleId), closeRatingStep: run.skip };
+  return { store, feedback: async () => runFeedback(await run.state(), puzzleId), closeRatingStep: run.closeStep };
 });
 
 describe('whose feedback takes a comment (FR-011)', () => {
   it("is a finished set's through the day after its day", async () => {
-    const { play, puzzleIds, answer, skip } = await answeredDaily();
+    const { play, puzzleIds, answer, closeStep } = await answeredDaily();
     for (const puzzleId of puzzleIds) {
       await answer(puzzleId);
-      await skip(puzzleId);
+      await closeStep(puzzleId);
     }
     const [first = 0] = puzzleIds;
     assert.ok(dailyFeedback(await play('2027-01-05'), first) !== undefined);
@@ -132,7 +132,7 @@ describe('whose feedback takes a comment (FR-011)', () => {
     await run.start();
     const puzzleId = await run.puzzleId();
     await run.answer(CORRECT);
-    await run.skip();
+    await run.closeStep();
     assert.ok(runFeedback(await run.state(), puzzleId) !== undefined);
     assert.equal(runFeedback(await run.state(), 9999), undefined);
     run.wait(25 * 3600);

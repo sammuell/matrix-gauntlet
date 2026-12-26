@@ -130,7 +130,7 @@ export interface Store extends RunStore {
   /** Writes the answer only while the attempt has none: the first answer is final. True when written. */
   answer(attemptId: number, answer: Answer): Promise<boolean>;
 
-  /** Closes the rating step of an answered attempt, only while it is open: the first rating or skip is final. True when written. */
+  /** Closes the rating step of an answered attempt, only while it is open: the first closing is final. True when written. */
   finishRatingStep(attemptId: number, at: Date): Promise<boolean>;
   /** One rating per player and puzzle: a later one, of a puzzle that came back, replaces it. */
   rate(rating: Rating): Promise<void>;

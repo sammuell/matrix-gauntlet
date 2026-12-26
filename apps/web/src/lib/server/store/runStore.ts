@@ -27,7 +27,7 @@ export interface AttemptBase {
   readonly option: number | null;
   readonly correct: boolean | null;
   readonly timedOut: boolean;
-  /** When the player rated or skipped the answered puzzle; null while the rating step is open. */
+  /** When the player closed the rating step of the answered puzzle; null while the rating step is open. */
   readonly ratingStepDoneAt: Date | null;
 }
 

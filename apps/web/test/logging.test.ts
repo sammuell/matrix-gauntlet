@@ -159,7 +159,7 @@ describe('logging explanation views of a run', () => {
     assert.equal(await unfold(puzzleId), undefined, 'not answered');
     await play.answer(WRONG);
     assert.equal(await unfold(puzzleId), undefined, 'rating step open');
-    await play.skip();
+    await play.closeStep();
     assert.equal(await unfold(puzzleId + 1000), undefined, 'not in the run');
     assert.deepEqual(views, []);
   });
@@ -167,7 +167,7 @@ describe('logging explanation views of a run', () => {
   it('shows it after an answer and the rating step, logged without a daily set', async () => {
     const puzzleId = await play.puzzleId();
     await play.answer(CORRECT);
-    await play.skip();
+    await play.closeStep();
     assert.deepEqual(await unfold(puzzleId), UNFOLDED);
     assert.deepEqual(views, [{ playerId: play.player, puzzleId, dailySetId: null, at: AT }]);
   });
@@ -178,7 +178,7 @@ describe('logging explanation views of a run', () => {
     const puzzleId = await play.puzzleId();
     play.wait(60 * 60);
     await play.state();
-    await play.skip();
+    await play.closeStep();
     assert.equal((await play.state()).run?.outcome, 'failed');
     assert.deepEqual(await unfold(puzzleId), UNFOLDED);
   });

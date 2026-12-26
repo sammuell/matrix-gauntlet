@@ -191,8 +191,8 @@ Where tasks above speak of Skip, a tap on a grade that sends, the purpose line o
 
 ## Phase 12: Polish of the layout
 
-- [ ] T063 Search `apps/web/src/`, `apps/web/test/`, `apps/web/README.md`, `ROADMAP.md` and `CLAUDE.md` for "skip", "How hard was it" and "purpose": what speaks of the rating step's old form is changed or removed, comments in the code included (`dailyRoute.ts`, `runPlay.ts`, the store, `schema.ts`, `logging.ts`, `ratingStep.ts`); the privacy page stays true (`test/privacy.test.ts`)
-- [ ] T064 Run the whole suite once with `TEST_DATABASE_URL` on a fresh `mg_test` (never `matrix`), then go through the "By eye" items of `specs/016-puzzle-comments/quickstart.md` not yet repeated in T059 and T062; 8 and 16 are the maintainer's (T047)
+- [X] T063 Search `apps/web/src/`, `apps/web/test/`, `apps/web/README.md`, `ROADMAP.md` and `CLAUDE.md` for "skip", "How hard was it" and "purpose": what speaks of the rating step's old form is changed or removed, comments in the code included (`dailyRoute.ts`, `runPlay.ts`, the store, `schema.ts`, `logging.ts`, `ratingStep.ts`); the privacy page stays true (`test/privacy.test.ts`)
+- [X] T064 Run the whole suite once with `TEST_DATABASE_URL` on a fresh `mg_test` (never `matrix`), then go through the "By eye" items of `specs/016-puzzle-comments/quickstart.md` not yet repeated in T059 and T062; 8 and 16 are the maintainer's (T047)
 
 ---
 

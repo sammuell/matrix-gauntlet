@@ -131,7 +131,7 @@ function currentPosition(play: Play): number | undefined {
   return play.set.puzzles.find((puzzle) => answerOf(play, puzzle.position) === undefined)?.position;
 }
 
-/** The position whose answer waits for a rating or a skip; at most one, since puzzles are answered in order. */
+/** The position whose rating step is open; at most one, since puzzles are answered in order. */
 function openRatingStepPosition(play: Play): number | undefined {
   return play.set.puzzles.find((puzzle) => isRatingOpen(answerOf(play, puzzle.position)))?.position;
 }
@@ -140,7 +140,7 @@ function hasRatingStepDone(attempt: Attempt | undefined): boolean {
   return attempt !== undefined && attempt.ratingStepDoneAt !== null;
 }
 
-/** Every puzzle answered and rated or skipped: a set started before midnight stays the player's until then. */
+/** Every puzzle answered and its rating step closed: a set started before midnight stays the player's until then. */
 export function isFinished(play: Play): boolean {
   return play.set.puzzles.every((puzzle) => hasRatingStepDone(answerOf(play, puzzle.position)));
 }

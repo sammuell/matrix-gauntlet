@@ -58,7 +58,7 @@ describe('playing a run', () => {
     await play.answer(CORRECT);
     await play.next();
     assert.equal((await play.state()).attempts.length, 1);
-    await play.skip();
+    await play.closeStep();
     await play.next();
     await play.next();
     assert.equal((await play.state()).attempts.length, 2);
@@ -83,7 +83,7 @@ describe('playing a run', () => {
   it('replaces nothing when a next puzzle is asked for twice at once', async () => {
     await play.start();
     await play.answer(CORRECT);
-    await play.skip();
+    await play.closeStep();
     const shown = await play.state();
     await nextPuzzle(store, shown, play.drawing());
     await nextPuzzle(store, shown, { ...play.drawing(), random: () => 1 });
@@ -142,7 +142,7 @@ describe('playing a run', () => {
     await play.start();
     await play.answer(CORRECT);
     play.wait(20 * 3600);
-    await play.skip();
+    await play.closeStep();
     play.wait(20 * 3600);
     await play.next();
     play.wait(30);

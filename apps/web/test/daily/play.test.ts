@@ -66,7 +66,7 @@ describe('daily play', () => {
     assert.deepEqual(viewOf(after, 3), { kind: 'puzzle', position: 2 }, 'an unanswered puzzle has no feedback');
   });
 
-  it('shows the rating step after an answer, whatever position is asked for, until the player rates or skips', async () => {
+  it('shows the rating step after an answer, whatever position is asked for, until the player closes it', async () => {
     const answered = await answerOnly(WRONG, 40);
     for (const requested of [undefined, 1, 2]) assert.deepEqual(viewOf(answered, requested), { kind: 'rating', position: 1 });
     const rated = await closeRatingStep(1, 45);

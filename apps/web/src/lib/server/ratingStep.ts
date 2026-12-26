@@ -2,7 +2,7 @@
 
 import type { Attempt } from './store/store.ts';
 
-/** Answered, or timed out, and neither rated nor skipped: nothing may tell the player how it went. */
+/** Answered, or timed out, and the step not closed yet: nothing may tell the player how it went. */
 export function isRatingOpen(attempt: Pick<Attempt, 'answeredAt' | 'ratingStepDoneAt'> | undefined): boolean {
   return attempt !== undefined && attempt.answeredAt !== null && attempt.ratingStepDoneAt === null;
 }

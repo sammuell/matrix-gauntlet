@@ -27,16 +27,16 @@ describe('daily page data', () => {
     await submitAnswer(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { puzzleId, option, at: START });
   }
 
-  async function skip(): Promise<void> {
+  async function closeStep(): Promise<void> {
     const shown = await page();
     assert.equal(shown.state, 'rating');
     const puzzleId = shown.state === 'rating' ? shown.puzzleId : 0;
     await closeDailyRating(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { puzzleId, at: START });
   }
 
-  async function answerAndSkip(option: number): Promise<void> {
+  async function answerAndClose(option: number): Promise<void> {
     await answer(option);
-    await skip();
+    await closeStep();
   }
 
   beforeEach(async () => {
@@ -56,7 +56,7 @@ describe('daily page data', () => {
       await answer(WRONG);
       const rating = JSON.stringify(await page());
       for (const secret of secrets) assert.ok(!rating.includes(secret), `${secret} on the rating step of puzzle ${position}`);
-      await skip();
+      await closeStep();
     }
   });
 
@@ -85,14 +85,14 @@ describe('daily page data', () => {
   });
 
   it('adds the fixed hatching sentence to a puzzle with a hidden field, and the how-it-works line only to puzzle 1', async () => {
-    await answerAndSkip(CORRECT);
+    await answerAndClose(CORRECT);
     const data = await page();
     assert.ok(data.state === 'puzzle');
     assert.deepEqual([data.intro.number, data.intro.level, data.intro.howItWorks, data.intro.hatching], [2, 'III', undefined, HATCHING_SENTENCE]);
   });
 
   it('gives the feedback in the order of FR-013, marking the solution and the choice, with no rating', async () => {
-    await answerAndSkip(WRONG);
+    await answerAndClose(WRONG);
     const data = await page(1);
     assert.equal(data.state, 'feedback');
     if (data.state !== 'feedback') return;
@@ -107,7 +107,7 @@ describe('daily page data', () => {
   });
 
   it('shows the stored comment with the feedback, never on the rating step (SC-005)', async () => {
-    await answerAndSkip(CORRECT);
+    await answerAndClose(CORRECT);
     const before = await page(1);
     assert.ok(before.state === 'feedback');
     assert.equal(before.comment, undefined);
@@ -121,7 +121,7 @@ describe('daily page data', () => {
   });
 
   it('labels a correct choice as the answer, the rest as other', async () => {
-    await answerAndSkip(CORRECT);
+    await answerAndClose(CORRECT);
     const data = await page(1);
     assert.ok(data.state === 'feedback');
     assert.equal(data.headline, 'Correct');
@@ -129,7 +129,7 @@ describe('daily page data', () => {
   });
 
   it('ends with the result, its share text and the next-set line', async () => {
-    for (const option of [CORRECT, WRONG, CORRECT, CORRECT]) await answerAndSkip(option);
+    for (const option of [CORRECT, WRONG, CORRECT, CORRECT]) await answerAndClose(option);
     const last = await page(4);
     assert.ok(last.state === 'feedback');
     assert.deepEqual(last.next, { label: 'See result' });
@@ -145,7 +145,7 @@ describe('daily page data', () => {
   });
 
   it('tells no time of a next set with the result of the day before: it is there already (FR-026)', async () => {
-    for (const option of [CORRECT, WRONG, CORRECT, CORRECT]) await answerAndSkip(option);
+    for (const option of [CORRECT, WRONG, CORRECT, CORRECT]) await answerAndClose(option);
     const data = await page(undefined, { day: TODAY, now: new Date('2027-01-04T23:10:00Z') });
     assert.ok(data.state === 'result');
     assert.equal(data.nextSet, undefined);
@@ -155,13 +155,13 @@ describe('daily page data', () => {
     const days = [await page()];
     await answer(CORRECT);
     days.push(await page());
-    await skip();
+    await closeStep();
     days.push(await page(1));
     assert.deepEqual(days.map((data) => [data.state, 'day' in data && data.day]), [['puzzle', TODAY], ['rating', TODAY], ['feedback', TODAY]]);
   });
 
   it('ignores the puzzle number of an address that names the day of another set', async () => {
-    await answerAndSkip(CORRECT);
+    await answerAndClose(CORRECT);
     assert.equal((await page(1, { day: TODAY })).state, 'feedback');
     assert.equal((await page(1, { day: '2027-01-02' })).state, 'puzzle');
   });

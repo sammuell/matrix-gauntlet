@@ -4,7 +4,7 @@ import { dailyAddress } from '../../dailyAddress.ts';
 import type { RequestedPage } from '../requests.ts';
 import { viewOf, type Play } from './play.ts';
 
-/** After an answer, a rating or a skip; the page there shows the rating step while it is open. */
+/** After an answer or a closed rating step; the page there shows the rating step while it is open. */
 export function feedbackAddress({ set }: Play, position: number): string {
   return dailyAddress({ day: set.day, position });
 }
