@@ -1,6 +1,6 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentPlay, resultOf, serve, submitAnswer, viewOf, type Play } from '../../src/lib/server/daily/play.ts';
+import { currentPlay, playOn, resultOf, serve, submitAnswer, viewOf, type Play } from '../../src/lib/server/daily/play.ts';
 import { todaysSet } from '../../src/lib/server/daily/todaysSet.ts';
 import { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
 import { puzzleRecord } from '../store/storeContract.ts';
@@ -113,6 +113,32 @@ describe('daily play', () => {
     const done = await answerAndRate(CORRECT, 372);
     assert.deepEqual(viewOf(done, undefined), { kind: 'result' });
     assert.deepEqual(resultOf(done), { correct: 3, total: 4, seconds: 362, marks: [true, false, true, true] });
+  });
+
+  describe('of the day the address names', () => {
+    const NEXT_DAY = '2027-01-05';
+    const playOf = (requestedDay: string | undefined) => playOn(store, { playerId: player, today: NEXT_DAY, requestedDay }, drawing);
+    const finish = async () => {
+      for (const seconds of [40, 100, 200, 300]) await answerAndRate(CORRECT, seconds);
+    };
+
+    it("is yesterday's while the player has one, finished or not, and then draws no set for today (FR-023, FR-025)", async () => {
+      await answerAndRate(CORRECT, 40);
+      assert.equal((await playOf(TODAY)).set.day, TODAY);
+      for (const seconds of [100, 200, 300]) await answerAndRate(CORRECT, seconds);
+      const finished = await playOf(TODAY);
+      assert.deepEqual([finished.set.day, viewOf(finished, 4)], [TODAY, { kind: 'feedback', position: 4 }]);
+      assert.equal(await store.dailySetOn(NEXT_DAY), undefined);
+    });
+
+    it('is the current one without a day, and for a day that is neither today nor yesterday', async () => {
+      await finish();
+      for (const day of [undefined, NEXT_DAY, '2027-01-03', '2027-01-06']) assert.equal((await playOf(day)).set.day, NEXT_DAY, String(day));
+    });
+
+    it("is the current one when the player did not play yesterday's set", async () => {
+      assert.equal((await playOf(TODAY)).set.day, NEXT_DAY);
+    });
   });
 
   it("continues an unfinished play of yesterday's set, and offers no other day", async () => {

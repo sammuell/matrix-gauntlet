@@ -3,6 +3,7 @@
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
   import type { ShownOption } from '$lib/server/pageParts.ts';
+  import { actionAddress } from '$lib/dailyAddress.ts';
   import { whileSending } from '$lib/whileSending.ts';
   import StickyBar from './StickyBar.svelte';
 
@@ -11,7 +12,7 @@
    * sends the selected option (FR-005, research 1–2). Nothing is stored before then, so a reload selects nothing.
    * Once closed, when the time is up, nothing can be sent.
    */
-  let { puzzleId, options, submitLabel, closed = false }: { puzzleId: number; options: readonly ShownOption[]; submitLabel: string; closed?: boolean } =
+  let { puzzleId, options, submitLabel, day, closed = false }: { puzzleId: number; options: readonly ShownOption[]; submitLabel: string; day?: string; closed?: boolean } =
     $props();
   const FORM_ID = 'answer';
   let selected: number | undefined = $state();
@@ -21,7 +22,7 @@
 <form
   id={FORM_ID}
   method="POST"
-  action="?/answer"
+  action={actionAddress('answer', { day })}
   {@attach fromAction(enhance, () =>
     whileSending((value) => (sending = value), async (outcome) => {
       // A refused answer keeps its notice; the page data is read again so the page shows where the player is.

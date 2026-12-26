@@ -1,59 +1,63 @@
 import { redirect } from '@sveltejs/kit';
 import { zurichDay } from '$lib/server/clock.ts';
-import { currentPlay, submitAnswer } from '$lib/server/daily/play.ts';
-import { logExplanationView, rate, skipRating, type RatingStepOutcome } from '$lib/server/logging.ts';
+import { feedbackAddress, resultRedirect } from '$lib/server/daily/dailyRoute.ts';
+import { playOn, submitAnswer, type Play } from '$lib/server/daily/play.ts';
+import { logExplanationView, rate, skipRating } from '$lib/server/logging.ts';
 import { BLOCKED_PAGE, dailyPage } from '$lib/server/pageData.ts';
 import { cookiesBlocked, refused } from '$lib/server/replies.ts';
-import { numberField, requestedPosition } from '$lib/server/requests.ts';
+import { numberField, requestedDay, requestedPosition } from '$lib/server/requests.ts';
 import { appClock, appStore, automaticDrawing } from '$lib/server/runtime.ts';
-import type { Actions, PageServerLoad } from './$types';
+import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
-async function playOf(playerId: number, now: Date) {
-  return currentPlay(appStore(), { playerId, today: zurichDay(now) }, automaticDrawing(now));
-}
-
-/** A closed rating step leads to the feedback; a redirect, so a reload of the feedback never sends the rating again. */
-function afterRatingStep(outcome: RatingStepOutcome) {
-  if (outcome.kind === 'refused') return refused();
-  redirect(303, `/daily?puzzle=${outcome.position}`);
+/** The play an address asks for, at a time. */
+function playAt(playerId: number, url: URL, now: Date): Promise<Play> {
+  return playOn(appStore(), { playerId, today: zurichDay(now), requestedDay: requestedDay(url) }, automaticDrawing(now));
 }
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  const now = appClock()();
   if (locals.playerId === undefined) return BLOCKED_PAGE;
-  return dailyPage(appStore(), await playOf(locals.playerId, now), {
-    requestedPosition: requestedPosition(url),
-    siteOrigin: url.origin,
-    now,
-  });
+  const now = appClock()();
+  const play = await playAt(locals.playerId, url, now);
+  const requested = { requestedDay: requestedDay(url), requestedPosition: requestedPosition(url) };
+  const resultAddress = resultRedirect(play, requested);
+  if (resultAddress !== undefined) redirect(303, resultAddress);
+  return dailyPage(appStore(), play, { ...requested, siteOrigin: url.origin, now });
 };
 
+/** What a form sends, with the play it acts on. */
+interface Sent {
+  readonly play: Play;
+  readonly form: FormData;
+  readonly at: Date;
+}
+
+/** A form of the player of a known cookie; without one nothing is stored (FR-040). */
+function withPlay<Result>(act: (sent: Sent) => Promise<Result>) {
+  return async ({ locals, request, url }: RequestEvent) => {
+    if (locals.playerId === undefined) return cookiesBlocked();
+    const at = appClock()();
+    return act({ play: await playAt(locals.playerId, url, at), form: await request.formData(), at });
+  };
+}
+
+const puzzleIdOf = (form: FormData): number => numberField(form, 'puzzle');
+
+/** A redirect, so a reload never sends the form again. */
+function toFeedback(play: Play, outcome: { readonly kind: 'refused' } | { readonly kind: 'answered' | 'done'; readonly position: number }) {
+  if (outcome.kind === 'refused') return refused();
+  redirect(303, feedbackAddress(play, outcome.position));
+}
+
 export const actions: Actions = {
-  answer: async ({ locals, request }) => {
-    if (locals.playerId === undefined) return cookiesBlocked();
-    const now = appClock()();
-    const form = await request.formData();
-    const outcome = await submitAnswer(appStore(), await playOf(locals.playerId, now), { puzzleId: numberField(form, 'puzzle'), option: numberField(form, 'option'), at: now });
-    if (outcome.kind === 'refused') return refused();
-    redirect(303, `/daily?puzzle=${outcome.position}`);
-  },
-  explain: async ({ locals, request }) => {
-    if (locals.playerId === undefined) return cookiesBlocked();
-    const now = appClock()();
-    const puzzleId = numberField(await request.formData(), 'puzzle');
-    const explanation = await logExplanationView(appStore(), await playOf(locals.playerId, now), { puzzleId, at: now });
+  answer: withPlay(async ({ play, form, at }) =>
+    toFeedback(play, await submitAnswer(appStore(), play, { puzzleId: puzzleIdOf(form), option: numberField(form, 'option'), at }))),
+  explain: withPlay(async ({ play, form, at }) => {
+    const puzzleId = puzzleIdOf(form);
+    const explanation = await logExplanationView(appStore(), play, { puzzleId, at });
     if (explanation === undefined) return refused();
     return { explanation, puzzleId };
-  },
-  rate: async ({ locals, request }) => {
-    if (locals.playerId === undefined) return cookiesBlocked();
-    const now = appClock()();
-    const form = await request.formData();
-    return afterRatingStep(await rate(appStore(), await playOf(locals.playerId, now), { puzzleId: numberField(form, 'puzzle'), value: numberField(form, 'value'), at: now }));
-  },
-  skip: async ({ locals, request }) => {
-    if (locals.playerId === undefined) return cookiesBlocked();
-    const now = appClock()();
-    return afterRatingStep(await skipRating(appStore(), await playOf(locals.playerId, now), { puzzleId: numberField(await request.formData(), 'puzzle'), at: now }));
-  },
+  }),
+  rate: withPlay(async ({ play, form, at }) =>
+    toFeedback(play, await rate(appStore(), play, { puzzleId: puzzleIdOf(form), value: numberField(form, 'value'), at }))),
+  skip: withPlay(async ({ play, form, at }) => toFeedback(play, await skipRating(appStore(), play, { puzzleId: puzzleIdOf(form), at }))),
 };

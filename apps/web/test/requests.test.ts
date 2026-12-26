@@ -1,11 +1,16 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isOptionIndex, numberField, requestedPosition } from '../src/lib/server/requests.ts';
+import { isOptionIndex, numberField, requestedDay, requestedPosition } from '../src/lib/server/requests.ts';
 
 describe('what a request asks for', () => {
   it('reads the puzzle number of the address, if it is one', () => {
     const asked = (query: string) => requestedPosition(new URL(`https://example.org/run${query}`));
     assert.deepEqual(['?puzzle=3', '', '?puzzle=0', '?puzzle=2.5', '?puzzle=x'].map(asked), [3, undefined, undefined, undefined, undefined]);
+  });
+
+  it('reads the day of the address, if it is one', () => {
+    const asked = (query: string) => requestedDay(new URL(`https://example.org/daily${query}`));
+    assert.deepEqual(['?day=2027-01-04&puzzle=4', '', '?day=', '?day=today', '?day=2027-01-04x'].map(asked), ['2027-01-04', undefined, undefined, undefined, undefined]);
   });
 
   it('reads a number of a form', () => {

@@ -4,10 +4,11 @@
  * only with the feedback of an answered puzzle.
  */
 
-import { nextZurichMidnight } from './clock.ts';
+import { nextZurichMidnight, zurichDay, type Day } from './clock.ts';
 import { answerOf, resultOf, serve, viewOf, type Play } from './daily/play.ts';
 import { RATING_SCALE } from './logging.ts';
 import { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL, missHeadline, publicPuzzleOf, romanOf, solvedView, unansweredView, type MarkedOption, type ShownOption } from './pageParts.ts';
+import type { RequestedPage } from './requests.ts';
 import { shareText } from './daily/shareText.ts';
 import { formatDuration } from '../duration.ts';
 import type { Store } from './store/store.ts';
@@ -23,6 +24,8 @@ export type DailyPage =
   | { readonly state: 'blocked'; readonly notice: string }
   | {
       readonly state: 'puzzle';
+      /** The day of the set, for the address of the form; so too on the rating step and the feedback. */
+      readonly day: Day;
       readonly intro: { readonly number: number; readonly total: number; readonly level: string; readonly howItWorks: string | undefined; readonly hatching: string | undefined };
       readonly puzzle: { readonly id: number; readonly matrixSvg: string; readonly matrixAlt: string; readonly options: readonly ShownOption[] };
       readonly submitLabel: string;
@@ -30,6 +33,7 @@ export type DailyPage =
   | {
       /** Only what the question needs: nothing about the answer reaches the player before they rate or skip (FR-009). */
       readonly state: 'rating';
+      readonly day: Day;
       readonly puzzleId: number;
       readonly number: number;
       readonly total: number;
@@ -39,6 +43,7 @@ export type DailyPage =
     }
   | {
       readonly state: 'feedback';
+      readonly day: Day;
       readonly parts: readonly FeedbackPart[];
       readonly puzzleId: number;
       readonly number: number;
@@ -58,28 +63,32 @@ export type DailyPage =
       readonly time: string;
       readonly marks: readonly boolean[];
       readonly shareText: string;
-      /** Shown without scripts; with them the browser writes `nextSetAt` in its own time (FR-009). */
-      readonly nextSetLine: string;
-      readonly nextSetAt: string;
+      /**
+       * When the next set comes: the line without scripts, and the instant the browser writes in its own time
+       * (FR-009). Undefined for the set of the day before, since the next one is there.
+       */
+      readonly nextSet: { readonly line: string; readonly at: string } | undefined;
     };
 
 /** A form sent without a known cookie: no player, so nothing to show but why (FR-040). */
 export const BLOCKED_PAGE: DailyPage = { state: 'blocked', notice: NOTICES.cookiesBlocked };
 
-export interface PageRequest {
-  /** The answered puzzle whose feedback the page asks for (`/?puzzle=n`), if any. */
-  readonly requestedPosition: number | undefined;
+export interface PageRequest extends RequestedPage {
   readonly siteOrigin: string;
   readonly now: Date;
 }
 
-export async function dailyPage(store: Store, play: Play, { requestedPosition, siteOrigin, now }: PageRequest): Promise<DailyPage> {
-  const view = viewOf(play, requestedPosition);
+export async function dailyPage(store: Store, play: Play, { requestedDay, requestedPosition, siteOrigin, now }: PageRequest): Promise<DailyPage> {
+  const { day } = play.set;
+  // Puzzle n of the set the address names is not puzzle n of the set shown instead.
+  const isOfThisSet = requestedDay === undefined || requestedDay === day;
+  const view = viewOf(play, isOfThisSet ? requestedPosition : undefined);
   if (view.kind === 'result') {
     const result = resultOf(play);
     return {
       state: 'result', correct: result.correct, total: result.total, time: formatDuration(result.seconds), marks: result.marks,
-      shareText: shareText({ ...result, day: play.set.day }, siteOrigin), nextSetLine: NEXT_SET_LINE, nextSetAt: nextZurichMidnight(now).toISOString(),
+      shareText: shareText({ ...result, day }, siteOrigin),
+      nextSet: day === zurichDay(now) ? { line: NEXT_SET_LINE, at: nextZurichMidnight(now).toISOString() } : undefined,
     };
   }
   const puzzleId = play.set.puzzles.find((puzzle) => puzzle.position === view.position)?.puzzleId ?? 0;
@@ -89,7 +98,7 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
     const puzzle = await publicPuzzleOf(store, puzzleId);
     const shown = unansweredView(puzzle);
     return {
-      state: 'puzzle',
+      state: 'puzzle', day,
       intro: { number: view.position, total, level: romanOf(puzzle.level), howItWorks: view.position === 1 ? HOW_IT_WORKS : undefined, hatching: shown.hatching },
       puzzle: shown.puzzle,
       submitLabel: SUBMIT_LABEL,
@@ -97,14 +106,14 @@ export async function dailyPage(store: Store, play: Play, { requestedPosition, s
   }
   if (view.kind === 'rating') {
     const shown = await publicPuzzleOf(store, puzzleId);
-    return { state: 'rating', puzzleId, number: view.position, total, level: romanOf(shown.level), purpose: RATING_PURPOSE, scale: RATING_SCALE };
+    return { state: 'rating', day, puzzleId, number: view.position, total, level: romanOf(shown.level), purpose: RATING_PURPOSE, scale: RATING_SCALE };
   }
   const puzzle = await store.storedPuzzle(puzzleId);
   const attempt = answerOf(play, view.position);
   if (puzzle === undefined || attempt === undefined) throw new Error(`Puzzle ${puzzleId} has no answer to show.`);
   const correct = attempt.correct === true;
   return {
-    state: 'feedback', parts: FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
+    state: 'feedback', day, parts: FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
     headline: correct ? 'Correct' : missHeadline('Wrong', puzzle),
     ...solvedView(puzzle, attempt.option),
     next: { label: viewOf(play, undefined).kind === 'result' ? 'See result' : 'Next puzzle' },

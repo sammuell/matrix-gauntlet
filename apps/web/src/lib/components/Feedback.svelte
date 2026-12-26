@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { DailyPage } from '$lib/server/pageData.ts';
+  import { dailyAddress } from '$lib/dailyAddress.ts';
   import Explanation from './Explanation.svelte';
   import type { Unfolded } from '$lib/explanationBlocks.ts';
   import MarkedOptions from './MarkedOptions.svelte';
@@ -20,8 +21,8 @@
   {:else if part === 'options'}
     <MarkedOptions options={page.options} />
   {:else if part === 'explanation'}
-    <Explanation puzzleId={page.puzzleId} number={page.number} unfolded={explanation} />
+    <Explanation puzzleId={page.puzzleId} number={page.number} unfolded={explanation} day={page.day} />
   {:else if part === 'next'}
-    <StickyBar><a class="button primary" href="/daily">{page.next.label}</a></StickyBar>
+    <StickyBar><a class="button primary" href={dailyAddress({ day: page.day })} data-sveltekit-preload-data="false">{page.next.label}</a></StickyBar>
   {/if}
 {/each}

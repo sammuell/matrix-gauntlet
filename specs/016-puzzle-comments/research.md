@@ -127,7 +127,7 @@ Findings from the code of `apps/web` and its installed packages (drizzle-orm 0.4
   bug was a wrong address after a rating, and routes have no tests.
 - **Finding**: `app.html` preloads links on hover, and loading `/daily` serves the puzzle and starts its time.
 - **Decision**: Every link to `/daily` turns that off (`data-sveltekit-preload-data="false"`), so only a tap starts the time
-  (FR-025). The other links keep it.
+  (FR-025). On the start page that covers both cards, which are drawn alike. The other links keep it.
 - **Decision**: `/daily` without a day works as before; the start page and "Today's puzzles" use it. Only where it would
   show a result does it redirect to the result's own address, so a reload after the change keeps that result (FR-027).
 - **Rationale**: Reloads, a second tab and pages without scripts all work, since each page says what it shows. Nothing new

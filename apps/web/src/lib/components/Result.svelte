@@ -11,7 +11,7 @@
   /** Only the browser knows the device's time; until then the server's Swiss line stands. */
   let localLine: string | undefined = $state();
   onMount(() => {
-    localLine = nextSetLine(page.nextSetAt);
+    if (page.nextSet !== undefined) localLine = nextSetLine(page.nextSet.at);
   });
 </script>
 
@@ -24,5 +24,10 @@
   {/each}
 </ol>
 <ShareButton text={page.shareText} />
-<p class="secondary">{localLine ?? page.nextSetLine}</p>
+{#if page.nextSet === undefined}
+  <!-- Loading that page serves its puzzle and starts the time, so only a tap may do it. -->
+  <p><a class="button primary" href="/daily" data-sveltekit-preload-data="false">Today's puzzles</a></p>
+{:else}
+  <p class="secondary">{localLine ?? page.nextSet.line}</p>
+{/if}
 <p><a href="/">Back to the start page</a></p>

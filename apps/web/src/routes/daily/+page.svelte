@@ -17,15 +17,15 @@
 
 {#if data.state === 'blocked'}
   <p class="notice" role="alert">{data.notice}</p>
-  <p><a class="button" href="/daily">Back to the puzzles</a></p>
+  <p><a class="button" href="/daily" data-sveltekit-preload-data="false">Back to the puzzles</a></p>
 {:else if data.state === 'puzzle'}
   {#if data.intro.howItWorks !== undefined}<p>{data.intro.howItWorks}</p>{/if}
   <h1>Puzzle {data.intro.number} of {data.intro.total} · Level {data.intro.level}</h1>
   {#if data.intro.hatching !== undefined}<p class="secondary">{data.intro.hatching}</p>{/if}
   <Matrix svg={data.puzzle.matrixSvg} alt={data.puzzle.matrixAlt} />
-  <Options puzzleId={data.puzzle.id} options={data.puzzle.options} submitLabel={data.submitLabel} />
+  <Options puzzleId={data.puzzle.id} options={data.puzzle.options} submitLabel={data.submitLabel} day={data.day} />
 {:else if data.state === 'rating'}
-  <RatingStep puzzleId={data.puzzleId} heading="Puzzle {data.number} of {data.total} · Level {data.level}" scale={data.scale} purpose={data.purpose} />
+  <RatingStep puzzleId={data.puzzleId} heading="Puzzle {data.number} of {data.total} · Level {data.level}" scale={data.scale} purpose={data.purpose} day={data.day} />
 {:else if data.state === 'feedback'}
   <Feedback page={data} {explanation} />
 {:else}

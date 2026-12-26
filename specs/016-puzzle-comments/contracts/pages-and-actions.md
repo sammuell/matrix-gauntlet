@@ -42,7 +42,7 @@ and never refuses an unchanged comment. Cookies blocked: refused with the notice
 - `feedback`: gains `comment`, the stored text or undefined. The daily page's parts become headline, solved matrix,
   options, explanation, comment, next.
 - `puzzle`, `rating`, `feedback` of the daily page: gain `day`, the day of the set, for the forms.
-- `result`: for the previous day's set it holds no `nextSetLine` and no `nextSetAt`; the page then shows the button
+- `result`: `nextSet`, the line and the time of the next set, is undefined for the previous day's set; the page then shows the button
   "Today's puzzles", a link to `/daily`. No link to `/daily` is preloaded (research 12).
 
 ## Wording

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
+  import { actionAddress } from '$lib/dailyAddress.ts';
   import { explanationBlocks, type Span, type Unfolded } from '$lib/explanationBlocks.ts';
 
   /** Folded until tapped (FR-017); unfolding asks the server, which logs the view and returns the text. */
-  let { puzzleId, number, unfolded }: { puzzleId: number; number: number; unfolded: Unfolded | undefined } = $props();
+  let { puzzleId, number, unfolded, day }: { puzzleId: number; number: number; unfolded: Unfolded | undefined; day?: string } = $props();
 </script>
 
 {#snippet words(spans: readonly Span[])}
@@ -12,7 +13,7 @@
 {/snippet}
 
 {#if unfolded === undefined}
-  <form method="POST" action="?puzzle={number}&/explain" {@attach fromAction(enhance)}>
+  <form method="POST" action={actionAddress('explain', { day, position: number })} {@attach fromAction(enhance)}>
     <input type="hidden" name="puzzle" value={puzzleId} />
     <button class="button">Show explanation</button>
   </form>

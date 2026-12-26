@@ -6,7 +6,7 @@
 import { MS_PER_SECOND } from '../../duration.ts';
 import { addDays, type Day } from '../clock.ts';
 import { isRatingOpen } from '../ratingStep.ts';
-import { isOptionIndex } from '../requests.ts';
+import { isOptionIndex, type RequestedPage } from '../requests.ts';
 import type { Attempt, DailySet, Store } from '../store/store.ts';
 import { todaysSet, type AutomaticDrawing } from './todaysSet.ts';
 
@@ -47,6 +47,12 @@ export async function currentPlay(store: Store, { playerId, today }: PlayerDay, 
   return { playerId, set, attempts: await store.attemptsOf(playerId, set.id) };
 }
 
+/** The play of the day an address names: yesterday's also once it is finished, for its feedback and result (FR-023). */
+export async function playOn(store: Store, { requestedDay, ...day }: PlayerDay & Pick<RequestedPage, 'requestedDay'>, drawing: AutomaticDrawing): Promise<Play> {
+  const named = requestedDay === addDays(day.today, -1) ? await playOfYesterday(store, day) : undefined;
+  return named ?? currentPlay(store, day, drawing);
+}
+
 /** The player's play of the day's set, read only: no set is drawn and nothing is written. */
 export async function playSoFar(store: Store, { playerId, today }: PlayerDay): Promise<Play | undefined> {
   const unfinished = await unfinishedPlayOfYesterday(store, { playerId, today });
@@ -55,11 +61,17 @@ export async function playSoFar(store: Store, { playerId, today }: PlayerDay): P
   return set === undefined ? undefined : { playerId, set, attempts: await store.attemptsOf(playerId, set.id) };
 }
 
-async function unfinishedPlayOfYesterday(store: Store, { playerId, today }: PlayerDay): Promise<Play | undefined> {
+async function unfinishedPlayOfYesterday(store: Store, day: PlayerDay): Promise<Play | undefined> {
+  const play = await playOfYesterday(store, day);
+  return play === undefined || isFinished(play) ? undefined : play;
+}
+
+/** Undefined when the player did not start yesterday's set. */
+async function playOfYesterday(store: Store, { playerId, today }: PlayerDay): Promise<Play | undefined> {
   const set = await store.dailySetOn(addDays(today, -1));
   if (set === undefined) return undefined;
   const play = { playerId, set, attempts: await store.attemptsOf(playerId, set.id) };
-  return play.attempts.length > 0 && !isFinished(play) ? play : undefined;
+  return play.attempts.length > 0 ? play : undefined;
 }
 
 /**

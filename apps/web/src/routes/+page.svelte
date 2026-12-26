@@ -11,7 +11,8 @@
 <ul class="cards">
   {#each data.cards as card (card.href)}
     <li>
-      <a class="card" href={card.href}>
+      <!-- Loading the daily puzzles serves one and starts its time, so pointing at the card must not. -->
+      <a class="card" href={card.href} data-sveltekit-preload-data="false">
         <h2>{card.title}</h2>
         <p class="secondary">{card.about}</p>
         <p class="state">{card.state}{#if card.lives !== undefined} · <Lives lives={card.lives} />{/if}</p>

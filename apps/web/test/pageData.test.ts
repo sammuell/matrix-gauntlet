@@ -17,7 +17,8 @@ const WRONG = 0;
 describe('daily page data', () => {
   let store: MemoryStore;
   let player: number;
-  const page = async (requested?: number) => dailyPage(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { requestedPosition: requested, siteOrigin: ORIGIN, now: START });
+  const page = async (requested?: number, { day, now = START }: { day?: string; now?: Date } = {}) =>
+    dailyPage(store, await currentPlay(store, { playerId: player, today: TODAY }, drawing), { requestedDay: day, requestedPosition: requested, siteOrigin: ORIGIN, now });
 
   async function answer(option: number): Promise<void> {
     const shown = await page();
@@ -63,7 +64,7 @@ describe('daily page data', () => {
     await answer(CORRECT);
     const data = await page(1);
     assert.equal(RATING_PURPOSE, 'Your rating helps us better estimate the difficulty of each puzzle.');
-    assert.deepEqual(Object.keys(data).sort(), ['level', 'number', 'purpose', 'puzzleId', 'scale', 'state', 'total']);
+    assert.deepEqual(Object.keys(data).sort(), ['day', 'level', 'number', 'purpose', 'puzzleId', 'scale', 'state', 'total']);
     assert.ok(data.state === 'rating');
     assert.deepEqual([data.number, data.total, data.level, data.purpose, data.scale], [1, 4, 'I', RATING_PURPOSE, [1, 2, 3, 4, 5]]);
   });
@@ -127,8 +128,29 @@ describe('daily page data', () => {
     if (data.state !== 'result') return;
     assert.deepEqual([data.correct, data.total, data.time, data.marks], [3, 4, '0:00', [true, false, true, true]]);
     assert.equal(data.shareText, `Matrix Gauntlet ${TODAY}\n3/4 in 0:00\n🟩🟥🟩🟩\n${ORIGIN}`);
-    assert.equal(data.nextSetLine, NEXT_SET_LINE);
-    assert.equal(data.nextSetAt, '2027-01-04T23:00:00.000Z');
+    assert.deepEqual(data.nextSet, { line: NEXT_SET_LINE, at: '2027-01-04T23:00:00.000Z' });
+  });
+
+  it('tells no time of a next set with the result of the day before: it is there already (FR-026)', async () => {
+    for (const option of [CORRECT, WRONG, CORRECT, CORRECT]) await answerAndSkip(option);
+    const data = await page(undefined, { day: TODAY, now: new Date('2027-01-04T23:10:00Z') });
+    assert.ok(data.state === 'result');
+    assert.equal(data.nextSet, undefined);
+  });
+
+  it('names the day of the set on every page with a form', async () => {
+    const days = [await page()];
+    await answer(CORRECT);
+    days.push(await page());
+    await skip();
+    days.push(await page(1));
+    assert.deepEqual(days.map((data) => [data.state, 'day' in data && data.day]), [['puzzle', TODAY], ['rating', TODAY], ['feedback', TODAY]]);
+  });
+
+  it('ignores the puzzle number of an address that names the day of another set', async () => {
+    await answerAndSkip(CORRECT);
+    assert.equal((await page(1, { day: TODAY })).state, 'feedback');
+    assert.equal((await page(1, { day: '2027-01-02' })).state, 'puzzle');
   });
 
   it('words the notices of FR-040', () => {

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
+  import { actionAddress } from '$lib/dailyAddress.ts';
   import { whileSending } from '$lib/whileSending.ts';
 
   /** "How hard was it?" before anything about the answer shows; a grade or Skip, either one final (FR-008–FR-010). */
-  let { puzzleId, heading, scale, purpose }: { puzzleId: number; heading: string; scale: readonly number[]; purpose: string } =
+  let { puzzleId, heading, scale, purpose, day }: { puzzleId: number; heading: string; scale: readonly number[]; purpose: string; day?: string } =
     $props();
   let sending = $state(false);
   const easiest = $derived(scale[0]);
@@ -16,7 +17,7 @@
 <p class="secondary">{heading}</p>
 <form
   method="POST"
-  action="?/rate"
+  action={actionAddress('rate', { day })}
   {@attach fromAction(enhance, () => whileSending((value) => (sending = value)))}
 >
   <input type="hidden" name="puzzle" value={puzzleId} />
@@ -29,7 +30,7 @@
         <button class="button grade" name="value" value={grade} aria-label={nameOf(grade)} disabled={sending}>{grade}</button>
       {/each}
     </div>
-    <button class="button skip" formaction="?/skip" disabled={sending}>Skip</button>
+    <button class="button skip" formaction={actionAddress('skip', { day })} disabled={sending}>Skip</button>
     <p class="secondary">{purpose}</p>
   </fieldset>
 </form>

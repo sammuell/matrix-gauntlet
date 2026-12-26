@@ -1,5 +1,23 @@
 /** What a request of the daily puzzles or the run asks for, checked. */
 
+import type { Day } from './clock.ts';
+
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The page of the daily puzzles an address asks for. */
+export interface RequestedPage {
+  /** The day of the set, if the address names one. */
+  readonly requestedDay: Day | undefined;
+  /** The answered puzzle whose feedback it asks for, if any. */
+  readonly requestedPosition: number | undefined;
+}
+
+/** The day of the daily set the address names (`?day=2027-01-04`), if any. */
+export function requestedDay(url: URL): Day | undefined {
+  const day = url.searchParams.get('day');
+  return day !== null && DAY_PATTERN.test(day) ? day : undefined;
+}
+
 /** The answered puzzle whose feedback the address asks for (`?puzzle=n`), if any. */
 export function requestedPosition(url: URL): number | undefined {
   const position = Number(url.searchParams.get('puzzle'));

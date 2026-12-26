@@ -151,7 +151,7 @@ describe('the layer matrices of a stroke overlay', () => {
     await serve(store, await play(), { puzzleId, at: AT });
     await submitAnswer(store, await play(), { puzzleId, option: 1, at: AT });
     await skipRating(store, await play(), { puzzleId, at: AT });
-    const page = await dailyPage(store, await play(), { requestedPosition: 1, siteOrigin: 'https://example.test', now: AT });
+    const page = await dailyPage(store, await play(), { requestedDay: undefined, requestedPosition: 1, siteOrigin: 'https://example.test', now: AT });
     assert.equal(JSON.stringify(page).includes('<line'), false);
     const unfolded = await logExplanationView(store, await play(), { puzzleId, at: AT });
     assert.equal(unfolded?.layerMatrices.length, 2);
