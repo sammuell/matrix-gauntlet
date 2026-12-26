@@ -140,7 +140,7 @@ it pass; both go into the same commit. Markup and layout are checked by eye. Bef
 - [X] T044 [P] Search `src/` for what nothing uses anymore (the daily `next` link, moved helpers) and remove it
 - [X] T045 [P] Add puzzle comments to the slices in `ROADMAP.md`, with what is still open
 - [X] T046 Go through the rest of `specs/016-puzzle-comments/quickstart.md` at 360 px and 430 px, with item 13
-- [ ] T047 Maintainer, last of all, after phase 12: check on a real phone with the keyboard open (quickstart "By eye" 8 and 16), then deploy as `README.md` says, "Set up the database": an empty database, build, `migrate`, import
+- [ ] T047 Maintainer, last of all, after phase 12: check on a real phone with the keyboard open (quickstart "By eye" 8 and 16), then deploy as `README.md` says, "Set up the database": an empty database, build, `migrate`, import. The check passed on 2026-12-26; the deploy is open
 
 ---
 
