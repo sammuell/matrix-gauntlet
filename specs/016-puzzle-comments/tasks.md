@@ -70,7 +70,7 @@ it pass; both go into the same commit. Markup and layout are checked by eye. Bef
 - [X] T017 [US5] Implement that in `src/lib/server/pageData.ts` and new `src/lib/server/daily/dailyRoute.ts`
 - [X] T018 [US5] In `src/routes/daily/+page.server.ts` use `playOn` with the day of the address in `load` and in every action, and take every redirect from `dailyRoute.ts`; the route decides nothing itself
 - [X] T019 [US5] Carry the day in the form addresses of `src/lib/components/Options.svelte`, `RatingStep.svelte` and `Explanation.svelte` (optional: the run has none) and in the main link of `Feedback.svelte`; show the button "Today's puzzles" in `Result.svelte` when there is no line for the next set (FR-026). Turn preloading off on every link to `/daily`: there, in `Feedback.svelte`, on the start page's daily card in `src/routes/+page.svelte` and on "Back to the puzzles" in `src/routes/daily/+page.svelte` (FR-025, research 12)
-- [X] T020 [US5] Recreate the local `matrix` first: make a new `pool/export.jsonl` with the current generator as in `README.md`, "Puzzles for the run" (the old one is removed, and the puzzles in the database come from an older generator); check that it holds every level I–X; only then get the maintainer's go-ahead for the drop, `maintain migrate` and `maintain import`. Check in the browser pane at 360 px: quickstart "By eye" 14, 17 and 18 without its comment parts, and one daily set and one run without a change of the set
+- [ ] T020 [US5] Recreate the local `matrix` first: make a new `pool/export.jsonl` with the current generator as in `README.md`, "Puzzles for the run" (the old one is removed, and the puzzles in the database come from an older generator); check that it holds every level I–X; only then get the maintainer's go-ahead for the drop, `maintain migrate` and `maintain import`. Check in the browser pane at 360 px: quickstart "By eye" 14, 17 and 18 without its comment parts, and one daily set and one run without a change of the set
 
 **Checkpoint**: works without comments and can be deployed on its own.
 
@@ -130,16 +130,16 @@ it pass; both go into the same commit. Markup and layout are checked by eye. Bef
 
 **Independent Test**: with comments on a daily and a run puzzle, one query lists both with level, option, correctness and rating.
 
-- [ ] T042 [US4] Add a section "Read the comments" to `README.md` with the query of data-model.md and how to delete one comment
-- [ ] T043 [US4] Run that query on the local database after T035 and T041: one row per comment, word for word; `before_solution` and `changed` are correct (quickstart, "In the database")
+- [X] T042 [US4] Add a section "Read the comments" to `README.md` with the query of data-model.md and how to delete one comment
+- [X] T043 [US4] Run that query on the local database after T035 and T041: one row per comment, word for word; `before_solution` and `changed` are correct (quickstart, "In the database")
 
 ---
 
 ## Phase 8: Polish
 
-- [ ] T044 [P] Search `src/` for what nothing uses anymore (the daily `next` link, moved helpers) and remove it
-- [ ] T045 [P] Add puzzle comments to the slices in `ROADMAP.md`, with what is still open
-- [ ] T046 Go through the rest of `specs/016-puzzle-comments/quickstart.md` at 360 px and 430 px, with item 13
+- [X] T044 [P] Search `src/` for what nothing uses anymore (the daily `next` link, moved helpers) and remove it
+- [X] T045 [P] Add puzzle comments to the slices in `ROADMAP.md`, with what is still open
+- [X] T046 Go through the rest of `specs/016-puzzle-comments/quickstart.md` at 360 px and 430 px, with item 13
 - [ ] T047 Maintainer: check on a real phone with the keyboard open (quickstart "By eye" 8 and 16), then deploy as `README.md` says, "Set up the database": an empty database, build, `migrate`, import
 
 ---

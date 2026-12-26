@@ -58,6 +58,8 @@ Each slice is one spec kit feature. The MVP launches publicly after slice 3, com
 3. **Gauntlet run** (`specs/009-gauntlet-run`, built 2026-12-22; open: the deploy with its migration, the export and import of levels VIII–X on the hosting, and the legibility check on a phone). Lives, time limit per level, the rule type avoided after a wrong answer, active pool with monthly renewal, repeat rules.
 4. **Templated explanations** (`specs/010-templated-explanations`, built 2026-12-22; open: the maintainer's review of the sample page before a big export, and the fresh database setup). Explanations for every puzzle, written by templates; daily sets are drawn automatically.
 
+5. **Puzzle comments** (`specs/016-puzzle-comments`, built 2026-12-26; open: the fresh database setup, and the check on a phone with its keyboard open). Free text on the rating step and with the feedback, read in the database. The daily set a player started stays theirs when the day changes.
+
 ### After the MVP
 
 - **Paid tier:** accounts (hosted auth), monthly subscription (Stripe), the paid timer rule (keep thinking after a timeout), unlimited practice by level, possibly run limits for the free tier.

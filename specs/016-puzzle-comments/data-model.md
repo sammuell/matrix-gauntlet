@@ -44,7 +44,7 @@ Writing again after removing starts over, with a new `written_at`.
 ## Reading for the maintainer
 
 ```sql
-SELECT c.written_at, c.text, p.level, p.id AS puzzle, a.`option`, a.correct, a.timed_out, r.value AS rating,
+SELECT c.attempt_id, c.written_at, c.text, p.level, p.id AS puzzle, a.`option`, a.correct, a.timed_out, r.value AS rating,
        c.written_at <= a.rating_step_done_at AS before_solution, c.changed_at > c.written_at AS changed,
        IF(a.run_id IS NULL, 'daily', 'run') AS played
 FROM comments c

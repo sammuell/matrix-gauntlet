@@ -112,6 +112,25 @@ migrate | import <file> | stats --from <YYYY-MM-DD> --to <YYYY-MM-DD> | renew-po
 
 The daily sets need no command: the first visit of a day draws its set.
 
+## Read the comments
+
+What players wrote about the puzzles is read in the database only. The newest first, each with its puzzle, answer and
+rating:
+
+```sql
+SELECT c.attempt_id, c.written_at, c.text, p.level, p.id AS puzzle, a.`option`, a.correct, a.timed_out, r.value AS rating,
+       c.written_at <= a.rating_step_done_at AS before_solution, c.changed_at > c.written_at AS changed,
+       IF(a.run_id IS NULL, 'daily', 'run') AS played
+FROM comments c
+JOIN attempts a ON a.id = c.attempt_id
+JOIN puzzles p ON p.id = a.puzzle_id
+LEFT JOIN ratings r ON r.player_id = a.player_id AND r.puzzle_id = a.puzzle_id
+ORDER BY c.written_at DESC;
+```
+
+`before_solution` is 1 for a comment written on the rating step, before the player saw the solution. To delete one
+comment, take its `attempt_id`: `DELETE FROM comments WHERE attempt_id = …;`. Nothing else refers to it.
+
 ## Store tests against a database
 
 The Drizzle store runs the same contract as the in-memory twin when `TEST_DATABASE_URL` names a database the
