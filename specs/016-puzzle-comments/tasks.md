@@ -50,8 +50,8 @@ it pass; both go into the same commit. Markup and layout are checked by eye. Bef
 
 **Independent Test**: open `/privacy` and find comments under what is logged, why and how long.
 
-- [ ] T011 [US3] Extend `test/privacy.test.ts`: comments with their times are listed; the purpose names unclear or faulty puzzles and improving the site; the retention covers comments; the text says that a comment holds whatever the player writes; "nothing that identifies you" is gone (FR-016)
-- [ ] T012 [US3] Change `src/lib/server/privacyText.ts` to the wording of the contract, "Privacy page"
+- [X] T011 [US3] Extend `test/privacy.test.ts`: comments with their times are listed; the purpose names unclear or faulty puzzles and improving the site; the retention covers comments; the text says that a comment holds whatever the player writes; "nothing that identifies you" is gone (FR-016)
+- [X] T012 [US3] Change `src/lib/server/privacyText.ts` to the wording of the contract, "Privacy page"
 
 **Checkpoint**: the privacy page is ready. Do not deploy it without US1: it would name something that does not exist yet.
 

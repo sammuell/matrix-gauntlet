@@ -19,6 +19,14 @@ describe('privacy text', () => {
     assert.match(text, /IP address/);
   });
 
+  it('says that comments are stored, why and how long, and that only the player decides what they hold', () => {
+    assert.match(text, /the comments you write, with their times/);
+    assert.match(text, /Comments help to find unclear or faulty puzzles and to improve the site\./);
+    assert.match(text, /and, for comments, to improve the site/);
+    assert.match(text, /A comment holds whatever you write in it/);
+    assert.doesNotMatch(text, /nothing that identifies you/);
+  });
+
   it('names the hosting in Switzerland and the contact from the configuration', () => {
     assert.match(text, /Switzerland/);
     assert.match(text, /privacy@example\.org/);

@@ -22,16 +22,16 @@ export function privacyText(contact: string): readonly PrivacySection[] {
     },
     {
       heading: 'What is logged',
-      paragraphs: ['For the anonymous player behind the cookie, and nothing that identifies you: no name, no email and no IP address.'],
-      items: ['the days you visit', 'the puzzles served to you, your answers and their times', 'the ratings you give, asked before you see the solution', 'the explanations you open', 'your runs: when they start and end and how they end, their puzzles, your answers and timeouts'],
+      paragraphs: ['For the anonymous player behind the cookie: no name, no email and no IP address. A comment holds whatever you write in it, so only you decide whether it says who you are.'],
+      items: ['the days you visit', 'the puzzles served to you, your answers and their times', 'the ratings you give, asked before you see the solution', 'the comments you write, with their times', 'the explanations you open', 'your runs: when they start and end and how they end, their puzzles, your answers and timeouts'],
     },
     {
       heading: 'Why',
-      paragraphs: ['To keep your progress, to count how many players come back, and to learn how hard each puzzle really is, so later puzzles can be tuned.'],
+      paragraphs: ['To keep your progress, to count how many players come back, and to learn how hard each puzzle really is, so later puzzles can be tuned. Comments help to find unclear or faulty puzzles and to improve the site.'],
     },
     {
       heading: 'How long',
-      paragraphs: ['There is no fixed period: the data is kept as long as it helps to analyze the difficulty of the puzzles.'],
+      paragraphs: ['There is no fixed period: the data is kept as long as it helps to analyze the difficulty of the puzzles and, for comments, to improve the site.'],
     },
     {
       heading: 'Where',
