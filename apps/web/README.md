@@ -86,9 +86,6 @@ The hosting passes the port in `PORT`. The settings file is `apps/web/.env`, cre
 Once, on an empty database: over SSH in `apps/web`, after the first build, run
 `node --env-file=.env build/maintain.js migrate`, then import the puzzles.
 
-A database set up before `specs/010-templated-explanations` has another schema and solution blocks without what the
-templates need. Nothing carries over: drop all its tables, `__drizzle_migrations` among them, then set it up again.
-
 ### Each deploy
 
 Database changes go in before the new version is served (FR-038):

@@ -194,6 +194,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | explanation view | the fact that a player unfolded a puzzle's explanation |
 | selected option | the option a player tapped but has not yet submitted; nothing is stored before Submit |
 | rating step | the page after an answer and before its feedback, where the player rates the puzzle or skips; the first rating or skip is final |
+| comment | a player's optional free text about a puzzle or the site, tied to one attempt and written on the rating step or with the feedback, the same text on both; never "feedback", which is what the site shows after the rating step |
 | badge | the round ✓ or ✗ on the top right corner of a marked option |
 
 **Easily confused**
@@ -211,4 +212,5 @@ Use these terms consistently in the skill, code, comments and tests.
 - *coincidence* (equal elements of overlaid layers on the same place) vs. *overlap* (shapes lying on top of each other) vs. *occlusion* (the level IX rule: an element disappears under another).
 - *row* and *column* (only of the matrix) vs. *places across* and *bands of dots* (inside a field).
 - *selected option* (tapped, not yet submitted) vs. *answer* (what the player submitted).
+- *comment* (what the player writes) vs. *feedback* (what the site shows after the rating step) vs. *rating* (the 1–5 grade).
 - *rating step* (the page where the player rates) vs. *step* (the change per field in a progression).
