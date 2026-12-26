@@ -68,6 +68,15 @@ describe('run page data', () => {
     assert.equal((await page('feedback')).number, 1, 'the run stays on the feedback until Next');
   });
 
+  it('shows the stored comment of the attempt with its feedback', async () => {
+    await play.start();
+    await play.answer(CORRECT);
+    await play.skip();
+    assert.equal((await page('feedback', 1)).comment, undefined);
+    await store.writeComment({ attemptId: (await play.state()).attempts[0]?.id ?? 0, text: 'fun', at: play.now() });
+    assert.equal((await page('feedback', 1)).comment, 'fun');
+  });
+
   it('says "Correct" and shows the next puzzle after Next', async () => {
     await play.start();
     await play.answer(CORRECT);

@@ -1,6 +1,7 @@
 /** What a player tells about a puzzle after answering it: a rating or a skip on the rating step, and unfolding the explanation (FR-023, FR-010). */
 
 import { answerOf, type Play, type PuzzleAt } from './daily/play.ts';
+import { dailyFeedback, runFeedback } from './feedbackAccess.ts';
 import type { Unfolded } from '../explanationBlocks.ts';
 import { puzzleExplanation } from './explanation.ts';
 import type { RunState } from './run/runPlay.ts';
@@ -53,20 +54,18 @@ export async function skipRating(store: Store, play: Play, { puzzleId, at }: Puz
 
 /** The explanation of a puzzle whose rating step is done, its view logged once; undefined when it may not be shown. */
 export async function logExplanationView(store: Store, play: Play, { puzzleId, at }: PuzzleAt): Promise<Unfolded | undefined> {
-  const answered = answeredAttempt(play, puzzleId);
-  const puzzle = answered === undefined || answered.attempt.ratingStepDoneAt === null ? undefined : await store.storedPuzzle(puzzleId);
+  const puzzle = dailyFeedback(play, puzzleId) === undefined ? undefined : await store.storedPuzzle(puzzleId);
   if (puzzle === undefined) return undefined;
   await store.viewExplanation({ playerId: play.playerId, puzzleId, dailySetId: play.set.id, at });
   return puzzleExplanation(puzzle);
 }
 
-/** The same for a puzzle of the player's run; an expired run shows no feedback, so no explanation either. */
-export async function logRunExplanationView(store: Store, { run, attempts }: RunState, { puzzleId, at }: PuzzleAt): Promise<Unfolded | undefined> {
-  const attempt = attempts.find((served) => served.puzzleId === puzzleId);
-  if (run === undefined || run.outcome === 'expired' || attempt === undefined || attempt.ratingStepDoneAt === null) return undefined;
-  const puzzle = await store.storedPuzzle(puzzleId);
-  if (puzzle === undefined) return undefined;
-  await store.viewExplanation({ playerId: run.playerId, puzzleId, dailySetId: null, at });
+/** The same for a puzzle of the player's run. */
+export async function logRunExplanationView(store: Store, state: RunState, { puzzleId, at }: PuzzleAt): Promise<Unfolded | undefined> {
+  const attempt = runFeedback(state, puzzleId);
+  const puzzle = attempt === undefined ? undefined : await store.storedPuzzle(puzzleId);
+  if (attempt === undefined || puzzle === undefined) return undefined;
+  await store.viewExplanation({ playerId: attempt.playerId, puzzleId, dailySetId: null, at });
   return puzzleExplanation(puzzle);
 }
 

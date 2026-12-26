@@ -17,7 +17,7 @@ export { HATCHING_SENTENCE, NOTICES, RATING_PURPOSE, SUBMIT_LABEL };
 export const HOW_IT_WORKS = 'Find the rule in each row and column, then pick the option that fits the "?". 4 puzzles a day.';
 export const NEXT_SET_LINE = 'New puzzles at midnight, Swiss time.';
 /** The order of the feedback's parts (FR-013); the rating comes before them, on the rating step. */
-const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'next'] as const;
+const FEEDBACK_PARTS = ['headline', 'solvedMatrix', 'options', 'explanation', 'comment', 'next'] as const;
 export type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
 
 export type DailyPage =
@@ -54,6 +54,8 @@ export type DailyPage =
       readonly solvedMatrixSvg: string;
       readonly solvedMatrixAlt: string;
       readonly options: readonly MarkedOption[];
+      /** The player's own, if stored. */
+      readonly comment: string | undefined;
       readonly next: { readonly label: 'Next puzzle' | 'See result' };
     }
   | {
@@ -116,6 +118,7 @@ export async function dailyPage(store: Store, play: Play, { requestedDay, reques
     state: 'feedback', day, parts: FEEDBACK_PARTS, puzzleId, number: view.position, total, level: romanOf(puzzle.level), correct,
     headline: correct ? 'Correct' : missHeadline('Wrong', puzzle),
     ...solvedView(puzzle, attempt.option),
+    comment: await store.commentOf(attempt.id),
     next: { label: viewOf(play, undefined).kind === 'result' ? 'See result' : 'Next puzzle' },
   };
 }

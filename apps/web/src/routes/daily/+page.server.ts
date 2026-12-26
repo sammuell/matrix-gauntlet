@@ -1,10 +1,12 @@
 import { redirect } from '@sveltejs/kit';
 import { zurichDay } from '$lib/server/clock.ts';
-import { feedbackAddress, resultRedirect } from '$lib/server/daily/dailyRoute.ts';
+import { goesOn, saveComment, sentComment } from '$lib/server/comments.ts';
+import { feedbackAddress, nextAddress, resultRedirect } from '$lib/server/daily/dailyRoute.ts';
 import { playOn, submitAnswer, type Play } from '$lib/server/daily/play.ts';
+import { dailyFeedback } from '$lib/server/feedbackAccess.ts';
 import { logExplanationView, rate, skipRating } from '$lib/server/logging.ts';
 import { BLOCKED_PAGE, dailyPage } from '$lib/server/pageData.ts';
-import { cookiesBlocked, refused } from '$lib/server/replies.ts';
+import { commentReply, cookiesBlocked, refused } from '$lib/server/replies.ts';
 import { numberField, requestedDay, requestedPosition } from '$lib/server/requests.ts';
 import { appClock, appStore, automaticDrawing } from '$lib/server/runtime.ts';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
@@ -48,6 +50,8 @@ function toFeedback(play: Play, outcome: { readonly kind: 'refused' } | { readon
   redirect(303, feedbackAddress(play, outcome.position));
 }
 
+const savedComment = ({ play, form, at }: Sent) => saveComment(appStore(), dailyFeedback(play, puzzleIdOf(form)), { comment: sentComment(form), at });
+
 export const actions: Actions = {
   answer: withPlay(async ({ play, form, at }) =>
     toFeedback(play, await submitAnswer(appStore(), play, { puzzleId: puzzleIdOf(form), option: numberField(form, 'option'), at }))),
@@ -56,6 +60,12 @@ export const actions: Actions = {
     const explanation = await logExplanationView(appStore(), play, { puzzleId, at });
     if (explanation === undefined) return refused();
     return { explanation, puzzleId };
+  }),
+  comment: withPlay(async (sent) => commentReply(await savedComment(sent))),
+  next: withPlay(async (sent) => {
+    const outcome = await savedComment(sent);
+    if (!goesOn(outcome)) return commentReply(outcome);
+    redirect(303, nextAddress(sent.play));
   }),
   rate: withPlay(async ({ play, form, at }) =>
     toFeedback(play, await rate(appStore(), play, { puzzleId: puzzleIdOf(form), value: numberField(form, 'value'), at }))),

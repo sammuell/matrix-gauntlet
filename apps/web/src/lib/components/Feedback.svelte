@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { DailyPage } from '$lib/server/pageData.ts';
-  import { dailyAddress } from '$lib/dailyAddress.ts';
+  import { actionAddress } from '$lib/dailyAddress.ts';
+  import Comment, { COMMENT_FORM_ID } from './Comment.svelte';
   import Explanation from './Explanation.svelte';
   import type { Unfolded } from '$lib/explanationBlocks.ts';
   import MarkedOptions from './MarkedOptions.svelte';
@@ -10,6 +11,7 @@
   type FeedbackPage = Extract<DailyPage, { state: 'feedback' }>;
   /** The parts in the order the page data gives (FR-013); the rating came before, on the rating step. */
   let { page, explanation }: { page: FeedbackPage; explanation: Unfolded | undefined } = $props();
+  let sending = $state(false);
 </script>
 
 <p class="secondary">Puzzle {page.number} of {page.total} · Level {page.level}</p>
@@ -22,7 +24,15 @@
     <MarkedOptions options={page.options} />
   {:else if part === 'explanation'}
     <Explanation puzzleId={page.puzzleId} number={page.number} unfolded={explanation} day={page.day} />
+  {:else if part === 'comment'}
+    {#key page.puzzleId}
+      <Comment puzzleId={page.puzzleId} number={page.number} comment={page.comment} day={page.day} bind:sending />
+    {/key}
   {:else if part === 'next'}
-    <StickyBar><a class="button primary" href={dailyAddress({ day: page.day })} data-sveltekit-preload-data="false">{page.next.label}</a></StickyBar>
+    <StickyBar>
+      <button class="button primary" form={COMMENT_FORM_ID} formaction={actionAddress('next', { day: page.day, position: page.number })} disabled={sending}>
+        {page.next.label}
+      </button>
+    </StickyBar>
   {/if}
 {/each}

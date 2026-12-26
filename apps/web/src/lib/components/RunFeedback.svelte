@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { fromAction } from 'svelte/attachments';
-  import { enhance } from '$app/forms';
   import type { RunPage } from '$lib/server/run/runPage.ts';
-  import { whileSending } from '$lib/whileSending.ts';
+  import { actionAddress } from '$lib/dailyAddress.ts';
+  import Comment, { COMMENT_FORM_ID } from './Comment.svelte';
   import EndRun from './EndRun.svelte';
   import Explanation from './Explanation.svelte';
   import type { Unfolded } from '$lib/explanationBlocks.ts';
@@ -22,17 +21,12 @@
 <Matrix svg={page.solvedMatrixSvg} alt={page.solvedMatrixAlt} />
 <MarkedOptions options={page.options} />
 <Explanation puzzleId={page.puzzleId} number={page.number} unfolded={explanation} />
+{#key page.puzzleId}
+  <Comment puzzleId={page.puzzleId} number={page.number} comment={page.comment} bind:sending />
+{/key}
 <StickyBar>
-  {#if page.next === 'puzzle'}
-    <form
-      method="POST"
-      action="?/next"
-      {@attach fromAction(enhance, () => whileSending((value) => (sending = value)))}
-    >
-      <button class="button primary" disabled={sending}>Next puzzle</button>
-    </form>
-  {:else}
-    <a class="button primary" href="/run">See result</a>
-  {/if}
+  <button class="button primary" form={COMMENT_FORM_ID} formaction={actionAddress('next', { position: page.number })} disabled={sending}>
+    {page.next === 'puzzle' ? 'Next puzzle' : 'See result'}
+  </button>
 </StickyBar>
 {#if page.inProgress}<EndRun />{/if}

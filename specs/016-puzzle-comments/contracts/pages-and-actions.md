@@ -59,7 +59,7 @@ and never refuses an unchanged comment. Cookies blocked: refused with the notice
 | Refused by the server | its notice: "Your comment couldn't be saved.", or the one about cookies |
 | Feedback page, no connection or server error | Your comment couldn't be saved. Please try again. |
 | Result of the previous day's set, button | Today's puzzles |
-| Rating step, no connection or server error | That couldn't be sent. Please try again. |
+| Rating step, or main button without a changed comment, no connection or server error | That couldn't be sent. Please try again. |
 
 ## Privacy page
 

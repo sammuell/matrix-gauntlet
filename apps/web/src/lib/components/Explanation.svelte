@@ -42,7 +42,7 @@
 {/if}
 
 <style>
-  /* Room below, folded or not: the Next button that follows takes its distance from this margin (SC-002). */
+  /* Room below, folded or not, before the comment. */
   form,
   .explanation {
     margin-bottom: var(--gap);

@@ -1,6 +1,8 @@
 import { redirect } from '@sveltejs/kit';
+import { goesOn, saveComment, sentComment } from '$lib/server/comments.ts';
+import { runFeedback } from '$lib/server/feedbackAccess.ts';
 import { logRunExplanationView } from '$lib/server/logging.ts';
-import { cookiesBlocked, refused } from '$lib/server/replies.ts';
+import { commentReply, cookiesBlocked, refused } from '$lib/server/replies.ts';
 import { numberField, requestedPosition } from '$lib/server/requests.ts';
 import { BLOCKED_RUN_PAGE, runPage } from '$lib/server/run/runPage.ts';
 import { answerRun, closeRunRating, currentRun, endRunEarly, nextPuzzle, startRun, timeOutRun, type RunActionOutcome, type RunState } from '$lib/server/run/runPlay.ts';
@@ -45,6 +47,8 @@ function follow(outcome: RunActionOutcome, address: (position: number) => string
 const toRun = () => '/run';
 const toFeedback = (position: number) => `/run?puzzle=${position}`;
 
+const savedComment = ({ state, form, at }: Sent) => saveComment(appStore(), runFeedback(state, puzzleIdOf(form)), { comment: sentComment(form), at });
+
 export const actions: Actions = {
   start: async ({ locals }) => {
     if (locals.playerId === undefined) return cookiesBlocked();
@@ -68,8 +72,12 @@ export const actions: Actions = {
     if (explanation === undefined) return refused();
     return { explanation, puzzleId };
   }),
-  next: withRun(async ({ state, at }) => {
-    await nextPuzzle(appStore(), state, automaticDrawing(at));
+  comment: withRun(async (sent) => commentReply(await savedComment(sent))),
+  next: withRun(async (sent) => {
+    // Before the next puzzle is served: its time starts only once the comment is safe.
+    const outcome = await savedComment(sent);
+    if (!goesOn(outcome)) return commentReply(outcome);
+    await nextPuzzle(appStore(), sent.state, automaticDrawing(sent.at));
     redirect(303, '/run');
   }),
 };

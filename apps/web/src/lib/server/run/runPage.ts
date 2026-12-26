@@ -58,6 +58,8 @@ export type RunPage =
       readonly solvedMatrixSvg: string;
       readonly solvedMatrixAlt: string;
       readonly options: readonly MarkedOption[];
+      /** The player's own, if stored. */
+      readonly comment: string | undefined;
       readonly lives: LivesShown;
       /** What follows: the next puzzle, or the result once the run is decided. */
       readonly next: 'puzzle' | 'result';
@@ -122,6 +124,7 @@ async function feedbackPage(store: Store, { run, attempts }: RunState, attempt: 
     state: 'feedback', puzzleId: attempt.puzzleId, number: attempt.position, level: romanOf(puzzle.level), correct,
     headline: headlineOf(attempt, puzzle),
     ...solvedView(puzzle, attempt.option),
+    comment: await store.commentOf(attempt.id),
     lives: livesShown(attempts.slice(0, attempt.position)),
     next: !isInProgress(run) && isLast ? 'result' : 'puzzle',
     inProgress: isInProgress(run),

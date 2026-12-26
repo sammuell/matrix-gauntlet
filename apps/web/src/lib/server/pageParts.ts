@@ -17,6 +17,7 @@ export const RATING_PURPOSE = 'Your rating helps us better estimate the difficul
 export const SUBMIT_LABEL = 'Submit';
 export const NOTICES = {
   cookiesBlocked: "Your progress can't be saved because cookies are blocked. Allow cookies for this site to play.",
+  commentRefused: "Your comment couldn't be saved.",
   refused: "That answer didn't count. Here's where you are.",
 } as const;
 

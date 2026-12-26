@@ -97,7 +97,7 @@ describe('daily page data', () => {
     const data = await page(1);
     assert.equal(data.state, 'feedback');
     if (data.state !== 'feedback') return;
-    assert.deepEqual(data.parts, ['headline', 'solvedMatrix', 'options', 'explanation', 'next']);
+    assert.deepEqual(data.parts, ['headline', 'solvedMatrix', 'options', 'explanation', 'comment', 'next']);
     assert.equal(data.headline, 'Wrong. The solution is B.');
     assert.equal(data.correct, false);
     assert.equal(data.solvedMatrixSvg, '<svg>solved</svg>');
@@ -105,6 +105,20 @@ describe('daily page data', () => {
     assert.ok(!('explanation' in data));
     assert.ok(!('rating' in data) && !('ratingScale' in data));
     assert.deepEqual(data.next, { label: 'Next puzzle' });
+  });
+
+  it('shows the stored comment with the feedback, never on the rating step (SC-005)', async () => {
+    await answerAndSkip(CORRECT);
+    const before = await page(1);
+    assert.ok(before.state === 'feedback');
+    assert.equal(before.comment, undefined);
+    const play = await currentPlay(store, { playerId: player, today: TODAY }, drawing);
+    await store.writeComment({ attemptId: play.attempts[0]?.id ?? 0, text: 'B fits too', at: START });
+    const after = await page(1);
+    assert.ok(after.state === 'feedback');
+    assert.equal(after.comment, 'B fits too');
+    await answer(CORRECT);
+    assert.ok(!('comment' in (await page(2))));
   });
 
   it('labels a correct choice as the answer, the rest as other', async () => {
