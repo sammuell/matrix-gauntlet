@@ -19,8 +19,8 @@
   <p class="notice" role="alert">{data.notice}</p>
   <p><a class="button" href="/daily" data-sveltekit-preload-data="false">Back to the puzzles</a></p>
 {:else if data.state === 'puzzle'}
-  {#if data.intro.howItWorks !== undefined}<p>{data.intro.howItWorks}</p>{/if}
   <h1>Puzzle {data.intro.number} of {data.intro.total} · Level {data.intro.level}</h1>
+  {#if data.intro.howItWorks !== undefined}<p>{data.intro.howItWorks}</p>{/if}
   {#if data.intro.hatching !== undefined}<p class="secondary">{data.intro.hatching}</p>{/if}
   <Matrix svg={data.puzzle.matrixSvg} alt={data.puzzle.matrixAlt} />
   <Options puzzleId={data.puzzle.id} options={data.puzzle.options} submitLabel={data.submitLabel} day={data.day} />

@@ -246,3 +246,7 @@ T029 test/keepOnFailure.test.ts
 ## Phase 14: Convergence
 
 - [X] T066 Write down what the maintainer asked for on 2026-12-26 after the plan was made, all of it built and none of it in a spec: the menu in the top right corner of every page with the start page and the privacy page, in place of the footer link (`src/lib/components/Menu.svelte`); the tip "Time almost up?" on the run's start page (`RUN_GUESSING_TIP` in `src/lib/server/pageParts.ts`); "End run" as a link with "Cancel" in its confirmation, sharing `src/lib/components/Fold.svelte` with the comment. Name them in the scope and the requirements of `specs/016-puzzle-comments/spec.md`, add `Menu.svelte`, `Fold.svelte` and `EndRun.svelte` to the structure in `plan.md`, and correct "Every page has a footer link to `/privacy`" in `specs/006-web-daily-puzzles/contracts/web-routes.md`. No code change per plan: project structure (unrequested)
+
+## Phase 15: Convergence
+
+- [X] T067 Keep the menu button from pushing down puzzle 1 of the daily set: in `src/routes/daily/+page.svelte` the introduction line (`HOW_IT_WORKS`) stands before the heading, so at 430 px it wraps to 3 lines instead of 2 beside the button and the puzzle sits 24 px lower. Put the line below the heading, where it has the full width, and check by eye at 360 and 430 px that the page is as high with the button as without it per FR-033 (partial)
