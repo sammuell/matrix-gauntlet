@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { zurichDay } from '$lib/server/clock.ts';
-import { goesOn, saveComment, sentComment } from '$lib/server/comments.ts';
+import { goesOn, saveComment, sentComment, sentText } from '$lib/server/comments.ts';
 import { feedbackAddress, nextAddress, resultRedirect } from '$lib/server/daily/dailyRoute.ts';
 import { playOn, submitAnswer, type Play } from '$lib/server/daily/play.ts';
 import { dailyFeedback } from '$lib/server/feedbackAccess.ts';
@@ -68,6 +68,7 @@ export const actions: Actions = {
     redirect(303, nextAddress(sent.play));
   }),
   rate: withPlay(async ({ play, form, at }) =>
-    toFeedback(play, await rate(appStore(), play, { puzzleId: puzzleIdOf(form), value: numberField(form, 'value'), at }))),
-  skip: withPlay(async ({ play, form, at }) => toFeedback(play, await skipRating(appStore(), play, { puzzleId: puzzleIdOf(form), at }))),
+    toFeedback(play, await rate(appStore(), play, { puzzleId: puzzleIdOf(form), value: numberField(form, 'value'), comment: sentText(form), at }))),
+  skip: withPlay(async ({ play, form, at }) =>
+    toFeedback(play, await skipRating(appStore(), play, { puzzleId: puzzleIdOf(form), comment: sentText(form), at }))),
 };

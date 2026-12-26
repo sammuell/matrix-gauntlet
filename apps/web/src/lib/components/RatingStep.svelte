@@ -2,12 +2,17 @@
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
   import { actionAddress } from '$lib/dailyAddress.ts';
-  import { whileSending } from '$lib/whileSending.ts';
+  import { COMMENT_TEXTS, NOT_SENT } from '$lib/comment.ts';
+  import { keepOnFailure } from '$lib/keepOnFailure.ts';
+  import CommentBox from './CommentBox.svelte';
+  import SendFailure from './SendFailure.svelte';
 
-  /** "How hard was it?" before anything about the answer shows; a grade or Skip, either one final (FR-008–FR-010). */
+  /** "How hard was it?" before anything about the answer shows; a grade or Skip, either one final and sending the comment along (FR-008–FR-010). */
   let { puzzleId, heading, scale, purpose, day }: { puzzleId: number; heading: string; scale: readonly number[]; purpose: string; day?: string } =
     $props();
   let sending = $state(false);
+  let failure: string | undefined = $state();
+  let comment = $state('');
   const easiest = $derived(scale[0]);
   const hardest = $derived(scale.at(-1));
   /** The button's name says what the word above it says. */
@@ -18,7 +23,7 @@
 <form
   method="POST"
   action={actionAddress('rate', { day })}
-  {@attach fromAction(enhance, () => whileSending((value) => (sending = value)))}
+  {@attach fromAction(enhance, () => keepOnFailure({ setSending: (value) => (sending = value), setFailure: (message) => (failure = message), failureMessage: () => NOT_SENT }))}
 >
   <input type="hidden" name="puzzle" value={puzzleId} />
   <fieldset>
@@ -33,6 +38,13 @@
     <button class="button skip" formaction={actionAddress('skip', { day })} disabled={sending}>Skip</button>
     <p class="secondary">{purpose}</p>
   </fieldset>
+  <!-- Below the grades, so unfolding it moves none of them (FR-021). -->
+  <details>
+    <summary class="button">{COMMENT_TEXTS.leave}</summary>
+    <CommentBox bind:text={comment} {sending} />
+    <p class="secondary">{COMMENT_TEXTS.sentWithRating}</p>
+  </details>
+  <SendFailure message={failure} />
 </form>
 
 <style>

@@ -5,7 +5,7 @@
 
 import { zurichDay } from '../clock.ts';
 import { todaysSet, type AutomaticDrawing } from '../daily/todaysSet.ts';
-import { rateAttempt, skipAttempt } from '../logging.ts';
+import { rateAttempt, skipAttempt, type Skip } from '../logging.ts';
 import { isRatingOpen } from '../ratingStep.ts';
 import { isOptionIndex } from '../requests.ts';
 import type { Run, RunAttempt } from '../store/runStore.ts';
@@ -29,11 +29,10 @@ export interface RunAnswer {
   readonly at: Date;
 }
 
-export interface RunRating {
+export interface RunRating extends Skip {
   readonly puzzleId: number;
   /** Undefined for Skip. */
   readonly value: number | undefined;
-  readonly at: Date;
 }
 
 const REFUSED: RunActionOutcome = { kind: 'refused' };
@@ -141,12 +140,12 @@ async function closeOpenRatingStep(store: Store, { attempts }: RunState, at: Dat
   if (last !== undefined && isRatingOpen(last)) await store.finishRatingStep(last.id, at);
 }
 
-export async function closeRunRating(store: Store, { run, attempts }: RunState, { puzzleId, value, at }: RunRating): Promise<RunActionOutcome> {
+export async function closeRunRating(store: Store, { run, attempts }: RunState, { puzzleId, value, ...skip }: RunRating): Promise<RunActionOutcome> {
   const attempt = attempts.find((served) => served.puzzleId === puzzleId && served.answeredAt !== null);
   if (run === undefined || attempt === undefined) return REFUSED;
-  const closed = value === undefined ? await skipAttempt(store, attempt, at) : await rateAttempt(store, attempt, { value, at });
+  const closed = value === undefined ? await skipAttempt(store, attempt, skip) : await rateAttempt(store, attempt, { value, ...skip });
   if (!closed) return REFUSED;
-  await store.touchRun(run.id, at);
+  await store.touchRun(run.id, skip.at);
   return { kind: 'done', position: attempt.position };
 }
 

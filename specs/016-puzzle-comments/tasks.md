@@ -113,12 +113,12 @@ it pass; both go into the same commit. Markup and layout are checked by eye. Bef
 
 **Independent Test**: write a comment on the rating step, tap 4; the database holds both, and the feedback shows the text.
 
-- [ ] T036 [P] [US2] Extend `test/logging.test.ts`: rate and skip store the comment with the same time as the rating step (research 2); a blank one stores nothing; one over the limit refuses and leaves the step open, with no rating; a second rating or skip changes neither rating nor comment
-- [ ] T037 [P] [US2] Extend `test/run/runPlay.test.ts`: `closeRunRating` stores the comment with a grade and with Skip, also after a timeout, and refuses one over the limit
-- [ ] T038 [US2] Let `rateAttempt` and `skipAttempt` in `src/lib/server/logging.ts` take the comment, check it before closing the step and store it only when they closed it (research 11); pass it through `rate` and `skipRating`, and through `closeRunRating` in `src/lib/server/run/runPlay.ts`
-- [ ] T039 [US2] Read `comment` in the actions `rate` and `skip` of `src/routes/daily/+page.server.ts` and `src/routes/run/+page.server.ts`
-- [ ] T040 [US2] In `src/lib/components/RatingStep.svelte` add the fold "Leave a comment" with `CommentBox` and the note of the contract below the purpose line, inside the form (FR-007, FR-021); send with `keepOnFailure` and show its message
-- [ ] T041 [US2] Check in the browser pane at 360 px: quickstart "By eye" 1, 4, 6 for the rating step, 9 for a timed-out puzzle, 15
+- [X] T036 [P] [US2] Extend `test/logging.test.ts`: rate and skip store the comment with the same time as the rating step (research 2); a blank one stores nothing; one over the limit refuses and leaves the step open, with no rating; a second rating or skip changes neither rating nor comment
+- [X] T037 [P] [US2] Extend `test/run/runPlay.test.ts`: `closeRunRating` stores the comment with a grade and with Skip, also after a timeout, and refuses one over the limit
+- [X] T038 [US2] Let `rateAttempt` and `skipAttempt` in `src/lib/server/logging.ts` take the comment, check it before closing the step and store it only when they closed it (research 11); pass it through `rate` and `skipRating`, and through `closeRunRating` in `src/lib/server/run/runPlay.ts`
+- [X] T039 [US2] Read `comment` in the actions `rate` and `skip` of `src/routes/daily/+page.server.ts` and `src/routes/run/+page.server.ts`
+- [X] T040 [US2] In `src/lib/components/RatingStep.svelte` add the fold "Leave a comment" with `CommentBox` and the note of the contract below the purpose line, inside the form (FR-007, FR-021); send with `keepOnFailure` and show its message
+- [X] T041 [US2] Check in the browser pane at 360 px: quickstart "By eye" 1, 4, 6 for the rating step, 9 for a timed-out puzzle, 15
 
 **Checkpoint**: both inputs work and show the same comment.
 

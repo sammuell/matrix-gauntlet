@@ -1,7 +1,8 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { COMMENT_MAX_LENGTH } from '../../src/lib/comment.ts';
 import { levelOf, livesLeft } from '../../src/lib/server/run/runRules.ts';
-import { answerRun, endRunEarly, isRunAvailable, nextPuzzle, timeOutRun } from '../../src/lib/server/run/runPlay.ts';
+import { answerRun, closeRunRating, endRunEarly, isRunAvailable, nextPuzzle, timeOutRun } from '../../src/lib/server/run/runPlay.ts';
 import type { MemoryStore } from '../../src/lib/server/store/memoryStore.ts';
 import { after, SERVED } from './attempts.ts';
 import { CORRECT, WRONG, runner, stocked } from './fixture.ts';
@@ -200,5 +201,29 @@ describe('playing a run', () => {
     assert.equal(await isRunAvailable(short, other.drawing()), false);
     await other.start();
     assert.equal((await other.state()).run, undefined);
+  });
+});
+
+describe('closing the rating step of a run with a comment', () => {
+  const comments = async (value: number | undefined, comment: string, { wait = 0 } = {}) => {
+    const store = await stocked();
+    const play = await runner(store);
+    await play.start();
+    if (wait > 0) play.wait(wait);
+    else await play.answer(WRONG);
+    const outcome = await closeRunRating(store, await play.state(), { puzzleId: await play.puzzleId(), value, comment, at: play.now() });
+    const [attempt] = (await play.state()).attempts;
+    return { kind: outcome.kind, closed: attempt?.ratingStepDoneAt !== null, stored: await store.commentOf(attempt?.id ?? 0) };
+  };
+
+  it('stores it with a grade and with Skip, also after a timeout', async () => {
+    const expected = { kind: 'done', closed: true, stored: 'B fits too' };
+    assert.deepEqual(await comments(3, 'B fits too'), expected);
+    assert.deepEqual(await comments(undefined, 'B fits too'), expected);
+    assert.deepEqual(await comments(undefined, 'B fits too', { wait: 60 * 60 }), expected);
+  });
+
+  it('refuses one over the limit and leaves the step open', async () => {
+    assert.deepEqual(await comments(3, 'x'.repeat(COMMENT_MAX_LENGTH + 1)), { kind: 'refused', closed: false, stored: undefined });
   });
 });

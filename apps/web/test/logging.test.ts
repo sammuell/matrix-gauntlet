@@ -2,6 +2,7 @@ import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { currentPlay, serve, submitAnswer } from '../src/lib/server/daily/play.ts';
 import { logExplanationView, logRunExplanationView, rate, rateAttempt, skipAttempt, skipRating } from '../src/lib/server/logging.ts';
+import { COMMENT_MAX_LENGTH } from '../src/lib/comment.ts';
 import type { ExplanationView } from '../src/lib/server/store/store.ts';
 import { CORRECT, WRONG, runner, stocked } from './run/fixture.ts';
 import { todaysSet } from '../src/lib/server/daily/todaysSet.ts';
@@ -76,8 +77,51 @@ describe('logging ratings and explanation views', () => {
     assert.ok(attempt !== undefined);
     assert.equal(await rateAttempt(store, attempt, { value: 9, at: AT }), false);
     assert.equal(await rateAttempt(store, attempt, { value: 4, at: AT }), true);
-    assert.equal(await skipAttempt(store, attempt, AT), true);
+    assert.equal(await skipAttempt(store, attempt, { at: AT }), true);
     assert.equal(await store.ratingOf(player, firstId), 4);
+  });
+
+  describe('with a comment', () => {
+    const LATER = new Date(AT.getTime() + 60_000);
+    const TOO_LONG = 'x'.repeat(COMMENT_MAX_LENGTH + 1);
+    const commentOfFirst = async () => store.commentOf((await play()).attempts[0]?.id ?? 0);
+    beforeEach(answerFirst);
+
+    it('stores it at the very time the step closed, so it counts as written before the solution', async () => {
+      const times: Date[] = [];
+      const write = store.writeComment.bind(store);
+      store.writeComment = async (comment) => {
+        times.push(comment.at);
+        await write(comment);
+      };
+      await rate(store, await play(), { puzzleId: firstId, value: 3, comment: 'unclear', at: LATER });
+      assert.equal(await commentOfFirst(), 'unclear');
+      assert.deepEqual([(await play()).attempts[0]?.ratingStepDoneAt, times], [LATER, [LATER]]);
+    });
+
+    it('stores it with a skip, and nothing for an empty one', async () => {
+      await skipRating(store, await play(), { puzzleId: firstId, comment: 'fun', at: AT });
+      assert.equal(await commentOfFirst(), 'fun');
+      const other = (await play()).set.puzzles[1]?.puzzleId ?? 0;
+      await serve(store, await play(), { puzzleId: other, at: AT });
+      await submitAnswer(store, await play(), { puzzleId: other, option: 1, at: AT });
+      await skipRating(store, await play(), { puzzleId: other, comment: '', at: AT });
+      assert.equal(await store.commentOf((await play()).attempts[1]?.id ?? 0), undefined);
+    });
+
+    it('refuses one over the limit and leaves the step open, with no rating', async () => {
+      assert.deepEqual(await rate(store, await play(), { puzzleId: firstId, value: 3, comment: TOO_LONG, at: AT }), { kind: 'refused' });
+      assert.deepEqual(await skipRating(store, await play(), { puzzleId: firstId, comment: TOO_LONG, at: AT }), { kind: 'refused' });
+      assert.equal((await play()).attempts[0]?.ratingStepDoneAt, null);
+      assert.deepEqual([await store.ratingOf(player, firstId), await commentOfFirst()], [undefined, undefined]);
+    });
+
+    it('stores nothing from a second rating or skip', async () => {
+      await rate(store, await play(), { puzzleId: firstId, value: 3, comment: 'first', at: AT });
+      await rate(store, await play(), { puzzleId: firstId, value: 5, comment: 'second', at: AT });
+      await skipRating(store, await play(), { puzzleId: firstId, comment: 'third', at: AT });
+      assert.deepEqual([await store.ratingOf(player, firstId), await commentOfFirst()], [3, 'first']);
+    });
   });
 
   it('logs an explanation view once per player and puzzle, and only after the rating step', async () => {

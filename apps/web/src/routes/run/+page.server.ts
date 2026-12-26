@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { goesOn, saveComment, sentComment } from '$lib/server/comments.ts';
+import { goesOn, saveComment, sentComment, sentText } from '$lib/server/comments.ts';
 import { runFeedback } from '$lib/server/feedbackAccess.ts';
 import { logRunExplanationView } from '$lib/server/logging.ts';
 import { commentReply, cookiesBlocked, refused } from '$lib/server/replies.ts';
@@ -59,9 +59,9 @@ export const actions: Actions = {
     follow(await answerRun(appStore(), state, { puzzleId: puzzleIdOf(form), option: numberField(form, 'option'), at }), toRun)),
   timeout: withRun(async ({ state, form, at }) => follow(await timeOutRun(appStore(), state, { puzzleId: puzzleIdOf(form), at }), toRun)),
   rate: withRun(async ({ state, form, at }) =>
-    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: numberField(form, 'value'), at }), toFeedback)),
+    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: numberField(form, 'value'), comment: sentText(form), at }), toFeedback)),
   skip: withRun(async ({ state, form, at }) =>
-    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: undefined, at }), toFeedback)),
+    follow(await closeRunRating(appStore(), state, { puzzleId: puzzleIdOf(form), value: undefined, comment: sentText(form), at }), toFeedback)),
   end: withRun(async ({ state, at }) => {
     await endRunEarly(appStore(), state, at);
     redirect(303, '/run');
