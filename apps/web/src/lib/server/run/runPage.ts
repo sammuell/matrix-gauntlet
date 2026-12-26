@@ -6,7 +6,7 @@
 import type { AutomaticDrawing } from '../daily/todaysSet.ts';
 import { RATING_SCALE } from '../logging.ts';
 import { isRatingOpen } from '../ratingStep.ts';
-import { NOTICES, RUN_HOW_TO_SOLVE, RUN_INTRO, SUBMIT_LABEL, missHeadline, publicPuzzleOf, romanOf, solvedView, unansweredView, type Mark, type MarkedOption, type ShownOption } from '../pageParts.ts';
+import { NOTICES, RUN_GUESSING_TIP, RUN_HOW_TO_SOLVE, RUN_INTRO, SUBMIT_LABEL, missHeadline, publicPuzzleOf, romanOf, solvedView, unansweredView, type Mark, type MarkedOption, type ShownOption } from '../pageParts.ts';
 import type { Run, RunAttempt } from '../store/runStore.ts';
 import { formatDuration } from '../../duration.ts';
 import type { Store, StoredPuzzle } from '../store/store.ts';
@@ -27,7 +27,7 @@ export interface LevelTries {
 
 export type RunPage =
   | { readonly state: 'blocked'; readonly notice: string }
-  | { readonly state: 'start'; readonly intro: string; readonly howToSolve: string }
+  | { readonly state: 'start'; readonly intro: string; readonly howToSolve: string; readonly guessingTip: string }
   | { readonly state: 'unavailable' }
   | {
       readonly state: 'puzzle';
@@ -89,7 +89,7 @@ export async function runPage(store: Store, state: RunState, { requestedPosition
   const { run, attempts } = state;
   const last = attempts.at(-1);
   if (run === undefined || last === undefined || run.outcome === 'expired') {
-    return (await isRunAvailable(store, drawing)) ? { state: 'start', intro: RUN_INTRO, howToSolve: RUN_HOW_TO_SOLVE } : { state: 'unavailable' };
+    return (await isRunAvailable(store, drawing)) ? { state: 'start', intro: RUN_INTRO, howToSolve: RUN_HOW_TO_SOLVE, guessingTip: RUN_GUESSING_TIP } : { state: 'unavailable' };
   }
   if (isRatingOpen(last)) return ratingPage(store, last);
   const requested = attempts.find((attempt) => attempt.position === requestedPosition && attempt.answeredAt !== null);

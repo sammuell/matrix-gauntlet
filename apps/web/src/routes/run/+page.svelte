@@ -23,6 +23,7 @@
   <h1>Gauntlet run</h1>
   <p>{data.intro}</p>
   <p><strong>How to solve:</strong> {data.howToSolve}</p>
+  <p><strong>Time almost up?</strong> {data.guessingTip}</p>
   <StartRun label="Start run" />
 {:else if data.state === 'unavailable'}
   <h1>Gauntlet run</h1>

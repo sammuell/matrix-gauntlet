@@ -9,6 +9,8 @@ export const RUN_ABOUT = 'Ten levels, three lives, and a time limit for each puz
 /** What the run page says above its start button; it names no rule, so it is no hint. */
 export const RUN_INTRO = 'Find the missing field in each picture puzzle. Solve one and you go up a level; miss one, or run out of time, and you lose a life. Can you beat all ten levels with three lives?';
 export const RUN_HOW_TO_SOLVE = 'Each puzzle follows hidden rules, usually along the rows or down the columns. Work out the rules from the complete ones. A field can combine several parts, each with its own rule, so follow one part at a time. Then pick the option that fits them all.';
+/** A tapped option does not count at the timeout, hence "and submit". */
+export const RUN_GUESSING_TIP = "Rule out the options that break a rule you've found, then guess among the rest and submit. A wrong guess costs one life, the same as running out of time. That's what your lives are for.";
 const MATRIX_ALT = 'Puzzle matrix, one field missing';
 const SOLVED_MATRIX_ALT = 'Solved puzzle matrix';
 /** The button that sends the selected option; a tap on an option only selects it (FR-002, FR-005). */
