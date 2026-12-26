@@ -23,8 +23,9 @@
     fold?.querySelector('summary')?.focus();
   }
 
-  function focusBox(): void {
-    if (open) fold?.querySelector('textarea')?.focus();
+  /** Reads the element: the bound value may follow only after this event. */
+  function focusBox({ currentTarget }: { currentTarget: HTMLDetailsElement }): void {
+    if (currentTarget.open) currentTarget.querySelector('textarea')?.focus();
   }
 </script>
 

@@ -106,6 +106,7 @@ apps/web/
 │   │   ├── dailyAddress.ts               # new: the address of a daily page, with the day of its set
 │   │   ├── components/
 │   │   │   ├── CommentBox.svelte         # new: label, text box; both pages
+│   │   │   ├── CommentFold.svelte        # new: the box behind its link, and where the focus goes; both pages
 │   │   │   ├── Comment.svelte            # new: stored text, fold, form, Save; feedback page
 │   │   │   ├── RatingStep.svelte         # the question, grades to select, box, "See solution", failure message
 │   │   │   ├── Feedback.svelte           # part 'comment', main button in the form

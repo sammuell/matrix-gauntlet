@@ -4,16 +4,16 @@
 </script>
 
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
-  import { COMMENT_TEXTS, NOT_SENT } from '$lib/comment.ts';
+  import { COMMENT_TEXTS, NOT_SENT, confirmationOf } from '$lib/comment.ts';
   import { actionAddress } from '$lib/dailyAddress.ts';
   import { keepOnFailure } from '$lib/keepOnFailure.ts';
-  import CommentBox from './CommentBox.svelte';
+  import CommentFold from './CommentFold.svelte';
   import SendFailure from './SendFailure.svelte';
 
-  /** The player's comment on the feedback page: shown as stored, and written or changed in a fold. */
+  /** The player's comment on the feedback page: shown as stored, and written or changed in a fold that takes its place. */
   let { puzzleId, number, comment, day, sending = $bindable() }: { puzzleId: number; number: number; comment: string | undefined; day?: string; sending: boolean } =
     $props();
   // From here on the player's: unfolding the explanation reads the page data again and must not undo what is typed.
@@ -22,7 +22,8 @@
   let open = $state(false);
   let confirmation = $state('');
   let failure: string | undefined = $state();
-  let summary: HTMLElement | undefined = $state();
+  let fold: CommentFold | undefined = $state();
+  const link = $derived(stored === '' ? { label: COMMENT_TEXTS.leave } : { label: COMMENT_TEXTS.edit, name: COMMENT_TEXTS.editName });
 
   const send = keepOnFailure({
     setSending: (value) => (sending = value),
@@ -32,69 +33,102 @@
     },
     failureMessage: () => (text === stored ? NOT_SENT : COMMENT_TEXTS.notSaved),
     onSuccess: async (data) => {
-      stored = String(data?.['comment'] ?? '');
-      text = stored;
-      confirmation = stored === '' ? COMMENT_TEXTS.removed : COMMENT_TEXTS.saved;
-      open = false;
-      // The button just used is folded away; the text drawn above the fold moves it, so focus only then.
-      await tick();
-      summary?.focus();
+      const after = String(data?.['comment'] ?? '');
+      confirmation = confirmationOf({ before: stored, after });
+      stored = after;
+      text = after;
+      await fold?.close();
     },
   });
 
-  /** The confirmation is about the last save, not about what is being written now. */
-  function forgetConfirmation({ currentTarget }: { currentTarget: HTMLDetailsElement }): void {
-    if (currentTarget.open) confirmation = '';
+  async function cancel(): Promise<void> {
+    text = stored;
+    failure = undefined;
+    await fold?.close();
   }
+
+  // The confirmation is about the last save, not about what is being written now.
+  $effect(() => {
+    if (open) confirmation = '';
+  });
 </script>
 
-<form id={COMMENT_FORM_ID} method="POST" action={actionAddress('comment', { day, position: number })} {@attach fromAction(enhance, () => send)}>
+<form class="set-apart" id={COMMENT_FORM_ID} method="POST" action={actionAddress('comment', { day, position: number })} {@attach fromAction(enhance, () => send)}>
   <input type="hidden" name="puzzle" value={puzzleId} />
   <input type="hidden" name="shown" value={stored} />
-  {#if stored !== ''}
-    <div class="stored">
-      <p class="label">{COMMENT_TEXTS.label}</p>
-      <p class="text">{stored}</p>
+  <div class="comment">
+    {#if stored !== ''}<p class="label">{COMMENT_TEXTS.label}</p>{/if}
+    <div class="fold">
+      <CommentFold bind:this={fold} bind:open bind:text {...link} {sending}>
+        <div class="buttons">
+          <button class="button" disabled={sending}>{COMMENT_TEXTS.save}</button>
+          <button class="link cancel" type="button" disabled={sending} onclick={cancel}>{COMMENT_TEXTS.cancel}</button>
+        </div>
+      </CommentFold>
     </div>
-  {/if}
+    {#if stored !== ''}<p class="text">{stored}</p>{/if}
+  </div>
   <p class="confirmation secondary" role="status">{confirmation}</p>
-  <details bind:open ontoggle={forgetConfirmation}>
-    <summary class="button" bind:this={summary}>{stored === '' ? COMMENT_TEXTS.leave : COMMENT_TEXTS.edit}</summary>
-    <CommentBox bind:text {sending} />
-    <button class="button save" disabled={sending}>{COMMENT_TEXTS.save}</button>
-  </details>
   <SendFailure message={failure} />
 </form>
 
 <style>
-  /* Room below: the main button that follows takes its distance from this margin (SC-002). */
+  /* Room below, before the main button. */
   form {
-    margin-bottom: var(--gap);
+    margin-bottom: 16px;
   }
 
-  /* The open box takes the place of the stored text (FR-002). */
-  form:has(details[open]) .stored {
-    display: none;
+  /* "Your comment" with its link beside it, the text below. */
+  .comment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .label {
-    margin-bottom: 0;
+    margin: 0;
     font-weight: 600;
   }
 
   /* As written: with its line breaks, and a long address wrapped (FR-014, FR-017). */
   .text {
-    margin-top: 0;
+    flex-basis: 100%;
+    min-width: 0;
+    margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  /* "Edit" is narrower than its tap area; it ends where the page's content ends. */
+  .fold :global(summary) {
+    justify-content: flex-end;
+  }
+
+  /* The open box takes the place of the stored text (FR-002), also without scripts. */
+  .fold:has(:global(details[open])) {
+    flex-basis: 100%;
+  }
+
+  .comment:has(:global(details[open])) :is(.label, .text) {
+    display: none;
+  }
+
+  .buttons {
+    display: flex;
+    gap: 16px;
+    margin-top: var(--gap);
+  }
+
+  /* Closing the box takes a script. */
+  @media (scripting: none) {
+    .cancel {
+      display: none;
+    }
   }
 
   /* Always there, so that a screen reader announces the text that comes; no room while empty. */
   .confirmation:empty {
     margin: 0;
-  }
-
-  .save {
-    margin-top: var(--gap);
   }
 </style>

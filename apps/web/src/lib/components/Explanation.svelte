@@ -2,10 +2,24 @@
   import { fromAction } from 'svelte/attachments';
   import { enhance } from '$app/forms';
   import { actionAddress } from '$lib/dailyAddress.ts';
+  import { NOT_SENT } from '$lib/comment.ts';
   import { explanationBlocks, type Span, type Unfolded } from '$lib/explanationBlocks.ts';
+  import { keepOnFailure } from '$lib/keepOnFailure.ts';
+  import SendFailure from './SendFailure.svelte';
 
-  /** Folded until tapped (FR-017); unfolding asks the server, which logs the view and returns the text. */
+  /**
+   * Folded until tapped (FR-017); unfolding asks the server, which logs the view and returns the text. A failure keeps
+   * the page, and with it a comment being written below.
+   */
   let { puzzleId, number, unfolded, day }: { puzzleId: number; number: number; unfolded: Unfolded | undefined; day?: string } = $props();
+  let sending = $state(false);
+  let failure: string | undefined = $state();
+  const send = keepOnFailure({
+    setSending: (value) => (sending = value),
+    setFailure: (message) => (failure = message),
+    failureMessage: () => NOT_SENT,
+    onSuccess: (_, update) => update(),
+  });
 </script>
 
 {#snippet words(spans: readonly Span[])}
@@ -13,9 +27,10 @@
 {/snippet}
 
 {#if unfolded === undefined}
-  <form method="POST" action={actionAddress('explain', { day, position: number })} {@attach fromAction(enhance)}>
+  <form method="POST" action={actionAddress('explain', { day, position: number })} {@attach fromAction(enhance, () => send)}>
     <input type="hidden" name="puzzle" value={puzzleId} />
-    <button class="button">Show explanation</button>
+    <button class="button" disabled={sending}>Show explanation</button>
+    <SendFailure message={failure} />
   </form>
 {:else}
   <section class="explanation" aria-label="Explanation">
@@ -42,12 +57,6 @@
 {/if}
 
 <style>
-  /* Room below, folded or not, before the comment. */
-  form,
-  .explanation {
-    margin-bottom: var(--gap);
-  }
-
   .explanation {
     background: var(--surface-2);
     border-radius: 6px;

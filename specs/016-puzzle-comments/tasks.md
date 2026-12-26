@@ -149,8 +149,8 @@ it pass; both go into the same commit. Markup and layout are checked by eye. Bef
 Found by `/speckit-converge`. T048 goes with phase 10, T049 and T050 with phase 11.
 
 - [X] T048 Give a refused "See solution" a notice of its own: the wording of the contract ("Rating step refused by the server") in `NOTICES` of `src/lib/server/pageParts.ts` and a reply in `src/lib/server/replies.ts` (test first in `test/replies.test.ts`), used by `rate` in both routes: today it reads "That answer didn't count. Here's where you are.", though the answer counted and the page stays, e.g. when the rating step was left open until its set is older than the previous day's per FR-010 (partial). Do it with T055, which leaves `rate` as the only action
-- [ ] T049 Keep the page and the typed comment when unfolding the explanation fails for lack of a connection or by a server error, and say so there: `src/lib/components/Explanation.svelte` uses plain `enhance`, which replaces the page with the error page; success still shows the explanation, with `test/keepOnFailure.test.ts` extended first if the helper changes per Edge Cases: typing, then unfolding the explanation (partial)
-- [ ] T050 Say nothing after "Save comment" in `src/lib/components/Comment.svelte` when no comment was stored before or after; today an empty box then reads "Comment removed." The choice of the confirmation goes into a tested function per FR-008 (partial)
+- [X] T049 Keep the page and the typed comment when unfolding the explanation fails for lack of a connection or by a server error, and say so there: `src/lib/components/Explanation.svelte` uses plain `enhance`, which replaces the page with the error page; success still shows the explanation, with `test/keepOnFailure.test.ts` extended first if the helper changes per Edge Cases: typing, then unfolding the explanation (partial)
+- [X] T050 Say nothing after "Save comment" in `src/lib/components/Comment.svelte` when no comment was stored before or after; today an empty box then reads "Comment removed." The choice of the confirmation goes into a tested function per FR-008 (partial)
 
 ---
 
@@ -169,7 +169,7 @@ Where tasks above speak of Skip, a tap on a grade that sends, the purpose line o
 - [X] T056 [US6] Remove `purpose` from the rating state: first in `test/pageData.test.ts` and `test/run/runPage.test.ts`, then `RATING_PURPOSE` in `src/lib/server/pageParts.ts` and its uses in `src/lib/server/pageData.ts`, `src/lib/server/run/runPage.ts` and both `src/routes/{daily,run}/+page.svelte` (FR-030). The state still holds nothing about the answer (SC-005)
 - [X] T057 [US6] Redraw `src/lib/components/RatingStep.svelte` as the contract's "Layout" and "Wording" say: the question; grades as radio buttons over the full width, the selected one with the dark frame, named "1, very little" and "5, a lot" for assistive technology; "See solution" as main button in `StickyBar`, tied to the form by its id as in `Options.svelte`, active without a grade (FR-028 to FR-031, research 13). Grade and text stay when sending fails (FR-010)
 - [X] T058 [US2] In `src/lib/components/RatingStep.svelte` set the comment apart by a line, below the grades, and draw its summary as a link that goes away while the box is open, with the focus moving into the box (FR-002, FR-018, FR-021, research 8). The link style goes into `src/app.css`, since T060 uses it too. Remove `sentWithRating` from `src/lib/comment.ts` (FR-007)
-- [ ] T059 [US6] Check in the browser pane at 360 px and 430 px: quickstart "By eye" 1, 4, 6 and 10 for the rating step, 9 for a timed-out puzzle, 14, 15, 22, and 21 for the rating step, daily and run
+- [X] T059 [US6] Check in the browser pane at 360 px and 430 px: quickstart "By eye" 1, 4, 6 and 10 for the rating step, 9 for a timed-out puzzle, 14, 15, 22, and 21 for the rating step, daily and run
 
 **Checkpoint**: the rating step has one way on, in both modes.
 
@@ -181,9 +181,9 @@ Where tasks above speak of Skip, a tap on a grade that sends, the purpose line o
 
 **Independent Test**: save a comment, tap "Edit", change it, "Cancel": the stored text shows and the database is unchanged.
 
-- [ ] T060 [US1] Redraw `src/lib/components/Comment.svelte` (contract, "Layout"): a line above; "Your comment" with the link "Edit" beside it, named "Edit comment" for assistive technology, and the text below; heading, text and link gone while the box is open; focus into the box on opening (FR-002, FR-018, FR-021). `edit` in `src/lib/comment.ts` changes with it
-- [ ] T061 [US1] Add "Cancel" as a link beside "Save comment" in `src/lib/components/Comment.svelte`, drawn only with scripts: it closes the box, puts the stored text back, clears a failure message and returns the focus to the link; "Next puzzle" after it stores nothing (FR-032). Then T050, test first, in new `test/commentConfirmation.test.ts` with the function in `src/lib/comment.ts`
-- [ ] T062 [US1] Do T049 in `src/lib/components/Explanation.svelte`, then check in the browser pane at 360 px and 430 px: quickstart "By eye" 2, 3, 5 to 7, 10, 12, 19, 20, and 21 for the feedback page, daily and run
+- [X] T060 [US1] Redraw `src/lib/components/Comment.svelte` (contract, "Layout"): a line above; "Your comment" with the link "Edit" beside it, named "Edit comment" for assistive technology, and the text below; heading, text and link gone while the box is open; focus into the box on opening (FR-002, FR-018, FR-021). `edit` in `src/lib/comment.ts` changes with it
+- [X] T061 [US1] Add "Cancel" as a link beside "Save comment" in `src/lib/components/Comment.svelte`, drawn only with scripts: it closes the box, puts the stored text back, clears a failure message and returns the focus to the link; "Next puzzle" after it stores nothing (FR-032). Then T050, test first, in new `test/commentConfirmation.test.ts` with the function in `src/lib/comment.ts`
+- [X] T062 [US1] Do T049 in `src/lib/components/Explanation.svelte`, then check in the browser pane at 360 px and 430 px: quickstart "By eye" 2, 3, 5 to 7, 10, 12, 19, 20, and 21 for the feedback page, daily and run
 
 **Checkpoint**: both pages read from top to bottom, with one filled button at the end.
 

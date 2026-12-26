@@ -2,13 +2,16 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { keepOnFailure } from '../src/lib/keepOnFailure.ts';
 
-async function send(result: object) {
+async function send(result: object, follow: 'stay' | 'update' = 'stay') {
   const steps: unknown[] = [];
   const submit = keepOnFailure({
     setSending: (sending) => steps.push(sending),
     setFailure: (message) => steps.push(message),
     failureMessage: () => 'Please try again.',
-    onSuccess: (data) => steps.push(data),
+    onSuccess: async (data, update) => {
+      steps.push(data);
+      if (follow === 'update') await update();
+    },
   });
   const done = await submit({} as never);
   await done?.({ result, update: async () => { steps.push('update'); } } as never);
@@ -31,5 +34,9 @@ describe('a form that keeps the page when sending fails', () => {
 
   it('hands over what a success returns, without reading the page again', async () => {
     assert.deepEqual(await send({ type: 'success', data: { comment: 'a' } }), [true, undefined, { comment: 'a' }, false]);
+  });
+
+  it('lets a success update the page, and counts as sending until that is done', async () => {
+    assert.deepEqual(await send({ type: 'success', data: { explanation: 'e' } }, 'update'), [true, undefined, { explanation: 'e' }, 'update', false]);
   });
 });
