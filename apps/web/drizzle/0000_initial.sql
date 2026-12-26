@@ -15,7 +15,15 @@ CREATE TABLE `attempts` (
 	CONSTRAINT `attempts_once` UNIQUE(`player_id`,`daily_set_id`,`puzzle_id`),
 	CONSTRAINT `attempts_run_puzzle` UNIQUE(`run_id`,`puzzle_id`),
 	CONSTRAINT `attempts_run_position` UNIQUE(`run_id`,`run_position`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+--> statement-breakpoint
+CREATE TABLE `comments` (
+	`attempt_id` int NOT NULL,
+	`text` varchar(1000) NOT NULL,
+	`written_at` datetime(3) NOT NULL,
+	`changed_at` datetime(3) NOT NULL,
+	CONSTRAINT `comments_attempt_id` PRIMARY KEY(`attempt_id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `daily_set_puzzles` (
 	`set_id` int NOT NULL,
@@ -23,7 +31,7 @@ CREATE TABLE `daily_set_puzzles` (
 	`puzzle_id` int NOT NULL,
 	CONSTRAINT `daily_set_puzzles_set_id_position_pk` PRIMARY KEY(`set_id`,`position`),
 	CONSTRAINT `daily_set_puzzles_once` UNIQUE(`set_id`,`puzzle_id`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `daily_sets` (
 	`id` int AUTO_INCREMENT NOT NULL,
@@ -31,7 +39,7 @@ CREATE TABLE `daily_sets` (
 	`created_at` datetime(3) NOT NULL,
 	CONSTRAINT `daily_sets_id` PRIMARY KEY(`id`),
 	CONSTRAINT `daily_sets_day_unique` UNIQUE(`day`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `explanation_views` (
 	`player_id` int NOT NULL,
@@ -39,19 +47,19 @@ CREATE TABLE `explanation_views` (
 	`daily_set_id` int,
 	`viewed_at` datetime(3) NOT NULL,
 	CONSTRAINT `explanation_views_player_id_puzzle_id_pk` PRIMARY KEY(`player_id`,`puzzle_id`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `players` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`created_at` datetime(3) NOT NULL,
 	CONSTRAINT `players_id` PRIMARY KEY(`id`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `pool_puzzles` (
 	`renewal_id` int NOT NULL,
 	`puzzle_id` int NOT NULL,
 	CONSTRAINT `pool_puzzles_renewal_id_puzzle_id_pk` PRIMARY KEY(`renewal_id`,`puzzle_id`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `pool_renewals` (
 	`id` int AUTO_INCREMENT NOT NULL,
@@ -60,7 +68,7 @@ CREATE TABLE `pool_renewals` (
 	`renewed_at` datetime(3) NOT NULL,
 	CONSTRAINT `pool_renewals_id` PRIMARY KEY(`id`),
 	CONSTRAINT `pool_renewals_once` UNIQUE(`month`,`ordinal`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `puzzles` (
 	`id` int AUTO_INCREMENT NOT NULL,
@@ -84,7 +92,7 @@ CREATE TABLE `puzzles` (
 	`imported_at` datetime(3) NOT NULL,
 	CONSTRAINT `puzzles_id` PRIMARY KEY(`id`),
 	CONSTRAINT `puzzles_identity` UNIQUE(`level`,`seed`,`generator_version`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `ratings` (
 	`player_id` int NOT NULL,
@@ -92,7 +100,7 @@ CREATE TABLE `ratings` (
 	`value` tinyint NOT NULL,
 	`rated_at` datetime(3) NOT NULL,
 	CONSTRAINT `ratings_player_id_puzzle_id_pk` PRIMARY KEY(`player_id`,`puzzle_id`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `runs` (
 	`id` int AUTO_INCREMENT NOT NULL,
@@ -104,7 +112,7 @@ CREATE TABLE `runs` (
 	`outcome` enum('won','failed','expired'),
 	CONSTRAINT `runs_id` PRIMARY KEY(`id`),
 	CONSTRAINT `runs_active_player_id_unique` UNIQUE(`active_player_id`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `sessions` (
 	`token_hash` char(64) NOT NULL,
@@ -112,18 +120,19 @@ CREATE TABLE `sessions` (
 	`created_at` datetime(3) NOT NULL,
 	`last_seen_at` datetime(3) NOT NULL,
 	CONSTRAINT `sessions_token_hash` PRIMARY KEY(`token_hash`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 CREATE TABLE `visits` (
 	`player_id` int NOT NULL,
 	`day` date NOT NULL,
 	CONSTRAINT `visits_player_id_day_pk` PRIMARY KEY(`player_id`,`day`)
-);
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 --> statement-breakpoint
 ALTER TABLE `attempts` ADD CONSTRAINT `attempts_player_id_players_id_fk` FOREIGN KEY (`player_id`) REFERENCES `players`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `attempts` ADD CONSTRAINT `attempts_puzzle_id_puzzles_id_fk` FOREIGN KEY (`puzzle_id`) REFERENCES `puzzles`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `attempts` ADD CONSTRAINT `attempts_daily_set_id_daily_sets_id_fk` FOREIGN KEY (`daily_set_id`) REFERENCES `daily_sets`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `attempts` ADD CONSTRAINT `attempts_run_id_runs_id_fk` FOREIGN KEY (`run_id`) REFERENCES `runs`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `comments` ADD CONSTRAINT `comments_attempt_id_attempts_id_fk` FOREIGN KEY (`attempt_id`) REFERENCES `attempts`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `daily_set_puzzles` ADD CONSTRAINT `daily_set_puzzles_set_id_daily_sets_id_fk` FOREIGN KEY (`set_id`) REFERENCES `daily_sets`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `daily_set_puzzles` ADD CONSTRAINT `daily_set_puzzles_puzzle_id_puzzles_id_fk` FOREIGN KEY (`puzzle_id`) REFERENCES `puzzles`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `explanation_views` ADD CONSTRAINT `explanation_views_player_id_players_id_fk` FOREIGN KEY (`player_id`) REFERENCES `players`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint

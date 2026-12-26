@@ -3,9 +3,10 @@
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 import type { Day } from '../clock.ts';
 import { DrizzleRunStore } from './drizzleRunStore.ts';
+import { commentError } from './commentError.ts';
 import { isDuplicate } from './duplicate.ts';
-import { attempts, dailySetPuzzles, dailySets, explanationViews, players, puzzles, ratings, sessions, visits } from './schema.ts';
-import type { Answer, Attempt, DailySet, ExplanationView, NewDailySet, OptionSvg, PublicPuzzle, PuzzleRecord, Rating, Serving, Store, StoredPuzzle } from './store.ts';
+import { attempts, comments, dailySetPuzzles, dailySets, explanationViews, players, puzzles, ratings, sessions, visits } from './schema.ts';
+import type { Answer, Attempt, DailySet, ExplanationView, NewComment, NewDailySet, OptionSvg, PublicPuzzle, PuzzleRecord, Rating, Serving, Store, StoredPuzzle } from './store.ts';
 
 export class DrizzleStore extends DrizzleRunStore implements Store {
   async insertPuzzle(record: PuzzleRecord, importedAt: Date): Promise<boolean> {
@@ -110,6 +111,23 @@ export class DrizzleStore extends DrizzleRunStore implements Store {
   async ratingOf(playerId: number, puzzleId: number): Promise<number | undefined> {
     const [row] = await this.db.select({ value: ratings.value }).from(ratings).where(and(eq(ratings.playerId, playerId), eq(ratings.puzzleId, puzzleId)));
     return row?.value;
+  }
+
+  async writeComment({ attemptId, text, at }: NewComment): Promise<void> {
+    try {
+      await this.db.insert(comments).values({ attemptId, text, writtenAt: at, changedAt: at }).onDuplicateKeyUpdate({ set: { text, changedAt: at } });
+    } catch (error) {
+      throw commentError(error);
+    }
+  }
+
+  async removeComment(attemptId: number): Promise<void> {
+    await this.db.delete(comments).where(eq(comments.attemptId, attemptId));
+  }
+
+  async commentOf(attemptId: number): Promise<string | undefined> {
+    const [row] = await this.db.select({ text: comments.text }).from(comments).where(eq(comments.attemptId, attemptId));
+    return row?.text;
   }
 
   async viewExplanation({ playerId, puzzleId, dailySetId, at }: ExplanationView): Promise<void> {

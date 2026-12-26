@@ -89,6 +89,13 @@ export interface Rating {
   readonly at: Date;
 }
 
+/** What a player writes about a puzzle or the site, on one attempt. */
+export interface NewComment {
+  readonly attemptId: number;
+  readonly text: string;
+  readonly at: Date;
+}
+
 /** A player unfolding the explanation of a puzzle. */
 export interface ExplanationView {
   readonly playerId: number;
@@ -128,6 +135,11 @@ export interface Store extends RunStore {
   /** One rating per player and puzzle: a later one, of a puzzle that came back, replaces it. */
   rate(rating: Rating): Promise<void>;
   ratingOf(playerId: number, puzzleId: number): Promise<number | undefined>;
+  /** One comment per attempt: a later text replaces it, keeping when it was first written. */
+  writeComment(comment: NewComment): Promise<void>;
+  /** No comment is no error. */
+  removeComment(attemptId: number): Promise<void>;
+  commentOf(attemptId: number): Promise<string | undefined>;
   /** Logged once per player and puzzle; a later call changes nothing. */
   viewExplanation(view: ExplanationView): Promise<void>;
 

@@ -1,9 +1,11 @@
 /**
  * The tables of the data model (specs/006-web-daily-puzzles/data-model.md). Times are UTC with milliseconds, days
- * are Zurich dates, JSON is kept as text (research 3).
+ * are Zurich dates, JSON is kept as text (research 3). Drizzle cannot declare a table's character set, so every
+ * `CREATE TABLE` in `drizzle/` gets utf8mb4 by hand; test/store/schema.test.ts fails without it.
  */
 
 import { boolean, char, date, datetime, decimal, index, int, longtext, mysqlEnum, mysqlTable, primaryKey, tinyint, unique, varchar } from 'drizzle-orm/mysql-core';
+import { COMMENT_MAX_LENGTH } from '../../comment.ts';
 
 const instant = (name: string) => datetime(name, { mode: 'date', fsp: 3 });
 const day = (name: string) => date(name, { mode: 'string' });
@@ -112,6 +114,15 @@ export const attempts = mysqlTable('attempts', {
   unique('attempts_run_puzzle').on(table.runId, table.puzzleId),
   unique('attempts_run_position').on(table.runId, table.runPosition),
 ]);
+
+/** What a player wrote on an attempt (specs/016-puzzle-comments/data-model.md). */
+export const comments = mysqlTable('comments', {
+  attemptId: int('attempt_id').primaryKey().references(() => attempts.id),
+  text: varchar('text', { length: COMMENT_MAX_LENGTH }).notNull(),
+  /** Not after the attempt's `rating_step_done_at`: written before the solution showed. */
+  writtenAt: instant('written_at').notNull(),
+  changedAt: instant('changed_at').notNull(),
+});
 
 export const ratings = mysqlTable('ratings', {
   playerId: int('player_id').notNull().references(() => players.id),

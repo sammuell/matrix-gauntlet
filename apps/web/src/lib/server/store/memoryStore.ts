@@ -2,7 +2,7 @@
 
 import type { Day } from '../clock.ts';
 import { MemoryRunStore } from './memoryRunStore.ts';
-import type { Answer, Attempt, DailySet, ExplanationView, NewDailySet, PublicPuzzle, PuzzleRecord, Rating, Serving, Store, StoredPuzzle } from './store.ts';
+import type { Answer, Attempt, DailySet, ExplanationView, NewComment, NewDailySet, PublicPuzzle, PuzzleRecord, Rating, Serving, Store, StoredPuzzle } from './store.ts';
 
 interface SessionRow {
   readonly playerId: number;
@@ -13,6 +13,7 @@ export class MemoryStore extends MemoryRunStore implements Store {
   readonly #sessions = new Map<string, SessionRow>();
   readonly #visits = new Set<string>();
   readonly #ratings = new Map<string, number>();
+  readonly #comments = new Map<number, string>();
   readonly #explanationViews = new Map<string, number | null>();
   #players = 0;
 
@@ -98,6 +99,18 @@ export class MemoryStore extends MemoryRunStore implements Store {
 
   async ratingOf(playerId: number, puzzleId: number): Promise<number | undefined> {
     return this.#ratings.get(`${playerId} ${puzzleId}`);
+  }
+
+  async writeComment({ attemptId, text }: NewComment): Promise<void> {
+    this.#comments.set(attemptId, text);
+  }
+
+  async removeComment(attemptId: number): Promise<void> {
+    this.#comments.delete(attemptId);
+  }
+
+  async commentOf(attemptId: number): Promise<string | undefined> {
+    return this.#comments.get(attemptId);
   }
 
   async viewExplanation({ playerId, puzzleId, dailySetId }: ExplanationView): Promise<void> {

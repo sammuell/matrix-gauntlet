@@ -3,6 +3,7 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PuzzleRecord, Store } from '../../src/lib/server/store/store.ts';
+import { COMMENT_MAX_LENGTH } from '../../src/lib/comment.ts';
 import { SOLUTION_JSON } from '../solutionFixture.ts';
 
 export const AT = new Date('2027-01-05T08:00:00.000Z');
@@ -133,6 +134,7 @@ export function storeContract(name: string, makeStore: () => Promise<Store>): vo
   });
 
   runStoreContract(name, makeStore);
+  commentContract(name, makeStore);
 }
 
 function runStoreContract(name: string, makeStore: () => Promise<Store>): void {
@@ -227,6 +229,54 @@ function runStoreContract(name: string, makeStore: () => Promise<Store>): void {
       const runId = await started();
       assert.deepEqual((await store.runsStartedBetween(AT, LATER)).map((run) => run.id), [runId]);
       assert.deepEqual(await store.runsStartedBetween(LATER, LATER), []);
+    });
+  });
+}
+
+function commentContract(name: string, makeStore: () => Promise<Store>): void {
+  describe(`${name} store, comments`, () => {
+    let store: Store;
+    let player: number;
+    let puzzleId: number;
+    beforeEach(async () => {
+      store = await makeStore();
+      await store.insertPuzzle(puzzleRecord(1, 0), AT);
+      puzzleId = (await store.puzzleIdsOfLevel(1))[0] ?? 0;
+      player = await store.createPlayer(AT);
+    });
+
+    async function dailyAttempt(): Promise<number> {
+      const set = await store.insertDailySet({ day: '2027-01-05', puzzleIds: [puzzleId], createdAt: AT });
+      return (await store.serve({ playerId: player, dailySetId: set?.id ?? 0, puzzleId, at: AT })).id;
+    }
+
+    it('keeps a comment exactly as written, up to the limit', async () => {
+      const attemptId = await dailyAttempt();
+      assert.equal(await store.commentOf(attemptId), undefined);
+      const text = 'B fits too 🤔\n<b>why</b> not? é';
+      await store.writeComment({ attemptId, text, at: AT });
+      assert.equal(await store.commentOf(attemptId), text);
+      const longest = 'x'.repeat(COMMENT_MAX_LENGTH);
+      await store.writeComment({ attemptId, text: longest, at: LATER });
+      assert.equal(await store.commentOf(attemptId), longest, 'a later text replaces it');
+    });
+
+    it('removes a comment, also when there is none', async () => {
+      const attemptId = await dailyAttempt();
+      await store.removeComment(attemptId);
+      await store.writeComment({ attemptId, text: 'Unclear', at: AT });
+      await store.removeComment(attemptId);
+      assert.equal(await store.commentOf(attemptId), undefined);
+    });
+
+    it('keeps the comments of a daily and a run attempt of one puzzle apart', async () => {
+      const daily = await dailyAttempt();
+      const run = await store.startRun(player, AT);
+      const inRun = await store.serveInRun({ runId: run?.id ?? 0, playerId: player, puzzleId, position: 1, at: AT });
+      await store.writeComment({ attemptId: daily, text: 'daily', at: AT });
+      assert.equal(await store.commentOf(inRun.id), undefined);
+      await store.writeComment({ attemptId: inRun.id, text: 'run', at: AT });
+      assert.deepEqual([await store.commentOf(daily), await store.commentOf(inRun.id)], ['daily', 'run']);
     });
   });
 }
