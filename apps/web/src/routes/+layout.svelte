@@ -1,8 +1,11 @@
 <script lang="ts">
   import '../app.css';
+  import Menu from '$lib/components/Menu.svelte';
 
   let { children } = $props();
 </script>
 
-<main>{@render children()}</main>
-<footer><a href="/privacy">Privacy</a></footer>
+<main>
+  <Menu />
+  {@render children()}
+</main>

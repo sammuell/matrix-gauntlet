@@ -179,6 +179,7 @@ Use these terms consistently in the skill, code, comments and tests.
 | Term | Meaning |
 |---|---|
 | start page | the page at the site's address: the daily puzzles and the run, each with the player's state |
+| menu | the button in the top right corner of every page and what it opens: the links to the start page and the privacy page |
 | run attempt | an attempt of a run puzzle; it may time out without a selected option being submitted |
 | time limit | the time a run puzzle may take, one value per level |
 | timeout | a run attempt whose time limit passed without an answer; it costs a life |

@@ -60,11 +60,12 @@ html:has(.sticky-bar) {
   border: 0;
 }
 
-main,
-footer {
+/* Holds the margin of its first line, so the menu's button starts at the top of the page. */
+main {
+  display: flow-root;
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: 0 var(--page-padding);
+  padding: 0 var(--page-padding) 24px;
 }
 
 h1 {
@@ -90,7 +91,9 @@ a {
   color: var(--text-secondary);
 }
 
+/* Its box ends beside the menu's button instead of running behind it. */
 .notice {
+  display: flow-root;
   border-left: 4px solid var(--wrong);
   background: var(--surface-2);
   padding: 8px 12px;
@@ -186,12 +189,6 @@ a {
   width: 1.25em;
   height: 1.25em;
   vertical-align: -0.25em;
-}
-
-footer {
-  margin-top: 32px;
-  padding-bottom: 24px;
-  font-size: 0.875rem;
 }
 
 /* How a puzzle went, wherever a page says it. */
